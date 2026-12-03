@@ -44,3 +44,17 @@ test("without the permissions, the list stays view only", async () => {
   expect(screen.queryByTestId("team-leave-approve-l1")).toBeNull();
   expect(screen.queryByTestId("team-leave-decline-l1")).toBeNull();
 });
+
+// Found in the 2026-10-26 demo: the refusal showed at the TOP of a long list,
+// off-screen, so the manager saw nothing happen. It belongs in the row.
+test("a refusal is shown in the row that was decided, in the server's words", async () => {
+  const error = new Error("refused");
+  error.response = { status: 400, data: { success: false, message: "This employee has already used their one paid leave for this month." } };
+  approveLeave.mockRejectedValue(error);
+  const screen = await render(<TeamLeaveSection leaves={leaves} nameById={nameById} canApprove canDecline isOnline />);
+
+  await fireEvent.press(screen.getByTestId("team-leave-approve-l1"));
+
+  await waitFor(() => expect(screen.getByTestId("team-leave-error-l1")).toBeTruthy());
+  expect(screen.getByText("This employee has already used their one paid leave for this month.")).toBeTruthy();
+});

@@ -23,6 +23,9 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
   const [busy, setBusy] = useState(null);
   const [declining, setDeclining] = useState(null); // leave id
   const [reason, setReason] = useState("");
+  // { leaveId, message } — shown inside the row that was decided (2026-10-26:
+  // at the top of a long list the refusal was off-screen and nothing seemed
+  // to happen).
   const [error, setError] = useState(null);
 
   async function decide(key, action) {
@@ -34,7 +37,7 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
       setReason("");
       await leaves.refetch();
     } catch (actionError) {
-      setError(messageFromError(actionError));
+      setError({ leaveId: key.slice(key.indexOf("-") + 1), message: messageFromError(actionError) });
     } finally {
       setBusy(null);
     }
@@ -51,12 +54,12 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
         skeleton="leave"
         testID="team-leave"
       />
-      <ErrorBanner message={error} testID="team-leave-error" />
       {leaves.data && !leaves.error
         ? leaves.data.map((leave) => {
             const pending = leave.status === "pending";
             return (
               <Card key={leave._id} testID={`team-leave-row-${leave._id}`}>
+                {error?.leaveId === leave._id ? <ErrorBanner message={error.message} testID={`team-leave-error-${leave._id}`} /> : null}
                 <View style={styles.rowHeader}>
                   <Text style={[typography.body, styles.name]}>{nameById.get(String(leave.employeeId)) || "—"}</Text>
                   <StatusPill label={leave.status} tone={statusTone(leave.status)} />
