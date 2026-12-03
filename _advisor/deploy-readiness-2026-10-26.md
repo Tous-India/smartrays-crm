@@ -1,6 +1,6 @@
 # Deploy readiness — updated 2026-12-03 (NOT deployed)
 
-Branch: `backup/full-2026-12-03` (pushed; local = remote) — 183 commits ahead of `main`. Nothing has been
+Branch: `backup/full-2026-12-03` (pushed; local = remote), well ahead of `main`. Nothing has been
 deployed, no Vercel setting changed, the production database was never touched. Deploying is the owner's go.
 
 ## What changed since 2026-10-26
@@ -21,6 +21,17 @@ deployed, no Vercel setting changed, the production database was never touched. 
    `app/src/constants/mapTiles.constants.js`) and the OpenStreetMap credit on every map. **No map keys, no billing,
    nothing to set before the deploy.** `dbb7c2f` was kept: it was a date/lint fix in the live-status panel, not a
    map change. Everything built after the switch was kept, including `cc1706b`.
+7. **Overnight full test 2026-12-03 → 12-04 (web in real Chrome at 1280/390 for all three roles, app on the
+   emulator from a signed release APK).** 7 bugs found and fixed, each with a test that failed first:
+   - **W1** `/settings` typed → 404 (`c0d05d1`)
+   - **W2** forgot-password revealed which emails have accounts when the email failed (`d0e3059`)
+   - **W3** leave form re-opened with the previous request's dates (`bbd9a35`)
+   - **W4** leave notices named the day *before* the one requested (UTC vs India) (`82d0f4f`)
+   - **W5** 13 web forms threw an uncaught error when OK was pressed with a field missing (`977cbef`)
+   - **A1** app "What the office sees" stuck on "Offline" after the locations had uploaded (`6000dc8`)
+   - **A2** no OpenStreetMap credit visible on the phone map (`4472fd0`)
+
+   Details, plus what was checked and found NOT to be a bug: `_advisor/log.md`.
 
 ## Verdict
 
@@ -79,7 +90,17 @@ difference is information for the admin, and any money adjustment is the admin's
 - An admin's own correction of an approved month's shift (PATCH) is not blocked by this rule. That's unchanged and
   deliberate: it's an explicit admin action.
 
-## Tests (2026-12-03)
+## Tests (final run, 2026-12-03 ~20:30, after every overnight fix)
+
+| Suite | Result |
+|---|---|
+| Backend (Vitest + in-memory Mongo) | **1280 / 1280** |
+| Web (Vitest) | 1019 / 1024: the 5 failures are the known `UserManagementPage.test.jsx` timeouts under the full parallel run; the file passes alone **27 / 27** (re-run tonight) |
+| App (Jest, `--runInBand`) | **218 / 218** |
+| Web in real Chrome, 3 roles × 1280/390 | every page + every action in the brief; see `log.md` item 2 |
+| Rebuilt test APK on the emulator | sign-in, shift, tracking (screen off / swiped away / reboot / offline→upload), maps, leave, services, visits, complaints, payslips; see `log.md` item 3 |
+
+## Tests (2026-12-03, before the overnight test)
 
 | Suite | Result |
 |---|---|
@@ -160,8 +181,16 @@ also call Cron Jobs "a legacy feature [that] will be migrated to Schedules in th
 
 - Upload key created 2026-10-26: `D:\Tools\keys\smartrays-upload.jks` (password file to be moved by the owner).
   SHA-1 `6E:01:75:8E:04:92:A1:86:CF:DF:13:F5:C2:62:FA:73:3A:6D:45:4F`.
-- `app/dist/smartrays-production-signed-1.0.apk` → the live backend, HTTPS only. It needs the backend deployed
-  first. The live server doesn't have today's endpoints yet.
+- **Rebuilt 2026-12-03 ~20:05 after every overnight fix** (both contain the 19:55 map fix; both signed with the
+  upload key above):
+  - `app/dist/smartrays-production-signed-1.0.apk` (105 MB) → `smartrays-crm-backend.vercel.app`, HTTPS only.
+    Host verified inside the APK. It needs the backend deployed first; the live server doesn't have today's
+    endpoints yet.
+  - `app/dist/smartrays-localtest-signed-1.0.apk` (105 MB) → `http://192.168.1.22:5000` (this laptop's Wi-Fi
+    address tonight). Host verified inside the APK. If the laptop's address changes, the test APK must be rebuilt
+    (`app/.env.localtest`).
+  - Both include all four CPU types (arm64, armv7, x86, x86_64), hence 105 MB. Play Store bundles are split per
+    phone, so the download is much smaller.
 - Play Store: create the listing (Play Console account = owner), use Play App Signing, store icon `app/store/play-icon-512.png`, the location-tracking declaration + prominent
   disclosure (already in the app), privacy policy URL.
 
@@ -176,6 +205,12 @@ also call Cron Jobs "a legacy feature [that] will be migrated to Schedules in th
    to a tile provider. https://operations.osmfoundation.org/policies/tiles/
 4. **Push:** none until Firebase is configured (allowed to follow the deploy). The in-app notification list covers
    the gap, including the new "Hours changed after payroll" notice to admins.
+5. **Attendance day on a UTC server (found overnight, NOT changed — attendance rule, owner's call).** A shift's
+   `date` is the server's local midnight, and the production clock is UTC. A check-in between 00:00 and 05:30 IST
+   would count on the previous day. Rare for day-shift staff. The robust fix is computing the day in India time in code
+   (setting `TZ` on the server may not be allowed on Vercel, and would be a Vercel setting anyway).
+6. **The same day can be requested as leave several times while pending** (found overnight). Changing that is a
+   leave rule → owner's call.
 
 ## Rollback
 

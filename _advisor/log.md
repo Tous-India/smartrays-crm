@@ -2,6 +2,60 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+## FINAL SUMMARY — OVERNIGHT 2026-12-03 → 12-04 (READ THIS FIRST)
+
+**Verdict: READY to deploy when you say go, with the items under "WAITING FOR OWNER" decided first
+or knowingly left for later.** Nothing was deployed, no Vercel setting was touched, the production database was
+never connected, main was not pushed. Everything is on `backup/full-2026-12-03` (pushed).
+
+Why READY: every item in the brief was done and tested. The web was tested in real Chrome, all 3 roles at
+1280 and 390 px; the app on the emulator from a signed release APK. All 7 bugs found were fixed, each with a test
+that failed first. Tests: backend **1280/1280**, app **218/218**, web 1019/1024 (only the known
+`UserManagementPage` load timeouts; the file passes alone 27/27). No blocker was found. The open points below are
+rules or settings that need your decision, not broken features.
+
+**Bugs found (all FIXED):**
+| # | Where | Bug | Severity | Commit |
+|---|---|---|---|---|
+| W4 | web + push | Leave notices named the day BEFORE the one requested (UTC vs India) | medium | `82d0f4f` |
+| W3 | web | Leave form re-opened with the previous request's dates; the next request was refused with only a passing toast | medium | `bbd9a35` |
+| A1 | app | "What the office sees" stayed "Offline — No internet … Open Wi-Fi settings" after the locations had uploaded | medium | `6000dc8` |
+| A2 | app | No OpenStreetMap credit visible on the phone map (tile-policy requirement) | medium | `4472fd0` |
+| W2 | backend | Forgot password revealed which emails have accounts when the email failed | low–medium (security) | `d0e3059` |
+| W1 | web | Typing `/settings` showed a 404 | low | `c0d05d1` |
+| W5 | web | 13 forms threw an uncaught console error when OK was pressed with a field missing | low | `977cbef` |
+
+**Found, NOT fixed (low; suggestions):** the manager's Leave tab opens on "Own" while team requests wait under
+"Team"; at 390 px the Attendance tabs hide behind "…" and the payment date-time picker is wider than the screen;
+an employee typing `/leads` sees an empty table instead of "no access"; the empty company field on the public form
+isn't highlighted; app leave statuses show raw words ("rejected"); a development-only console warning on
+customer detail. Details: items 2 and 3 below.
+
+**APKs (rebuilt ~20:05 after every fix, signed with the upload key, host checked inside each):**
+- PRODUCTION: `app/dist/smartrays-production-signed-1.0.apk` → `smartrays-crm-backend.vercel.app` (HTTPS). Needs
+  the backend deployed first.
+- TEST: `app/dist/smartrays-localtest-signed-1.0.apk` → this laptop at `http://192.168.1.22:5000`. The laptop's
+  Wi-Fi address changed from `.10` tonight; if it changes again, the test APK must be rebuilt.
+
+**WAITING FOR OWNER:**
+1. **Deploy go** (backend → web → hand out the APK; order in the readiness report).
+2. **Attendance day on a UTC server.** A check-in between 00:00 and 05:30 IST would count on the previous day.
+   Attendance rule → your call (fix in code, India time).
+3. **The same leave day can be requested several times while pending.** Leave rule → your call.
+4. **Backend `GOOGLE_MAPS_API_KEY`** (Distance Matrix: travel kilometres, not maps): keep or remove.
+5. **Firebase** (push): can follow the deploy.
+6. **Move the upload-key password file** out of `D:\Tools\keys`.
+7. **Real phone test** with the test APK on the same Wi-Fi.
+8. **How to bring the branch into `main`** (merge / PR); main was not pushed.
+9. Optional: the manager's Leave tab opening on "Team" (a UX choice).
+
+**Local test data changed tonight (local DB only; `npm run seed:demo -- --reset` restores it):** November payroll
+approved (to test payslips), test leads/customers/users/teams/leave/complaints named "Overnight …", complaint 1007
+resolved, the Verma Villa visit completed, the public-form rate-limit counter cleared once.
+
+**Screenshots:** `_advisor/screenshots/overnight-2026-12-03/` — `web-walk/`, `web-maps/`, `actions/`, `flows/`
+(+ `flows/complaints/`), `app/` (+ `app/complaints/`). Readiness report: `_advisor/deploy-readiness-2026-10-26.md`.
+
 ## MONDAY 2026-10-26 — READ THIS FIRST
 
 **Install on the phone:** `D:Projectssmart-rays-crmappdistsmartrays-localtest-signed-1.0.apk`
@@ -657,3 +711,13 @@ fixes). Upload waiting a few minutes after reconnecting: the emulator gives no f
 unchanged; on a phone the next 2-minute fix pushes the queue. Employee receives "Deepak Yadav checked in": by
 design, the employee gets a receipt. Visit "Left early": correct, since the route left the site before Done.
 Minor wording: app leave statuses show raw words ("rejected"), the web says "Declined".
+
+### Item 4 — APKs rebuilt after every fix, DONE
+Both rebuilt ~20:05 (`scripts/build-release.sh localtest` / `production`), each signed with the upload key
+(SHA-1 6E:01:…:4F, checked with apksigner), API host found inside each APK, and the 19:55 map fix confirmed in both
+JS bundles. The rebuilt test APK was installed on the emulator: the OpenStreetMap credit now shows on the map.
+
+### Item 5 — Readiness report updated, all suites run, DONE
+Backend 1280/1280 · app 218/218 (`--runInBand`) · web 1019/1024 (only the known `UserManagementPage` load
+timeouts; 27/27 alone). Report: `_advisor/deploy-readiness-2026-10-26.md` (what changed item 7, tests, mobile,
+risks 5–6).
