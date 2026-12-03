@@ -627,3 +627,33 @@ unassigned again + admin notified, public-form rate limit answers in plain words
 **Found while testing, NOT changed (rule): attendance day on a UTC server.** Attendance `date` is the SERVER's
 local midnight. The production server clock is UTC, so a check-in between 00:00 and 05:30 IST would count on the
 previous day. Rare for day-shift field staff, but it's an attendance rule → **WAITING FOR OWNER**.
+
+### Item 3 — App on the emulator (signed TEST APK, release build, Metro off), DONE
+APK: `app/dist/smartrays-localtest-signed-1.0.apk`, built at 18:58 against this laptop's **current** Wi-Fi
+address `192.168.1.22`. The laptop's address had changed from `.10`, so `app/.env.localtest` (git-ignored, URLs
+only) was updated; the host check inside the APK passed. Screenshots: `app/` and `app/complaints/`.
+
+| Area | Result |
+|---|---|
+| Sign in (employee / manager / admin) | works |
+| Check-out + check-in, live photo + GPS | works (shift 1:51→7:05 PM = 3.94 h: silent stretches with no locations deducted, per the owner's rule) |
+| Tracking, screen off | pings every 2 min (the server setting), on the server within 1–2 s |
+| Tracking, swiped away from recents | foreground service stays; pings continue every 2 min |
+| Tracking, reboot | the boot receiver restarts tracking by itself; pings resume without opening the app ("Allow all the time" granted) |
+| Offline, then back online | fixes queue on the phone; after reconnecting they upload with their **original capture times** (19:35 and 19:37 captured, uploaded 19:42) |
+| Live status, Team live map (MapLibre + OSM) | tiles, name labels, status colours, tap a marker → card → "Open their day" timeline |
+| Attendance calendar · payslips (Nov PDF opens) · notifications · leave apply (form starts clean) · manager approves in the app · services + subtask tick · site visit photo + Done · complaints: admin assigns in the app, technician On the way → Working → photo → note → Resolved | all work |
+
+**Bugs found and FIXED (test failed first, one commit each):**
+| # | Bug | Severity | Commit |
+|---|-----|----------|--------|
+| A1 | Back online with the locations uploaded, "What the office sees" kept saying **"Offline — No internet … Open Wi-Fi settings"**. It was read only when Home gained focus; it's now re-read when the queue drains and when the app returns from the background | medium (wrong advice to field staff) | `6000dc8` |
+| A2 | **No OpenStreetMap credit anywhere on the phone map.** MapLibre Android's (i) dialog keeps only *links* and ours was plain text, so it showed only "MapLibre Android". It's now visible in the map corner and also listed as a link | medium (OSM tile policy; owner's brief) | `4472fd0` |
+Both reach the phone in the item 4 rebuild.
+
+**Checked, NOT bugs:** "Stationary" while the emulator moved: `geo fix` reports a GPS speed of exactly 0 and the app
+trusts the phone's speed when it has one (real phones report speed; without one the server uses distance between
+fixes). Upload waiting a few minutes after reconnecting: the emulator gives no fresh fix while its position is
+unchanged; on a phone the next 2-minute fix pushes the queue. Employee receives "Deepak Yadav checked in": by
+design, the employee gets a receipt. Visit "Left early": correct, since the route left the site before Done.
+Minor wording: app leave statuses show raw words ("rejected"), the web says "Declined".
