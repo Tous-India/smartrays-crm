@@ -1,38 +1,49 @@
-import Config from "react-native-config";
 import { fireEvent, render } from "@testing-library/react-native";
-import TeamMap from "./TeamMap";
+import TeamMap, { initialViewFor } from "./TeamMap";
+import { MAP_TILES } from "../../../constants/mapTiles.constants";
 
 /**
- * The team map is Google Maps (react-native-maps, Google provider), keyed
- * from the untracked env file (2026-10-23). Without a key it says so
- * instead of drawing a blank or broken map.
+ * The team map on MapLibre + OpenStreetMap (2026-12-03: back from Google
+ * Maps — the owner chose the free map, no keys). Markers are `Marker`, not
+ * `ViewAnnotation`: on Android a ViewAnnotation drew nothing at all.
  */
+
 const markers = [
-  { id: "a", name: "Deepak", coords: { lat: 28.49, lng: 77.08 }, color: "#f08c00", stale: false },
-  { id: "b", name: "Manoj", coords: { lat: 28.47, lng: 77.5 }, color: "#343a40", stale: true },
+  { id: "e1", name: "Deepak", coords: { lat: 28.49, lng: 77.08 }, stale: false, color: "#2f9e44" },
+  { id: "e2", name: "Ritu", coords: { lat: 28.6, lng: 77.2 }, stale: true },
 ];
 
-afterEach(() => {
-  Config.GOOGLE_MAPS_API_KEY = "test-maps-key";
+test("draws OpenStreetMap tiles from the one constant, with the OpenStreetMap credit on", async () => {
+  const screen = await render(<TeamMap markers={markers} onSelect={() => {}} />);
+
+  const map = screen.getByTestId("mock-map");
+  expect(map.props.attribution).toBe(true);
+  expect(map.props.mapStyle.sources.osm.tiles).toEqual([MAP_TILES.url]);
+  expect(map.props.mapStyle.sources.osm.attribution).toMatch(/OpenStreetMap/);
+  expect(MAP_TILES.url).toMatch(/^https:\/\/tile\.openstreetmap\.org\//);
 });
 
-test("with a key: a Google map, one marker per person in their status colour; a tap selects", async () => {
+test("one Marker per person (not ViewAnnotation), in the person's status colour; stale is grey", async () => {
+  const screen = await render(<TeamMap markers={markers} onSelect={() => {}} />);
+
+  expect(screen.getAllByTestId("mock-marker")).toHaveLength(2);
+  expect(screen.queryAllByTestId("mock-view-annotation")).toHaveLength(0);
+  const live = [screen.getByTestId("team-map-dot-e1").props.style].flat(Infinity);
+  expect(live).toContainEqual({ backgroundColor: "#2f9e44" });
+  expect(screen.getByLabelText("Ritu, stale")).toBeTruthy();
+});
+
+test("tapping a marker selects that person", async () => {
   const onSelect = jest.fn();
-  const screen = await render(<TeamMap markers={markers} selectedId={null} onSelect={onSelect} />);
+  const screen = await render(<TeamMap markers={markers} onSelect={onSelect} />);
 
-  expect(screen.getByTestId("mock-map-view").props.provider).toBe("google");
-  expect(screen.getAllByTestId("mock-map-marker")).toHaveLength(2);
-  expect(screen.getByTestId("team-map-dot-a").props.style).toEqual(expect.arrayContaining([{ backgroundColor: "#f08c00" }]));
-  expect(screen.getByTestId("team-map-marker-b").props.accessibilityLabel).toBe("Manoj, stale");
+  await fireEvent(screen.getAllByTestId("mock-marker")[1], "press");
 
-  await fireEvent.press(screen.getByTestId("team-map-marker-a"));
-  expect(onSelect).toHaveBeenCalledWith(markers[0]);
+  expect(onSelect).toHaveBeenCalledWith(markers[1]);
 });
 
-test("no key → 'Map not configured', and no map is loaded at all", async () => {
-  Config.GOOGLE_MAPS_API_KEY = "";
-  const screen = await render(<TeamMap markers={markers} selectedId={null} onSelect={jest.fn()} />);
-
-  expect(screen.getByText("Map not configured")).toBeTruthy();
-  expect(screen.queryByTestId("mock-map-view")).toBeNull();
+test("the first view frames everyone; one person at city level; nobody → India", () => {
+  expect(initialViewFor([])).toEqual({ center: [78.9629, 20.5937], zoom: 3.5 });
+  expect(initialViewFor([markers[0]])).toEqual({ center: [77.08, 28.49], zoom: 13 });
+  expect(initialViewFor(markers).bounds).toEqual([77.08, 28.49, 77.2, 28.6]);
 });

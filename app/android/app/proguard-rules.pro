@@ -14,8 +14,8 @@
 # NO API URL ("API_BASE_URL is not set").
 -keep class com.smartrays.crm.BuildConfig { *; }
 
-# WorkManager (2026-10-23, pulled in by a library since react-native-maps /
-# Firebase): its Room database is created by reflection from the class name
+# WorkManager (2026-10-23, pulled in by a library — Firebase, among others;
+# still needed after Google Maps was removed again on 2026-12-03): its Room database is created by reflection from the class name
 # ("<Database>_Impl"). R8 renamed it and the release app crashed at start:
 # "Failed to create an instance of class androidx.work.impl.WorkDatabase".
 -keep class * extends androidx.room.RoomDatabase { *; }

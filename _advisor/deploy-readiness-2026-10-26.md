@@ -14,33 +14,24 @@ deployed, no Vercel setting changed, the production database was never touched. 
 5. **Owner's decisions 2026-12-03 (second message):** (a) shifts closed before the deploy keep their old hours,
    with no recalculation; (b) late fixes may raise a shift's hours only until that month's payroll is APPROVED. After
    that the hours stay, and the difference is recorded and sent to the admin as a payroll adjustment to consider.
-   Built and tested; see "Working hours". (c) The web Maps key is a hard blocker before the web deploy (below).
-
-## ⛔ HARD BLOCKER — web Google Maps key BEFORE the web deploy
-
-Set `VITE_GOOGLE_MAPS_API_KEY` in the **frontend** Vercel project (Production) **before** deploying the web.
-
-- **Why:** the live site (`main`) draws its maps with Leaflet, which needs no key, and they work today. This branch
-  replaces them with Google Maps. Deployed without the key, every map shows "Map not configured", including the
-  Live Map the managers use.
-- **Timing:** `VITE_` values are baked into the bundle when Vite builds it. Setting the key after the deploy changes
-  nothing until there's a new build. Set it first, then deploy.
-- **The key:** a browser key restricted to the CRM's domains (HTTP referrers), with only "Maps JavaScript API"
-  enabled. The Google Cloud project and billing are the owner's.
-- **Check after the web deploy:** open the Live Map and the attendance map in production. The map should draw, with
-  no "Map not configured" and no Google error in the browser console.
+   Built and tested; see "Working hours".
+6. **Maps: free OpenStreetMap, no Google (owner's decision 2026-12-03, third message).** The Google Maps change
+   (`a987813` app, `53a5a1c` web) was reverted. The web is back on Leaflet and the app on MapLibre, both with
+   OpenStreetMap tiles from one constant per side (`frontend/src/constants/mapTiles.constants.js`,
+   `app/src/constants/mapTiles.constants.js`) and the OpenStreetMap credit on every map. **No map keys, no billing,
+   nothing to set before the deploy.** `dbb7c2f` was kept: it was a date/lint fix in the live-status panel, not a
+   map change. Everything built after the switch was kept, including `cc1706b`.
 
 ## Verdict
 
-**Ready to deploy once the owner says go AND the web Maps key is set.** The tests pass, the database changes only
-add things, and the cron endpoints are already protected by the existing secrets. Order:
+**Ready to deploy once the owner says go.** The tests pass, the database changes only add things, and the cron
+endpoints are already protected by the existing secrets. Order:
 
-1. Set `VITE_GOOGLE_MAPS_API_KEY` in the frontend Vercel project (hard blocker, above).
-2. Deploy the backend, then smoke-test login and check-in/out against it.
-3. Deploy the web, then check the maps.
-4. Hand out the production APK. The app's Android Maps key goes into `app/.env.production` before the APK is
-   rebuilt; without it, maps in the app say "Map not configured", but nothing that works today stops working.
-5. **Firebase can follow after the deploy.** Until then there's no push; the in-app notification list covers it.
+1. Deploy the backend, then smoke-test login and check-in/out against it.
+2. Deploy the web, then open the Live Map and an attendance location map. Tiles and the OpenStreetMap credit
+   should show.
+3. Hand out the production APK.
+4. **Firebase can follow after the deploy.** Until then there's no push; the in-app notification list covers it.
 
 ## Working hours — the payroll gap rule (new 2026-12-03)
 
@@ -107,7 +98,7 @@ drive letter's case differs, and every file then fails with "failed to find the 
 | Web (Vitest) | 1016 tests — 4 fail in `UserManagementPage.test.jsx` only under the full parallel run (timeouts on this 7.7 GB laptop); the file passes alone 27/27. Known, pre-existing. |
 | App (Jest) | 212 / 212 |
 | Release APK on the emulator, Metro stopped | login, check-in/out, tracking, live status, notifications, calendar — see `log.md` item 9 |
-| Web in Chrome 1280 / 390 | Live Map ("Map not configured"), dashboard "Live staff", attendance summary — no console errors, no overflow |
+| Web in Chrome 1280 / 390 | Live Map, dashboard "Live staff", attendance summary — no console errors, no overflow (maps were Google then; re-tested on OpenStreetMap 2026-12-03, see the log) |
 
 ## Backend — Vercel environment
 
@@ -125,9 +116,10 @@ Nothing **new is required** to start. New OPTIONAL settings (defaults in bracket
 
 ## Web — Vercel environment
 
-- `VITE_GOOGLE_MAPS_API_KEY` — **REQUIRED before the web deploy (hard blocker, see top).** Browser key restricted
-  to the CRM's domains, "Maps JavaScript API" only. Without it every map shows "Map not configured" and no Maps
-  script loads. Today's live maps (Leaflet) would stop showing.
+- Nothing new. Maps need no key (Leaflet + OpenStreetMap).
+- The backend's `GOOGLE_MAPS_API_KEY` is NOT a map: it's the Distance Matrix key that measures travel kilometres
+  for travel logs (and payroll's travel total). It is already required on the live server and was left untouched.
+  Whether to keep it is a separate decision on the WAITING FOR OWNER list.
 
 ## Crons (`backend/vercel.json`) — 3 daily jobs
 
@@ -170,8 +162,7 @@ also call Cron Jobs "a legacy feature [that] will be migrated to Schedules in th
   SHA-1 `6E:01:75:8E:04:92:A1:86:CF:DF:13:F5:C2:62:FA:73:3A:6D:45:4F`.
 - `app/dist/smartrays-production-signed-1.0.apk` → the live backend, HTTPS only. It needs the backend deployed
   first. The live server doesn't have today's endpoints yet.
-- Play Store: create the listing (Play Console account = owner), use Play App Signing, add its SHA-1 to the
-  Maps Android key, store icon `app/store/play-icon-512.png`, the location-tracking declaration + prominent
+- Play Store: create the listing (Play Console account = owner), use Play App Signing, store icon `app/store/play-icon-512.png`, the location-tracking declaration + prominent
   disclosure (already in the app), privacy policy URL.
 
 ## Risks / watch after deploy
@@ -180,8 +171,9 @@ also call Cron Jobs "a legacy feature [that] will be migrated to Schedules in th
    real shift with an offline stretch on the phone. Its hours should not drop where the phone kept recording.
 2. **The month summary now counts DAYS, not records** (owner's decision), on web and app. Numbers fall wherever
    someone had several shifts in a day.
-3. **Maps:** the web key is a hard blocker before the web deploy (see top). In the app, maps say "Map not
-   configured" until the Android key is in and the APK is rebuilt.
+3. **Maps:** OpenStreetMap's public tile server is free but run by volunteers. Its policy asks for visible
+   attribution (done) and light use, which an internal CRM is. If usage grows, change the one tile constant per side
+   to a tile provider. https://operations.osmfoundation.org/policies/tiles/
 4. **Push:** none until Firebase is configured (allowed to follow the deploy). The in-app notification list covers
    the gap, including the new "Hours changed after payroll" notice to admins.
 

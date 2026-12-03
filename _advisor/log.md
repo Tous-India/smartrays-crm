@@ -558,3 +558,23 @@ push taps landing nowhere, invisible map markers, a date-rule violation. Open: t
 - Readiness report: HARD BLOCKER added — `VITE_GOOGLE_MAPS_API_KEY` in the frontend Vercel project before the web
   deploy (live maps are Leaflet today, the branch uses Google Maps, and the key is baked in at build). Firebase
   may follow the deploy.
+
+## OVERNIGHT 2026-12-03 → 12-04 (owner away until the afternoon) — NOT deployed
+Brief: free map · full web test in Chrome (3 roles × 1280/390) · app test on the emulator · rebuild APKs ·
+readiness report · final summary at the top. Screenshots: `_advisor/screenshots/overnight-2026-12-03/`.
+
+### Item 1 — Free map (OpenStreetMap), Google Maps removed
+- Reverted `53a5a1c` (web) and `a987813` (app) together. Applied with no conflicts: no later commit touched a map
+  file. Web: Leaflet + `leaflet.markercluster` are back, `@vis.gl/react-google-maps` / `@googlemaps/markerclusterer`
+  are gone. App: `@maplibre/maplibre-react-native` is back with **Marker** (the ViewAnnotation-invisible fix was
+  already in it), and `react-native-maps` is gone, along with its manifest key and gradle entries.
+- KEPT `dbb7c2f`: not a map change. It's the live-status panel's date key without toLocale*String, plus a lint fix.
+  Reverting it would only bring back a date-rule violation. Also kept: `cc1706b` and everything after the switch.
+- One tile constant per side (`mapTiles.constants.js`), OpenStreetMap credit on every map (LeafletMapView,
+  VisitMap, app TeamMap).
+- Google key variables gone from code, env examples, frontend README, readiness report. The hard blocker was dropped.
+- NOT removed: backend `GOOGLE_MAPS_API_KEY`. It's the Distance Matrix key for travel kilometres (payroll travel
+  total), not a map, and it's required on the live server → WAITING FOR OWNER.
+- Added 4 app tests for the MapLibre TeamMap (tiles from the constant, credit on, Marker not ViewAnnotation,
+  status colour, tap selects). Web map tests 354/354; app 214/214 serially.
+- In-browser / emulator check of every map screen: done in items 2 and 3 (screenshots there).
