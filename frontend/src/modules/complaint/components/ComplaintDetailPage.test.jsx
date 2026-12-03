@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "antd";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import dayjs from "dayjs";
 import ComplaintDetailPage from "./ComplaintDetailPage";
 import useSessionStore from "../../../store/sessionStore";
 import * as complaintApi from "../api/complaintApi";
@@ -96,10 +97,13 @@ describe("ComplaintDetailPage — everything about one complaint", () => {
     await user.click(within(dialog).getByText("High"));
     const date = within(dialog).getByPlaceholderText("Visit date");
     await user.click(date);
-    await user.type(date, "25 Oct 2026{enter}");
+    // A week ahead of the real today: the picker refuses past dates, so a
+    // fixed date here started failing the day after it (found 2026-12-03).
+    const visit = dayjs().add(7, "day");
+    await user.type(date, `${visit.format("DD MMM YYYY")}{enter}`);
     await user.click(within(dialog).getByRole("button", { name: "Assign" }));
 
-    expect(complaintApi.assignComplaint).toHaveBeenCalledWith("t1", { assignedToId: "tech-1", priority: "high", visitDate: "2026-10-25" });
+    expect(complaintApi.assignComplaint).toHaveBeenCalledWith("t1", { assignedToId: "tech-1", priority: "high", visitDate: visit.format("YYYY-MM-DD") });
   });
 
   it("the technician moves it forward, and must give a reason to send it back", async () => {
