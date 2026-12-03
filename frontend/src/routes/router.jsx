@@ -34,6 +34,7 @@ import EmployeeProfilePage from "../pages/EmployeeProfilePage";
 import UserDetailPage from "../pages/UserDetailPage";
 import PortalHomePage from "../pages/PortalHomePage";
 import NotFoundPage from "../pages/NotFoundPage";
+import { ROUTE_PATHS } from "../constants/routePaths.constants";
 
 /**
  * The full §8 route map. Per smartrays.md's fixed routing rule, this is the
@@ -46,8 +47,9 @@ import NotFoundPage from "../pages/NotFoundPage";
  * `PortalLayout` (customer, no internal nav, §8) are separate layout routes
  * under the same auth gate.
  */
-export const router = createBrowserRouter(
-  createRoutesFromElements(
+// Exported on its own (2026-12-03) so a test can mount the real route table
+// in a memory router — `router` below is still the one the app uses.
+export const appRoutes = createRoutesFromElements(
     <>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -92,7 +94,7 @@ export const router = createBrowserRouter(
               flat "Settings" nav item links here. Both concrete routes
               render the same SettingsPage, which picks the active tab from
               the current path (§ sidebar redesign). */}
-          <Route path="settings" element={<Navigate to="settings/users" replace />} />
+          <Route path="settings" element={<Navigate to={ROUTE_PATHS.SETTINGS_USERS} replace />} />
           <Route path="settings/permissions" element={<SettingsPage />} />
           {/* §7.39 — employee-facing routes. Admin/manager keep the combined
               tabbed Attendance page and are unaffected. */}
@@ -112,7 +114,8 @@ export const router = createBrowserRouter(
 
       <Route path="*" element={<NotFoundPage />} />
     </>
-  )
 );
+
+export const router = createBrowserRouter(appRoutes);
 
 export default router;
