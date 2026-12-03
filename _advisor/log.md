@@ -578,3 +578,52 @@ readiness report · final summary at the top. Screenshots: `_advisor/screenshots
 - Added 4 app tests for the MapLibre TeamMap (tiles from the constant, credit on, Marker not ViewAnnotation,
   status colour, tap selects). Web map tests 354/354; app 214/214 serially.
 - In-browser / emulator check of every map screen: done in items 2 and 3 (screenshots there).
+
+### Item 2 — Full web test in real Chrome (local backend + local DB), DONE
+How: Playwright on real Chrome (`D:\Tools\verify\overnight-*.mjs`). Page walk of every page for admin,
+manager and employee at 1280 and 390, plus every action below at both widths. Screenshots are in
+`web-walk/`, `web-maps/`, `actions/` and `flows/` (with `flows/complaints/`).
+
+**Maps (item 1 checked in the browser):** dashboard widget, live map (status colours red/blue/orange/violet,
+tap popup, today's route), clusters in location history, attendance location modal, site-visit detail with
+geofence circle and route. OSM tiles load and the credit shows on every map. No sideways scroll, no console
+errors at either width.
+
+**Actions that work (both widths):** forgot password (generic answer) · reset with a bad token (clear message) ·
+lead add (2 steps) / board / convert to customer / export / import (3-step wizard; a duplicate phone is
+skipped and reported) · customer add (5-step wizard) / contact / contract / payment / share complaint link ·
+payments page · service with subtasks + ticking a subtask · payroll draft → review → PDF/Excel → **approve
+(November, local DB) → 8 payslips, PDF downloads** · all 12 report exports (6 reports × PDF/Excel) ·
+notifications · new user (role "Executive" = employee) · create team · both permission tabs ·
+**leave**: employee applies twice → manager (Sandeep, Team view) approves one, declines one with a reason
+→ employee sees both outcomes + notices · **complaints**: public form matched/unmatched, requirement → lead
+(with the company/household field), admin notified, assign, technician On the way → Working → Resolved
+with note, admin notified at each step, customer status page updates to Resolved, send back needs a reason →
+unassigned again + admin notified, public-form rate limit answers in plain words.
+
+**Bugs found and FIXED (each a separate commit, its test failed first):**
+| # | Bug | Severity | Commit |
+|---|-----|----------|--------|
+| W1 | Typing `/settings` showed a 404 | low | `c0d05d1` |
+| W2 | Forgot password returned 500 for a real account when the email failed and 200 for an unknown address, so it revealed which emails have accounts | low–medium (security) | `d0e3059` |
+| W3 | Leave: after one request, the next opened pre-filled with the old dates and Half Day. A stale End Date before the new Start Date was rejected with only a passing toast | medium (staff get stuck) | `bbd9a35` |
+| W4 | **Leave notices named the day BEFORE the one requested** (browser sends Indian midnight, server clock is UTC): request, approve, decline, unapproved-absence notices and their push. Seen live: 11 Dec showed as "2026-12-10". Now "11 Dec 2026" | medium | `82d0f4f` |
+| W5 | 13 forms (convert lead, contact, contract, customer add/edit, AMC renew, log call, lost reason, payroll adjustment, team, user, reset password, profile) threw an uncaught error in the console whenever OK was pressed with a field missing | low (console only; inline errors were shown) | `977cbef` |
+
+**Found, NOT fixed (logged, low):**
+- Manager's Leave tab opens on **Own** (empty) while the Attendance badge says requests are waiting; they're under
+  the **Team** switch. Suggest opening on Team when the person approves leave. A UX choice, left for you.
+- At 390 px the Attendance tabs (Leave, Live Map, Location History) hide behind "…".
+- At 390 px the payment date-and-time picker is wider than the screen (Sun/Mon columns cut off). The date is
+  pre-filled with now, so it's rarely opened.
+- The same leave day can be requested several times while pending (three identical half days were accepted).
+  Changing that is a leave rule → **WAITING FOR OWNER**.
+- Customer detail: a development-only console warning (Site & Installation card has an odd item count). Cosmetic.
+- An employee typing `/leads` sees an empty table rather than "no access".
+- A user created in December appears in a re-run November payroll, flagged "No salary set". Flagged, not paid.
+- Public form: when the company/household name is missing, the message shows under the call-time buttons, but
+  the empty field itself isn't highlighted.
+
+**Found while testing, NOT changed (rule): attendance day on a UTC server.** Attendance `date` is the SERVER's
+local midnight. The production server clock is UTC, so a check-in between 00:00 and 05:30 IST would count on the
+previous day. Rare for day-shift field staff, but it's an attendance rule → **WAITING FOR OWNER**.
