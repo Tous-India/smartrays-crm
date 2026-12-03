@@ -27,7 +27,7 @@ const OSM_STYLE = {
       type: "raster",
       tiles: [MAP_TILES.url],
       tileSize: MAP_TILES.tileSize,
-      attribution: MAP_TILES.attribution,
+      attribution: MAP_TILES.attributionLink,
     },
   },
   layers: [{ id: "osm", type: "raster", source: "osm" }],
@@ -72,6 +72,11 @@ function TeamMap({ markers, selectedId, onSelect, style }) {
           </Marker>
         ))}
       </MapLibreMap>
+      {/* Always on screen, as OpenStreetMap's tile policy asks — the (i)
+          dialog alone hides it behind a tap (2026-12-03). */}
+      <Text style={styles.credit} pointerEvents="none" testID="team-map-credit">
+        {MAP_TILES.attribution}
+      </Text>
     </View>
   );
 }
@@ -96,6 +101,17 @@ const styles = StyleSheet.create({
   dot: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.brandNavy, borderWidth: 3, borderColor: colors.card },
   dotStale: { backgroundColor: colors.disabled },
   dotSelected: { width: 24, height: 24, borderRadius: 12 },
+  credit: {
+    position: "absolute",
+    left: 0,
+    bottom: 0,
+    fontSize: 10,
+    color: colors.textSecondary,
+    backgroundColor: "rgba(255,255,255,0.8)",
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderTopRightRadius: radius.sm,
+  },
 });
 
 export default TeamMap;

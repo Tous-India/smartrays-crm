@@ -23,6 +23,20 @@ test("draws OpenStreetMap tiles from the one constant, with the OpenStreetMap cr
   expect(MAP_TILES.url).toMatch(/^https:\/\/tile\.openstreetmap\.org\//);
 });
 
+/**
+ * Found on the emulator (2026-12-03): the map's (i) dialog listed only
+ * "MapLibre Android" — MapLibre Android keeps only LINKS from a source's
+ * attribution, and ours was plain text, so the OpenStreetMap credit the tile
+ * policy requires appeared nowhere on the phone.
+ */
+test("the OpenStreetMap credit is on the map itself, and a link for MapLibre's (i) list", async () => {
+  const screen = await render(<TeamMap markers={markers} onSelect={() => {}} />);
+
+  expect(screen.getByTestId("team-map-credit").props.children).toBe("© OpenStreetMap contributors");
+  const sourceCredit = screen.getByTestId("mock-map").props.mapStyle.sources.osm.attribution;
+  expect(sourceCredit).toMatch(/<a href="https:\/\/www\.openstreetmap\.org\/copyright">© OpenStreetMap contributors<\/a>/);
+});
+
 test("one Marker per person (not ViewAnnotation), in the person's status colour; stale is grey", async () => {
   const screen = await render(<TeamMap markers={markers} onSelect={() => {}} />);
 
