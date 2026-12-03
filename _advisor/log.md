@@ -548,3 +548,13 @@ push taps landing nowhere, invisible map markers, a date-rule violation. Open: t
 - Tests: backend 1272/1272, web all but the known flaky file, app 213/213 serially. Fixed a date time-bomb test
   (`1265c43`). Run the tests from `D:\`, not `d:\` (Vitest "failed to find the runner").
 - Still WAITING FOR OWNER: Firebase · Maps keys · move the key password · "phone ready" · deploy go.
+
+## 2026-12-03 (later) — Owner's decisions: past shifts, approved payroll, Maps key (NOT deployed)
+- Past shifts closed before the deploy keep their hours. No recalculation, nothing written.
+- Late fixes after the month's payroll is APPROVED/PAID: the hours stay; the difference goes to
+  `lateHoursCorrections`, and admins get an "attendance_late_hours" notice suggesting a payroll adjustment.
+  3 tests failed before the change; backend 1277/1277.
+  Note: pay is from day counts, so the hours difference is information; any money is the admin's call.
+- Readiness report: HARD BLOCKER added — `VITE_GOOGLE_MAPS_API_KEY` in the frontend Vercel project before the web
+  deploy (live maps are Leaflet today, the branch uses Google Maps, and the key is baked in at build). Firebase
+  may follow the deploy.

@@ -11,13 +11,36 @@ deployed, no Vercel setting changed, the production database was never touched. 
 3. A web test that typed the fixed date "25 Oct 2026" started failing on 26 Oct, because the picker rightly
    refuses past dates. The test now uses a date a week from today (`1265c43`). Test-only change.
 4. Crons checked against Vercel's current limits: they fit every plan, so no merge is needed (see "Crons").
+5. **Owner's decisions 2026-12-03 (second message):** (a) shifts closed before the deploy keep their old hours,
+   with no recalculation; (b) late fixes may raise a shift's hours only until that month's payroll is APPROVED. After
+   that the hours stay, and the difference is recorded and sent to the admin as a payroll adjustment to consider.
+   Built and tested; see "Working hours". (c) The web Maps key is a hard blocker before the web deploy (below).
+
+## ⛔ HARD BLOCKER — web Google Maps key BEFORE the web deploy
+
+Set `VITE_GOOGLE_MAPS_API_KEY` in the **frontend** Vercel project (Production) **before** deploying the web.
+
+- **Why:** the live site (`main`) draws its maps with Leaflet, which needs no key, and they work today. This branch
+  replaces them with Google Maps. Deployed without the key, every map shows "Map not configured", including the
+  Live Map the managers use.
+- **Timing:** `VITE_` values are baked into the bundle when Vite builds it. Setting the key after the deploy changes
+  nothing until there's a new build. Set it first, then deploy.
+- **The key:** a browser key restricted to the CRM's domains (HTTP referrers), with only "Maps JavaScript API"
+  enabled. The Google Cloud project and billing are the owner's.
+- **Check after the web deploy:** open the Live Map and the attendance map in production. The map should draw, with
+  no "Map not configured" and no Google error in the browser console.
 
 ## Verdict
 
-**Ready to deploy once the owner says go**. The tests pass, the database changes only add things, and the cron
-endpoints are already protected by the existing secrets. Do it in this order: backend → web → (after a smoke
-test) hand out the production APK. Before inviting staff, add the Google Maps keys and the Firebase files; without
-them the maps say "Map not configured" and there's no push. Everything else works without them.
+**Ready to deploy once the owner says go AND the web Maps key is set.** The tests pass, the database changes only
+add things, and the cron endpoints are already protected by the existing secrets. Order:
+
+1. Set `VITE_GOOGLE_MAPS_API_KEY` in the frontend Vercel project (hard blocker, above).
+2. Deploy the backend, then smoke-test login and check-in/out against it.
+3. Deploy the web, then check the maps.
+4. Hand out the production APK. The app's Android Maps key goes into `app/.env.production` before the APK is
+   rebuilt; without it, maps in the app say "Map not configured", but nothing that works today stops working.
+5. **Firebase can follow after the deploy.** Until then there's no push; the in-app notification list covers it.
 
 ## Working hours — the payroll gap rule (new 2026-12-03)
 
@@ -43,18 +66,33 @@ red bands now read `untrackedGaps`, so they agree with the server and with payro
 All 30 closed shifts with gaps in the local DB give the same hours under both rules. None of them had fixes inside
 a gap.
 
+**Late fixes and approved payroll (owner's decision 2026-12-03):** if queued fixes arrive after checkout, the hours
+may rise only while that month's payroll is draft or in review. Once it is **approved or paid**, the shift keeps the
+hours the payslip showed. The fixes are still stored. The would-be difference is added to the shift's
+`lateHoursCorrections` (payslip hours, tracked hours, difference, payroll month). Every admin also gets an in-app
+notification ("Hours changed after payroll", also sent as a push once Firebase is on), for example:
+
+> Field Employee's shift on 3 Dec 2026: late location fixes make it 2.42 h (payslip used 0.35 h, +2.07 h).
+> December 2026 payroll is approved, so the shift was not changed — add a payroll adjustment if due.
+
+A second batch that doesn't change the tracked hours doesn't notify again. The shift's month is the same calendar
+month payroll counts it in. Tests: 7 new, 3 of them (approved, paid, no repeat notice) failing before the change;
+the draft/review tests guard the behaviour that already worked.
+
+Note: pay is calculated from DAY counts, not hours. `workingHours` is "reported only" on the payslip. So the hours
+difference is information for the admin, and any money adjustment is the admin's judgement.
+
 **Watch:**
-- Records closed before the deploy are NOT recalculated. They keep the old numbers; recalculating past shifts
-  would change payroll history, which is the owner's call.
-- A shift's hours can now go UP after checkout, when its queued fixes arrive. If payroll for that month has already
-  been run, the payslip does not change by itself.
+- Shifts closed before the deploy are NOT recalculated and keep their old hours (owner's decision 2026-12-03).
 - During an OPEN shift the web still shows every raw gap as "Not Tracked". The deduction is settled at checkout.
+- An admin's own correction of an approved month's shift (PATCH) is not blocked by this rule. That's unchanged and
+  deliberate: it's an explicit admin action.
 
 ## Tests (2026-12-03)
 
 | Suite | Result |
 |---|---|
-| Backend (Vitest + in-memory Mongo) | **1272 / 1272** (7 new gap-rule tests; 6 failed before the fix) |
+| Backend (Vitest + in-memory Mongo) | **1277 / 1277** (12 gap-rule tests: 6 failed before the gap fix, 3 more before the approved-payroll cut-off) |
 | Web (Vitest) | 1021 — the 3 known `UserManagementPage.test.jsx` timeouts under the full parallel run (passes alone 27/27); all else passes |
 | App (Jest) | **213 / 213** run serially (`--runInBand`). In the parallel run 6 screen tests time out on this 7.7 GB laptop. |
 
@@ -87,8 +125,9 @@ Nothing **new is required** to start. New OPTIONAL settings (defaults in bracket
 
 ## Web — Vercel environment
 
-- `VITE_GOOGLE_MAPS_API_KEY` — browser key restricted to the CRM's domains, "Maps JavaScript API" only.
-  Without it every map shows "Map not configured" and no Maps script loads.
+- `VITE_GOOGLE_MAPS_API_KEY` — **REQUIRED before the web deploy (hard blocker, see top).** Browser key restricted
+  to the CRM's domains, "Maps JavaScript API" only. Without it every map shows "Map not configured" and no Maps
+  script loads. Today's live maps (Leaflet) would stop showing.
 
 ## Crons (`backend/vercel.json`) — 3 daily jobs
 
@@ -141,8 +180,10 @@ also call Cron Jobs "a legacy feature [that] will be migrated to Schedules in th
    real shift with an offline stretch on the phone. Its hours should not drop where the phone kept recording.
 2. **The month summary now counts DAYS, not records** (owner's decision), on web and app. Numbers fall wherever
    someone had several shifts in a day.
-3. **Maps:** "Map not configured" until the keys are in.
-4. **Push:** none until Firebase is configured; the in-app notifications list covers the gap.
+3. **Maps:** the web key is a hard blocker before the web deploy (see top). In the app, maps say "Map not
+   configured" until the Android key is in and the APK is rebuilt.
+4. **Push:** none until Firebase is configured (allowed to follow the deploy). The in-app notification list covers
+   the gap, including the new "Hours changed after payroll" notice to admins.
 
 ## Rollback
 
