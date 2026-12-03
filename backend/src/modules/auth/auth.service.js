@@ -176,7 +176,15 @@ export async function requestPasswordReset(email) {
   await user.save();
 
   const resetUrl = `${env.clientOrigin}/reset-password?token=${rawToken}`;
-  await sendPasswordResetEmail({ to: user.email, resetUrl });
+
+  // A failed send must answer exactly like an unknown address: a 500 here
+  // (and a 200 for addresses with no account) would tell anyone which emails
+  // have accounts. The failure goes to the server log instead (2026-12-03).
+  try {
+    await sendPasswordResetEmail({ to: user.email, resetUrl });
+  } catch (error) {
+    console.error(`[auth] password reset email could not be sent: ${error.message}`);
+  }
 }
 
 /**

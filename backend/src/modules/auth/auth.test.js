@@ -391,6 +391,22 @@ describe("POST /auth/forgot-password", () => {
     expect(sendPasswordResetEmailMock).not.toHaveBeenCalled();
   });
 
+  // Found in the 2026-12-03 overnight test: with email down, a REAL account
+  // got a 500 while an unknown address got the generic 200 — the status
+  // code told anyone which addresses have accounts.
+  it("when the email cannot be sent, still answers exactly like an unknown address (no account leak)", async () => {
+    sendPasswordResetEmailMock.mockRejectedValueOnce(new Error("getaddrinfo ENOTFOUND smtp.example"));
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const real = await request(app).post("/api/v1/auth/forgot-password").send({ email: ADMIN_EMAIL });
+    const unknown = await request(app).post("/api/v1/auth/forgot-password").send({ email: "nobody@test.local" });
+
+    expect(real.status).toBe(200);
+    expect(real.body).toEqual(unknown.body);
+    expect(errorLog).toHaveBeenCalled(); // the failure is still visible to whoever runs the server
+    errorLog.mockRestore();
+  });
+
   it("is rejected for an invalid email", async () => {
     const response = await request(app)
       .post("/api/v1/auth/forgot-password")
