@@ -4,6 +4,8 @@ import { getTestApp } from "../../../tests/helpers/testApp.js";
 import { createUserDirectly, loginAsAgent } from "../../../tests/helpers/authHelpers.js";
 import LocationPing from "../location/location.model.js";
 import Attendance from "./attendance.model.js";
+import Payroll from "../payroll/payroll.model.js";
+import Notification from "../notification/notification.model.js";
 
 /**
  * Payroll gap rule (owner's decision, 2026-12-03):
@@ -38,6 +40,7 @@ const CENTER = { lat: 28.49, lng: 77.08 };
 const TEST_PHOTO = "data:image/jpeg;base64,ZmFrZWltYWdlZGF0YQ==";
 
 let app;
+let admin;
 let employee;
 let employeeAgent;
 let adminAgent;
@@ -90,7 +93,7 @@ beforeAll(async () => {
     role: "employee",
     permissions: { location: { view: true } },
   });
-  await createUserDirectly({ name: "Admin", email: "admin@test.local", password: "AdminPass123!", role: "admin" });
+  admin = await createUserDirectly({ name: "Admin", email: "admin@test.local", password: "AdminPass123!", role: "admin" });
   employeeAgent = await loginAsAgent(app, "field@test.local", "Password123");
   adminAgent = await loginAsAgent(app, "admin@test.local", "AdminPass123!");
 });
@@ -98,7 +101,29 @@ beforeAll(async () => {
 afterEach(async () => {
   await LocationPing.deleteMany({});
   await Attendance.deleteMany({});
+  await Payroll.deleteMany({});
+  await Notification.deleteMany({});
 });
+
+/** This employee's payroll for the month the shift belongs to, at `status`. */
+async function payrollFor(shift, status) {
+  const day = new Date(shift.date);
+  return Payroll.create({
+    employeeId: employee._id,
+    month: day.getMonth() + 1,
+    year: day.getFullYear(),
+    daysInMonth: 30,
+    presentDays: 20,
+    paidLeaveDays: 0,
+    unpaidDeductionDays: 0,
+    grossAmount: 30000,
+    netAmount: 30000,
+    workingHoursTotal: 160,
+    status,
+    generatedAt: new Date(),
+    paidOn: new Date(),
+  });
+}
 
 afterAll(async () => {
   await stopTestDatabase();
@@ -191,5 +216,69 @@ describe("working hours: a silent window deducts only where the phone recorded n
 
     expect(response.status).toBe(200);
     expect(response.body.data.workingHours).toBe(record.workingHours);
+  });
+});
+
+/**
+ * Owner's decision 2026-12-03: late fixes may raise a shift's hours only until
+ * that month's payroll is APPROVED. After that the shift's hours stay as the
+ * payslip showed them; the late fixes are kept, the difference is recorded on
+ * the shift, and the admin is told, so it can be added as a payroll adjustment.
+ */
+describe("late fixes after the month's payroll is approved", () => {
+  for (const status of ["draft", "review"]) {
+    it(`payroll still ${status}: late fixes raise the hours`, async () => {
+      const shift = await deepakShift();
+      await payrollFor(shift, status);
+      const before = (await checkOut()).body.data;
+
+      await uploadQueued(everyFiveMinutes(120, 5));
+
+      const after = await Attendance.findById(before._id).lean();
+      expect(after.workingHours).toBeGreaterThan(2.3);
+      expect(after.lateHoursCorrections ?? []).toHaveLength(0);
+    });
+  }
+
+  for (const status of ["approved", "paid"]) {
+    it(`payroll ${status}: hours stay, the fixes are kept, the difference is recorded and the admin told`, async () => {
+      const shift = await deepakShift();
+      await payrollFor(shift, status);
+      const before = (await checkOut()).body.data;
+
+      await uploadQueued(everyFiveMinutes(120, 5));
+
+      const after = await Attendance.findById(before._id).lean();
+      expect(after.workingHours).toBe(before.workingHours);
+      expect(after.untrackedGaps).toHaveLength(1);
+      expect(await LocationPing.countDocuments({ attendanceId: before._id })).toBe(24);
+
+      expect(after.lateHoursCorrections).toHaveLength(1);
+      const correction = after.lateHoursCorrections[0];
+      const grossMs = new Date(after.checkOut.time) - new Date(after.checkIn.time);
+      expect(correction.payslipHours).toBe(before.workingHours);
+      expect(correction.trackedHours).toBe(hours(grossMs));
+      expect(correction.differenceHours).toBe(Math.round((hours(grossMs) - before.workingHours) * 100) / 100);
+
+      const notes = await Notification.find({ userId: admin._id, type: "attendance_late_hours" }).lean();
+      expect(notes).toHaveLength(1);
+      expect(notes[0].message).toContain("Field Employee");
+      expect(notes[0].message).toContain(`+${correction.differenceHours.toFixed(2)} h`);
+      expect(notes[0].message).toMatch(/payroll adjustment/i);
+      expect(await Notification.countDocuments({ userId: employee._id, type: "attendance_late_hours" })).toBe(0);
+    });
+  }
+
+  it("payroll approved: a later batch that changes nothing more does not notify again", async () => {
+    const shift = await deepakShift();
+    await payrollFor(shift, "approved");
+    await checkOut();
+
+    await uploadQueued(everyFiveMinutes(120, 5));
+    await uploadQueued([3]); // after the gap closed — changes nothing
+
+    const after = await Attendance.findOne({ _id: shift._id }).lean();
+    expect(after.lateHoursCorrections).toHaveLength(1);
+    expect(await Notification.countDocuments({ type: "attendance_late_hours" })).toBe(1);
   });
 });

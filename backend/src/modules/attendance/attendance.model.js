@@ -133,6 +133,25 @@ const attendanceSchema = new mongoose.Schema(
       ],
       default: undefined,
     },
+    // Owner's decision 2026-12-03: once the month's payroll is APPROVED (or
+    // paid), late fixes no longer change workingHours — the payslip showed
+    // them. Each time late fixes WOULD have changed them, the difference is
+    // recorded here (and the admin notified) so it can be raised as a payroll
+    // adjustment. Latest last; `trackedHours` is what the hours would now be.
+    lateHoursCorrections: {
+      type: [
+        {
+          _id: false,
+          recordedAt: { type: Date, required: true },
+          payslipHours: { type: Number, required: true },
+          trackedHours: { type: Number, required: true },
+          differenceHours: { type: Number, required: true },
+          payrollMonth: { type: Number, required: true },
+          payrollYear: { type: Number, required: true },
+        },
+      ],
+      default: undefined,
+    },
     // Geofencing (added later) — periods during the shift where a location
     // ping landed more than GEOFENCE_RADIUS_METERS from checkIn.coords (this
     // shift's geofence center, reused as-is — no separate storage needed);

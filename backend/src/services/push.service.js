@@ -108,6 +108,7 @@ const PRESENTATION = {
   leave_unapproved_absence: { title: "Absence recorded", channelId: CHANNELS.LEAVE },
   attendance_check_in: { title: "Check-in", channelId: CHANNELS.ATTENDANCE },
   attendance_check_out: { title: "Check-out", channelId: CHANNELS.ATTENDANCE },
+  attendance_late_hours: { title: "Hours changed after payroll", channelId: CHANNELS.ATTENDANCE },
   attendance_break_in: { title: "Break", channelId: CHANNELS.ATTENDANCE },
   attendance_break_out: { title: "Break over", channelId: CHANNELS.ATTENDANCE },
   shift_open_reminder: { title: "Still checked in?", channelId: CHANNELS.REMINDERS },

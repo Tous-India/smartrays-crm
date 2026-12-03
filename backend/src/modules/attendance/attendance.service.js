@@ -377,6 +377,85 @@ export async function settleWorkingHours(record) {
     return record;
   }
 
+  const { untrackedGaps, workingHours } = await trackedHours(record);
+  record.untrackedGaps = untrackedGaps;
+  record.workingHours = workingHours;
+
+  return record;
+}
+
+/**
+ * For queued fixes that land in a shift that has ALREADY closed (the batch
+ * upload). Owner's decision 2026-12-03: the hours may rise until that
+ * month's payroll is approved. Once it is approved or paid, the shift keeps
+ * the hours the payslip showed; the fixes themselves are already stored, and
+ * the would-be difference is recorded in `lateHoursCorrections` and sent to
+ * every admin, so it can be added as a payroll adjustment. Notifies only
+ * when the tracked hours actually moved since the last record. Does not save.
+ */
+export async function settleLateFixes(record) {
+  if (!record.checkIn?.time || !record.checkOut?.time) {
+    return record;
+  }
+
+  const frozenBy = await approvedPayrollFor(record);
+
+  if (!frozenBy) {
+    return settleWorkingHours(record);
+  }
+
+  const { workingHours: tracked } = await trackedHours(record);
+  const corrections = record.lateHoursCorrections || [];
+  const lastTracked = corrections.length ? corrections[corrections.length - 1].trackedHours : record.workingHours;
+
+  if (tracked === lastTracked) {
+    return record;
+  }
+
+  const payslipHours = record.workingHours ?? 0;
+  const differenceHours = Math.round((tracked - payslipHours) * 100) / 100;
+  record.lateHoursCorrections = [
+    ...corrections,
+    { recordedAt: new Date(), payslipHours, trackedHours: tracked, differenceHours, payrollMonth: frozenBy.month, payrollYear: frozenBy.year },
+  ];
+
+  await notifyLateHours(record, frozenBy, payslipHours, tracked, differenceHours);
+
+  return record;
+}
+
+/** The shift's month — the same local-calendar month payroll counts it in — if its payroll is approved or paid. */
+async function approvedPayrollFor(record) {
+  const day = new Date(record.date);
+
+  return Payroll.findOne({
+    employeeId: record.employeeId,
+    month: day.getMonth() + 1,
+    year: day.getFullYear(),
+    status: { $in: ["approved", "paid"] },
+  })
+    .select("month year status")
+    .lean();
+}
+
+async function notifyLateHours(record, payroll, payslipHours, tracked, differenceHours) {
+  const employee = await User.findById(record.employeeId).select("name").lean();
+  const day = new Date(record.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const monthName = new Date(payroll.year, payroll.month - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const sign = differenceHours >= 0 ? "+" : "−";
+  const message =
+    `${employee?.name || "An employee"}'s shift on ${day}: late location fixes make it ${tracked.toFixed(2)} h ` +
+    `(payslip used ${payslipHours.toFixed(2)} h, ${sign}${Math.abs(differenceHours).toFixed(2)} h). ` +
+    `${monthName} payroll is ${payroll.status}, so the shift was not changed — add a payroll adjustment if due.`;
+
+  const admins = await User.find({ role: "admin" }).select("_id").lean();
+  await Promise.all(
+    admins.map((one) => createNotification(one._id, "attendance_late_hours", message, { module: "attendance", id: record._id }))
+  );
+}
+
+/** What the hours come to from the fixes stored right now — no writes. */
+async function trackedHours(record) {
   const gaps = record.connectivityGaps || [];
   const fixes =
     gaps.length === 0
@@ -389,10 +468,12 @@ export async function settleWorkingHours(record) {
           .lean();
 
   const thresholdMs = Number(env.attendanceGapThresholdMinutes) * 60000;
-  record.untrackedGaps = untrackedWindows(gaps, fixes.map((fix) => fix.capturedAt), thresholdMs);
-  record.workingHours = computeWorkingHours(record.checkIn.time, record.checkOut.time, record.untrackedGaps, breakDurationMs(record));
+  const untrackedGaps = untrackedWindows(gaps, fixes.map((fix) => fix.capturedAt), thresholdMs);
 
-  return record;
+  return {
+    untrackedGaps,
+    workingHours: computeWorkingHours(record.checkIn.time, record.checkOut.time, untrackedGaps, breakDurationMs(record)),
+  };
 }
 
 /** What a settled record deducted: its untrackedGaps, or — settled before the 2026-12-03 rule — every gap. */

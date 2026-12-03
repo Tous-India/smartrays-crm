@@ -28,6 +28,9 @@ const NOTIFICATION_TYPES = [
   "attendance_break_in",
   "attendance_break_out",
   "attendance_check_out",
+  // 2026-12-03 — late location fixes would change a shift's hours, but that
+  // month's payroll is already approved: to admins, with the difference.
+  "attendance_late_hours",
   // §7.72 — a service (internal work item) was assigned or reassigned to you.
   "service_assigned",
   // §7.74 — a shift still open well past a normal length: "did you forget
