@@ -6,6 +6,7 @@ import TodayShiftCard from "../../attendance/components/TodayShiftCard";
 import ServicesDueCard from "../components/ServicesDueCard";
 import ComplaintsCard from "../components/ComplaintsCard";
 import MyStatusCard from "../../live/components/MyStatusCard";
+import useRefetchOnSync from "../../../hooks/useRefetchOnSync";
 import TodayGlanceCard from "../../live/components/TodayGlanceCard";
 import NotificationBell from "../../notifications/components/NotificationBell";
 import { listNotifications } from "../../notifications/api/notificationApi";
@@ -60,6 +61,9 @@ function HomeScreen({ navigation }) {
   const myStatus = useServerData(async () => (await getMyLiveStatus()).data.data, { deps: [user?._id, openRecord?._id] });
   const liveMeta = useLiveMeta();
   const { refetch: refetchMyStatus } = myStatus;
+  // …and again once the queued locations have reached the office, or the app
+  // is back from the background — or it keeps saying "Offline" (2026-12-03).
+  useRefetchOnSync(trackingState.queuedCount, refetchMyStatus);
 
   // Today at a glance (2026-10-23): for whoever may see the team's
   // locations — a manager their team, an admin everyone.
