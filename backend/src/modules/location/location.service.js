@@ -1,7 +1,7 @@
 import ApiError from "../../utils/ApiError.js";
 import { can } from "../../helpers/permission.helper.js";
 import { env } from "../../config/env.js";
-import { applyGeofenceCheck, closeOpenGeofenceViolation } from "../attendance/attendance.service.js";
+import { applyGeofenceCheck, closeOpenGeofenceViolation, settleWorkingHours } from "../attendance/attendance.service.js";
 import { signedAttendancePhotoUrl } from "../../services/cloudinary.service.js";
 import LocationPing, { LOCATION_PING_TTL_SECONDS } from "./location.model.js";
 import Attendance from "../attendance/attendance.model.js";
@@ -249,6 +249,10 @@ async function applyGeofenceToBatch(entries) {
   for (const shift of touched.values()) {
     if (shift.checkOut?.time) {
       closeOpenGeofenceViolation(shift, shift.checkOut.time);
+      // Payroll gap rule (2026-12-03): fixes captured during a silent window
+      // and uploaded after checkout still prove the employee was tracked.
+      // eslint-disable-next-line no-await-in-loop
+      await settleWorkingHours(shift);
       // eslint-disable-next-line no-await-in-loop
       await shift.save();
     }

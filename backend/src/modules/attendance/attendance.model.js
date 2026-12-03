@@ -116,6 +116,23 @@ const attendanceSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    // Payroll gap rule (2026-12-03): the parts of connectivityGaps that were
+    // actually DEDUCTED from workingHours — the stretches in which the phone
+    // captured no location at all (see untrackedTime.js). Set whenever
+    // workingHours is computed at checkout, and refreshed when queued fixes
+    // arrive after it. `default: undefined` on purpose: records settled
+    // before this rule have no value here, and readers fall back to
+    // connectivityGaps — which is exactly what those records deducted.
+    untrackedGaps: {
+      type: [
+        {
+          _id: false,
+          start: { type: Date, required: true },
+          end: { type: Date, required: true },
+        },
+      ],
+      default: undefined,
+    },
     // Geofencing (added later) — periods during the shift where a location
     // ping landed more than GEOFENCE_RADIUS_METERS from checkIn.coords (this
     // shift's geofence center, reused as-is — no separate storage needed);
@@ -136,8 +153,9 @@ const attendanceSchema = new mongoose.Schema(
       ],
       default: [],
     },
-    // §6.5 — computed once at checkout: (checkOut.time - checkIn.time) minus
-    // total connectivityGaps duration, in hours. Null until checkout.
+    // §6.5 — computed at checkout: (checkOut.time - checkIn.time) minus the
+    // untracked parts of connectivityGaps (untrackedGaps) minus the break, in
+    // hours. Null until checkout. Recomputed if queued fixes arrive later.
     workingHours: {
       type: Number,
       default: null,

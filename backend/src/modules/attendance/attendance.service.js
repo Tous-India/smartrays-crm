@@ -11,6 +11,8 @@ import User from "../user/user.model.js";
 import Payroll from "../payroll/payroll.model.js";
 import AttendanceRetentionLog from "./attendanceRetentionLog.model.js";
 import ShiftReminder from "./shiftReminder.model.js";
+import LocationPing from "../location/location.model.js";
+import { untrackedWindows } from "./untrackedTime.js";
 
 /**
  * Opens a new attendance record for "now". Rejects (403) if the requesting
@@ -106,12 +108,7 @@ export async function checkOut(requestingUser, coords, photo) {
     photoUrl: upload?.secureUrl || null,
     photoPublicId: upload?.publicId || null,
   };
-  openRecord.workingHours = computeWorkingHours(
-    openRecord.checkIn.time,
-    now,
-    openRecord.connectivityGaps,
-    breakDurationMs(openRecord)
-  );
+  await settleWorkingHours(openRecord);
 
   await openRecord.save();
 
@@ -354,11 +351,53 @@ export function closeOpenGeofenceViolation(attendance, now) {
  * places (hours).
  */
 function computeWorkingHours(checkInTime, checkOutTime, connectivityGaps, breakMs = 0) {
+  // `connectivityGaps` here is whatever is DEDUCTED: a closed shift's
+  // untrackedGaps (see settleWorkingHours), or [] for a manual record.
   const grossMs = checkOutTime - checkInTime;
   const gapMs = connectivityGaps.reduce((total, gap) => total + (gap.end - gap.start), 0);
   const netMs = Math.max(0, grossMs - gapMs - breakMs);
 
   return Math.round((netMs / 3600000) * 100) / 100;
+}
+
+/**
+ * Payroll gap rule (owner's decision, 2026-12-03): a silent window counts
+ * against working hours only where the phone recorded NO locations. Reads
+ * this shift's pings captured inside its connectivityGaps (`capturedAt`, so
+ * fixes uploaded late from the offline queue count), stores the stretches
+ * left uncovered as `untrackedGaps`, and computes workingHours from those.
+ * A gap with no fixes at all — signed out, phone off — still deducts whole.
+ *
+ * Called at checkout, and again by the batch upload when queued fixes land
+ * in a shift that has already closed. Does not save. A no-op on an open
+ * shift: hours are only settled once there is a checkout.
+ */
+export async function settleWorkingHours(record) {
+  if (!record.checkIn?.time || !record.checkOut?.time) {
+    return record;
+  }
+
+  const gaps = record.connectivityGaps || [];
+  const fixes =
+    gaps.length === 0
+      ? []
+      : await LocationPing.find({
+          attendanceId: record._id,
+          $or: gaps.map((gap) => ({ capturedAt: { $gt: gap.start, $lt: gap.end } })),
+        })
+          .select("capturedAt")
+          .lean();
+
+  const thresholdMs = Number(env.attendanceGapThresholdMinutes) * 60000;
+  record.untrackedGaps = untrackedWindows(gaps, fixes.map((fix) => fix.capturedAt), thresholdMs);
+  record.workingHours = computeWorkingHours(record.checkIn.time, record.checkOut.time, record.untrackedGaps, breakDurationMs(record));
+
+  return record;
+}
+
+/** What a settled record deducted: its untrackedGaps, or — settled before the 2026-12-03 rule — every gap. */
+function deductedGaps(record) {
+  return Array.isArray(record.untrackedGaps) ? record.untrackedGaps : record.connectivityGaps;
 }
 
 /**
@@ -526,7 +565,7 @@ export async function adjustAttendance(attendanceId, payload, requestingUser, op
 
   record.workingHours =
     record.checkIn.time && record.checkOut.time
-      ? computeWorkingHours(record.checkIn.time, record.checkOut.time, record.connectivityGaps, breakDurationMs(record))
+      ? computeWorkingHours(record.checkIn.time, record.checkOut.time, deductedGaps(record), breakDurationMs(record))
       : null;
 
   record.isManuallyAdjusted = true;
