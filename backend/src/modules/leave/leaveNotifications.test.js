@@ -224,3 +224,44 @@ describe("Leave decisions — the employee is told which one", () => {
     expect(rows[0].type).toBe("leave_unapproved_absence");
   });
 });
+
+// Overnight 2026-12-03: the browser sends Indian midnight (18:30 UTC the day
+// before), and the production server clock is UTC — so every leave notice
+// named the day BEFORE the one requested.
+describe("Leave notices name the day the employee picked (India time)", () => {
+  const ELEVENTH_IN_INDIA = "2027-04-10T18:30:00.000Z"; // 11 Apr 2027, 00:00 IST
+
+  async function requestEleventh() {
+    const agent = await loginAsAgent(app, "employee@lv.local", "Password123");
+    const res = await agent.post("/api/v1/leave/request").send({
+      startDate: ELEVENTH_IN_INDIA,
+      endDate: ELEVENTH_IN_INDIA,
+      type: "unpaid",
+      isHalfDay: true,
+      reason: "doctor",
+    });
+    expect(res.status).toBe(201);
+    return res.body.data;
+  }
+
+  it("the request notice says 11 Apr 2027", async () => {
+    await requestEleventh();
+
+    const [row] = await Notification.find({ type: "leave_requested" }).lean();
+    expect(row.message).toContain("11 Apr 2027");
+    expect(row.message).not.toContain("2027-04-10");
+  });
+
+  it("the approved and declined notices say 11 Apr 2027", async () => {
+    const first = await requestEleventh();
+    await managerAgent.patch(`/api/v1/leave/${first._id}/approve`).send();
+    const [approved] = await Notification.find({ type: "leave_approved" }).lean();
+    expect(approved.message).toContain("11 Apr 2027");
+
+    await Leave.deleteMany({});
+    const second = await requestEleventh();
+    await managerAgent.patch(`/api/v1/leave/${second._id}/decline`).send({ reason: "busy" });
+    const [declined] = await Notification.find({ type: "leave_declined" }).lean();
+    expect(declined.message).toContain("11 Apr 2027");
+  });
+});

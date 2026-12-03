@@ -111,8 +111,16 @@ async function notifyLeaveDecision(leave, adminUser) {
   await createNotification(leave.employeeId, type, message, { module: "leave", id: leave._id });
 }
 
+// India time, not UTC: the browser sends the picked day as Indian midnight
+// (18:30 UTC the day before), so a UTC date named the previous day in every
+// notice (2026-12-03).
 function formatDate(date) {
-  return new Date(date).toISOString().slice(0, 10);
+  return new Date(date).toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 /**
