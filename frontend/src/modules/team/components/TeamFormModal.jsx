@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Form, Input, Select } from "antd";
 import useTeamTypes from "../hooks/useTeamTypes";
 
@@ -52,7 +53,10 @@ function TeamFormModal({ open, mode, initialTeam, users, onCancel, onSubmit, isS
     .map((user) => ({ value: user._id, label: user.name }));
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     await onSubmit(values);
   }
 

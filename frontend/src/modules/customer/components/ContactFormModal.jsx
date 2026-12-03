@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Form, Input, Checkbox, Row, Col } from "antd";
 
 /**
@@ -26,7 +27,10 @@ function ContactFormModal({ open, mode, initialContact, onCancel, onSubmit, isSu
   }, [open, mode, initialContact, form]);
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     onSubmit(values);
   }
 

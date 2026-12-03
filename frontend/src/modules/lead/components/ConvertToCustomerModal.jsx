@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Form, Input, InputNumber, Select, Row, Col } from "antd";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 
@@ -40,7 +41,10 @@ function ConvertToCustomerModal({ open, lead, onCancel, onConfirm, isSubmitting 
   }, [open, lead, form]);
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     await onConfirm(values);
   }
 

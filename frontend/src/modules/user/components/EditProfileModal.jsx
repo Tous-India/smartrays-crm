@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Form, Input, App } from "antd";
 import { updateUser } from "../api/userApi";
 import useSessionStore from "../../../store/sessionStore";
@@ -33,7 +34,10 @@ function EditProfileModal({ open, onClose }) {
   }, [open, user, form]);
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     setIsSubmitting(true);
     try {
       await updateUser(user._id, values);

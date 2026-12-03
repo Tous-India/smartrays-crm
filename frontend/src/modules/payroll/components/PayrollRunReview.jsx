@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import dayjs from "dayjs";
 import {
   Alert,
@@ -172,7 +173,10 @@ function PayrollRunReview({ month: monthProp, year: yearProp, onChanged }) {
   }
 
   async function submitAdjustment() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     // The form always takes a positive number; the COLUMN decides the sign, so
     // nobody has to remember that a deduction is negative.
     const magnitude = Math.abs(values.amount);

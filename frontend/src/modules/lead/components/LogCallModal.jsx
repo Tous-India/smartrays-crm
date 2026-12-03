@@ -1,4 +1,5 @@
 import { Modal, Form, DatePicker, InputNumber, Select, Input } from "antd";
+import { validatedValues } from "../../../utils/form.utils";
 import { CALL_OUTCOMES, CALL_OUTCOME_LABELS } from "../constants/lead.constants";
 
 const OUTCOME_OPTIONS = CALL_OUTCOMES.map((outcome) => ({
@@ -17,7 +18,10 @@ function LogCallModal({ open, onCancel, onSubmit, isSubmitting }) {
   const [form] = Form.useForm();
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
 
     await onSubmit({
       calledAt: values.calledAt.toISOString(),
