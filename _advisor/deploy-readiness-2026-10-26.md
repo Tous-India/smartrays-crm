@@ -1,7 +1,16 @@
-# Deploy readiness — 2026-10-26 (NOT deployed)
+# Deploy readiness — updated 2026-12-03 (NOT deployed)
 
-Branch: `backup/full-2026-10-23` — 179 commits ahead of `main`. Nothing has been deployed, no Vercel setting
-changed, the production database was never touched. Deploying is the owner's go.
+Branch: `backup/full-2026-12-03` (pushed; local = remote) — 183 commits ahead of `main`. Nothing has been
+deployed, no Vercel setting changed, the production database was never touched. Deploying is the owner's go.
+
+## What changed since 2026-10-26
+
+1. **Payroll gap rule — done (owner's yes, 2026-12-03).** See "Working hours" below. Commit `657e8a6`.
+2. Leave approvals in the app: a refusal now shows inside the row that was decided, not off-screen at the
+   top (`af5ba4a`).
+3. A web test that typed the fixed date "25 Oct 2026" started failing on 26 Oct, because the picker rightly
+   refuses past dates. The test now uses a date a week from today (`1265c43`). Test-only change.
+4. Crons checked against Vercel's current limits: they fit every plan, so no merge is needed (see "Crons").
 
 ## Verdict
 
@@ -9,6 +18,48 @@ changed, the production database was never touched. Deploying is the owner's go.
 endpoints are already protected by the existing secrets. Do it in this order: backend → web → (after a smoke
 test) hand out the production APK. Before inviting staff, add the Google Maps keys and the Firebase files; without
 them the maps say "Map not configured" and there's no push. Everything else works without them.
+
+## Working hours — the payroll gap rule (new 2026-12-03)
+
+**Rule:** a silent window counts against working hours only where the phone recorded NO locations. Fixes captured
+during the window prove the employee was tracked, so they cancel the deduction. That includes fixes queued offline
+and uploaded later, judged by when they were captured (`capturedAt`). Signed-out / phone-off windows still deduct.
+
+**How:** each gap is cut at its captured fixes. Only the stretches longer than 10 minutes
+(`ATTENDANCE_GAP_THRESHOLD_MINUTES`, the same threshold that defines a gap) are deducted. The deducted stretches
+are stored on the record as `untrackedGaps`. That list is needed because pings expire after 45 days, and an admin
+correction reuses the stored list. If queued fixes arrive after checkout, the batch upload recalculates the hours.
+The raw `connectivityGaps` are kept as they are.
+
+**Same numbers everywhere:** the app shows the server's `workingHours`. The web's "Connected" / "Not Tracked" and
+red bands now read `untrackedGaps`, so they agree with the server and with payroll.
+
+| Case | Before | After |
+|---|---|---|
+| Deepak, 23 Oct 6:23–8:48 PM (local DB, real record), signed out 6:44–8:47, no fixes in that window | 0.37 h | **0.37 h** (unchanged — signed out still deducts) |
+| Offline queue (test): 2h 25m shift, server hears nothing from 21 min in until checkout, phone captured a fix every 5 min, uploaded from the queue | 0.35 h | **2.42 h** |
+| Partly covered (test): same shift, fixes for the first hour of the silence, then the phone died | 0.35 h | **1.42 h** |
+
+All 30 closed shifts with gaps in the local DB give the same hours under both rules. None of them had fixes inside
+a gap.
+
+**Watch:**
+- Records closed before the deploy are NOT recalculated. They keep the old numbers; recalculating past shifts
+  would change payroll history, which is the owner's call.
+- A shift's hours can now go UP after checkout, when its queued fixes arrive. If payroll for that month has already
+  been run, the payslip does not change by itself.
+- During an OPEN shift the web still shows every raw gap as "Not Tracked". The deduction is settled at checkout.
+
+## Tests (2026-12-03)
+
+| Suite | Result |
+|---|---|
+| Backend (Vitest + in-memory Mongo) | **1272 / 1272** (7 new gap-rule tests; 6 failed before the fix) |
+| Web (Vitest) | 1021 — the 3 known `UserManagementPage.test.jsx` timeouts under the full parallel run (passes alone 27/27); all else passes |
+| App (Jest) | **213 / 213** run serially (`--runInBand`). In the parallel run 6 screen tests time out on this 7.7 GB laptop. |
+
+Note for running the tests on this laptop: run them from `D:\…`, not `d:\…`. Vitest loads itself twice when the
+drive letter's case differs, and every file then fails with "failed to find the runner".
 
 ## Tests (2026-10-26, emulator off)
 
@@ -47,8 +98,20 @@ Nothing **new is required** to start. New OPTIONAL settings (defaults in bracket
 | `/api/v1/attendance/open-shift-reminders` | 23:00 | NEW — "you forgot to check out" |
 | `/api/v1/tickets/escalations/run` | 09:00 | NEW — complaint reminders + daily summary |
 
-All use the existing `CRON_SECRET` / `ATTENDANCE_CLEANUP_TOKEN` (machineToken middleware). **Check the Vercel
-plan's cron limit** covers 3 jobs. Live-status manager alerts don't use a cron. They run when there's activity
+All use the existing `CRON_SECRET` / `ATTENDANCE_CLEANUP_TOKEN` (machineToken middleware). Each route accepts GET,
+which is what Vercel Cron sends, and POST.
+
+**Vercel limits (docs "Cron Jobs — usage and pricing", last updated 2026-07-15, checked 2026-12-03):**
+
+| Plan | Cron jobs per project | Most often | Timing |
+|---|---|---|---|
+| Hobby | 100 | once per day | "per-hour (±59 min)" — `0 1 * * *` fires anywhere 1:00–1:59 |
+| Pro / Enterprise | 100 | once per minute | per-minute |
+
+Crons run as ordinary Vercel Functions, with the same usage and duration limits (Hobby: 300 s). **Our 3 jobs fit on
+every plan:** 3 of 100, each once a day. **No merge needed.** On Hobby each can fire up to 59 min late. The worst
+case is the "forgot to check out" reminder arriving by 23:59 instead of 23:00 IST, which is acceptable. The docs
+also call Cron Jobs "a legacy feature [that] will be migrated to Schedules in the future". Nothing to do now. Live-status manager alerts don't use a cron. They run when there's activity
 (pings, live-status reads), at most once every 3 minutes.
 
 ## Database (production MongoDB) — nothing destructive
@@ -74,8 +137,8 @@ plan's cron limit** covers 3 jobs. Live-status manager alerts don't use a cron. 
 
 ## Risks / watch after deploy
 
-1. **Working hours and connectivity gaps:** a technician without signal who keeps recording locations still
-   loses that time. A fix has been proposed, and it is waiting for the owner's yes (payroll).
+1. **Working hours and connectivity gaps:** FIXED 2026-12-03 (see "Working hours"). After the deploy, check one
+   real shift with an offline stretch on the phone. Its hours should not drop where the phone kept recording.
 2. **The month summary now counts DAYS, not records** (owner's decision), on web and app. Numbers fall wherever
    someone had several shifts in a day.
 3. **Maps:** "Map not configured" until the keys are in.

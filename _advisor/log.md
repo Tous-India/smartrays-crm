@@ -537,3 +537,14 @@ push taps landing nowhere, invisible map markers, a date-rule violation. Open: t
    workingHours 0.37 from the server — expected (e.g. only tracked time counts), or a bug to look at?
    (b) The month summary (web and app, same rule) counts attendance RECORDS; with two shifts in a day that
    day counts twice. Count DAYS instead? Your call — it changes a displayed calculation.
+
+## 2026-12-03 — Backup, payroll gap rule, crons (NOT deployed)
+- Backup: the uncommitted leave-row fix was finished work (test fails without it). Committed `af5ba4a` and pushed
+  to `backup/full-2026-12-03` (main untouched). `_advisor/demo/` (58 MB of screenshots and videos) is left
+  uncommitted on purpose.
+- Payroll gap rule (owner's yes): `657e8a6`. Deepak 23 Oct stays 0.37 h (signed out, no fixes). Offline-queue
+  test case 0.35 → 2.42 h. Details and the "watch" list are in `deploy-readiness-2026-10-26.md`.
+- Crons: 3 daily jobs fit every Vercel plan (100 per project; Hobby = daily only, fires within the hour). Not merged.
+- Tests: backend 1272/1272, web all but the known flaky file, app 213/213 serially. Fixed a date time-bomb test
+  (`1265c43`). Run the tests from `D:\`, not `d:\` (Vitest "failed to find the runner").
+- Still WAITING FOR OWNER: Firebase · Maps keys · move the key password · "phone ready" · deploy go.
