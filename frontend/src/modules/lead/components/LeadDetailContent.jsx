@@ -12,6 +12,7 @@ import {
   SwapOutlined,
 } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
+import { useIsPhone } from "../../../hooks/useIsPhone";
 import {
   CALL_OUTCOME_LABELS,
   CLIENT_TYPE_LABELS,
@@ -50,6 +51,10 @@ function LeadDetailContent({
   onDelete,
 }) {
   const timeline = buildActivityTimeline(lead, callHistory);
+  // Two label/value pairs per row squeeze a 390 px phone to a few letters a
+  // line ("Res-ide-nti-al"), so a phone gets one pair per row.
+  const isPhone = useIsPhone();
+  const columns = isPhone ? 1 : 2;
 
   return (
     <div>
@@ -147,7 +152,7 @@ function LeadDetailContent({
         </Space>
       </div>
 
-      <Descriptions bordered column={2} size="small" className="!mb-6">
+      <Descriptions bordered column={columns} size="small" className="!mb-6">
         <Descriptions.Item label="Name">{lead.name}</Descriptions.Item>
         <Descriptions.Item label="Company">{lead.companyName || "—"}</Descriptions.Item>
         <Descriptions.Item label="Email">{lead.email || "—"}</Descriptions.Item>
@@ -160,10 +165,10 @@ function LeadDetailContent({
         <Descriptions.Item label="Follow-up">
           {lead.followUpDate ? formatDateTime(lead.followUpDate) : "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Follow-up Note" span={2}>
+        <Descriptions.Item label="Follow-up Note" span={columns}>
           {lead.followUpNote || "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Notes" span={2}>
+        <Descriptions.Item label="Notes" span={columns}>
           {lead.notes || "—"}
         </Descriptions.Item>
       </Descriptions>
@@ -173,12 +178,12 @@ function LeadDetailContent({
       {lead.clientType && (
         <>
           <h4 className="mb-2 font-medium">Site Details</h4>
-          <Descriptions bordered column={2} size="small" className="!mb-6">
+          <Descriptions bordered column={columns} size="small" className="!mb-6">
             <Descriptions.Item label="Client Type">
               {CLIENT_TYPE_LABELS[lead.clientType] || "—"}
             </Descriptions.Item>
             <Descriptions.Item label="Roof Type">{ROOF_TYPE_LABELS[lead.roofType] || "—"}</Descriptions.Item>
-            <Descriptions.Item label="Site Address" span={2}>
+            <Descriptions.Item label="Site Address" span={columns}>
               {lead.siteAddress || "—"}
             </Descriptions.Item>
             <Descriptions.Item label="Monthly Electricity Bill">
