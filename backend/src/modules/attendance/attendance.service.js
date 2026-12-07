@@ -1091,8 +1091,22 @@ function findOpenAttendance(employeeId) {
   });
 }
 
+/**
+ * The attendance day of a moment: the India (Asia/Kolkata) calendar day
+ * (owner's decision, 2026-12-07). The production server's clock is UTC, and
+ * reading the day from the server clock put a check-in between 00:00 and
+ * 05:30 IST on the previous day. Only WHICH day changes: the stored value
+ * keeps its old form, midnight of that day on the server's clock, so every
+ * record made before this fix still matches.
+ */
 function startOfDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  if (Number.isNaN(date.getTime())) {
+    return new Date(NaN);
+  }
+
+  const [year, month, day] = date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).split("-").map(Number);
+
+  return new Date(year, month - 1, day);
 }
 
 function resolveMonthRange(month) {
