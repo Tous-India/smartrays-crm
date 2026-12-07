@@ -164,6 +164,32 @@ describe("PublicComplaintForm — phone first", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Please enter your address.");
     expect(complaintApi.submitPublicComplaint).not.toHaveBeenCalled();
   });
+
+  // Found 2026-12-03: the message showed at the bottom, under the call-time
+  // buttons, while the empty field itself looked fine. On a phone the person
+  // could not see which box was missing.
+  it("marks the missing field itself, takes the cursor there, and clears the mark once it is filled", async () => {
+    renderForm();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Complaint \/ problem/ }));
+    await user.type(screen.getByLabelText(/Phone number/), "98111 22333");
+    const company = await screen.findByLabelText(/Company or household name/);
+    await user.type(screen.getByLabelText(/Your name/), "Mohit");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(company).toHaveAttribute("aria-invalid", "true");
+    expect(company).toHaveFocus();
+    expect(company).toHaveAccessibleDescription("Please enter your company or household name.");
+    expect(screen.getByLabelText(/Your name/)).not.toHaveAttribute("aria-invalid", "true");
+
+    await user.type(company, "Bansal Stores");
+    expect(company).not.toHaveAttribute("aria-invalid", "true");
+
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    const address = screen.getByLabelText(/Address/);
+    expect(address).toHaveAttribute("aria-invalid", "true");
+    expect(address).toHaveFocus();
+  });
 });
 
 describe("PublicComplaintForm — a customer's own link", () => {

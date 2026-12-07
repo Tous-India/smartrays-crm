@@ -25,6 +25,10 @@ import { normalizeMobile } from "../utils/phone";
  */
 
 const INPUT = "min-h-12 w-full rounded-xl border-2 border-gray-200 bg-white px-3 text-base focus:border-brand-navy focus:outline-none";
+const TEXTAREA = "w-full rounded-xl border-2 border-gray-200 bg-white p-3 text-base focus:border-brand-navy focus:outline-none";
+// The field the last Send stopped at (2026-12-07): red, with the message
+// right under it, so a person on a phone sees which box is missing.
+const INVALID = " border-red-600 focus:border-red-600";
 
 function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
   // `/c/:token` passes the code in the URL; tests may pass it directly.
@@ -44,6 +48,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
   const [callbackTime, setCallbackTime] = useState("anytime");
   const [photos, setPhotos] = useState([]);
   const [formError, setFormError] = useState("");
+  const [invalidField, setInvalidField] = useState(null); // phone | company | name | address | description
   const [isSending, setIsSending] = useState(false);
   const [sent, setSent] = useState(null); // { kind, number?, statusToken? }
   const photoInput = useRef(null);
@@ -120,20 +125,47 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
   }
 
   function check() {
-    if (!kind) return "Please choose: a complaint, or a new requirement.";
-    if (!mobile) return "Please enter your 10-digit mobile number.";
-    if (needsCompany && !companyName.trim()) return "Please enter your company or household name.";
-    if (!name.trim()) return "Please enter your name.";
-    if (addressRequired && address.trim().length < 5) return "Please enter your address.";
-    if (description.trim().length < 5) return "Please tell us a little more.";
-    return "";
+    if (!kind) return { field: null, message: "Please choose: a complaint, or a new requirement." };
+    if (!mobile) return { field: "phone", message: "Please enter your 10-digit mobile number." };
+    if (needsCompany && !companyName.trim()) return { field: "company", message: "Please enter your company or household name." };
+    if (!name.trim()) return { field: "name", message: "Please enter your name." };
+    if (addressRequired && address.trim().length < 5) return { field: "address", message: "Please enter your address." };
+    if (description.trim().length < 5) return { field: "description", message: "Please tell us a little more." };
+    return null;
+  }
+
+  /** What a checked field needs: its red mark, its message, and clearing both on typing. */
+  function fieldProps(field, setValue, baseClass = INPUT) {
+    const invalid = invalidField === field;
+    return {
+      id: `complaint-${field}`,
+      onChange: (event) => {
+        setValue(event.target.value);
+        if (invalid) setInvalidField(null);
+      },
+      "aria-invalid": invalid || undefined,
+      "aria-describedby": invalid ? `complaint-${field}-error` : undefined,
+      className: invalid ? baseClass + INVALID : baseClass,
+    };
+  }
+
+  function fieldError(field) {
+    return invalidField === field ? (
+      <p id={`complaint-${field}-error`} className="mt-1 text-sm font-semibold text-red-700">{formError}</p>
+    ) : null;
   }
 
   async function submit(event) {
     event.preventDefault();
     const problem = check();
-    setFormError(problem);
-    if (problem) return;
+    setFormError(problem?.message || "");
+    setInvalidField(problem?.field || null);
+    if (problem) {
+      const input = problem.field && document.getElementById(`complaint-${problem.field}`);
+      input?.focus();
+      input?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      return;
+    }
 
     const form = new FormData();
     form.append("kind", kind);
@@ -276,16 +308,15 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
           <div>
             <label htmlFor="complaint-phone" className="mb-1 block text-sm text-gray-700">Phone number · फ़ोन नंबर</label>
             <input
-              id="complaint-phone"
+              {...fieldProps("phone", setPhone)}
               type="tel"
               inputMode="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
               maxLength={20}
               autoComplete="tel"
               placeholder="98xxx xxxxx"
-              className={INPUT}
             />
+            {fieldError("phone")}
             {phoneCheck === "checking" && <p className="mt-1 text-sm text-gray-500">Checking…</p>}
           </div>
           {needsCompany && (
@@ -294,35 +325,34 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
                 Company or household name · कंपनी या घर का नाम
               </label>
               <input
-                id="complaint-company"
+                {...fieldProps("company", setCompanyName)}
                 required
                 value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
                 maxLength={120}
                 autoComplete="organization"
                 placeholder="e.g. Gupta Industries or Sharma residence"
-                className={INPUT}
               />
+              {fieldError("company")}
             </div>
           )}
           <div>
             <label htmlFor="complaint-name" className="mb-1 block text-sm text-gray-700">Your name · आपका नाम</label>
-            <input id="complaint-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" className={INPUT} />
+            <input {...fieldProps("name", setName)} value={name} maxLength={80} autoComplete="name" />
+            {fieldError("name")}
           </div>
           <div>
             <label htmlFor="complaint-address" className="mb-1 block text-sm text-gray-700">
               {addressRequired ? "Address · पता" : "Address (optional) · पता"}
             </label>
             <textarea
-              id="complaint-address"
+              {...fieldProps("address", setAddress, TEXTAREA)}
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
               maxLength={300}
               rows={2}
               autoComplete="street-address"
               placeholder="House no., street, area, city"
-              className="w-full rounded-xl border-2 border-gray-200 bg-white p-3 text-base focus:border-brand-navy focus:outline-none"
             />
+            {fieldError("address")}
           </div>
           {location ? (
             <p className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-sm shadow-sm">
@@ -354,14 +384,13 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
             {kind === "requirement" ? "आपको क्या चाहिए?" : "क्या हुआ?"} (हिंदी में भी लिख सकते हैं)
           </p>
           <textarea
-            id="complaint-description"
+            {...fieldProps("description", setDescription, TEXTAREA.replace("rounded-xl", "rounded-2xl"))}
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
             maxLength={1000}
             rows={4}
             placeholder={kind === "requirement" ? "For example: 2 more panels on the roof." : "For example: the inverter shows a red light since this morning."}
-            className="w-full rounded-2xl border-2 border-gray-200 bg-white p-3 text-base focus:border-brand-navy focus:outline-none"
           />
+          {fieldError("description")}
         </div>
 
         {isComplaint && (
