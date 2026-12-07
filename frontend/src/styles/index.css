@@ -902,6 +902,19 @@ color:black !important;
 
   .ant-picker-dropdown .ant-picker-datetime-panel .ant-picker-time-panel .ant-picker-content {
     justify-content: center;
-    height: 168px;
+    height: 144px;
+  }
+
+  /*
+   * Stacked, the panel is taller than the space above or below most fields,
+   * so AntD opened it partly off the top of the screen (month header and
+   * first week unreachable). On a phone it is pinned near the top of the
+   * screen, centred, whatever the page's scroll position.
+   */
+  .ant-picker-dropdown:has(.ant-picker-datetime-panel) {
+    position: fixed !important;
+    top: 8px !important;
+    left: 50% !important;
+    transform: translateX(-50%);
   }
 }
