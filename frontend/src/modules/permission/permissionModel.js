@@ -75,6 +75,7 @@ export const MODULE_LABELS = {
   tickets: "Support Tickets",
   complaints: "Customer Complaints",
   payments: "Payments",
+  expenses: "Expenses",
   amc: "AMC Contracts",
   teams: "Teams",
 };
@@ -103,6 +104,9 @@ export const CAPABILITY_LABELS = {
   "services.create": "Create and assign services",
   "services.edit": "Edit and reassign services",
   "services.delete": "Delete services",
+  // Expenses (2026-12-07).
+  "expenses.approve": "Approve expense claims (own team; admin all)",
+  "expenses.record": "Record company expenses, mark claims paid back",
 };
 
 export function labelForCapability(moduleName, action) {

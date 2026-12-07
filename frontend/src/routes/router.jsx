@@ -25,6 +25,7 @@ import PublicComplaintForm from "../modules/complaint/components/PublicComplaint
 import PublicComplaintStatus from "../modules/complaint/components/PublicComplaintStatus";
 import VisitsPage from "../modules/visit/components/VisitsPage";
 import PaymentsPage from "../pages/PaymentsPage";
+import ExpensesPage from "../modules/expense/components/ExpensesPage";
 import ServicesPage from "../modules/service/components/ServicesPage";
 import ReportsPage from "../pages/ReportsPage";
 import SettingsPage from "../pages/SettingsPage";
@@ -86,6 +87,7 @@ export const appRoutes = createRoutesFromElements(
           <Route path="complaints" element={<ComplaintsPage />} />
           <Route path="complaints/:id" element={<ComplaintDetailPage />} />
           <Route path="payments" element={<PaymentsPage />} />
+          <Route path="expenses" element={<ExpensesPage />} />
           <Route path="services" element={<ServicesPage />} />
           <Route path="visits" element={<VisitsPage />} />
           <Route path="visits/:id" element={<VisitsPage />} />

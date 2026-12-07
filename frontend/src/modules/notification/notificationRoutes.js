@@ -26,6 +26,8 @@ export const MODULE_ROUTES = {
   attendance: () => "/attendance",
   complaints: (id) => `/complaints/${id}`,
   complaint_summary: () => "/complaints",
+  // Expenses (2026-12-07): the list opens the claim itself.
+  expenses: (id) => `/expenses?open=${id}`,
 };
 
 /**

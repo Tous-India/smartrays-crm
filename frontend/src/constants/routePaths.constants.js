@@ -35,6 +35,7 @@ export const ROUTE_PATHS = {
   // Customer complaints (2026-10-22) — the Tickets backend, back in the UI.
   COMPLAINTS: "/complaints",
   PAYMENTS: "/payments",
+  EXPENSES: "/expenses",
   SERVICES: "/services",
   // Verified site visits (2026-10-22).
   VISITS: "/visits",

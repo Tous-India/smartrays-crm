@@ -10,6 +10,7 @@ import {
   FileDoneOutlined,
   WalletOutlined,
   CreditCardOutlined,
+  AccountBookOutlined,
   BarChartOutlined,
   IdcardOutlined,
   CheckSquareOutlined,
@@ -186,6 +187,14 @@ function MainLayout() {
         label: "Payments",
         icon: <CreditCardOutlined />,
         show: user?.role === "admin",
+      },
+      // Expenses (2026-12-07): staff claim, managers approve, the owner sees
+      // Money In vs Out. Any of the three view tiers, or the right to claim.
+      {
+        key: ROUTE_PATHS.EXPENSES,
+        label: "Expenses",
+        icon: <AccountBookOutlined />,
+        show: ["view", "view_team", "view_all", "create"].some((action) => can(user, "expenses", action)),
       },
       {
         key: ROUTE_PATHS.ATTENDANCE,
