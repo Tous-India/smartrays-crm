@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Tabs } from "antd";
+import { Radio, Tabs } from "antd";
 import PersonalAttendanceView from "../modules/attendance/components/PersonalAttendanceView";
 import TeamAttendanceView from "../modules/attendance/components/TeamAttendanceView";
 import AdminAttendanceView from "../modules/attendance/components/AdminAttendanceView";
@@ -11,6 +11,7 @@ import MonthlyReportSection from "../modules/attendance/components/MonthlyReport
 import useSessionStore from "../store/sessionStore";
 import { can } from "../utils/permission.utils";
 import canViewLocationMaps from "../modules/location/locationAccess";
+import { useIsPhone } from "../hooks/useIsPhone";
 
 /**
  * `/attendance` — the single home for attendance AND leave (§B, 2026-08-05).
@@ -122,7 +123,26 @@ function AttendancePage() {
     return items.some((item) => item.key === requested) ? requested : items[0].key;
   });
 
-  return <Tabs activeKey={activeKey} onChange={setActiveKey} items={items} destroyOnHidden />;
+  // On a phone (2026-12-07) the tab bar hid Leave Requests, Live Map and
+  // Location History behind a "…" menu, so they looked missing. There, every
+  // tab is a visible button and the row wraps; the content is unchanged.
+  const isPhone = useIsPhone();
+  const renderTabBar =
+    isPhone && items.length > 1
+      ? () => (
+          <Radio.Group
+            value={activeKey}
+            onChange={(event) => setActiveKey(event.target.value)}
+            optionType="button"
+            buttonStyle="solid"
+            className="mb-4 flex flex-wrap gap-2 [&_.ant-radio-button-wrapper]:rounded-md [&_.ant-radio-button-wrapper]:border-s"
+            options={items.map((item) => ({ value: item.key, label: item.label }))}
+            aria-label="Attendance sections"
+          />
+        )
+      : undefined;
+
+  return <Tabs activeKey={activeKey} onChange={setActiveKey} items={items} destroyOnHidden renderTabBar={renderTabBar} />;
 }
 
 export default AttendancePage;
