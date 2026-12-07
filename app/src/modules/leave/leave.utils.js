@@ -6,6 +6,21 @@ export const LEAVE_TYPES = [
   { value: "unpaid", label: "Unpaid" },
 ];
 
+/**
+ * A status or type in plain words, the same as the web (2026-12-07): the
+ * server's "rejected" reads "Declined". Anything unknown is shown as sent.
+ */
+const STATUS_LABELS = { pending: "Pending", approved: "Approved", rejected: "Declined" };
+const TYPE_LABELS = { paid: "Paid", unpaid: "Unpaid", unapproved_absence: "Unapproved absence" };
+
+export function statusLabel(status) {
+  return STATUS_LABELS[status] || status;
+}
+
+export function typeLabel(type) {
+  return TYPE_LABELS[type] || type;
+}
+
 /** The pill tone for a request's status, as the server spells it. */
 export function statusTone(status) {
   if (status === "approved") {

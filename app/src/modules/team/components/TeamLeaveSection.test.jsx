@@ -58,3 +58,15 @@ test("a refusal is shown in the row that was decided, in the server's words", as
   await waitFor(() => expect(screen.getByTestId("team-leave-error-l1")).toBeTruthy());
   expect(screen.getByText("This employee has already used their one paid leave for this month.")).toBeTruthy();
 });
+
+// 2026-12-07: statuses and types in plain words, the same as the web.
+test("statuses and types read in plain words", async () => {
+  const declined = { ...LEAVES[1], _id: "l3", status: "rejected" };
+  const screen = await render(<TeamLeaveSection leaves={{ ...leaves, data: [...LEAVES, declined] }} nameById={nameById} isOnline />);
+
+  expect(screen.getByText("Pending")).toBeTruthy();
+  expect(screen.getByText("Approved")).toBeTruthy();
+  expect(screen.getByText("Declined")).toBeTruthy();
+  expect(screen.queryByText("rejected")).toBeNull();
+  expect(screen.getByText(/· Paid · Family function/)).toBeTruthy();
+});

@@ -40,8 +40,11 @@ describe("LeaveScreen", () => {
 
     await waitFor(() => expect(screen.getByTestId("leave-balance-remaining")).toBeTruthy());
     expect(screen.getByTestId("leave-balance-remaining").props.children.join("")).toBe("1 of 2 left");
-    expect(screen.getByTestId("leave-status-l1").props.children).toBe("pending");
-    expect(screen.getByTestId("leave-status-l2").props.children).toBe("rejected");
+    // Plain words, the same as the web (2026-12-07): "Declined", never the
+    // server's "rejected"; the type reads "Paid"/"Unpaid", not "paid".
+    expect(screen.getByTestId("leave-status-l1").props.children).toBe("Pending");
+    expect(screen.getByTestId("leave-status-l2").props.children).toBe("Declined");
+    expect(screen.getByText("Unpaid · Trip")).toBeTruthy();
     expect(screen.getByText(/\(half day\)/)).toBeTruthy();
     expect(screen.getByText("Declined: Peak week")).toBeTruthy();
 

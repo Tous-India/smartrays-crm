@@ -8,7 +8,7 @@ import TextField from "../../../components/TextField";
 import LinkText from "../../../components/LinkText";
 import ErrorBanner from "../../../components/ErrorBanner";
 import { approveLeave, declineLeave } from "../api/teamApi";
-import { formatLeaveSpan, statusTone } from "../../leave/leave.utils";
+import { formatLeaveSpan, statusLabel, statusTone, typeLabel } from "../../leave/leave.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
 
@@ -62,10 +62,10 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
                 {error?.leaveId === leave._id ? <ErrorBanner message={error.message} testID={`team-leave-error-${leave._id}`} /> : null}
                 <View style={styles.rowHeader}>
                   <Text style={[typography.body, styles.name]}>{nameById.get(String(leave.employeeId)) || "—"}</Text>
-                  <StatusPill label={leave.status} tone={statusTone(leave.status)} />
+                  <StatusPill label={statusLabel(leave.status)} tone={statusTone(leave.status)} />
                 </View>
                 <Text style={[typography.small, styles.line]}>
-                  {formatLeaveSpan(leave)} · {leave.type}
+                  {formatLeaveSpan(leave)} · {typeLabel(leave.type)}
                   {leave.reason ? ` · ${leave.reason}` : ""}
                 </Text>
                 {pending && canApprove && declining !== leave._id ? (

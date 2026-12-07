@@ -10,7 +10,7 @@ import OfflineNote from "../../../components/OfflineNote";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { getLeaveBalance, listMyLeaves } from "../api/leaveApi";
-import { formatLeaveSpan, statusTone } from "../leave.utils";
+import { formatLeaveSpan, statusLabel, statusTone, typeLabel } from "../leave.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
@@ -79,10 +79,10 @@ function LeaveScreen({ navigation }) {
             <Card key={leave._id} testID={`leave-row-${leave._id}`}>
               <View style={styles.rowHeader}>
                 <Text style={[typography.body, styles.span]}>{formatLeaveSpan(leave)}</Text>
-                <StatusPill label={leave.status} tone={statusTone(leave.status)} testID={`leave-status-${leave._id}`} />
+                <StatusPill label={statusLabel(leave.status)} tone={statusTone(leave.status)} testID={`leave-status-${leave._id}`} />
               </View>
               <Text style={[typography.small, styles.line]}>
-                {leave.type}
+                {typeLabel(leave.type)}
                 {leave.reason ? ` · ${leave.reason}` : ""}
               </Text>
               {leave.status === "rejected" && leave.declineReason ? (

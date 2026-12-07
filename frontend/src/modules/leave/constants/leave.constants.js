@@ -19,7 +19,9 @@ export const LEAVE_TYPE_LABELS = {
 export const LEAVE_STATUS_LABELS = {
   pending: "Pending",
   approved: "Approved",
-  rejected: "Rejected",
+  // The server keeps "rejected"; people read "Declined", the word the status
+  // filter, the decline button and the app use (2026-12-07).
+  rejected: "Declined",
 };
 
 // Ant Design Tag `color` prop values.

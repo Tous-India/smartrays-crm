@@ -8,6 +8,7 @@ import useTeamToday from "../hooks/useTeamToday";
 import { TEAM_STATUS, TEAM_STATUS_LABELS, formatAgo } from "../team.utils";
 import { formatClockTime } from "../../attendance/attendance.utils";
 import { formatDate } from "../../../utils/date.utils";
+import { statusLabel, typeLabel } from "../../leave/leave.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
 
 /**
@@ -84,7 +85,7 @@ function TeamMemberDayScreen({ navigation, route }) {
             value={row.lastSeenAt ? `${formatClockTime(row.lastSeenAt)} · ${formatAgo(row.lastSeenAt)} ago` : "None reported today"}
             testID="team-member-last-seen"
           />
-          {row.leave ? <Row label="Leave" value={`${row.leave.type} · ${row.leave.status}`} /> : null}
+          {row.leave ? <Row label="Leave" value={`${typeLabel(row.leave.type)} · ${statusLabel(row.leave.status)}`} /> : null}
         </Card>
       ) : null}
     </Screen>
