@@ -63,7 +63,7 @@ function VisitPhotoScreen({ navigation, route }) {
       await addVisitPhoto(visitId, { coords, photoUri: photo.uri, capturedAt: photo.takenAt });
       navigation.goBack();
     } catch (error) {
-      setErrorMessage(error.response ? messageFromError(error) : error.message);
+      setErrorMessage(error.response || error.request ? messageFromError(error) : error.message);
     } finally {
       setIsSending(false);
     }

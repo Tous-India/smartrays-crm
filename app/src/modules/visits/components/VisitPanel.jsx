@@ -40,7 +40,7 @@ function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto }) {
       await action(coords);
       await onChanged();
     } catch (error) {
-      setMessage(error.response ? messageFromError(error) : error.message);
+      setMessage(error.response || error.request ? messageFromError(error) : error.message);
     } finally {
       setBusy(null);
     }

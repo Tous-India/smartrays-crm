@@ -65,3 +65,22 @@ test("someone else sees the visit but no buttons; offline the buttons are disabl
   const offline = await render(<VisitPanel visit={VISIT} canAct isOnline={false} onChanged={jest.fn()} onTakePhoto={() => {}} />);
   expect(offline.getByTestId("visit-arrive").props.accessibilityState.disabled).toBe(true);
 });
+
+// A dropped connection showed axios's own "Network Error" (emulator run,
+// 2026-12-07 overnight). It reads like the rest of the app now; a location
+// problem still shows its own words.
+test("no connection: plain words, not 'Network Error'; a location problem keeps its own", async () => {
+  getFreshFix.mockResolvedValue({ lat: 28.4951, lng: 77.0939, accuracy: 10 });
+  const dropped = new Error("Network Error");
+  dropped.request = {};
+  arriveAtVisit.mockRejectedValue(dropped);
+  const screen = await render(<VisitPanel visit={VISIT} canAct isOnline onChanged={jest.fn()} onTakePhoto={() => {}} />);
+
+  await fireEvent.press(screen.getByTestId("visit-arrive"));
+  await waitFor(() => expect(screen.getByText("Could not reach the server. Check your connection and try again.")).toBeTruthy());
+  expect(screen.queryByText("Network Error")).toBeNull();
+
+  getFreshFix.mockRejectedValue(new Error("Turn on location to continue."));
+  await fireEvent.press(screen.getByTestId("visit-arrive"));
+  await waitFor(() => expect(screen.getByText("Turn on location to continue.")).toBeTruthy());
+});
