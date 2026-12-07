@@ -882,3 +882,26 @@ color:black !important;
 .app-segmented-scroll > .ant-segmented {
   flex: none;
 }
+
+/*
+ * Date-and-time pickers on a phone (2026-12-07). AntD puts the time columns
+ * BESIDE the calendar, about 457 px in all, so at 390 px the panel ran off
+ * the left edge and Sunday/Monday were cut off (payments, lead follow-ups,
+ * log call). Below 576 px the time columns go UNDER the calendar instead;
+ * wider screens keep AntD's side-by-side layout.
+ */
+@media (max-width: 575px) {
+  .ant-picker-dropdown .ant-picker-datetime-panel {
+    flex-direction: column;
+  }
+
+  .ant-picker-dropdown .ant-picker-datetime-panel .ant-picker-time-panel {
+    border-inline-start: 0;
+    border-top: 1px solid rgba(5, 5, 5, 0.06);
+  }
+
+  .ant-picker-dropdown .ant-picker-datetime-panel .ant-picker-time-panel .ant-picker-content {
+    justify-content: center;
+    height: 168px;
+  }
+}
