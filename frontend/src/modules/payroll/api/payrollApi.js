@@ -15,6 +15,15 @@ export function listPayroll({ scope, month }) {
 }
 
 /**
+ * One payslip as a PDF blob (2026-12-07). The server gives anyone with
+ * payroll.run any payslip, and staff with payroll.view their own; a draft or
+ * a period under review is refused with a 409.
+ */
+export function downloadPayslip(payrollId) {
+  return apiClient.get(`/payroll/${payrollId}/payslip`, { responseType: "blob" });
+}
+
+/**
  * §7.47 — the monthly leave-and-attendance report behind the Attendance page's
  * Report tab. `month` is 1-based, matching the API rather than dayjs.
  *
