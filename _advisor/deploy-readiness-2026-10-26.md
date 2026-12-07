@@ -1,4 +1,11 @@
-# Deploy readiness — updated 2026-12-07 (NOT deployed)
+# Deploy readiness — updated 2026-12-07 (DEPLOYED 2026-12-07)
+
+> **Deployed 2026-12-07 at the owner's go: backend and web, both from commit `fe52e79`.** Rollback points,
+> environment and cron checks, and the smoke results are in `_advisor/log.md`, section "DEPLOY 2026-12-07 — RESULTS".
+> Still open: the travel-km check (step 1, needs a real check-in/out), Firebase, a real-phone full-day test.
+> One live bug was found: the map in "Assign a site visit" draws grey. It is fixed on the backup branch and
+> needs a new go to deploy. The rest of this report is the pre-deploy state, kept as written.
+
 
 Branch: `backup/full-2026-12-03` (pushed; local = remote), well ahead of `main`. Nothing has been
 deployed and no Vercel setting changed. The production database was **read once, read-only, on 2026-12-07**

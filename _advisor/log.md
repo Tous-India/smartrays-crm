@@ -2,6 +2,62 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+## DEPLOY 2026-12-07 — RESULTS (your "GO DEPLOY")
+
+**Live now (deployed 2026-12-07 with the Vercel CLI from `backup/full-2026-12-03`; `main` not pushed):**
+| | Deployment | Commit | Roll back to |
+|---|---|---|---|
+| Backend `smartrays-crm-backend` | `smartrays-crm-backend-g6d7vm0vj` | `fe52e79` (clean `git archive` export) | `smartrays-crm-backend-71ty484k5-smartrays.vercel.app` |
+| Web `smartrays-crm` | `smartrays-gq3p1sgdy` (`dpl_CJJXh7v1cjJcvBM3nAJBFHxDeeQu`) | `fe52e79` | `smartrays-96xccyx3d-smartrays.vercel.app` (21 Sep; Vercel recorded no git SHA for it) |
+
+`crm.smartrayssolutions.com` points at the NEW web deployment (it serves the new bundle `index-DgX0HAC0.js`).
+Nothing was rolled back; nothing broke.
+
+**Before the deploy (names only, values never shown):** backend Production has all 19 required variables, and
+also `CRON_SECRET` (added at your GO, random, never printed or written anywhere) and `VAPID_PUBLIC_KEY`. Web Production
+has `VITE_API_BASE_URL` and `VITE_VAPID_PUBLIC_KEY` (copied from the backend at your GO; a script compared the two values
+without showing them: they match). `ATTENDANCE_CLEANUP_TOKEN` left unset: `CRON_SECRET` alone authorises all three
+crons. The crons in `vercel.json` are daily only (02:30, 17:30, 03:30 UTC).
+
+**Crons:** I confirmed "configured" only. A request without the secret gets 401 "Invalid or missing token", not 503
+"not configured". I did NOT send an authorised request, because each cron changes live data.
+
+**Smoke tests on `crm.smartrayssolutions.com` (view only; a script blocked every write call):**
+| Check | 1280 | 390 |
+|---|---|---|
+| Login page, logged out | PASS | PASS |
+| Forgot password, logged out (opens and stays) | PASS | PASS |
+| Admin dashboard (your signed-in window) | PASS, no errors | PASS, no errors |
+| Live map | PASS: correct empty state "No one is currently checked in" | PASS |
+| OpenStreetMap tiles (in "Assign a site visit", then Cancel) | PASS, OSM credit shown | PASS |
+| Location history | no data in the last 45 days | — |
+
+**Bug found live (not fixed on live):** in "Assign a site visit", the map draws one tile and the rest is grey, at
+1280 and 390. The map measures itself while the modal is still opening. The fix goes on the backup branch tonight;
+it needs your "go deploy" to reach live.
+
+**Production APK on the emulator (view only):**
+- Built from the deployed code: there is no `app/` change between the APK's commit and `fe52e79`.
+- Talks to the live host (`smartrays-crm-backend.vercel.app`, found inside the APK).
+- Signer SHA-1 `6e01758e0492a186cfdf13f5c262fa733a6d454f`.
+- Steps: test build uninstalled, production installed, Metro stopped, visible emulator.
+- Splash and login: PASS.
+- "Forgot password?" opens `crm.smartrayssolutions.com/forgot-password` in Chrome: PASS.
+- Screenshots: `_advisor/screenshots/final-apk/`.
+- **Admin, manager and employee walkthrough on live: SKIPPED.**
+  - The live admin and manager logins ask for a 2FA code, which only you have.
+  - There is no live employee login I may use.
+  - I didn't try any password, to avoid lockouts and writes. See WAITING FOR OWNER.
+
+**Final APK:** `app/dist/Smartrays-1.0.apk`, a copy of the production build.
+- Size: 109,531,434 bytes (104.5 MB).
+- SHA-256: `d842b5471417d1579b3a0405879f66e239a070d96cdf28e8b53c9121d12b7288`
+
+**Screenshots:** `_advisor/screenshots/deploy-2026-12-07/`, in three folders:
+- `1-backend-new-web-old/`: after the backend deploy, before the web deploy.
+- `backend-new-web-old/`: the logged-out pages at that same point.
+- `2-new-web/`: on the production domain after the web deploy.
+
 ## SUMMARY — OWNER'S DECISIONS 2026-12-07, BUILT (READ THIS FIRST)
 
 **Verdict: READY to deploy. Stopped, waiting for your "go deploy".** Nothing was deployed, no Vercel setting was
