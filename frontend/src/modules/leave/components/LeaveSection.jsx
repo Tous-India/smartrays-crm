@@ -125,7 +125,11 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
     [user]
   );
 
-  const [scope, setScope] = useState(scopeOptions[0]?.value || "own");
+  // A manager opens on Team (owner's decision, 2026-12-07): they come here
+  // mostly to act on their team's requests. Everyone else has only Own.
+  const [scope, setScope] = useState(
+    scopeOptions.some((option) => option.value === "team") ? "team" : scopeOptions[0]?.value || "own"
+  );
   const effectiveScope = isAdmin ? "all" : scope;
   const showScopeTabs = !isAdmin && scopeOptions.length > 1;
 

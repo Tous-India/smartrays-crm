@@ -199,6 +199,26 @@ describe("LeaveSection — role-based tabs (§7.5e, 2026-07-31 — no All tab, n
     expect(screen.queryByText("All")).not.toBeInTheDocument();
   });
 
+  // Owner's decision, 2026-12-07: a manager comes here mostly to act on the
+  // team's requests, so the page opens on Team, not on their own.
+  it("opens on Team for a manager", async () => {
+    useSessionStore.setState({
+      user: {
+        _id: "mgr-1",
+        role: "manager",
+        permissions: { leave: { view: true, view_team: true, approve: true, decline: true } },
+      },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    render(<LeaveSection />);
+
+    await waitFor(() => expect(leaveApi.listLeave).toHaveBeenCalled());
+    expect(leaveApi.listLeave.mock.calls[0][0]).toBe("team");
+    expect(leaveApi.listLeave).not.toHaveBeenCalledWith("own");
+  });
+
   it("shows no tabs for admin — a single unified view, with the Admin filter bar always present", async () => {
     useSessionStore.setState({
       user: { _id: "admin-1", role: "admin", permissions: {} },
