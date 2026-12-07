@@ -17,6 +17,8 @@ import LocationPing from "../modules/location/location.model.js";
 import LocationConsent from "../modules/location/locationConsent.model.js";
 import Leave from "../modules/leave/leave.model.js";
 import Visit from "../modules/visit/visit.model.js";
+import Expense from "../modules/expense/expense.model.js";
+import Project from "../modules/project/project.model.js";
 
 /**
  * Fills a LOCAL database with realistic, entirely FAKE demo data: an admin, two
@@ -315,6 +317,65 @@ async function seedPayments({ admin, salesTeam, customers }) {
   return payments.length;
 }
 
+/**
+ * Expenses (2026-12-07): company spend (panels and structure from the
+ * supplier, office rent, a salary advance) and field staff claims (fuel,
+ * small parts, a labour helper) in every state, so the approval queue and the
+ * owner's Money In vs Out have something real to show. No receipt photos:
+ * seeded rows never touch Cloudinary.
+ */
+async function seedExpenses({ admin, installHead, salesHead, installTeam, salesTeam, customers }) {
+  const now = new Date();
+  const daysAgo = (days) => addMinutes(dayStart(now), -days * 24 * 60 + 11 * 60);
+  const projects = await Project.find({}).select("_id customerId").lean();
+  const projectFor = (customerId) => projects.find((project) => String(project.customerId) === String(customerId))?._id || null;
+  const expenses = [];
+  const company = (fields) => expenses.push({ kind: "company", status: "approved", recordedBy: admin._id, decidedBy: admin._id, ...fields });
+
+  for (const { customer, projectValue } of customers.slice(0, 6)) {
+    const day = daysAgo(intBetween(3, DAYS_OF_HISTORY));
+    company({ date: day, decidedAt: day, amount: Math.round((projectValue * 0.45) / 100) * 100, category: "material", paymentMode: "bank_transfer", paidTo: pick(["Waaree dealer, Noida", "Adani Solar distributor", "Loom Solar stockist"]), customerId: customer._id, projectId: projectFor(customer._id), notes: "Panels and inverter" });
+    company({ date: day, decidedAt: day, amount: intBetween(8, 20) * 1000, category: "labour", paymentMode: "cash", paidTo: "Structure fabrication team", customerId: customer._id, projectId: projectFor(customer._id) });
+  }
+  for (const months of [0, 1, 2]) {
+    const day = addMinutes(new Date(now.getFullYear(), now.getMonth() - months, 5), 11 * 60);
+    if (day <= now) company({ date: day, decidedAt: day, amount: 35000, category: "office", paymentMode: "bank_transfer", paidTo: "Office rent, Sector 63" });
+  }
+  company({ date: daysAgo(9), decidedAt: daysAgo(9), amount: 6500, category: "tools", paymentMode: "upi", paidTo: "Bosch tools shop", notes: "Drill and crimping tool" });
+
+  const claimants = [...installTeam, ...salesTeam];
+  claimants.forEach((person, index) => {
+    const manager = installTeam.includes(person) ? installHead : salesHead;
+    const linked = customers[index % customers.length].customer;
+    const states = ["approved", "approved", "pending", index % 3 === 0 ? "rejected" : "approved"];
+    states.forEach((status, n) => {
+      const day = daysAgo(n * 6 + intBetween(1, 5));
+      const category = pick(["fuel_travel", "fuel_travel", "material", "labour"]);
+      expenses.push({
+        kind: "claim",
+        status,
+        date: day,
+        amount: category === "fuel_travel" ? intBetween(3, 12) * 100 : intBetween(5, 30) * 100,
+        category,
+        paymentMode: pick(["cash", "upi"]),
+        paidTo: category === "fuel_travel" ? pick(["Indian Oil, NH-24", "HP pump, Sector 18", "Bharat Petroleum, Dadri"]) : pick(["Local hardware shop", "Electrical store", "Helper for the day"]),
+        customerId: linked._id,
+        projectId: projectFor(linked._id),
+        employeeId: person._id,
+        recordedBy: person._id,
+        decidedBy: status === "pending" ? null : manager._id,
+        decidedAt: status === "pending" ? null : addMinutes(day, 24 * 60),
+        rejectionReason: status === "rejected" ? "No receipt for this one — please attach it and claim again" : null,
+        paidBackAt: status === "approved" && n > 1 ? addMinutes(day, 3 * 24 * 60) : null,
+        paidBackBy: status === "approved" && n > 1 ? admin._id : null,
+      });
+    });
+  });
+
+  await Expense.insertMany(expenses);
+  return expenses.length;
+}
+
 async function seedServices({ admin, salesHead, installHead, salesTeam, installTeam, customers }) {
   const now = new Date();
   const specs = [
@@ -598,13 +659,14 @@ async function main() {
   const customers = await seedCustomers(people);
   const leadCount = await seedLeads(people);
   const paymentCount = await seedPayments({ ...people, customers });
+  const expenseCount = await seedExpenses({ ...people, customers });
   const serviceCount = await seedServices({ ...people, customers });
   const leaves = await seedLeave(people);
   const { attendanceCount, pingCount, visitCount } = await seedAttendanceAndPings(people, leaves, customers);
 
   const accounts = await User.find({}).select("name email role").sort({ role: 1, name: 1 }).lean();
   console.log("\nDemo data ready (all FAKE):");
-  console.log(`  ${customers.length} customers, ${leadCount} leads, ${paymentCount} payments, ${serviceCount} services, ${leaves.length} leave requests`);
+  console.log(`  ${customers.length} customers, ${leadCount} leads, ${paymentCount} payments, ${expenseCount} expenses, ${serviceCount} services, ${leaves.length} leave requests`);
   console.log(`  ${attendanceCount} attendance days, ${pingCount} location pings, ${visitCount} site visits`);
   console.log(`\nEvery account's password: ${DEMO_PASSWORD}`);
   accounts.forEach((account) => console.log(`  ${account.role.padEnd(9)} ${account.email}  (${account.name})`));
