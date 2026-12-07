@@ -92,6 +92,8 @@ describe("Template CRUD", () => {
       // Read-only org-structure visibility (2026-08-05) — scoped to the
       // team(s) this manager heads. Deliberately not `manage`.
       teams: { view_team: true },
+      // Expenses (2026-12-07) — claim their own, decide their own team's.
+      expenses: { view: true, create: true, view_team: true, approve: true },
     });
   });
 

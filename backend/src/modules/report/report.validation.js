@@ -5,6 +5,7 @@ import { validateScopeQuery as validateLeaveScopeQuery } from "../leave/leave.va
 import { validateListQuery as validatePayrollListQuery } from "../payroll/payroll.validation.js";
 import { LEAD_STATUSES } from "../lead/lead.model.js";
 import { CUSTOMER_STATUSES } from "../customer/customer.model.js";
+import { validateListQuery as validateExpenseListQuery } from "../expense/expense.validation.js";
 
 // The exact six values §7.11 names — attendance, leave, payroll, transport
 // (TravelLog's module key, matching its folder name), leads, customers.
@@ -23,6 +24,8 @@ const SUPPORTED_MODULES = [
   "transport",
   "leads",
   "customers",
+  "expenses",
+  "moneyInOut",
 ];
 const SUPPORTED_FORMATS = ["pdf", "xlsx"];
 
@@ -63,6 +66,8 @@ const FILTER_VALIDATORS = {
   // sibling `payroll` module, whose `?month=` is an optional narrowing of a
   // list. Validated here rather than only in the handler so a bad period is a
   // 400 from the same place every other module's is.
+  expenses: (filters) => validateExpenseListQuery({ query: filters }, null, noop),
+  moneyInOut: (filters) => validateExpenseListQuery({ query: filters }, null, noop),
   payrollRun: (filters) => {
     const month = Number(filters.month);
     const year = Number(filters.year);

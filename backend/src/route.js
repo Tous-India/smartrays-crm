@@ -21,6 +21,7 @@ import serviceRouter from "./modules/service/service.routes.js";
 import publicComplaintRouter from "./modules/ticket/publicComplaint.routes.js";
 import complaintRouter from "./modules/ticket/complaint.routes.js";
 import visitRouter from "./modules/visit/visit.routes.js";
+import expenseRouter from "./modules/expense/expense.routes.js";
 
 const router = Router();
 
@@ -48,6 +49,7 @@ router.use("/complaints", complaintRouter);
 // Public, no login — the complaint form and its status page (2026-10-23).
 router.use("/public/complaints", publicComplaintRouter);
 router.use("/payments", paymentRouter);
+router.use("/expenses", expenseRouter);
 router.use("/amc", amcRouter);
 router.use("/reports", reportRouter);
 router.use("/notifications", notificationRouter);

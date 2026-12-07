@@ -213,3 +213,13 @@ export function uploadVisitPhoto(photoBuffer, mimeType = "image/jpeg") {
 export function signedVisitPhotoUrl(publicId, { expiresInSeconds } = {}) {
   return signedPrivatePhotoUrl(publicId, expiresInSeconds);
 }
+
+// Expense receipts (2026-12-07): private, like site-visit photos — a receipt
+// can show a supplier's prices or a staff member's bank details.
+export function uploadExpenseReceipt(photoBuffer, mimeType = "image/jpeg") {
+  return uploadPrivatePhoto(photoBuffer, mimeType, "expenses");
+}
+
+export function signedExpenseReceiptUrl(publicId, { expiresInSeconds } = {}) {
+  return signedPrivatePhotoUrl(publicId, expiresInSeconds);
+}

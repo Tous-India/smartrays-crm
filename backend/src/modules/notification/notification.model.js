@@ -40,6 +40,12 @@ const NOTIFICATION_TYPES = [
   // ticket/complaint.service.js and ticket/ticketEscalation.service.js.
   // New complaint (to assigners); assigned to you (technician); a status
   // change or a send-back (to assigners); a reminder; the daily summary.
+  // Expenses (2026-12-07): a claim waiting (to the manager and admins); the
+  // decision and the pay-back (to the claimant).
+  "expense_claimed",
+  "expense_approved",
+  "expense_rejected",
+  "expense_paid_back",
   "complaint_new",
   "complaint_assigned",
   "complaint_status",

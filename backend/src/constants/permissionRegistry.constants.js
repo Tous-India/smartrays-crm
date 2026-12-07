@@ -102,6 +102,12 @@ export const PERMISSION_REGISTRY = {
   // as their own actions rather than folded into `create`, matching how
   // leads/customers keep edit/delete distinct from create.
   payments: ["view", "create", "edit", "delete"],
+  // Expenses (2026-12-07): view/view_team/view_all = own claims / direct
+  // reports' claims / everything plus Money In vs Out; create = submit my own
+  // claim; approve = decide claims (a manager only for their own team);
+  // record = enter a company expense and mark claims paid back; delete = remove
+  // any expense (soft). A claimant may always withdraw their own waiting claim.
+  expenses: ["view", "view_team", "view_all", "create", "approve", "record", "delete"],
   // Added (§7.10, Phase 7). Only two actions — §5's matrix lists "amc.view/edit"
   // as one combined row, no separate create action (creating an AMC record is
   // gated by `edit`, the same "manage" reasoning `customers.edit` already

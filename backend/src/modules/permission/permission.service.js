@@ -74,6 +74,9 @@ const INITIAL_TEMPLATE_DEFAULTS = {
     // without granting the admin-only `teams.manage` tier. See the registry's
     // own comment for why this is deliberately not a write grant.
     teams: { view_team: true },
+    // Expenses (2026-12-07): claim their own, see and decide their direct
+    // reports' claims. Company expenses and Money In vs Out stay admin.
+    expenses: { view: true, create: true, view_team: true, approve: true },
   },
   sales_associate: {
     leads: { view: true, create: true, edit: true, delete: true },
@@ -102,6 +105,8 @@ const INITIAL_TEMPLATE_DEFAULTS = {
     // non-manager role that can be an assignee needs `view` to see its own.
     // No create/edit/delete: only admin and manager hand work out.
     services: { view: true },
+    // Expenses (2026-12-07): claim money spent for work, see their own claims.
+    expenses: { view: true, create: true },
   },
   employee: {
     location: { view: true },
@@ -128,6 +133,8 @@ const INITIAL_TEMPLATE_DEFAULTS = {
     // Services (§7.72) — see and complete what is assigned to me; the scope
     // (own items only) is resolved server-side from `assignedToId`.
     services: { view: true },
+    // Expenses (2026-12-07): same as sales_associate.
+    expenses: { view: true, create: true },
   },
   // Added (§7.8, Phase 5) — a Customer Portal account's entire default grant:
   // raise their own tickets and see only their own company's ticket history.
