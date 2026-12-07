@@ -30,6 +30,8 @@ export const API_PATHS = {
   COMPLAINTS: "/complaints",
   // Verified site visits (2026-10-22).
   VISITS: "/visits",
+  // Expenses (2026-12-07): claims with a receipt photo, and their approval.
+  EXPENSES: "/expenses",
 };
 
 /** The header the trusted-device token travels in (the web uses a cookie). */

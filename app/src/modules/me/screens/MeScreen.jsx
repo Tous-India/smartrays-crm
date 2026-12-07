@@ -29,6 +29,9 @@ function MeScreen({ navigation }) {
   // the permissions are still loading.
   const { permissions } = useMyPermissions();
   const hasPayslips = permissions === null || can(permissions, "payroll", "view");
+  // Expenses (2026-12-07): anyone who may claim. Hidden while loading — a
+  // door that leads to a refusal is worse than one that appears a moment later.
+  const canClaim = permissions !== null && can(permissions, "expenses", "create");
 
   function teamLine(pick) {
     if (team.isLoading) {
@@ -69,6 +72,16 @@ function MeScreen({ navigation }) {
           subtitle="Approved payroll runs, as PDFs"
           onPress={() => navigation.navigate(SCREENS.PAYSLIPS)}
           testID="me-payslips"
+        />
+      ) : null}
+
+      {canClaim ? (
+        <LinkRow
+          icon="receipt-outline"
+          title="My expenses"
+          subtitle="Claim money you paid for work, with the receipt"
+          onPress={() => navigation.navigate(SCREENS.MY_EXPENSES)}
+          testID="me-expenses"
         />
       ) : null}
 

@@ -6,6 +6,8 @@ import ListState from "../../../components/ListState";
 import TeamTodaySection from "../components/TeamTodaySection";
 import TeamServicesSection from "../components/TeamServicesSection";
 import TeamLeaveSection from "../components/TeamLeaveSection";
+import TeamClaimsSection from "../components/TeamClaimsSection";
+import { listTeamExpenses } from "../../expenses/api/expenseApi";
 import TeamLiveSection from "../../live/components/TeamLiveSection";
 import useLiveMeta from "../../live/hooks/useLiveMeta";
 import { getTeamLiveStatus } from "../../live/api/liveApi";
@@ -35,6 +37,7 @@ const SEGMENTS = {
   LIVE: "live",
   SERVICES: "services",
   LEAVE: "leave",
+  CLAIMS: "claims",
 };
 
 const VIEW_TEAM = ["view_team", "view_all"];
@@ -59,6 +62,11 @@ export function availableSegments(permissions) {
     segments.push({ value: SEGMENTS.LEAVE, label: "Leave" });
   }
 
+  // Expenses (2026-12-07): the team's claims with their receipts, to decide.
+  if (can(permissions, "expenses", "view_team")) {
+    segments.push({ value: SEGMENTS.CLAIMS, label: "Claims" });
+  }
+
   return segments;
 }
 
@@ -79,6 +87,7 @@ function TeamScreen({ navigation, route }) {
   const services = useServerData(async () => sortByUrgency((await listServices(SERVICE_STATUS.TODO)).data.data), { initialData: null });
   const leaves = useServerData(async () => (await listTeamLeaves()).data.data, { initialData: null });
   const live = useServerData(async () => (await getTeamLiveStatus()).data.data, { initialData: null });
+  const claims = useServerData(async () => (await listTeamExpenses()).data.data, { initialData: null });
   const liveMeta = useLiveMeta();
   const { refetch: refetchLive } = live;
 
@@ -94,13 +103,14 @@ function TeamScreen({ navigation, route }) {
     services.refetch();
     leaves.refetch();
     live.refetch();
+    claims.refetch();
   }
 
   function openPerson(row) {
     navigation.navigate(SCREENS.TEAM_MEMBER_DAY, { employeeId: row.person._id, name: row.person.name });
   }
 
-  const refreshing = team.isRefreshing || services.isRefreshing || leaves.isRefreshing || live.isRefreshing;
+  const refreshing = team.isRefreshing || services.isRefreshing || leaves.isRefreshing || live.isRefreshing || claims.isRefreshing;
 
   return (
     <Screen onRefresh={refetchAll} refreshing={refreshing} testID="team-screen">
@@ -142,6 +152,9 @@ function TeamScreen({ navigation, route }) {
               canDecline={can(permissions, "leave", "decline")}
               isOnline={isOnline}
             />
+          ) : null}
+          {current === SEGMENTS.CLAIMS ? (
+            <TeamClaimsSection claims={claims} canApprove={can(permissions, "expenses", "approve")} isOnline={isOnline} />
           ) : null}
         </>
       )}

@@ -38,6 +38,9 @@ export const SCREENS = {
   NOTIFICATIONS: "Notifications",
   TEAM_SERVICE_DETAIL: "TeamServiceDetail",
   SERVICE_FORM: "ServiceForm",
+  // Expenses (2026-12-07), inside the Me tab: my claims, and a new claim.
+  MY_EXPENSES: "MyExpenses",
+  CLAIM_EXPENSE: "ClaimExpense",
 };
 
 /** What the capture screen is for — its `mode` route param. */

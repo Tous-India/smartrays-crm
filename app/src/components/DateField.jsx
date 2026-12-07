@@ -11,7 +11,7 @@ import { colors, radius, spacing, typography } from "../theme";
  * the chosen day comes back as a Date at local midnight. `minimumDate`
  * keeps the dialog from offering days the caller will not accept.
  */
-function DateField({ label, value, onChange, minimumDate, error, testID }) {
+function DateField({ label, value, onChange, minimumDate, maximumDate, error, testID }) {
   const [isOpen, setIsOpen] = useState(false);
 
   function handleChange(event, picked) {
@@ -40,7 +40,7 @@ function DateField({ label, value, onChange, minimumDate, error, testID }) {
           {error}
         </Text>
       ) : null}
-      {isOpen ? <DateTimePicker value={value || new Date()} mode="date" display="default" minimumDate={minimumDate} onChange={handleChange} /> : null}
+      {isOpen ? <DateTimePicker value={value || new Date()} mode="date" display="default" minimumDate={minimumDate} maximumDate={maximumDate} onChange={handleChange} /> : null}
     </View>
   );
 }

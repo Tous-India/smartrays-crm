@@ -13,6 +13,8 @@ import ApplyLeaveScreen from "../modules/leave/screens/ApplyLeaveScreen";
 import MeScreen from "../modules/me/screens/MeScreen";
 import AttendanceHistoryScreen from "../modules/me/screens/AttendanceHistoryScreen";
 import PayslipsScreen from "../modules/me/screens/PayslipsScreen";
+import MyExpensesScreen from "../modules/expenses/screens/MyExpensesScreen";
+import ClaimExpenseScreen from "../modules/expenses/screens/ClaimExpenseScreen";
 import TeamScreen from "../modules/team/screens/TeamScreen";
 import TeamMemberDayScreen from "../modules/team/screens/TeamMemberDayScreen";
 import ServiceFormScreen from "../modules/team/screens/ServiceFormScreen";
@@ -76,6 +78,8 @@ function MeTab() {
       <MeStack.Screen name={SCREENS.ME} component={MeScreen} />
       <MeStack.Screen name={SCREENS.ATTENDANCE_HISTORY} component={AttendanceHistoryScreen} />
       <MeStack.Screen name={SCREENS.PAYSLIPS} component={PayslipsScreen} />
+      <MeStack.Screen name={SCREENS.MY_EXPENSES} component={MyExpensesScreen} />
+      <MeStack.Screen name={SCREENS.CLAIM_EXPENSE} component={ClaimExpenseScreen} />
     </MeStack.Navigator>
   );
 }
