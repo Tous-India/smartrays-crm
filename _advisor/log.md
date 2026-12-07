@@ -2,6 +2,16 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+## OVERNIGHT 2026-12-07 — IN PROGRESS (the morning summary will replace this)
+
+- Part 1 done: deploy results logged below, final APK `app/dist/Smartrays-1.0.apk` (SHA-256 `d842b547…b7288`),
+  PR #1 opened (not merged): https://github.com/Tous-India/smartrays-crm/pull/1
+- Live bug fixed on the backup branch (needs "go deploy"): "Assign a site visit" map grey → `1a7152e`.
+- Expenses built: backend `258e218` (tests 1323/1323), web `fd2c2e2`, seed `a235044`, app `f248ae3` (tests 229/229).
+  Local Chrome E2E 1280/390: employee claims with receipt → manager approves → admin pays back, Money In vs Out,
+  export, employee record: 6/6 PASS.
+- Next: rebuild APKs, test APK on the emulator (expense claim with receipt), full E2E round, live view-only check.
+
 ## DEPLOY 2026-12-07 — RESULTS (your "GO DEPLOY")
 
 **Live now (deployed 2026-12-07 with the Vercel CLI from `backup/full-2026-12-03`; `main` not pushed):**
