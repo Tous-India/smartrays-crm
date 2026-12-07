@@ -196,6 +196,77 @@ describe("POST /leave/request", () => {
   });
 });
 
+/**
+ * Owner's decision, 2026-12-07: a request that overlaps a day already covered
+ * by the same person's pending or approved request is refused. Before this,
+ * the same day could be requested again and again while pending.
+ */
+describe("POST /leave/request — no overlapping requests", () => {
+  const OVERLAP_MESSAGE = /already have a pending or approved leave request covering/;
+
+  async function request(agent, start, end, extra = {}) {
+    return agent.post("/api/v1/leave/request").send({ startDate: isoDate(start), endDate: isoDate(end), reason: "Family event", ...extra });
+  }
+
+  it("refuses the same day again while the first request is pending", async () => {
+    expect((await request(sales1Agent, 5, 5)).status).toBe(201);
+
+    const response = await request(sales1Agent, 5, 5);
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toMatch(OVERLAP_MESSAGE);
+    expect(await Leave.countDocuments({ employeeId: sales1._id })).toBe(1);
+  });
+
+  it("refuses a range that overlaps an approved request by one day", async () => {
+    await Leave.create({ employeeId: sales1._id, startDate: isoDate(10), endDate: isoDate(12), type: "unpaid", reason: "Trip", status: "approved" });
+
+    const response = await request(sales1Agent, 12, 14, { type: "unpaid" });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toMatch(OVERLAP_MESSAGE);
+  });
+
+  it("refuses a range that contains an existing request inside it", async () => {
+    await request(sales1Agent, 21, 21);
+
+    const response = await request(sales1Agent, 20, 22, { type: "unpaid" });
+
+    expect(response.status).toBe(409);
+  });
+
+  it("refuses a half day on a day that already has a request", async () => {
+    await request(sales1Agent, 6, 6);
+
+    const response = await request(sales1Agent, 6, 6, { isHalfDay: true });
+
+    expect(response.status).toBe(409);
+  });
+
+  it("allows the same day again after the first request was declined", async () => {
+    await Leave.create({ employeeId: sales1._id, startDate: isoDate(7), endDate: isoDate(7), reason: "First", status: "rejected" });
+
+    expect((await request(sales1Agent, 7, 7)).status).toBe(201);
+  });
+
+  it("allows the next day, and the same day for a different person", async () => {
+    await request(sales1Agent, 8, 8);
+
+    expect((await request(sales1Agent, 9, 9)).status).toBe(201);
+    expect((await request(sales2Agent, 8, 8)).status).toBe(201);
+  });
+
+  it("refuses an admin's on-behalf request that overlaps the employee's own", async () => {
+    await request(sales1Agent, 15, 15);
+
+    const response = await adminAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: isoDate(15), endDate: isoDate(15), reason: "On behalf", employeeId: String(sales1._id) });
+
+    expect(response.status).toBe(409);
+  });
+});
+
 describe("GET /leave?scope=own|team|all", () => {
   it("scope=own (default) returns only the caller's own requests", async () => {
     await sales1Agent.post("/api/v1/leave/request").send({ startDate: isoDate(5), endDate: isoDate(5), reason: "Test reason" });
@@ -386,13 +457,15 @@ describe("PATCH /leave/:id/approve", () => {
     expect(response.status).toBe(200);
   });
 
+  // Separate days in one fixed month (2026-12-07): two requests on the same
+  // day are now refused as overlapping, and these tests are about the quota.
   it("a half-day paid request counts as 0.5 against the monthly quota — two can be approved in the same month", async () => {
     const first = await sales1Agent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(1), endDate: isoDate(1), reason: "Test reason", isHalfDay: true });
+      .send({ startDate: "2027-03-10", endDate: "2027-03-10", reason: "Test reason", isHalfDay: true });
     const second = await sales1Agent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(1), endDate: isoDate(1), reason: "Test reason", isHalfDay: true });
+      .send({ startDate: "2027-03-11", endDate: "2027-03-11", reason: "Test reason", isHalfDay: true });
 
     const firstApproval = await adminAgent.patch(`/api/v1/leave/${first.body.data._id}/approve`);
     expect(firstApproval.status).toBe(200);
@@ -404,13 +477,13 @@ describe("PATCH /leave/:id/approve", () => {
   it("rejects a third half-day paid approval once 1.0 day has already been used (0.5 + 0.5 + 0.5 > 1)", async () => {
     const first = await sales1Agent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(1), endDate: isoDate(1), reason: "Test reason", isHalfDay: true });
+      .send({ startDate: "2027-03-12", endDate: "2027-03-12", reason: "Test reason", isHalfDay: true });
     const second = await sales1Agent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(1), endDate: isoDate(1), reason: "Test reason", isHalfDay: true });
+      .send({ startDate: "2027-03-10", endDate: "2027-03-10", reason: "Test reason", isHalfDay: true });
     const third = await sales1Agent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(1), endDate: isoDate(1), reason: "Test reason", isHalfDay: true });
+      .send({ startDate: "2027-03-11", endDate: "2027-03-11", reason: "Test reason", isHalfDay: true });
 
     await adminAgent.patch(`/api/v1/leave/${first.body.data._id}/approve`);
     await adminAgent.patch(`/api/v1/leave/${second.body.data._id}/approve`);

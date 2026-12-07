@@ -40,6 +40,8 @@ export async function requestLeave(payload, requestingUser) {
     );
   }
 
+  await assertNoOverlappingLeave(employeeId, payload.startDate, payload.endDate, String(employeeId) === String(requestingUser._id));
+
   const leave = await Leave.create({
     employeeId,
     startDate: payload.startDate,
@@ -52,6 +54,48 @@ export async function requestLeave(payload, requestingUser) {
   await notifyLeaveRequested(leave, employeeId);
 
   return leave;
+}
+
+/**
+ * Owner's decision, 2026-12-07: one person cannot have two pending or
+ * approved requests covering the same day. Before this, the same day could
+ * be requested again and again while the first request was still pending.
+ * A declined request no longer covers its days. Days are India calendar
+ * days, the same as `formatDate` below: the browser sends the picked day as
+ * Indian midnight, which is the previous day in UTC.
+ */
+async function assertNoOverlappingLeave(employeeId, startDate, endDate, isOwnRequest) {
+  const oneDayMs = 24 * 60 * 60 * 1000;
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  // A day either side of the range, so a stored value near midnight is not
+  // missed; the exact comparison is on India day keys below.
+  const candidates = await Leave.find({
+    employeeId,
+    status: { $in: ["pending", "approved"] },
+    startDate: { $lte: new Date(end.getTime() + oneDayMs) },
+    endDate: { $gte: new Date(start.getTime() - oneDayMs) },
+  });
+
+  const newStartKey = indiaDayKey(start);
+  const newEndKey = indiaDayKey(end);
+  const clash = candidates.find((leave) => indiaDayKey(leave.startDate) <= newEndKey && indiaDayKey(leave.endDate) >= newStartKey);
+
+  if (!clash) {
+    return;
+  }
+
+  const days =
+    indiaDayKey(clash.startDate) === indiaDayKey(clash.endDate)
+      ? formatDate(clash.startDate)
+      : `${formatDate(clash.startDate)} to ${formatDate(clash.endDate)}`;
+  const who = isOwnRequest ? "You already have" : "This employee already has";
+
+  throw new ApiError(409, `${who} a pending or approved leave request covering ${days}. Pick days that are not already requested.`);
+}
+
+function indiaDayKey(date) {
+  return new Date(date).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
 
 /**

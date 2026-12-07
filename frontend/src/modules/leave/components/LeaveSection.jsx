@@ -312,6 +312,10 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
       message.success("Leave requested");
       setIsRequestOpen(false);
       refetch();
+    } catch (error) {
+      // E.g. days already covered by another request (2026-12-07): without
+      // this the modal just stayed open and said nothing.
+      message.error(error.response?.data?.message || "Could not submit your leave request.");
     } finally {
       setIsSubmittingRequest(false);
     }
