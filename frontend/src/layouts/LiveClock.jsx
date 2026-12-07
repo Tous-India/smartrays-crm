@@ -24,9 +24,15 @@ function LiveClock() {
   const datePart = dayjs(now).format(`ddd, ${DISPLAY_DATE_FORMAT}`);
   const timePart = formatTime(now);
 
+  // On a phone the bar also holds the shift timer and its buttons: the full
+  // date wrapped onto three lines there and was cut off, so a phone shows the
+  // time alone, and nothing here ever wraps.
   return (
-    <span className="text-sm text-white/80">
-      {datePart} · {timePart}
+    <span className="whitespace-nowrap text-sm text-white/80" data-testid="live-clock">
+      <span className="hidden sm:inline" data-testid="live-clock-date">
+        {datePart} ·{" "}
+      </span>
+      {timePart}
     </span>
   );
 }
