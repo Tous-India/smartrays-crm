@@ -1,7 +1,8 @@
-# Deploy readiness — updated 2026-12-03 (NOT deployed)
+# Deploy readiness — updated 2026-12-07 (NOT deployed)
 
 Branch: `backup/full-2026-12-03` (pushed; local = remote), well ahead of `main`. Nothing has been
-deployed, no Vercel setting changed, the production database was never touched. Deploying is the owner's go.
+deployed and no Vercel setting changed. The production database was **read once, read-only, on 2026-12-07**
+for the travel-km check you asked for (counts only, no writes). Deploying is the owner's go.
 
 ## What changed since 2026-10-26
 
@@ -33,16 +34,39 @@ deployed, no Vercel setting changed, the production database was never touched. 
 
    Details, plus what was checked and found NOT to be a bug: `_advisor/log.md`.
 
+8. **Owner's decisions 2026-12-07, built.** One commit per fix, each with a test that failed first:
+   - **Attendance day = India day** (`2b26f44`). A check-in between 00:00 and 05:30 IST now counts on that India
+     day on the UTC server. The stored date keeps its old form, so existing records still match. No other
+     attendance or payroll rule changed.
+   - **Overlapping leave refused** (`825cf7c`). A request covering a day already in the same person's pending or
+     approved request gets a 409 that names the days. A declined request frees its days. A half day counts as
+     covering its day. The web leave page had no catch on submit, so a refusal showed nothing; it now shows
+     the message.
+   - **Manager's Leave opens on Team** (`86eb50e`).
+   - **The low items:**
+     - Leave statuses read Pending / Approved / Declined, in the app and the web (`a26a054`).
+     - `/leads` without access shows "Not authorized" (`6a28e81`).
+     - The public form marks the missing field (`0f7cee0`).
+     - Customer detail no longer prints the console warning (`70d00da`, `5536cb4`).
+     - The Attendance tabs on a phone are visible buttons (`2b85af7`).
+     - Date-and-time pickers fit a phone screen (`6fcae97`, `d3b4fd8`).
+   - **Backend `GOOGLE_MAPS_API_KEY` kept as is.** Travel km has **never produced a record on the live server**.
+     The database has 0 auto travel logs ever, no check-outs in the last 28 days, and the last check-out was
+     19 Sep 2026. See risk 5.
+
 ## Verdict
 
 **Ready to deploy once the owner says go.** The tests pass, the database changes only add things, and the cron
 endpoints are already protected by the existing secrets. Order:
 
-1. Deploy the backend, then smoke-test login and check-in/out against it.
+1. Deploy the backend, then smoke-test login and check-in/out against it. Check in and out at two different
+   places, then look for a travel log with km (risk 5).
 2. Deploy the web, then open the Live Map and an attendance location map. Tiles and the OpenStreetMap credit
    should show.
 3. Hand out the production APK.
 4. **Firebase can follow after the deploy.** Until then there's no push; the in-app notification list covers it.
+5. **After the deploy is confirmed working:** open a pull request from `backup/full-2026-12-03` into `main`
+   (owner's decision 2026-12-07; not before).
 
 ## Working hours — the payroll gap rule (new 2026-12-03)
 
@@ -90,7 +114,16 @@ difference is information for the admin, and any money adjustment is the admin's
 - An admin's own correction of an approved month's shift (PATCH) is not blocked by this rule. That's unchanged and
   deliberate: it's an explicit admin action.
 
-## Tests (final run, 2026-12-03 ~20:30, after every overnight fix)
+## Tests (final run, 2026-12-07 ~16:20, after every fix of the owner's 2026-12-07 list)
+
+| Suite | Result |
+|---|---|
+| Backend (Vitest + in-memory Mongo) | **1291 / 1291** (+4 attendance-day tests run with the clock on UTC, +7 overlap tests) |
+| Web (Vitest) | 1027 / 1034. The 7 failures are load timeouts under the full parallel run: 5 in `UserManagementPage` (known), 1 each in `PermissionManagementPage` and `CustomersListPage`. All three files pass alone, **63 / 63**. |
+| App (Jest, `--runInBand`) | **219 / 219** |
+| Real Chrome, 1280 / 390 (`D:\Tools\verify\round-2026-12-07.mjs`) | **8 / 8**: phone Attendance sections (admin + manager), manager Leave opens on Team, payment picker on screen at 390 and side by side at 1280, customer detail with no warning at either width, employee `/leads` "Not authorized" with no API call, public form marks the missing field |
+
+## Tests (2026-12-03 ~20:30, after every overnight fix)
 
 | Suite | Result |
 |---|---|
@@ -181,14 +214,14 @@ also call Cron Jobs "a legacy feature [that] will be migrated to Schedules in th
 
 - Upload key created 2026-10-26: `D:\Tools\keys\smartrays-upload.jks` (password file to be moved by the owner).
   SHA-1 `6E:01:75:8E:04:92:A1:86:CF:DF:13:F5:C2:62:FA:73:3A:6D:45:4F`.
-- **Rebuilt 2026-12-03 ~20:05 after every overnight fix** (both contain the 19:55 map fix; both signed with the
-  upload key above):
+- **Rebuilt 2026-12-07 16:36 / 16:39 after every fix of the owner's 2026-12-07 list.** Both are signed with the
+  upload key above (checked with apksigner) and contain the new leave wording (checked in the JS bundle):
   - `app/dist/smartrays-production-signed-1.0.apk` (105 MB) → `smartrays-crm-backend.vercel.app`, HTTPS only.
-    Host verified inside the APK. It needs the backend deployed first; the live server doesn't have today's
+    Host verified inside the APK. It needs the backend deployed first; the live server doesn't have these
     endpoints yet.
-  - `app/dist/smartrays-localtest-signed-1.0.apk` (105 MB) → `http://192.168.1.22:5000` (this laptop's Wi-Fi
-    address tonight). Host verified inside the APK. If the laptop's address changes, the test APK must be rebuilt
-    (`app/.env.localtest`).
+  - `app/dist/smartrays-localtest-signed-1.0.apk` (105 MB) → `http://192.168.1.15:5000`. The laptop's Wi-Fi
+    address changed from `.22` to `.15`. Host verified inside the APK. If the address changes again, the test APK
+    must be rebuilt (`app/.env.localtest`).
   - Both include all four CPU types (arm64, armv7, x86, x86_64), hence 105 MB. Play Store bundles are split per
     phone, so the download is much smaller.
 - Play Store: create the listing (Play Console account = owner), use Play App Signing, store icon `app/store/play-icon-512.png`, the location-tracking declaration + prominent
@@ -205,12 +238,16 @@ also call Cron Jobs "a legacy feature [that] will be migrated to Schedules in th
    to a tile provider. https://operations.osmfoundation.org/policies/tiles/
 4. **Push:** none until Firebase is configured (allowed to follow the deploy). The in-app notification list covers
    the gap, including the new "Hours changed after payroll" notice to admins.
-5. **Attendance day on a UTC server (found overnight, NOT changed — attendance rule, owner's call).** A shift's
-   `date` is the server's local midnight, and the production clock is UTC. A check-in between 00:00 and 05:30 IST
-   would count on the previous day. Rare for day-shift staff. The robust fix is computing the day in India time in code
-   (setting `TZ` on the server may not be allowed on Vercel, and would be a Vercel setting anyway).
-6. **The same day can be requested as leave several times while pending** (found overnight). Changing that is a
-   leave rule → owner's call.
+5. **Travel km is unproven on the live server.** The key was kept as you said. But the live database has never
+   held an auto travel log, and nobody has checked out there since 19 Sep 2026, so no record shows whether
+   Google's Distance Matrix answers with this key. If Google refuses, the log is silently skipped and the
+   check-out still works. After the deploy, do one check-in and check-out at two different places and look for a
+   travel log with km. If none appears, the key (billing or API not enabled) is the first suspect. Calling Google
+   to test it now would use the paid key, so it was not done.
+6. ~~Attendance day on a UTC server~~: FIXED 2026-12-07 (`2b26f44`, owner's yes).
+7. ~~The same leave day requested several times while pending~~: FIXED 2026-12-07 (`825cf7c`, owner's yes).
+   Records made before the deploy are not changed. Any existing duplicate pending requests stay until someone
+   approves or declines them.
 
 ## Rollback
 

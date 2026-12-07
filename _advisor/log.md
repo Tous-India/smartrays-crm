@@ -2,7 +2,63 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
-## FINAL SUMMARY — OVERNIGHT 2026-12-03 → 12-04 (READ THIS FIRST)
+## SUMMARY — OWNER'S DECISIONS 2026-12-07, BUILT (READ THIS FIRST)
+
+**Verdict: READY to deploy. Stopped, waiting for your "go deploy".** Nothing was deployed, no Vercel setting was
+touched, `main` was not pushed. Everything is on `backup/full-2026-12-03` (pushed). The production database was
+read **once, read-only** (counts only) for the travel-km check you asked for. A second, wider read-only count was
+refused by this machine's permission check, so it was not run.
+
+**Built (one commit each; each test failed before its fix):**
+| Your item | What changed | Commit |
+|---|---|---|
+| 2. Attendance day | The day is the India (Asia/Kolkata) day. A 00:00–05:30 IST check-in counts on that same India day on the UTC server. The stored date keeps its form, so old records still match. No other rule changed. Tests run the app with the clock on UTC. | `2b26f44` |
+| 3. Duplicate leave | A request overlapping the same person's pending or approved request is refused (409) with a message naming the days, e.g. "You already have a pending or approved leave request covering 10 Dec 2026. Pick days that are not already requested." A declined request frees its days. Admin on-behalf requests are covered too. | `825cf7c` |
+| 9. Manager's Leave tab | Opens on Team | `86eb50e` |
+| low | App leave statuses in plain words ("Declined", "Paid"), also on the manager's team list and member day. The web row tag said "Rejected"; it now says "Declined" too. | `a26a054` |
+| low | Employee typing `/leads` sees "Not authorized", and no leads API call is made | `6a28e81` |
+| low | Public form: the missing field (company, or any other) is outlined red, with the message under it and the cursor in it | `0f7cee0` |
+| low | Customer detail dev console warning gone. It came from two cards; Chrome confirmed the second. | `70d00da`, `5536cb4` |
+| low | Attendance on a phone: every section is a visible button, none behind "…" | `2b85af7` |
+| low | Date-and-time pickers on a phone: the time sits under the calendar and the panel opens fully on screen. This covers payments, lead follow-ups and log call. | `6fcae97`, `d3b4fd8` |
+
+**Two judgment calls, please check:**
+- A **half day counts as covering its day**, so a second half day on the same day is refused too. Two half-day
+  quota tests that requested the same day twice now use separate days.
+- Found while building item 3: the web leave page had **no error handling on submit**. Any refusal (this one, or
+  the existing paid-leave limits) showed nothing and left the form open. It now shows the server's message.
+  Fixed in the same commit.
+
+**4. Travel km on the live server: NOT proven.** I kept the key as you said. The live database has **0 automatic
+travel logs ever** and **no check-outs in the last 28 days**; the last check-out was 19 Sep 2026. So no record
+shows whether Google answers with this key. If Google refuses, the check-out still works and the log is silently
+skipped, which matches "0 logs" just as well as "nobody checked out". To settle it after the deploy, check in and
+out at two different places and look for a travel log with km. Calling Google now would use the paid key, so I
+didn't.
+
+**Tests (final, 2026-12-07 ~16:20):** backend **1291/1291**, app **219/219**, web 1027/1034. The 7 web failures
+are load timeouts in the full parallel run (5 known `UserManagementPage`, 1 `PermissionManagementPage`, 1
+`CustomersListPage`); all three files pass alone, 63/63. Real Chrome at 1280/390: **8/8** checks pass
+(`D:\Tools\verify\round-2026-12-07.mjs`). Also noticed, not fixed: three web test files print "unhandled error"
+lines from their own incomplete mocks (AdminAttendanceView, AttendanceRowAction, SettingsPage). It's test noise,
+already there before today; the tests pass.
+
+**APKs (rebuilt 16:36 / 16:39, signed with the upload key SHA-1 6E:01:…:4F, host and new code checked inside):**
+- PRODUCTION: `app/dist/smartrays-production-signed-1.0.apk` → `smartrays-crm-backend.vercel.app`
+- TEST: `app/dist/smartrays-localtest-signed-1.0.apk` → `http://192.168.1.15:5000`. The laptop's Wi-Fi address
+  changed from `.22` to `.15`.
+
+**WAITING FOR OWNER:**
+1. **"go deploy"** (order in the readiness report; step 1 now includes the travel-km check).
+2. After the deploy is confirmed working, I open the PR `backup/full-2026-12-03` → `main` (your decision; not
+   before).
+3. Still open from before: Firebase (can follow the deploy), moving the upload-key password file out of
+   `D:\Tools\keys`, a real phone test with the test APK.
+
+**Screenshots:** `_advisor/screenshots/2026-12-07/` (`before-picker/` shows the cut-off picker). Readiness report:
+`_advisor/deploy-readiness-2026-10-26.md` (updated).
+
+## FINAL SUMMARY — OVERNIGHT 2026-12-03 → 12-04
 
 **Verdict: READY to deploy when you say go, with the items under "WAITING FOR OWNER" decided first
 or knowingly left for later.** Nothing was deployed, no Vercel setting was touched, the production database was
