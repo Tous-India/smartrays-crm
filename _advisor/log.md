@@ -2,15 +2,116 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
-## OVERNIGHT 2026-12-07 — IN PROGRESS (the morning summary will replace this)
+## MORNING SUMMARY — OVERNIGHT 2026-12-07 → 12-08 (READ THIS FIRST)
 
-- Part 1 done: deploy results logged below, final APK `app/dist/Smartrays-1.0.apk` (SHA-256 `d842b547…b7288`),
-  PR #1 opened (not merged): https://github.com/Tous-India/smartrays-crm/pull/1
-- Live bug fixed on the backup branch (needs "go deploy"): "Assign a site visit" map grey → `1a7152e`.
-- Expenses built: backend `258e218` (tests 1323/1323), web `fd2c2e2`, seed `a235044`, app `f248ae3` (tests 229/229).
-  Local Chrome E2E 1280/390: employee claims with receipt → manager approves → admin pays back, Money In vs Out,
-  export, employee record: 6/6 PASS.
-- Next: rebuild APKs, test APK on the emulator (expense claim with receipt), full E2E round, live view-only check.
+Everything below is on the backup branch `backup/full-2026-12-03` (pushed after each item). **Nothing new was deployed,
+`main` was not pushed, and no record on the live database was created or changed.** The live check was view only:
+a script blocked every write call.
+
+### 1. Built: Expenses (needs your "go deploy" to reach live)
+- **Staff claim from the app.** Me → My expenses → Claim an expense. They enter amount, what for (Material,
+  Fuel/Travel, Labour, Salary advance, Office, Tools, Other), how they paid, who they paid, the date, and optionally the
+  customer and notes. The receipt photo is taken with the in-app camera and is required. They can also claim on the web.
+- **Approval.** The person's manager (Team → Claims in the app, or Expenses on the web) or an admin approves, or rejects
+  with a reason. A manager can't approve their own claim. The admin marks approved claims "paid back". Everyone involved
+  gets a notification at each step.
+- **The owner's records.** The admin records company expenses (paid directly, no claim). The employee record shows that
+  person's approved claims. **Payroll is unchanged.**
+- **Money In vs Out** (Expenses → Money In vs Out): payments recorded against approved expenses, by month, by category,
+  by customer and by project.
+- **Exports.** PDF and Excel through the existing report service, from the Expenses page and the Reports page.
+- **Permissions.** Expenses uses the existing permission system: view / team / all / create / approve / record / delete.
+  Managers get team + approve by default; staff get view + create.
+- **Verified:**
+  - backend tests 1323/1323, app tests 230/230, web expense tests;
+  - local Chrome at 1280 and 390: employee claims with a receipt → manager approves → admin pays back → Money In vs
+    Out → export → employee record: 6/6 PASS;
+  - test APK on the emulator: claim with a receipt photo from the in-app camera → manager approves in Team → Claims →
+    employee sees "Approved": PASS.
+- Commits: backend `258e218`, web `fd2c2e2`, app `f248ae3`, demo seed `a235044`, Reports page `9fabf4c`.
+
+### 2. Bugs found and fixed tonight (each its own commit, each with a test that failed first)
+| # | Bug | Where | Commit |
+|---|---|---|---|
+| 1 | "Assign a site visit" map: one tile, rest grey (**also on live**) | web, 1280 + 390 | `1a7152e` |
+| 2 | Money In vs Out showed "₹-5,72,477"; at 390 the Net column was cut off | web (new) | in `fd2c2e2` |
+| 3 | Leads: New Lead and Import/Export pushed off-screen at 1024 and 1280 (**also on live**) | web | `ec58bcc` |
+| 4 | Lead detail on a phone broke words mid-letter ("Res-ide-nti-al", phone number) (**also on live**) | web 390 | `bf03f62` |
+| 5 | Reports page had no Expenses or Money In vs Out | web | `9fabf4c` |
+| 6 | Top bar on a phone, when checked in: date wrapped onto 3 lines and was cut off (**also on live**) | web 390 | `e9ca2cd` |
+| 7 | Staff opening Payroll saw "This page is coming soon"; payslip links too (**also on live**). Now "My payslips" with PDF | web | `f511811` |
+| 8 | Employee record's Payroll History linked a month still under review (server refuses its payslip) (**also on live**) | web | `1a3bd4f` |
+| 9 | App site visit: a dropped connection showed the raw "Network Error" | app | `967dc48` |
+
+### 3. What was checked end to end (local, real Chrome at 1280 and 390, and the test APK on the emulator)
+All PASS after the fixes above:
+- **Leads:** add with a follow-up → log a call → board → convert (contract amount) → customer listed.
+- **Customers:** add, contact, AMC contract, payment, complaint share link.
+- **Money:** payment → expense → Money In vs Out; every report export (Leads, Customers, Attendance, Leave, Travel,
+  Payroll, Expenses, Money In vs Out; Excel and PDF).
+- **Employees:**
+  - web check-in → break → resume → check-out with camera and location;
+  - live map, location history and visit route (all map tiles load);
+  - leave apply ×2 → manager approves one, declines one → employee sees both, with the bell;
+  - payroll run → review → finalise → payslip PDF (admin and the employee's own);
+  - app: check-out → check-in with live photo and GPS; tracking reports once the phone moves;
+  - app site visit: refused 3 km away → Arrived at the site → site photo → Done;
+  - app leave → manager approves in Team → employee sees Approved.
+- **Complaints:** public form matched and unmatched → admin assigns → technician On the way → Working (photo) →
+  Resolved → customer status page updates; New requirement → lead; technician sends back with a reason.
+- **Services** with subtasks, notifications, settings (new user, team, permissions).
+- **Every page** for admin (27 pages), manager and employee (16 each), at 1280 and 390: no errors, no sideways scroll.
+
+### 4. Live site check (crm.smartrayssolutions.com, your signed-in Chrome, VIEW ONLY)
+- **Coverage:** 21 admin pages at 1280 and 390, 42 page loads.
+- **Result:** no console errors, no failed API calls, no sideways scroll, no write attempted. Screenshots:
+  `_advisor/screenshots/2026-12-07-overnight/live/`.
+- **Expected differences until "go deploy":**
+  - `/expenses` is a 404 (Expenses is not deployed yet);
+  - bugs 1, 3, 4, 6, 7 and 8 above are still live.
+
+### 5. APKs (built from the backup branch, app code at `967dc48`)
+- Test build (talks to this PC, 192.168.1.15:5000): `app/dist/smartrays-localtest-signed-1.0.apk`, 109,557,590 bytes, SHA-256 `bb9bba879e8397d1191c1aab764fdaeffa8d1d407727139cc29d795131892b5a` (installed on the emulator: signs in, My expenses opens)
+- Production build (talks to the live backend): `app/dist/smartrays-production-signed-1.0.apk`, 109,557,614 bytes, SHA-256 `b8c202b5bf5ab817b341e783209a32850fc8c8c188bdbb0afeb89b2d7b1fe68b` (build confirmed the live API host inside)
+  - It has Expenses. Expense screens stay hidden until the live backend has Expenses (after "go deploy").
+- The build that matches what is live today is unchanged: `app/dist/Smartrays-1.0.apk`
+  (SHA-256 `d842b5471417d1579b3a0405879f66e239a070d96cdf28e8b53c9121d12b7288`).
+
+### 6. Needs your "go deploy"
+Backend + web from `backup/full-2026-12-03` (HEAD at the time of the summary): Expenses, and fixes 1–8.
+- After the backend deploy, existing accounts get the Expenses grants automatically at start-up (same mechanism as
+  before).
+- No new environment variables are needed. Receipts use the existing Cloudinary settings, in a private "expenses"
+  folder.
+- Then share the new production APK (section 5).
+
+### 7. SUGGESTED FEATURES (thinking as Vinay; not built, your call)
+1. **Pay back in one go:** a weekly "pay back all approved claims" list per person, with one UPI or bank reference.
+2. **GST on expenses:** GST amount and the vendor's GSTIN on material bills, so input credit can be claimed and
+   exported for the accountant.
+3. **Budget vs actual per project:** set the expected material, labour and travel cost when a project is won, and see
+   the margin live as expenses come in.
+4. **Vendor list:** pick "Paid to" from saved suppliers (with GSTIN, phone, UPI), with spend per vendor.
+5. **Recurring expenses:** rent, internet, vehicle EMI added every month automatically.
+6. **Cash book / petty cash:** cash given to a site supervisor, spent against claims, with the balance left.
+7. **Fuel claims from travel logs:** suggest the amount from the day's tracked km × a rate per km.
+8. **Profit per customer:** contract value − expenses − service visits, on the customer page.
+
+### 8. WAITING FOR OWNER
+- **Live walkthrough as admin, manager and employee with the production APK:** the admin and manager logins need your
+  2FA code, and I have no employee login for live.
+- **Travel-km check on live:** there was no location data on live in the last 45 days.
+- **Firebase / push on a real phone, and a real-phone test of the APK** (only the emulator was used).
+- **Merge PR #1 into `main`:** https://github.com/Tous-India/smartrays-crm/pull/1 (not merged; your call).
+- **"go deploy"** for section 6.
+
+### Notes
+- `UserManagementPage.test.jsx` sometimes times out under heavy machine load (emulator, several Chromes); it passes
+  27/27 with a 20 s timeout. Not a product bug.
+- On the emulator, location tracking shows "waiting for the first fix" until the location changes. That is the
+  emulator standing still, not a bug: after moving it, the app showed "last fix 0h 00m ago".
+- Verification scripts are in `D:\Tools\verify` (lead-flow, reports-expenses, checkin-web, payslip-staff, app-expense,
+  app-leave-flow, live-walk). Local screenshots: `_advisor/screenshots/2026-12-07-overnight/`.
 
 ## DEPLOY 2026-12-07 — RESULTS (your "GO DEPLOY")
 
