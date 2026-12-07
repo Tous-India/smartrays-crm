@@ -34,7 +34,10 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
     >
       {/* One column below `sm` (2026-09-19): two columns of bordered
           label/value cells with labels like "Panel Warranty Expiry" cannot
-          shrink, and at 390 the grid ran 16px past the viewport. */}
+          shrink, and at 390 the grid ran 16px past the viewport.
+          "filled" (2026-12-07): a fixed span={2} overran the one-column
+          layout, and the odd item count left the last row half full, both
+          of which printed an AntD warning on every customer page. */}
       <Descriptions bordered column={{ xs: 1, sm: 2 }} size="small">
         <Descriptions.Item label="Client Type">
           {customer.clientType ? CLIENT_TYPE_LABELS[customer.clientType] : "—"}
@@ -42,7 +45,7 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
         <Descriptions.Item label="Roof Type">
           {customer.roofType ? ROOF_TYPE_LABELS[customer.roofType] : "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Site Address" span={2}>
+        <Descriptions.Item label="Site Address" span="filled">
           {customer.siteAddress || "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Connection Type">
@@ -83,7 +86,7 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
         <Descriptions.Item label="Net Metering Status">
           {NET_METERING_STATUS_LABELS[customer.netMeteringStatus] || "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Subsidy Claim Status">
+        <Descriptions.Item label="Subsidy Claim Status" span="filled">
           {SUBSIDY_CLAIM_STATUS_LABELS[customer.subsidyClaimStatus] || "—"}
         </Descriptions.Item>
       </Descriptions>
