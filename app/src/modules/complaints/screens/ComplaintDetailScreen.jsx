@@ -100,8 +100,8 @@ function ComplaintDetailScreen({ navigation, route }) {
     setActionError(null);
     try {
       await sendComplaintBack(ticketId, reason.trim());
-      confirmDone(t("Sent back"));
       navigation.goBack();
+      confirmDone(t("Sent back"), { afterLeaving: true });
     } catch (error) {
       setActionError(messageFromError(error));
     } finally {

@@ -59,8 +59,8 @@ function ComplaintPhotoScreen({ navigation, route }) {
     setErrorMessage(null);
     try {
       await addComplaintPhoto(ticketId, photo.uri);
-      confirmDone(t("Photo added"));
       navigation.goBack();
+      confirmDone(t("Photo added"), { afterLeaving: true });
     } catch (error) {
       setErrorMessage(error.response ? messageFromError(error) : t("Could not send the photo. Please check your internet."));
     } finally {

@@ -23,7 +23,7 @@ function LanguageScreen({ navigation }) {
     // Back first: a language change redraws the navigation from the route it is on.
     navigation.goBack();
     setTimeout(() => {
-      chooseLanguage(value).then(() => confirmDone(t("Language changed")));
+      chooseLanguage(value).then(() => confirmDone(t("Language changed"), { afterLeaving: true }));
     }, 50);
   }
 

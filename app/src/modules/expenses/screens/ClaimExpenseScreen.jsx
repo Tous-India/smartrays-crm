@@ -79,8 +79,8 @@ function ClaimExpenseScreen({ navigation }) {
         notes: notes.trim(),
         receiptUri: receipt.uri,
       });
-      confirmDone(t("Claim sent"));
       navigation.goBack();
+      confirmDone(t("Claim sent"), { afterLeaving: true });
     } catch (error) {
       setServerError(messageFromError(error));
       setIsSubmitting(false);

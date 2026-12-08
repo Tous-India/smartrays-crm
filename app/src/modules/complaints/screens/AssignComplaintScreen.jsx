@@ -69,8 +69,8 @@ function AssignComplaintScreen({ navigation, route }) {
     setIsSaving(true);
     try {
       await assignComplaint(ticketId, { assignedToId, priority, visitDate: toDateKey(visitDay) });
-      confirmDone(t("Assigned"));
       navigation.goBack();
+      confirmDone(t("Assigned"), { afterLeaving: true });
     } catch (error) {
       setProblem(messageFromError(error));
     } finally {

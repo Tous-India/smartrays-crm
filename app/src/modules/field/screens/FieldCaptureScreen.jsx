@@ -51,8 +51,8 @@ function FieldCaptureScreen({ navigation, route }) {
     try {
       const payload = { coords: currentCoords, photoUri: currentPhoto.uri };
       await (mode === CAPTURE_MODES.CHECK_OUT ? checkOut(payload) : checkIn(payload));
-      confirmDone(copy.done(), { spoken: copy.spoken() });
       navigation.goBack();
+      confirmDone(copy.done(), { spoken: copy.spoken(), afterLeaving: true });
     } catch (error) {
       setIsSending(false);
       sentFor.current = null;

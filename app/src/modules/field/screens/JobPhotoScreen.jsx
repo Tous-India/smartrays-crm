@@ -54,8 +54,8 @@ function JobPhotoScreen({ navigation, route }) {
         await completeVisit(job.id, { coords, notes: "" });
       }
 
-      confirmDone(t("Job done"), { spoken: t("Your job is done") });
       navigation.goBack();
+      confirmDone(t("Job done"), { spoken: t("Your job is done"), afterLeaving: true });
     } catch (error) {
       setBusy(false);
       setStatus(null);

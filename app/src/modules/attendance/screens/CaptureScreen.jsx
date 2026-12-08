@@ -134,8 +134,8 @@ function CaptureScreen({ navigation, route }) {
         await checkIn(payload);
       }
 
-      confirmDone(t(copy.done), { spoken: t(copy.spoken) });
       navigation.goBack();
+      confirmDone(t(copy.done), { spoken: t(copy.spoken), afterLeaving: true });
     } catch (submitError) {
       setErrorMessage(messageFromError(submitError, t(copy.failed)));
       setIsSubmitting(false);

@@ -72,7 +72,7 @@ function SetupWizardScreen({ navigation, route }) {
 
   async function finish() {
     await markSetupDone();
-    confirmDone(t("Phone is ready"), { spoken: t("Your phone is ready") });
+    confirmDone(t("Phone is ready"), { spoken: t("Your phone is ready"), afterLeaving: true });
     if (fromCheck && navigation.canGoBack()) {
       navigation.goBack();
     } else {

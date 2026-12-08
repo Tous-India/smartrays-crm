@@ -47,24 +47,44 @@ export function speak(text) {
   nativeFeedback()?.speak?.(String(text), getLanguage() === "hi" ? "hi-IN" : "en-IN");
 }
 
+// How long a screen takes to close (native stack). A tick drawn while the
+// screen is closing did not show on the phone (emulator walk, 2026-12-08).
+export const AFTER_LEAVING_MS = 450;
+let showTimer = null;
+
 export function hideFeedback() {
   clearTimeout(hideTimer);
+  clearTimeout(showTimer);
   useFeedbackStore.setState({ current: null });
 }
 
-/** The green tick. `spoken` is said instead of `message` when given (a fuller sentence). */
-export function confirmDone(message, { spoken } = {}) {
+/**
+ * The green tick. `spoken` is said instead of `message` when given (a fuller
+ * sentence). `afterLeaving`: the caller is closing its screen — the sound,
+ * vibration and voice come at once, the picture once the screen has closed.
+ */
+export function confirmDone(message, { spoken, afterLeaving = false } = {}) {
   clearTimeout(hideTimer);
-  useFeedbackStore.setState({ current: { kind: "done", message, id: Date.now() } });
+  clearTimeout(showTimer);
   Vibration.vibrate(80);
   play("success");
   speak(spoken || message);
-  hideTimer = setTimeout(hideFeedback, DONE_VISIBLE_MS);
+
+  const show = () => {
+    useFeedbackStore.setState({ current: { kind: "done", message, id: Date.now() } });
+    hideTimer = setTimeout(hideFeedback, DONE_VISIBLE_MS);
+  };
+  if (afterLeaving) {
+    showTimer = setTimeout(show, AFTER_LEAVING_MS);
+  } else {
+    show();
+  }
 }
 
 /** The red sign with one fixing button. `fix` is one of FIXES (or { label, icon, onPress }). */
 export function showProblem({ message, fix, spoken } = {}) {
   clearTimeout(hideTimer);
+  clearTimeout(showTimer);
   useFeedbackStore.setState({ current: { kind: "problem", message, fix: fix || FIXES.ok(), id: Date.now() } });
   Vibration.vibrate([0, 120, 90, 120]);
   play("error");
@@ -74,6 +94,7 @@ export function showProblem({ message, fix, spoken } = {}) {
 /** A question with one answer button ("Log out?") — blue, no error sound; the × says no. */
 export function askConfirm({ message, answer }) {
   clearTimeout(hideTimer);
+  clearTimeout(showTimer);
   useFeedbackStore.setState({ current: { kind: "ask", message, fix: answer, id: Date.now() } });
   speak(message);
 }

@@ -110,8 +110,8 @@ function ApplyLeaveScreen({ navigation }) {
         isHalfDay,
         reason: reason.trim(),
       });
-      confirmDone(t("Leave request sent"));
       navigation.goBack();
+      confirmDone(t("Leave request sent"), { afterLeaving: true });
     } catch (error) {
       setServerError(messageFromError(error));
       setIsSubmitting(false);

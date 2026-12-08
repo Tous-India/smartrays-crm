@@ -63,8 +63,8 @@ function QuickClaimScreen({ navigation }) {
     setIsSending(true);
     try {
       await submitClaim({ date: toDateKey(new Date()), amount, category, paymentMode, receiptUri: receipt.uri });
-      confirmDone(t("Claim sent"), { spoken: t("Your expense claim has been sent") });
       navigation.goBack();
+      confirmDone(t("Claim sent"), { spoken: t("Your expense claim has been sent"), afterLeaving: true });
     } catch (error) {
       setIsSending(false);
       showProblem({ message: messageFromError(error), fix: error.response ? FIXES.ok() : FIXES.retry(send) });
