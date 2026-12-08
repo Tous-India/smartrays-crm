@@ -45,6 +45,10 @@ function PictureChoice({ options, value, onChange, columns = 2, color = colors.b
           </Pressable>
         );
       })}
+      {/* Empty cells fill a short last row, so every picture stays in its column. */}
+      {Array.from({ length: (columns - (options.length % columns)) % columns }, (_, index) => (
+        <View key={`empty-${index}`} style={{ width: `${100 / columns - 3}%` }} />
+      ))}
     </View>
   );
 }
