@@ -2,6 +2,47 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+## TAP-ONLY APP 2026-12-08 — RESULTS (NOT deployed)
+
+**Tested** on the emulator at 360 px width with the LARGE font, in Hindi, against the LOCAL backend. Every flow
+was completed **without the keyboard** (the number pad for the expense amount is the only exception; login is typed
+once and is not an employee action). Taps counted from Home (`_advisor/screenshots/2026-12-08-tap-only/taps.json`):
+| Flow | Taps |
+|---|---|
+| First-time setup (language → camera → location all the time → notifications → battery → Start) | 15 |
+| Check in (tile → round shutter) | 2 |
+| Check out | 2 |
+| Leave (date → Full → reason → tick, from the Leave tile) | 5 |
+| Finish a customer job with photo (On the way → Working → Done → shutter, from My Work) | 5 |
+| Finish a site visit with photo (Working → Done → shutter) | 3 |
+| Claim an expense (bill photo → category → payment → 3 digits → tick) | 9 (6 + 3 digits) |
+
+Server checked after the walk: complaint resolved with 1 staff photo, visit verified (arrival 22 m), leave pending,
+expense ₹350 pending, check-out recorded. Screenshots of every screen: `_advisor/screenshots/2026-12-08-tap-only/01–44`.
+
+**Fixed during the walk:** "Location all the time" was never shown as done (`1f90fd5`). The setup text was clipped at
+large font. The battery step opened a list of every app; it is now Android's one-tap prompt (`90a8081`). The tick was
+drawn under the screens; it is now a Modal (`da390dc`). Leave and Expense now scroll to the next picture by
+themselves (`7061005`). My Work lists customer jobs first (`ffea586`). The Setup check battery label is shorter
+(`aee3644`). The payment grid had a gap (`1374743`). App tests 258/258, lint clean.
+
+**Known gaps:**
+- After a screen that closes itself (check-in/out, leave, expense, job photo), the green tick is **not seen**. The
+  sound, vibration and spoken line do play. The tick shows normally on screens that stay open.
+- Voice notes would need audio storage on the server. Plain office tasks have Done only. Visits have no phone number.
+- The expense needs a payment-mode tap because the server requires it. Leave is sent as "paid".
+- The phone brand's auto-start setting is confirmed by hand. Android's own dialogs follow the phone's language.
+- On the emulator, two uploads failed once with "server not reachable". The one Retry button worked; there is no
+  automatic retry, to avoid duplicate claims.
+
+**APKs** (built at `1374743`; `Smartrays-1.0.apk` NOT replaced):
+| File | Bytes | SHA-256 | API |
+|---|---|---|---|
+| `app/dist/smartrays-localtest-signed-1.0.apk` | 109768986 | `854dca9e9db7ab5540c7bc03610e34aae26d2e7a12b814c1dcb7e6fb71d25ade` | 192.168.1.15 |
+| `app/dist/smartrays-production-signed-1.0.apk` | 109769014 | `38bab6522caf828ae882d01eb354d27b12717df8512ececda83f0086a0747f69` | smartrays-crm-backend.vercel.app |
+
+Nothing deployed, `main` not pushed, live data untouched.
+
 ## DEPLOY 2026-12-08 — RESULTS (your "GO DEPLOY") (READ THIS FIRST)
 
 **Live now (deployed 2026-12-08 ~09:45 IST with the Vercel CLI from a clean `git archive` of `backup/full-2026-12-03`
