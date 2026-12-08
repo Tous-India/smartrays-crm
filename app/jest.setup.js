@@ -203,3 +203,7 @@ jest.mock("react-native", () => {
   };
   return actual;
 });
+
+// The app opens in Hindi; the tests read the English screens unless a test
+// switches the language itself (setLanguageNow from src/i18n).
+global.__TEST_LANGUAGE__ = "en";

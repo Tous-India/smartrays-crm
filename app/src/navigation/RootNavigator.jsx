@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import BootSplash from "react-native-bootsplash";
 import useSessionStore, { SESSION_STATUS } from "../store/sessionStore";
@@ -12,6 +12,9 @@ import UnsupportedRoleScreen from "../modules/auth/screens/UnsupportedRoleScreen
 import PushNotice from "../components/PushNotice";
 import usePushMessages from "../modules/push/usePushMessages";
 import { navigateForNotification } from "../modules/push/pushNavigation";
+import FeedbackHost from "../feedback/FeedbackHost";
+import { loadVoiceSetting } from "../feedback/feedback";
+import { loadLanguage, useLanguage } from "../i18n";
 
 /**
  * Picks the navigator from the session store, and nothing else. The store is
@@ -32,6 +35,11 @@ import { navigateForNotification } from "../modules/push/pushNavigation";
  * hidden HERE, once the session restore has answered, not when React mounts:
  * a signed-in user goes from the splash straight to their own screen without
  * the login screen flashing past. It fades out.
+ *
+ * Language (2026-12-08): the saved language and the spoken-confirmation
+ * setting are read before the splash goes. A language change re-mounts the
+ * navigation tree (keyed by the language) on the route it was on, so every
+ * screen redraws in the new language.
  */
 export const navigationRef = createNavigationContainerRef();
 
@@ -56,25 +64,35 @@ function RootNavigator() {
   const status = useSessionStore((state) => state.status);
   const user = useSessionStore((state) => state.user);
 
+  const language = useLanguage();
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const navigationState = useRef(undefined);
+
   useEffect(() => {
     restoreSession();
+    Promise.all([loadLanguage(), loadVoiceSetting()]).finally(() => setSettingsLoaded(true));
   }, []);
+
+  // The route kept for a language change belongs to one session's navigator.
+  useEffect(() => {
+    navigationState.current = undefined;
+  }, [status, user?.role]);
 
   // Once, on the first answer the restore gives — whatever that answer is.
   const splashHidden = useRef(false);
 
   useEffect(() => {
-    if (splashHidden.current || status === SESSION_STATUS.RESTORING) {
+    if (splashHidden.current || status === SESSION_STATUS.RESTORING || !settingsLoaded) {
       return;
     }
 
     splashHidden.current = true;
     BootSplash.hide({ fade: true }).catch(() => {});
-  }, [status]);
+  }, [status, settingsLoaded]);
 
   usePushMessages(navigationRef, status === SESSION_STATUS.SIGNED_IN);
 
-  if (status === SESSION_STATUS.RESTORING) {
+  if (status === SESSION_STATUS.RESTORING || !settingsLoaded) {
     return <SplashScreen />;
   }
 
@@ -83,10 +101,20 @@ function RootNavigator() {
   }
 
   return (
-    <NavigationContainer ref={navigationRef}>
-      {status === SESSION_STATUS.SIGNED_IN ? navigatorForRole(user?.role) : <AuthNavigator />}
-      {status === SESSION_STATUS.SIGNED_IN ? <PushNotice onOpen={(data) => navigateForNotification(navigationRef, data)} /> : null}
-    </NavigationContainer>
+    <>
+      <NavigationContainer
+        key={language}
+        ref={navigationRef}
+        initialState={navigationState.current}
+        onStateChange={(state) => {
+          navigationState.current = state;
+        }}
+      >
+        {status === SESSION_STATUS.SIGNED_IN ? navigatorForRole(user?.role) : <AuthNavigator />}
+        {status === SESSION_STATUS.SIGNED_IN ? <PushNotice onOpen={(data) => navigateForNotification(navigationRef, data)} /> : null}
+      </NavigationContainer>
+      <FeedbackHost />
+    </>
   );
 }
 

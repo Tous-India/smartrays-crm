@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors, radius, spacing, typography } from "../theme";
 
 /**
@@ -7,8 +8,11 @@ import { colors, radius, spacing, typography } from "../theme";
  * the web's `auth-submit-button` carries (§7.59): a second tap during a
  * request does nothing. The label stays readable while the request runs, so
  * the button still says what it is doing.
+ *
+ * `icon` (2026-12-08): an Ionicons name drawn before the label, so the
+ * button makes sense without reading it. Every main action carries one.
  */
-function PrimaryButton({ title, onPress, loading = false, disabled = false, size, testID, style }) {
+function PrimaryButton({ title, icon, onPress, loading = false, disabled = false, size, testID, style }) {
   const isInactive = loading || disabled;
 
   return (
@@ -21,6 +25,7 @@ function PrimaryButton({ title, onPress, loading = false, disabled = false, size
       style={({ pressed }) => [styles.button, size === "large" && styles.large, pressed && !isInactive && styles.pressed, isInactive && styles.inactive, style]}
     >
       {loading ? <ActivityIndicator size="small" color={colors.textOnBrand} style={styles.spinner} /> : null}
+      {!loading && icon ? <Ionicons name={icon} size={size === "large" ? 28 : 22} color={colors.textOnBrand} /> : null}
       <Text style={[styles.title, size === "large" && styles.largeTitle]}>{title}</Text>
     </Pressable>
   );
@@ -35,7 +40,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    minHeight: 48,
+    minHeight: 56,
+    paddingHorizontal: spacing.md,
   },
   // size="large": the shift card's Check in / Check out (2026-10-23).
   large: { minHeight: 64, borderRadius: radius.lg },
@@ -43,7 +49,7 @@ const styles = StyleSheet.create({
   spinner: { marginRight: 0 },
   pressed: { opacity: 0.85 },
   inactive: { opacity: 0.6 },
-  title: typography.button,
+  title: { ...typography.button, flexShrink: 1, textAlign: "center" },
 });
 
 export default PrimaryButton;
