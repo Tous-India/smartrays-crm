@@ -14,6 +14,7 @@ import { formatLeaveSpan, statusLabel, statusTone, typeLabel } from "../leave.ut
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * Leave (app-plan.md §1.6): this month's paid-leave balance as the server
@@ -33,10 +34,10 @@ function LeaveScreen({ navigation }) {
 
   return (
     <Screen onRefresh={refetchAll} refreshing={balance.isRefreshing || leaves.isRefreshing} testID="leave-screen">
-      <ScreenHeader title="Leave" subtitle="Your balance and requests" />
+      <ScreenHeader title={t("Leave")} subtitle={t("Your balance and requests")} />
 
       <Card testID="leave-balance-card">
-        <Text style={typography.label}>Paid leave this month</Text>
+        <Text style={typography.label}>{t("Paid leave this month")}</Text>
         {balance.isLoading ? (
           <View testID="leave-balance-loading">
             <SkeletonBlock width={180} height={24} style={styles.balance} />
@@ -49,27 +50,28 @@ function LeaveScreen({ navigation }) {
         ) : (
           <>
             <Text style={[typography.title, styles.balance]} testID="leave-balance-remaining">
-              {balance.data.paidLeaveRemaining} of {balance.data.paidLeaveLimit} left
+              {t("{remaining} of {limit} left", { remaining: balance.data.paidLeaveRemaining, limit: balance.data.paidLeaveLimit })}
             </Text>
-            <Text style={[typography.subtitle, styles.line]}>{balance.data.paidLeaveUsed} used, as the server counts it</Text>
+            <Text style={[typography.subtitle, styles.line]}>{t("{used} used, as the server counts it", { used: balance.data.paidLeaveUsed })}</Text>
           </>
         )}
       </Card>
 
       <PrimaryButton
-        title="Apply for leave"
+        title={t("Apply for leave")}
+        icon="calendar"
         onPress={() => navigation.navigate(SCREENS.APPLY_LEAVE)}
         disabled={!isOnline}
         testID="leave-apply"
       />
-      {!isOnline ? <OfflineNote what="applying for leave" /> : null}
+      {!isOnline ? <OfflineNote what={t("applying for leave")} /> : null}
 
-      <Text style={[typography.label, styles.sectionTitle]}>My requests</Text>
+      <Text style={[typography.label, styles.sectionTitle]}>{t("My requests")}</Text>
       <ListState
         isLoading={leaves.isLoading}
         error={leaves.error}
         isEmpty={leaves.data.length === 0}
-        emptyText="No leave requests yet."
+        emptyText={t("No leave requests yet.")}
         onRetry={leaves.refetch}
         skeleton="leave"
         testID="leave-list"
@@ -86,7 +88,7 @@ function LeaveScreen({ navigation }) {
                 {leave.reason ? ` · ${leave.reason}` : ""}
               </Text>
               {leave.status === "rejected" && leave.declineReason ? (
-                <Text style={[typography.small, styles.line, styles.danger]}>Declined: {leave.declineReason}</Text>
+                <Text style={[typography.small, styles.line, styles.danger]}>{t("Declined: {reason}", { reason: leave.declineReason })}</Text>
               ) : null}
             </Card>
           ))

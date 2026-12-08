@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Camera, Map as MapLibreMap, Marker } from "@maplibre/maplibre-react-native";
 import { colors, radius, spacing, typography } from "../../../theme";
 import { MAP_TILES } from "../../../constants/mapTiles.constants";
+import { t } from "../../../i18n";
 
 /**
  * The team on one map (app-plan.md §2): last-known positions from
@@ -60,7 +61,7 @@ function TeamMap({ markers, selectedId, onSelect, style }) {
         <Camera initialViewState={initialViewFor(markers)} />
         {markers.map((marker) => (
           <Marker key={marker.id} id={marker.id} lngLat={[marker.coords.lng, marker.coords.lat]} anchor="bottom" onPress={() => onSelect(marker)}>
-            <View style={styles.pin} testID={`team-map-marker-${marker.id}`} accessibilityLabel={`${marker.name}${marker.stale ? ", stale" : ""}`}>
+            <View style={styles.pin} testID={`team-map-marker-${marker.id}`} accessibilityLabel={marker.stale ? t("{name}, stale", { name: marker.name }) : marker.name}>
               <Text style={[styles.pinLabel, marker.stale && styles.pinLabelStale]} numberOfLines={1}>
                 {marker.name}
               </Text>

@@ -6,6 +6,7 @@ import useSessionStore from "../../../store/sessionStore";
 import { signOut } from "../session.service";
 import { roleLabel } from "../../../constants/roles.constants";
 import { spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * Sales associate and customer accounts are out of the app's scope
@@ -15,17 +16,18 @@ import { spacing, typography } from "../../../theme";
  */
 function UnsupportedRoleScreen() {
   const user = useSessionStore((state) => state.user);
-  const greeting = user?.name ? `${user.name}, your` : "Your";
 
   return (
     <Screen centered testID="unsupported-role-screen">
       <BrandHeader />
       <View style={styles.body}>
-        <Text style={typography.title}>This app is for field staff</Text>
+        <Text style={typography.title}>{t("This app is for field staff")}</Text>
         <Text style={[typography.subtitle, styles.text]}>
-          {greeting} account ({roleLabel(user?.role)}) uses the web CRM. Employee, sales associate, manager and admin accounts sign in here.
+          {user?.name
+            ? t("{name}, your account ({role}) uses the web CRM. Employee, sales associate, manager and admin accounts sign in here.", { name: user.name, role: roleLabel(user?.role) })
+            : t("Your account ({role}) uses the web CRM. Employee, sales associate, manager and admin accounts sign in here.", { role: roleLabel(user?.role) })}
         </Text>
-        <PrimaryButton title="Sign out" onPress={signOut} testID="unsupported-sign-out" />
+        <PrimaryButton title={t("Sign out")} icon="log-out-outline" onPress={signOut} testID="unsupported-sign-out" />
       </View>
     </Screen>
   );

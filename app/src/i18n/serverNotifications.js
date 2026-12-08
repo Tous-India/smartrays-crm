@@ -1,16 +1,178 @@
 import { isHindi } from "../i18n";
+import { hindiDates } from "./serverMessages";
 
 /**
  * Notification texts in Hindi (2026-12-08). The server writes a
  * notification's title and body in English (and stays unchanged); the app
- * shows them in Hindi when the phone is in Hindi — the in-app list, the
- * banner for one that arrives while the app is open.
+ * shows them in Hindi when the phone is in Hindi — the in-app list
+ * (`message`), the banner for one that arrives while the app is open
+ * (`title` + `body`).
  *
  * PATTERNS: [field ("title" | "body"), regular expression, (match) => Hindi].
- * An unknown text stays as the server wrote it (names and numbers inside a
- * notification are worth more than a vague Hindi line).
+ * The `message` of an in-app notification is the push `body`, so it uses the
+ * "body" patterns. An unknown text stays as the server wrote it (names and
+ * numbers inside a notification are worth more than a vague Hindi line).
+ *
+ * The sources: backend/src/services/push.service.js (titles) and each
+ * module's createNotification call (bodies).
  */
+
+const LEAVE_TYPE = { paid: "पेड", unpaid: "बिना वेतन" };
+const EXPENSE_CATEGORY = {
+  Material: "सामान",
+  "Fuel / Travel": "पेट्रोल / किराया",
+  Labour: "मज़दूरी",
+  "Salary advance": "सैलरी एडवांस",
+  Office: "ऑफ़िस",
+  Tools: "औज़ार",
+  Other: "अन्य",
+};
+const COMPLAINT_STATUS = {
+  Received: "मिली",
+  Assigned: "दी गई",
+  "On the way": "रास्ते में",
+  Working: "काम चालू",
+  Resolved: "ठीक हो गई",
+};
+const PRIORITY = { Low: "कम", Medium: "सामान्य", High: "ज़्यादा", Urgent: "बहुत ज़रूरी" };
+
+const word = (map, value) => map[value] || value;
+const reasonSuffix = (reason) => (reason ? ` — ${reason}` : "");
+
+const TITLES = {
+  "New service assigned": "नया काम मिला",
+  "Leave request": "छुट्टी की अर्ज़ी",
+  "Leave approved": "छुट्टी मंज़ूर",
+  "Leave declined": "छुट्टी नामंज़ूर",
+  "Absence recorded": "गैरहाज़िरी दर्ज",
+  "Check-in": "चेक इन",
+  "Check-out": "चेक आउट",
+  "Hours changed after payroll": "सैलरी के बाद घंटे बदले",
+  Break: "ब्रेक",
+  "Break over": "ब्रेक खत्म",
+  "Still checked in?": "अभी भी चेक इन हैं?",
+  "New customer complaint": "ग्राहक की नई शिकायत",
+  "Complaint assigned to you": "आपको शिकायत मिली",
+  "Complaint update": "शिकायत की खबर",
+  "Complaint sent back": "शिकायत वापस आई",
+  "Complaint reminder": "शिकायत की याद",
+  "Complaints today": "आज की शिकायतें",
+  "Team member not tracked": "टीम सदस्य की लोकेशन नहीं आ रही",
+};
+
 export const PATTERNS = [
+  ...Object.entries(TITLES).map(([english, hindi]) => [
+    "title",
+    new RegExp(`^${english.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+    () => hindi,
+  ]),
+
+  // Attendance
+  ["body", /^(.+) checked in$/, (m) => `${m[1]} ने चेक इन किया`],
+  ["body", /^(.+) checked out$/, (m) => `${m[1]} ने चेक आउट किया`],
+  ["body", /^(.+) started a break$/, (m) => `${m[1]} ब्रेक पर गए`],
+  ["body", /^(.+) ended their break$/, (m) => `${m[1]} का ब्रेक खत्म हुआ`],
+  [
+    "body",
+    /^Your shift has been open for (\d+) hours\. Forgot to check out\?$/,
+    (m) => `आपकी ड्यूटी ${m[1]} घंटे से चालू है। चेक आउट करना भूल गए?`,
+  ],
+  [
+    "body",
+    /^(.+)'s shift on (.+): late location fixes make it ([\d.]+) h \(payslip used ([\d.]+) h, ([+-]?[\d.]+) h\)\. (.+) payroll is (\w+), so the shift was not changed — add a payroll adjustment if due\.$/,
+    (m) =>
+      `${m[1]} की ${hindiDates(m[2])} की ड्यूटी: देर से आई लोकेशन से ${m[3]} घंटे बनते हैं (सैलरी में ${m[4]} घंटे लगे, फ़र्क ${m[5]} घंटे)। ` +
+      `${hindiDates(m[6])} की सैलरी तय हो चुकी है, इसलिए ड्यूटी नहीं बदली — ज़रूरत हो तो सैलरी में बदलाव जोड़ें।`,
+  ],
+
+  // Leave
+  [
+    "body",
+    /^(.+) requested (paid|unpaid) leave( \(half day\))? from (.+) to (.+)$/,
+    (m) => `${m[1]} ने ${hindiDates(m[4])} से ${hindiDates(m[5])} तक ${word(LEAVE_TYPE, m[2])} छुट्टी माँगी${m[3] ? " (आधा दिन)" : ""}`,
+  ],
+  [
+    "body",
+    /^Your (paid|unpaid) leave request \((.+) to (.+)\) has been (approved|declined)(?: — (.+))?$/,
+    (m) =>
+      `आपकी ${word(LEAVE_TYPE, m[1])} छुट्टी (${hindiDates(m[2])} से ${hindiDates(m[3])}) ${m[4] === "approved" ? "मंज़ूर" : "नामंज़ूर"} हो गई${reasonSuffix(m[5])}`,
+  ],
+  [
+    "body",
+    /^Your leave \((.+) to (.+)\) has been recorded as an unapproved absence — this is deducted at double rate$/,
+    (m) => `आपकी छुट्टी (${hindiDates(m[1])} से ${hindiDates(m[2])}) बिना मंज़ूरी की गैरहाज़िरी मानी गई — इसकी दोगुनी कटौती होगी`,
+  ],
+
+  // Services and site visits
+  ["body", /^(.+) assigned you: (.+)$/, (m) => `${m[1]} ने आपको काम दिया: ${m[2]}`],
+
+  // Complaints
+  [
+    "body",
+    /^(.+) assigned you a complaint — (\w+) priority, visit (.+?) — (.+)$/,
+    (m) =>
+      `${m[1]} ने आपको शिकायत दी — ${word(PRIORITY, m[2])} ज़रूरी${m[3] && m[3] !== "null" ? `, जाना है ${hindiDates(m[3])}` : ""} — ${m[4]}`,
+  ],
+  [
+    "body",
+    /^Complaint (\S+) was reassigned to (.+)\. You no longer need to visit\.$/,
+    (m) => `शिकायत ${m[1]} अब ${m[2]} को दे दी गई। आपको अब जाना नहीं है।`,
+  ],
+  [
+    "body",
+    /^(.+): complaint (\S+) is now (On the way|Working|Resolved|Assigned|Received)(?: — (.+))?$/,
+    (m) => `${m[1]}: शिकायत ${m[2]} अब "${word(COMPLAINT_STATUS, m[3])}" है${reasonSuffix(m[4])}`,
+  ],
+  ["body", /^(.+) sent back complaint (\S+): (.+)$/, (m) => `${m[1]} ने शिकायत ${m[2]} वापस भेजी: ${m[3]}`],
+  [
+    "body",
+    /^Complaint (\S+) from (.+) has not been assigned for (\d+) hours\.$/,
+    (m) => `${m[2]} की शिकायत ${m[1]} ${m[3]} घंटे से किसी को नहीं दी गई।`,
+  ],
+  [
+    "body",
+    /^Complaint (\S+) from (.+): the visit date \((.+)\) has passed and it is not resolved yet\.$/,
+    (m) => `${m[2]} की शिकायत ${m[1]}: जाने का दिन (${hindiDates(m[3])}) निकल गया, अभी ठीक नहीं हुई।`,
+  ],
+  ["body", /^No open customer complaints\.$/, () => "कोई खुली शिकायत नहीं है।"],
+  [
+    "body",
+    /^Customer complaints: (\d+) new yesterday, (\d+) not assigned, (\d+) in progress, (\d+) past their visit date\.$/,
+    (m) => `शिकायतें: कल ${m[1]} नई, ${m[2]} किसी को नहीं दी गईं, ${m[3]} पर काम चल रहा है, ${m[4]} का दिन निकल गया।`,
+  ],
+  ["body", /^New complaint (\S+) from (.+?): (.+)$/, (m) => `${m[2]} से नई शिकायत ${m[1]}: ${m[3]}`],
+
+  // Live status alerts
+  [
+    "body",
+    /^(.+): location is turned off on their phone since (.+)\.$/,
+    (m) => `${m[1]}: ${m[2]} से फ़ोन की लोकेशन बंद है।`,
+  ],
+  [
+    "body",
+    /^(.+): no signal from their phone since (.+) — it may be off, or the app closed\.$/,
+    (m) => `${m[1]}: ${m[2]} से फ़ोन से कोई खबर नहीं — फ़ोन बंद हो सकता है या ऐप बंद है।`,
+  ],
+
+  // Expenses
+  ["body", /^(.+) claimed ₹([\d,.]+) for (.+)$/, (m) => `${m[1]} ने ${word(EXPENSE_CATEGORY, m[3])} का ₹${m[2]} खर्चा जमा किया`],
+  [
+    "body",
+    /^Your (.+) claim of ₹([\d,.]+) was (approved|rejected)(?: — (.+))?$/,
+    (m) => `आपका ${word(EXPENSE_CATEGORY, m[1])} का ₹${m[2]} खर्चा ${m[3] === "approved" ? "मंज़ूर" : "नामंज़ूर"} हुआ${reasonSuffix(m[4])}`,
+  ],
+  [
+    "body",
+    /^Your (.+) claim of ₹([\d,.]+) was paid back$/,
+    (m) => `आपके ${word(EXPENSE_CATEGORY, m[1])} के ₹${m[2]} खर्चे का पैसा वापस मिल गया`,
+  ],
+
+  // Leads and old tickets (managers and admins)
+  ["body", /^You've been assigned a lead: (.+)$/, (m) => `आपको नई लीड मिली: ${m[1]}`],
+  ["body", /^Follow-up due in (.+) for (.+)$/, (m) => `${m[2]} से ${m[1]} में बात करनी है`],
+  ["body", /^New website lead: (.+)$/, (m) => `वेबसाइट से नई लीड: ${m[1]}`],
+  ["body", /^New requirement from the complaint form: (.+)$/, (m) => `शिकायत फ़ॉर्म से नई ज़रूरत: ${m[1]}`],
+  ["body", /^You've been assigned a ticket: (.+)$/, (m) => `आपको नया टिकट मिला: ${m[1]}`],
 ];
 
 function translate(field, text) {
@@ -27,11 +189,17 @@ function translate(field, text) {
   return text;
 }
 
-/** `{ ...notification, title, body }` in the app's language. */
+/** `{ ...notification, title, body, message }` in the app's language. */
 export function localizeNotification(notification) {
   if (!notification || !isHindi()) {
     return notification;
   }
 
-  return { ...notification, title: translate("title", notification.title), body: translate("body", notification.body) };
+  const localized = { ...notification };
+
+  if ("title" in notification) localized.title = translate("title", notification.title);
+  if ("body" in notification) localized.body = translate("body", notification.body);
+  if ("message" in notification) localized.message = translate("body", notification.message);
+
+  return localized;
 }

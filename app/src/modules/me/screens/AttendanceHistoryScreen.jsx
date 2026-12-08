@@ -13,6 +13,7 @@ import MonthCalendar, { DAY_KINDS } from "../../attendance/components/MonthCalen
 import { buildMonthDays, computeAttendanceSummary } from "../../attendance/attendanceSummary";
 import { formatDate, formatMonth, formatShortDate, startOfDay } from "../../../utils/date.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * Attendance history (app-plan.md §1.6): one month at a time, one row per
@@ -37,7 +38,7 @@ export function formatCheckOut(record) {
   const outTime = formatClockTime(record.checkOut.time);
   const sameDay = startOfDay(record.checkOut.time).getTime() === startOfDay(record.checkIn?.time || record.date).getTime();
 
-  return sameDay ? `Out ${outTime}` : `Out ${outTime} · ${formatShortDate(record.checkOut.time)}`;
+  return sameDay ? t("Out {time}", { time: outTime }) : t("Out {time} · {date}", { time: outTime, date: formatShortDate(record.checkOut.time) });
 }
 
 function statusTone(status) {
@@ -80,10 +81,10 @@ function AttendanceHistoryScreen({ navigation }) {
 
   return (
     <Screen onRefresh={records.refetch} refreshing={records.isRefreshing} testID="attendance-history-screen">
-      <ScreenHeader title="Attendance history" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Attendance history")} onBack={() => navigation.goBack()} />
 
       <View style={styles.monthRow}>
-        <Pressable onPress={() => changeMonth(-1)} accessibilityRole="button" accessibilityLabel="Previous month" style={styles.monthButton} testID="history-prev-month">
+        <Pressable onPress={() => changeMonth(-1)} accessibilityRole="button" accessibilityLabel={t("Previous month")} style={styles.monthButton} testID="history-prev-month">
           <Ionicons name="chevron-back" size={24} color={colors.brandNavy} />
         </Pressable>
         <Text style={[typography.body, styles.monthLabel]} testID="history-month">
@@ -93,7 +94,7 @@ function AttendanceHistoryScreen({ navigation }) {
           onPress={() => changeMonth(1)}
           disabled={isCurrentMonth}
           accessibilityRole="button"
-          accessibilityLabel="Next month"
+          accessibilityLabel={t("Next month")}
           accessibilityState={{ disabled: isCurrentMonth }}
           style={[styles.monthButton, isCurrentMonth && styles.monthButtonDisabled]}
           testID="history-next-month"
@@ -106,7 +107,7 @@ function AttendanceHistoryScreen({ navigation }) {
         isLoading={records.isLoading}
         error={records.error}
         isEmpty={records.data.length === 0}
-        emptyText={`No attendance recorded in ${formatMonth(month)}.`}
+        emptyText={t("No attendance recorded in {month}.", { month: formatMonth(month) })}
         onRetry={records.refetch}
         skeleton="attendance"
         skeletonCount={4}
@@ -118,24 +119,24 @@ function AttendanceHistoryScreen({ navigation }) {
           <MonthCalendar weeks={weeks} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
           <View style={styles.summary}>
             <Text style={[typography.body, styles.summaryItem]} testID="history-summary-present">
-              {summary.present} present
+              {t("{count} present", { count: summary.present })}
             </Text>
             <Text style={[typography.body, styles.summaryItem]} testID="history-summary-half_day">
-              {summary.half_day} half day
+              {t("{count} half day", { count: summary.half_day })}
             </Text>
             <Text style={[typography.body, styles.summaryItem]} testID="history-summary-absent">
-              {summary.absent} absent
+              {t("{count} absent", { count: summary.absent })}
             </Text>
             <Text style={[typography.body, styles.summaryItem]} testID="history-summary-on_leave">
-              {summary.on_leave} on leave
+              {t("{count} on leave", { count: summary.on_leave })}
             </Text>
             <Text style={[typography.body, styles.summaryItem]} testID="history-summary-hours">
-              {String(summary.hours)} h worked
+              {t("{hours} h worked", { hours: String(summary.hours) })}
             </Text>
           </View>
           {summary.attendanceRate !== null ? (
             <Text style={[typography.small, styles.rate]} testID="history-summary-rate">
-              Attendance {summary.attendanceRate}% of {summary.workingDays} working days so far (Monday–Saturday)
+              {t("Attendance {rate}% of {days} working days so far (Monday–Saturday)", { rate: summary.attendanceRate, days: summary.workingDays })}
             </Text>
           ) : null}
         </Card>
@@ -143,7 +144,7 @@ function AttendanceHistoryScreen({ navigation }) {
 
       {selectedDay ? (
         <Text style={[typography.label, styles.dayHeading]} testID="history-selected-day">
-          {formatDate(new Date(month.getFullYear(), month.getMonth(), selectedDay))} — tap the day again for the whole month
+          {t("{date} — tap the day again for the whole month", { date: formatDate(new Date(month.getFullYear(), month.getMonth(), selectedDay)) })}
         </Text>
       ) : null}
 
@@ -152,11 +153,11 @@ function AttendanceHistoryScreen({ navigation }) {
             <Card key={record._id} testID={`history-row-${record._id}`}>
               <View style={styles.rowHeader}>
                 <Text style={[typography.body, styles.day]}>{formatDate(record.date)}</Text>
-                {record.status ? <StatusPill label={DAY_KINDS[record.status]?.label ?? record.status} tone={statusTone(record.status)} /> : null}
+                {record.status ? <StatusPill label={DAY_KINDS[record.status] ? t(DAY_KINDS[record.status].label) : record.status} tone={statusTone(record.status)} /> : null}
               </View>
               <Text style={[typography.small, styles.line]}>
-                {record.checkIn?.time ? `In ${formatClockTime(record.checkIn.time)}` : "No check-in"}
-                {record.checkOut?.time ? ` · ${formatCheckOut(record)}` : record.checkIn?.time ? " · still open" : ""}
+                {record.checkIn?.time ? t("In {time}", { time: formatClockTime(record.checkIn.time) }) : t("No check-in")}
+                {record.checkOut?.time ? ` · ${formatCheckOut(record)}` : record.checkIn?.time ? ` · ${t("still open")}` : ""}
                 {typeof record.workingHours === "number" ? ` · ${record.workingHours.toFixed(2)} h` : ""}
               </Text>
             </Card>

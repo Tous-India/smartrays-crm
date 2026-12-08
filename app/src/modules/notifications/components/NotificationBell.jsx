@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors } from "../../../theme";
+import { t } from "../../../i18n";
 
 /** The bell at the top of Home (2026-10-23): unread count, opens the notifications list. */
 function NotificationBell({ unread, onPress }) {
@@ -8,7 +9,7 @@ function NotificationBell({ unread, onPress }) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+      accessibilityLabel={unread > 0 ? t("Notifications, {count} unread", { count: unread }) : t("Notifications")}
       hitSlop={8}
       style={styles.bell}
       testID="notification-bell"

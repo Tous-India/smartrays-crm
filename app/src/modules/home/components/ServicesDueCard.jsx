@@ -6,6 +6,7 @@ import { isDueToday, isOverdue, sortByUrgency } from "../../services/services.ut
 import { formatShortDate } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /** How many of the to-do list the card lists before "and N more". */
 const PREVIEW_COUNT = 3;
@@ -28,9 +29,9 @@ function ServicesDueCard({ services, isLoading, error, onOpen }) {
   return (
     <Card onPress={onOpen} testID="services-due-card">
       <View style={styles.headerRow}>
-        <Text style={typography.label}>My Services due</Text>
-        {overdueCount > 0 ? <StatusPill label={`${overdueCount} overdue`} tone="danger" testID="services-due-overdue" /> : null}
-        {overdueCount === 0 && dueTodayCount > 0 ? <StatusPill label={`${dueTodayCount} due today`} tone="warning" /> : null}
+        <Text style={typography.label}>{t("My Services due")}</Text>
+        {overdueCount > 0 ? <StatusPill label={t("{count} overdue", { count: overdueCount })} tone="danger" testID="services-due-overdue" /> : null}
+        {overdueCount === 0 && dueTodayCount > 0 ? <StatusPill label={t("{count} due today", { count: dueTodayCount })} tone="warning" /> : null}
       </View>
 
       {isLoading ? (
@@ -44,7 +45,7 @@ function ServicesDueCard({ services, isLoading, error, onOpen }) {
         </Text>
       ) : todo.length === 0 ? (
         <Text style={[typography.subtitle, styles.line]} testID="services-due-empty">
-          Nothing assigned to you right now.
+          {t("Nothing assigned to you right now.")}
         </Text>
       ) : (
         <>
@@ -54,14 +55,14 @@ function ServicesDueCard({ services, isLoading, error, onOpen }) {
                 {service.title}
               </Text>
               <Text style={[typography.small, isOverdue(service) && styles.danger]}>
-                {service.dueDate ? formatShortDate(service.dueDate) : "no date"}
+                {service.dueDate ? formatShortDate(service.dueDate) : t("no date")}
               </Text>
             </View>
           ))}
           {todo.length > PREVIEW_COUNT ? (
-            <Text style={[typography.small, styles.line]}>and {todo.length - PREVIEW_COUNT} more · tap to see all</Text>
+            <Text style={[typography.small, styles.line]}>{t("and {count} more · tap to see all", { count: todo.length - PREVIEW_COUNT })}</Text>
           ) : (
-            <Text style={[typography.small, styles.line]}>Tap to see all</Text>
+            <Text style={[typography.small, styles.line]}>{t("Tap to see all")}</Text>
           )}
         </>
       )}

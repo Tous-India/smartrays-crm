@@ -7,6 +7,7 @@ import LinkText from "../../../components/LinkText";
 import { compressPhoto } from "../../attendance/photo.utils";
 import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * The receipt, photographed in the app (2026-12-07): the back camera, no
@@ -35,7 +36,7 @@ function ReceiptCamera({ onTaken, onCancel }) {
       const compressed = await compressPhoto(`file://${file.path}`);
       onTaken({ uri: compressed.uri });
     } catch {
-      setError("Could not take the photo. Please try again.");
+      setError(t("Could not take the photo. Please try again."));
       setIsCapturing(false);
     }
   }
@@ -46,8 +47,8 @@ function ReceiptCamera({ onTaken, onCancel }) {
     <View testID="receipt-camera">
       {blocked ? (
         <View style={styles.message}>
-          <Text style={typography.body}>The camera is needed to photograph the receipt.</Text>
-          <LinkText title="Open settings" onPress={openAppSettings} />
+          <Text style={typography.body}>{t("The camera is needed to photograph the receipt.")}</Text>
+          <LinkText title={t("Open settings")} onPress={openAppSettings} />
         </View>
       ) : device && permission === PERMISSION_STATUS.GRANTED ? (
         <Camera ref={cameraRef} style={styles.preview} device={device} isActive={isFocused} photo testID="receipt-camera-view" />
@@ -57,9 +58,9 @@ function ReceiptCamera({ onTaken, onCancel }) {
         </View>
       )}
       {error ? <Text style={[typography.small, styles.error]}>{error}</Text> : null}
-      <PrimaryButton title="Take photo" onPress={take} loading={isCapturing} disabled={blocked || !device || isCapturing} testID="receipt-take" />
+      <PrimaryButton title={t("Take photo")} icon="camera" onPress={take} loading={isCapturing} disabled={blocked || !device || isCapturing} testID="receipt-take" />
       <View style={styles.cancel}>
-        <LinkText title="Cancel" onPress={onCancel} testID="receipt-cancel" />
+        <LinkText title={t("Cancel")} onPress={onCancel} testID="receipt-cancel" />
       </View>
     </View>
   );

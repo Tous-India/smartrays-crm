@@ -11,6 +11,8 @@ import { approveLeave, declineLeave } from "../api/teamApi";
 import { formatLeaveSpan, statusLabel, statusTone, typeLabel } from "../../leave/leave.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * The team's leave requests (`GET /leave?scope=team`). Since 2026-10-23 a
@@ -33,6 +35,7 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
     setError(null);
     try {
       await action();
+      confirmDone(key.startsWith("approve") ? t("Approved") : t("Declined"));
       setDeclining(null);
       setReason("");
       await leaves.refetch();
@@ -49,7 +52,7 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
         isLoading={leaves.isLoading}
         error={leaves.error}
         isEmpty={Boolean(leaves.data) && leaves.data.length === 0}
-        emptyText="No leave requests on the team."
+        emptyText={t("No leave requests on the team.")}
         onRetry={leaves.refetch}
         skeleton="leave"
         testID="team-leave"
@@ -70,7 +73,8 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
                 </Text>
                 {pending && canApprove && declining !== leave._id ? (
                   <PrimaryButton
-                    title="Approve"
+                    title={t("Approve")}
+                    icon="checkmark-circle"
                     onPress={() => decide(`approve-${leave._id}`, () => approveLeave(leave._id))}
                     loading={busy === `approve-${leave._id}`}
                     disabled={!isOnline || busy !== null}
@@ -80,13 +84,13 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
                 ) : null}
                 {pending && canDecline && declining !== leave._id ? (
                   <View style={styles.declineLink}>
-                    <LinkText title="Decline" onPress={() => setDeclining(leave._id)} testID={`team-leave-decline-${leave._id}`} />
+                    <LinkText title={t("Decline")} onPress={() => setDeclining(leave._id)} testID={`team-leave-decline-${leave._id}`} />
                   </View>
                 ) : null}
                 {pending && canDecline && declining === leave._id ? (
                   <>
                     <TextField
-                      label="Reason (optional)"
+                      label={t("Reason (optional)")}
                       value={reason}
                       onChangeText={setReason}
                       maxLength={300}
@@ -94,7 +98,8 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
                       testID={`team-leave-decline-reason-${leave._id}`}
                     />
                     <PrimaryButton
-                      title="Decline"
+                      title={t("Decline")}
+                      icon="close-circle"
                       onPress={() => decide(`decline-${leave._id}`, () => declineLeave(leave._id, reason.trim() || undefined))}
                       loading={busy === `decline-${leave._id}`}
                       disabled={!isOnline || busy !== null}
@@ -107,7 +112,7 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
             );
           })
         : null}
-      {!canApprove && !canDecline ? <Text style={[typography.small, styles.footnote]}>Approvals are made on the web.</Text> : null}
+      {!canApprove && !canDecline ? <Text style={[typography.small, styles.footnote]}>{t("Approvals are made on the web.")}</Text> : null}
     </>
   );
 }

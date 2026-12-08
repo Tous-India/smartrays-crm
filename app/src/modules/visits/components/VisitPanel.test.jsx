@@ -28,7 +28,7 @@ test("I've arrived sends a fresh fix and refreshes", async () => {
 
   await waitFor(() => expect(arriveAtVisit).toHaveBeenCalledWith("v1", { lat: 28.4951, lng: 77.0939, accuracy: 10 }));
   expect(onChanged).toHaveBeenCalled();
-  expect(screen.getByTestId("visit-distance").props.children.join("")).toMatch(/^You are \d+ m from the site\.$/);
+  expect([].concat(screen.getByTestId("visit-distance").props.children).join("")).toMatch(/^You are \d+ m from the site\.$/);
 });
 
 test("far from the site: the server's refusal and the distance are shown", async () => {
@@ -39,7 +39,7 @@ test("far from the site: the server's refusal and the distance are shown", async
   await fireEvent.press(screen.getByTestId("visit-arrive"));
 
   await waitFor(() => expect(screen.getByText("You are 19.3 km from the site. You can tap Arrived only at the site.")).toBeTruthy());
-  expect(screen.getByTestId("visit-distance").props.children.join("")).toMatch(/km from the site/);
+  expect([].concat(screen.getByTestId("visit-distance").props.children).join("")).toMatch(/km from the site/);
 });
 
 test("after Arrived: take photos, then Mark visit done with the notes", async () => {

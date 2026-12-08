@@ -1,7 +1,8 @@
 import { Linking, StyleSheet, Text, View } from "react-native";
 import Card from "../../../components/Card";
 import PrimaryButton from "../../../components/PrimaryButton";
-import { FIX_TEXT, detailLine } from "../live.utils";
+import { FIX_TEXT, detailLine, liveLabel } from "../live.utils";
+import { t } from "../../../i18n";
 import { colors, spacing, typography } from "../../../theme";
 
 /**
@@ -23,23 +24,23 @@ function MyStatusCard({ status, meta, onCheckTracking }) {
 
   return (
     <Card testID="my-status-card">
-      <Text style={typography.label}>What the office sees</Text>
+      <Text style={typography.label}>{t("What the office sees")}</Text>
       <View style={styles.row}>
         <View style={[styles.dot, { backgroundColor: shown.color }]} />
         <Text style={[typography.body, styles.status]} testID="my-status">
-          {shown.label}
+          {liveLabel(shown.label)}
         </Text>
       </View>
       {detailLine(status) ? <Text style={typography.small}>{detailLine(status)}</Text> : null}
       {typeof status.battery === "number" ? (
-        <Text style={[typography.small, status.batteryLow && styles.warn]}>Battery {status.battery} %</Text>
+        <Text style={[typography.small, status.batteryLow && styles.warn]}>{t("Battery {battery} %", { battery: status.battery })}</Text>
       ) : null}
       {fix ? (
         <>
           <Text style={[typography.body, styles.fix]} testID="my-status-fix-text">
             {fix.message}
           </Text>
-          {fix.action && runFix ? <PrimaryButton title={fix.action} onPress={runFix} style={styles.button} testID="my-status-fix" /> : null}
+          {fix.action && runFix ? <PrimaryButton title={t(fix.action)} icon={fix.icon} onPress={runFix} style={styles.button} testID="my-status-fix" /> : null}
         </>
       ) : null}
     </Card>

@@ -15,6 +15,8 @@ import { LEAVE_TYPES } from "../leave.utils";
 import { toDateKey } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * Apply for leave (app-plan.md §1.6): a date range, the half-day switch,
@@ -80,15 +82,15 @@ function ApplyLeaveScreen({ navigation }) {
     const errors = {};
 
     if (!startDate) {
-      errors.startDate = "Pick the first day";
+      errors.startDate = t("Pick the first day");
     }
 
     if (!endDate) {
-      errors.endDate = "Pick the last day";
+      errors.endDate = t("Pick the last day");
     }
 
     if (!reason.trim()) {
-      errors.reason = "A reason is required";
+      errors.reason = t("A reason is required");
     }
 
     setFieldErrors(errors);
@@ -108,6 +110,7 @@ function ApplyLeaveScreen({ navigation }) {
         isHalfDay,
         reason: reason.trim(),
       });
+      confirmDone(t("Leave request sent"));
       navigation.goBack();
     } catch (error) {
       setServerError(messageFromError(error));
@@ -117,13 +120,13 @@ function ApplyLeaveScreen({ navigation }) {
 
   return (
     <Screen testID="apply-leave-screen">
-      <ScreenHeader title="Apply for leave" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Apply for leave")} onBack={() => navigation.goBack()} />
 
       <ErrorBanner message={serverError} testID="apply-leave-error" />
 
-      <DateField label="From" value={startDate} onChange={handleStartChange} error={fieldErrors.startDate} testID="apply-leave-start" />
+      <DateField label={t("From")} value={startDate} onChange={handleStartChange} error={fieldErrors.startDate} testID="apply-leave-start" />
       <DateField
-        label="To"
+        label={t("To")}
         value={endDate}
         onChange={handleEndChange}
         minimumDate={startDate || undefined}
@@ -131,22 +134,22 @@ function ApplyLeaveScreen({ navigation }) {
         testID="apply-leave-end"
       />
       <ToggleRow
-        label="Half day"
-        hint="One day only — the end date follows the start"
+        label={t("Half day")}
+        hint={t("One day only — the end date follows the start")}
         value={isHalfDay}
         onValueChange={handleHalfDayChange}
         testID="apply-leave-half-day"
       />
 
-      <Text style={[typography.label, styles.typeLabel]}>Type</Text>
-      <SegmentedControl options={LEAVE_TYPES} value={type} onChange={setType} testID="apply-leave-type" />
+      <Text style={[typography.label, styles.typeLabel]}>{t("Type")}</Text>
+      <SegmentedControl options={LEAVE_TYPES.map((option) => ({ ...option, label: t(option.label) }))} value={type} onChange={setType} testID="apply-leave-type" />
 
       <TextField
-        label="Reason"
+        label={t("Reason")}
         value={reason}
         onChangeText={handleReasonChange}
         error={fieldErrors.reason}
-        placeholder="Why you need the time off"
+        placeholder={t("Why you need the time off")}
         multiline
         numberOfLines={3}
         autoCapitalize="sentences"
@@ -155,8 +158,8 @@ function ApplyLeaveScreen({ navigation }) {
         testID="apply-leave-reason"
       />
 
-      <PrimaryButton title="Submit request" onPress={handleSubmit} loading={isSubmitting} disabled={!isOnline} testID="apply-leave-submit" />
-      {!isOnline ? <OfflineNote what="applying for leave" /> : null}
+      <PrimaryButton title={t("Submit request")} icon="send" onPress={handleSubmit} loading={isSubmitting} disabled={!isOnline} testID="apply-leave-submit" />
+      {!isOnline ? <OfflineNote what={t("applying for leave")} /> : null}
     </Screen>
   );
 }

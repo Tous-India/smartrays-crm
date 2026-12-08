@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import usePushStore from "../modules/push/pushStore";
 import { colors, radius, spacing, typography } from "../theme";
+import { t } from "../i18n";
+import { localizeNotification } from "../i18n/serverNotifications";
 
 /** How long a foreground notice stays before it slides away on its own. */
 const AUTO_DISMISS_MS = 8000;
@@ -13,18 +15,19 @@ const AUTO_DISMISS_MS = 8000;
  * would have, the cross or eight seconds dismisses it.
  */
 function PushNotice({ onOpen }) {
-  const notice = usePushStore((state) => state.notice);
+  const rawNotice = usePushStore((state) => state.notice);
+  const notice = localizeNotification(rawNotice);
   const dismiss = usePushStore((state) => state.dismissNotice);
 
   useEffect(() => {
-    if (!notice) {
+    if (!rawNotice) {
       return undefined;
     }
 
     const timer = setTimeout(dismiss, AUTO_DISMISS_MS);
 
     return () => clearTimeout(timer);
-  }, [notice, dismiss]);
+  }, [rawNotice, dismiss]);
 
   if (!notice) {
     return null;
@@ -53,7 +56,7 @@ function PushNotice({ onOpen }) {
             </Text>
           ) : null}
         </View>
-        <Pressable onPress={dismiss} accessibilityRole="button" accessibilityLabel="Dismiss" hitSlop={8} style={styles.close} testID="push-notice-dismiss">
+        <Pressable onPress={dismiss} accessibilityRole="button" accessibilityLabel={t("Dismiss")} hitSlop={8} style={styles.close} testID="push-notice-dismiss">
           <Ionicons name="close" size={20} color={colors.textOnBrand} />
         </Pressable>
       </Pressable>

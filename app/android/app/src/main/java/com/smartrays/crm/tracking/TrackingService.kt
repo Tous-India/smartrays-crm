@@ -113,9 +113,12 @@ class TrackingService : Service() {
 
   private fun startForegroundWithNotification() {
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val hindi = TrackingState.isHindi(applicationContext)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val channel = NotificationChannel(CHANNEL_ID, "Shift tracking", NotificationManager.IMPORTANCE_LOW).apply {
-        description = "Shown while Smartrays records your location during a checked-in shift."
+      val channelName = if (hindi) "ड्यूटी की लोकेशन" else "Shift tracking"
+      val channel = NotificationChannel(CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_LOW).apply {
+        description = if (hindi) "चेक इन रहते Smartrays आपकी लोकेशन रिकॉर्ड करता है, तब यह दिखता है।"
+          else "Shown while Smartrays records your location during a checked-in shift."
         setShowBadge(false)
       }
       manager.createNotificationChannel(channel)
@@ -126,8 +129,8 @@ class TrackingService : Service() {
       this, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
     val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-      .setContentTitle("Smartrays — tracking your shift")
-      .setContentText("Your location is recorded while you are checked in.")
+      .setContentTitle(if (hindi) "Smartrays — आपकी ड्यूटी चालू है" else "Smartrays — tracking your shift")
+      .setContentText(if (hindi) "चेक इन रहते आपकी लोकेशन रिकॉर्ड होती है।" else "Your location is recorded while you are checked in.")
       .setSmallIcon(android.R.drawable.ic_menu_mylocation)
       .setOngoing(true)
       .setOnlyAlertOnce(true)

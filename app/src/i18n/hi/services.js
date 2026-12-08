@@ -1,3 +1,26 @@
-/** Hindi for the services screens: English text → simple everyday Hindi. */
+/** Hindi for the services (work) screens: English text → simple everyday Hindi. */
 export default {
+  Overdue: "देर हो गई",
+  "Due today": "आज करना है",
+  Completed: "पूरा हुआ",
+  "Due {date}": "तारीख {date}",
+  "No due date": "कोई तारीख नहीं",
+  "from {name}": "{name} से",
+  "{done}/{total} subtasks": "{done}/{total} छोटे काम",
+  Service: "काम",
+  "Edit service": "काम बदलें",
+  "To Do": "करना है",
+  "Due date": "आख़िरी तारीख",
+  "Assigned by": "किसने दिया",
+  "{date} by {name}": "{date}, {name} ने",
+  Description: "जानकारी",
+  Subtasks: "छोटे काम",
+  "No subtasks.": "कोई छोटा काम नहीं।",
+  Saved: "सेव हो गया",
+  "Mark complete": "काम पूरा",
+  "Work done": "काम पूरा हो गया",
+  "changing a service": "काम बदलने",
+  "Work assigned to you": "आपको दिया गया काम",
+  "Nothing to do — no services assigned to you.": "अभी कोई काम नहीं है।",
+  "No completed services yet.": "अभी कोई काम पूरा नहीं हुआ।",
 };

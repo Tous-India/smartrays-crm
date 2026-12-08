@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors, spacing, typography } from "../theme";
+import { t } from "../i18n";
 
 /**
  * A screen's title row: the title, an optional line under it, and a back
@@ -11,7 +12,7 @@ function ScreenHeader({ title, subtitle, onBack, right }) {
     <View style={styles.wrap}>
       <View style={styles.row}>
         {onBack ? (
-          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.back} testID="screen-back">
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("Back")} hitSlop={8} style={styles.back} testID="screen-back">
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </Pressable>
         ) : null}

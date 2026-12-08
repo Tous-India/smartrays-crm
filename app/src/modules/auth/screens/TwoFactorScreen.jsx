@@ -10,6 +10,7 @@ import { completeTwoFactor } from "../session.service";
 import { validateTwoFactorForm } from "../../../utils/validation.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * The second factor (app-plan.md §1.0, §7.38): one field takes a six-digit
@@ -57,15 +58,15 @@ function TwoFactorScreen({ navigation, route }) {
   return (
     <Screen centered testID="two-factor-screen">
       <BrandHeader />
-      <Text style={typography.title}>Two-factor verification</Text>
+      <Text style={typography.title}>{t("Two-factor verification")}</Text>
       <Text style={[typography.subtitle, styles.subtitle]}>
-        Enter the code from your authenticator app for {email}. Lost it? A recovery code works here too.
+        {t("Enter the code from your authenticator app for {email}. Lost it? A recovery code works here too.", { email })}
       </Text>
 
       <ErrorBanner message={errorMessage} testID="two-factor-error" />
 
       <TextField
-        label="Verification code"
+        label={t("Verification code")}
         value={token}
         onChangeText={setToken}
         error={fieldErrors.token}
@@ -94,13 +95,13 @@ function TwoFactorScreen({ navigation, route }) {
           trackColor={{ true: colors.brandNavy, false: colors.disabledBg }}
           thumbColor={colors.card}
         />
-        <Text style={[typography.body, styles.rememberLabel]}>Remember this device</Text>
+        <Text style={[typography.body, styles.rememberLabel]}>{t("Remember this device")}</Text>
       </Pressable>
 
-      <PrimaryButton title="Verify" onPress={handleSubmit} loading={isSubmitting} testID="two-factor-submit" />
+      <PrimaryButton title={t("Verify")} icon="shield-checkmark-outline" onPress={handleSubmit} loading={isSubmitting} testID="two-factor-submit" />
 
       <View style={styles.footer}>
-        <LinkText title="Back to sign in" onPress={() => navigation.goBack()} testID="two-factor-back" />
+        <LinkText title={t("Back to sign in")} onPress={() => navigation.goBack()} testID="two-factor-back" />
       </View>
     </Screen>
   );

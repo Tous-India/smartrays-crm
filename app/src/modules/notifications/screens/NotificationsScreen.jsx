@@ -9,6 +9,14 @@ import { listNotifications, markAllNotificationsRead, markNotificationRead } fro
 import { rootRouteForNotification } from "../../push/pushNavigation";
 import { formatDate, formatTime } from "../../../utils/date.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { localizeNotification } from "../../../i18n/serverNotifications";
+import { confirmDone } from "../../../feedback/feedback";
+
+/** The list's line is the notification's `message`; it is localised as the "body" field. */
+function messageOf(notification) {
+  return localizeNotification({ title: notification.title, body: notification.message })?.body ?? notification.message;
+}
 
 /**
  * Notifications (2026-10-23): everything the server has sent me, newest
@@ -29,24 +37,29 @@ function NotificationsScreen({ navigation }) {
   }
 
   async function markAll() {
-    await markAllNotificationsRead().catch(() => {});
+    const marked = await markAllNotificationsRead()
+      .then(() => true)
+      .catch(() => false);
+    if (marked) {
+      confirmDone(t("All marked as read"));
+    }
     notifications.refetch();
   }
 
   return (
     <Screen onRefresh={notifications.refetch} refreshing={notifications.isRefreshing} testID="notifications-screen">
       <ScreenHeader
-        title="Notifications"
-        subtitle={unread > 0 ? `${unread} unread` : "All read"}
+        title={t("Notifications")}
+        subtitle={unread > 0 ? t("{count} unread", { count: unread }) : t("All read")}
         onBack={() => navigation.goBack()}
-        right={unread > 0 ? <LinkText title="Mark all read" onPress={markAll} testID="notifications-mark-all" /> : null}
+        right={unread > 0 ? <LinkText title={t("Mark all read")} onPress={markAll} testID="notifications-mark-all" /> : null}
       />
       <ListState
         isLoading={notifications.isLoading}
         error={notifications.error}
         onRetry={notifications.refetch}
         isEmpty={!notifications.isLoading && notifications.data.length === 0}
-        emptyText="No notifications yet."
+        emptyText={t("No notifications yet.")}
         testID="notifications-list"
       />
       {!notifications.isLoading && !notifications.error
@@ -55,7 +68,7 @@ function NotificationsScreen({ navigation }) {
               <View style={styles.row}>
                 {!notification.isRead ? <View style={styles.dot} testID={`notification-unread-${notification._id}`} /> : <View style={styles.dotSpace} />}
                 <View style={styles.body}>
-                  <Text style={[typography.body, !notification.isRead && styles.unreadText]}>{notification.message}</Text>
+                  <Text style={[typography.body, !notification.isRead && styles.unreadText]}>{messageOf(notification)}</Text>
                   <Text style={[typography.small, styles.when]}>
                     {formatDate(notification.createdAt)} · {formatTime(notification.createdAt)}
                   </Text>

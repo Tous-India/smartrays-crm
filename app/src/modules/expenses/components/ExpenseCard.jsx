@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
-import { claimStatus, formatAmount } from "../expenses.utils";
+import { categoryName, claimStatus, formatAmount, paymentModeName } from "../expenses.utils";
+import { t } from "../../../i18n";
 import { formatDate } from "../../../utils/date.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
 
@@ -24,22 +25,22 @@ function ExpenseCard({ expense, showName = false, children, testID }) {
       </View>
       {showName ? <Text style={[typography.body, styles.name]}>{expense.employeeId?.name}</Text> : null}
       <Text style={typography.body}>
-        {expense.categoryLabel}
+        {categoryName(expense.category, expense.categoryLabel)}
         {expense.paidTo ? ` · ${expense.paidTo}` : ""}
       </Text>
       <Text style={typography.small}>
-        {formatDate(expense.date)} · {expense.paymentModeLabel}
+        {formatDate(expense.date)} · {paymentModeName(expense.paymentMode, expense.paymentModeLabel)}
         {link ? ` · ${link}` : ""}
       </Text>
       {expense.notes ? <Text style={[typography.small, styles.line]}>{expense.notes}</Text> : null}
       {expense.status === "rejected" && expense.rejectionReason ? (
-        <Text style={[typography.small, styles.line, styles.danger]}>Why: {expense.rejectionReason}</Text>
+        <Text style={[typography.small, styles.line, styles.danger]}>{t("Why: {reason}", { reason: expense.rejectionReason })}</Text>
       ) : null}
       {expense.receiptUrl ? (
         <Pressable
           onPress={() => setIsReceiptOpen((open) => !open)}
           accessibilityRole="imagebutton"
-          accessibilityLabel={isReceiptOpen ? "Make the receipt small" : "Open the receipt"}
+          accessibilityLabel={isReceiptOpen ? t("Make the receipt small") : t("Open the receipt")}
           testID={testID ? `${testID}-receipt` : undefined}
         >
           <Image source={{ uri: expense.receiptUrl }} style={isReceiptOpen ? styles.receiptOpen : styles.receipt} resizeMode="contain" />

@@ -1,16 +1,22 @@
 import Geolocation from "@react-native-community/geolocation";
 import { LOCATION_FIX_TIMEOUT_MS } from "../../constants/attendance.constants";
 import { FINE_LOCATION_PERMISSION, PERMISSION_STATUS, requestPermission } from "../../utils/permissions.utils";
+import { markT, t } from "../../i18n";
 
 // Verified site visits (2026-10-22): helpers for the app side.
 
 export const VISIT_STATUS_LABEL = {
-  not_started: "Not started",
-  not_at_site: "Not at site",
-  at_site: "At the site",
-  left_early: "Left early",
-  verified: "Done ✓",
+  not_started: markT("Not started"),
+  not_at_site: markT("Not at site"),
+  at_site: markT("At the site"),
+  left_early: markT("Left early"),
+  verified: markT("Done ✓"),
 };
+
+/** A visit status in the app's language; the server's word for one the app does not know. */
+export function visitStatusLabel(status) {
+  return VISIT_STATUS_LABEL[status] ? t(VISIT_STATUS_LABEL[status]) : status;
+}
 
 export const VISIT_STATUS_TONE = {
   not_started: "neutral",
@@ -40,14 +46,14 @@ export function plainDistance(meters) {
 export async function getFreshFix() {
   const permission = await requestPermission(FINE_LOCATION_PERMISSION);
   if (permission !== PERMISSION_STATUS.GRANTED) {
-    throw new Error("Location permission is needed to prove you are at the site.");
+    throw new Error(t("Location permission is needed to prove you are at the site."));
   }
 
   return new Promise((resolve, reject) => {
     Geolocation.getCurrentPosition(
       (position) =>
         resolve({ lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy }),
-      () => reject(new Error("Could not get your location. Step into the open and try again.")),
+      () => reject(new Error(t("Could not get your location. Step into the open and try again."))),
       { enableHighAccuracy: true, timeout: LOCATION_FIX_TIMEOUT_MS, maximumAge: 0 }
     );
   });

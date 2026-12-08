@@ -2,6 +2,7 @@ import { Pressable, StyleSheet } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import TextField, { TRAILING_WIDTH } from "./TextField";
 import { colors } from "../theme";
+import { t } from "../i18n";
 
 /**
  * A TextField for a password, with an eye button at its right end that shows
@@ -19,7 +20,7 @@ function PasswordField({ hidden, onToggleHidden, testID, ...fieldProps }) {
     <Pressable
       onPress={onToggleHidden}
       accessibilityRole="button"
-      accessibilityLabel={hidden ? "Show password" : "Hide password"}
+      accessibilityLabel={hidden ? t("Show password") : t("Hide password")}
       hitSlop={4}
       style={({ pressed }) => [styles.toggle, pressed && styles.togglePressed]}
       testID={testID ? `${testID}-toggle` : undefined}

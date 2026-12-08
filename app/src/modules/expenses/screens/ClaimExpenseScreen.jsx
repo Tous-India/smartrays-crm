@@ -14,7 +14,9 @@ import useServerData from "../../../hooks/useServerData";
 import ChoiceChips from "../components/ChoiceChips";
 import ReceiptCamera from "../components/ReceiptCamera";
 import { getLinkOptions, submitClaim } from "../api/expenseApi";
-import { EXPENSE_CATEGORIES, PAYMENT_MODES, parseAmount } from "../expenses.utils";
+import { EXPENSE_CATEGORIES, PAYMENT_MODES, parseAmount, translatedOptions } from "../expenses.utils";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 import { toDateKey } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
@@ -58,9 +60,9 @@ function ClaimExpenseScreen({ navigation }) {
 
     const amount = parseAmount(amountText);
     const errors = {};
-    if (!amount) errors.amount = "Enter the amount, e.g. 450";
-    if (!category) errors.category = "Pick what it was for";
-    if (!receipt) errors.receipt = "Take a photo of the receipt";
+    if (!amount) errors.amount = t("Enter the amount, e.g. 450");
+    if (!category) errors.category = t("Pick what it was for");
+    if (!receipt) errors.receipt = t("Take a photo of the receipt");
     setFieldErrors(errors);
     setServerError(null);
     if (Object.keys(errors).length > 0) return;
@@ -77,6 +79,7 @@ function ClaimExpenseScreen({ navigation }) {
         notes: notes.trim(),
         receiptUri: receipt.uri,
       });
+      confirmDone(t("Claim sent"));
       navigation.goBack();
     } catch (error) {
       setServerError(messageFromError(error));
@@ -87,7 +90,7 @@ function ClaimExpenseScreen({ navigation }) {
   if (isCameraOpen) {
     return (
       <Screen testID="claim-expense-camera">
-        <ScreenHeader title="Receipt photo" subtitle="The whole receipt, flat and readable" onBack={() => setIsCameraOpen(false)} />
+        <ScreenHeader title={t("Receipt photo")} subtitle={t("The whole receipt, flat and readable")} onBack={() => setIsCameraOpen(false)} />
         <ReceiptCamera
           onTaken={(photo) => {
             setReceipt(photo);
@@ -108,12 +111,12 @@ function ClaimExpenseScreen({ navigation }) {
 
   return (
     <Screen testID="claim-expense-screen">
-      <ScreenHeader title="Claim an expense" subtitle="Money you paid for work" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Claim an expense")} subtitle={t("Money you paid for work")} onBack={() => navigation.goBack()} />
 
       <ErrorBanner message={serverError} testID="claim-expense-error" />
 
       <TextField
-        label="Amount (₹)"
+        label={t("Amount (₹)")}
         value={amountText}
         onChangeText={(text) => {
           setAmountText(text);
@@ -126,9 +129,9 @@ function ClaimExpenseScreen({ navigation }) {
         testID="claim-expense-amount"
       />
 
-      <Text style={[typography.label, styles.label]}>What for</Text>
+      <Text style={[typography.label, styles.label]}>{t("What for")}</Text>
       <ChoiceChips
-        options={EXPENSE_CATEGORIES}
+        options={translatedOptions(EXPENSE_CATEGORIES)}
         value={category}
         onChange={(value) => {
           setCategory(value);
@@ -138,16 +141,16 @@ function ClaimExpenseScreen({ navigation }) {
       />
       {fieldErrors.category ? <Text style={styles.error}>{fieldErrors.category}</Text> : null}
 
-      <Text style={[typography.label, styles.label]}>Paid by</Text>
-      <ChoiceChips options={PAYMENT_MODES} value={paymentMode} onChange={setPaymentMode} testID="claim-expense-mode" />
+      <Text style={[typography.label, styles.label]}>{t("Paid by")}</Text>
+      <ChoiceChips options={translatedOptions(PAYMENT_MODES)} value={paymentMode} onChange={setPaymentMode} testID="claim-expense-mode" />
 
-      <DateField label="Date" value={date} onChange={setDate} maximumDate={new Date()} testID="claim-expense-date" />
+      <DateField label={t("Date")} value={date} onChange={setDate} maximumDate={new Date()} testID="claim-expense-date" />
 
       <TextField
-        label="Paid to"
+        label={t("Paid to")}
         value={paidTo}
         onChangeText={setPaidTo}
-        placeholder="Shop, pump or person"
+        placeholder={t("Shop, pump or person")}
         autoCapitalize="words"
         editable={!isSubmitting}
         testID="claim-expense-paid-to"
@@ -155,12 +158,12 @@ function ClaimExpenseScreen({ navigation }) {
 
       {options.data.customers.length > 0 ? (
         <>
-          <Text style={[typography.label, styles.label]}>Customer (optional)</Text>
+          <Text style={[typography.label, styles.label]}>{t("Customer (optional)")}</Text>
           {options.data.customers.length > MAX_CUSTOMERS_SHOWN ? (
-            <TextField value={customerFilter} onChangeText={setCustomerFilter} placeholder="Search customers" testID="claim-expense-customer-search" />
+            <TextField value={customerFilter} onChangeText={setCustomerFilter} placeholder={t("Search customers")} testID="claim-expense-customer-search" />
           ) : null}
           <ChoiceChips
-            options={[{ value: null, label: "None" }, ...shown.map((customer) => ({ value: customer._id, label: customer.name }))]}
+            options={[{ value: null, label: t("None") }, ...shown.map((customer) => ({ value: customer._id, label: customer.name }))]}
             value={customerId}
             onChange={setCustomerId}
             testID="claim-expense-customer"
@@ -169,10 +172,10 @@ function ClaimExpenseScreen({ navigation }) {
       ) : null}
 
       <TextField
-        label="Notes"
+        label={t("Notes")}
         value={notes}
         onChangeText={setNotes}
-        placeholder="What was it for? (optional)"
+        placeholder={t("What was it for? (optional)")}
         multiline
         numberOfLines={2}
         autoCapitalize="sentences"
@@ -181,11 +184,11 @@ function ClaimExpenseScreen({ navigation }) {
         testID="claim-expense-notes"
       />
 
-      <Text style={[typography.label, styles.label]}>Receipt photo</Text>
+      <Text style={[typography.label, styles.label]}>{t("Receipt photo")}</Text>
       {receipt ? (
         <View style={styles.receiptRow}>
           <Image source={{ uri: receipt.uri }} style={styles.thumb} testID="claim-expense-receipt-preview" />
-          <LinkText title="Take again" onPress={() => setIsCameraOpen(true)} testID="claim-expense-retake" />
+          <LinkText title={t("Take again")} onPress={() => setIsCameraOpen(true)} testID="claim-expense-retake" />
         </View>
       ) : (
         <Pressable
@@ -195,20 +198,21 @@ function ClaimExpenseScreen({ navigation }) {
           testID="claim-expense-add-receipt"
         >
           <Ionicons name="camera-outline" size={24} color={colors.brandNavy} />
-          <Text style={[typography.body, styles.addReceiptText]}>Take receipt photo</Text>
+          <Text style={[typography.body, styles.addReceiptText]}>{t("Take receipt photo")}</Text>
         </Pressable>
       )}
       {fieldErrors.receipt ? <Text style={styles.error}>{fieldErrors.receipt}</Text> : null}
 
       <PrimaryButton
-        title="Send for approval"
+        title={t("Send for approval")}
+        icon="send"
         onPress={handleSubmit}
         loading={isSubmitting}
         disabled={!isOnline}
         style={styles.submit}
         testID="claim-expense-submit"
       />
-      {!isOnline ? <OfflineNote what="claiming an expense" /> : null}
+      {!isOnline ? <OfflineNote what={t("claiming an expense")} /> : null}
     </Screen>
   );
 }

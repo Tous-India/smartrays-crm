@@ -9,6 +9,7 @@ import useUserDirectory from "../../../hooks/useUserDirectory";
 import { listServices } from "../api/serviceApi";
 import { SERVICE_STATUS, sortByUrgency } from "../services.utils";
 import { SCREENS } from "../../../constants/screens.constants";
+import { markT, t } from "../../../i18n";
 
 /**
  * My Services (app-plan.md §1.6): To Do and Completed, exactly what the
@@ -16,8 +17,8 @@ import { SCREENS } from "../../../constants/screens.constants";
  * own — ordered overdue → due soonest → undated. Tap a row for the detail.
  */
 const FILTERS = [
-  { value: SERVICE_STATUS.TODO, label: "To Do" },
-  { value: SERVICE_STATUS.COMPLETED, label: "Completed" },
+  { value: SERVICE_STATUS.TODO, label: markT("To Do") },
+  { value: SERVICE_STATUS.COMPLETED, label: markT("Completed") },
 ];
 
 function ServicesScreen({ navigation }) {
@@ -30,14 +31,14 @@ function ServicesScreen({ navigation }) {
 
   return (
     <Screen onRefresh={services.refetch} refreshing={services.isRefreshing} testID="services-screen">
-      <ScreenHeader title="Services" subtitle="Work assigned to you" />
-      <SegmentedControl options={FILTERS} value={status} onChange={setStatus} testID="services-filter" />
+      <ScreenHeader title={t("Services")} subtitle={t("Work assigned to you")} />
+      <SegmentedControl options={FILTERS.map((option) => ({ ...option, label: t(option.label) }))} value={status} onChange={setStatus} testID="services-filter" />
 
       <ListState
         isLoading={services.isLoading}
         error={services.error}
         isEmpty={services.data.length === 0}
-        emptyText={status === SERVICE_STATUS.TODO ? "Nothing to do — no services assigned to you." : "No completed services yet."}
+        emptyText={status === SERVICE_STATUS.TODO ? t("Nothing to do — no services assigned to you.") : t("No completed services yet.")}
         onRetry={services.refetch}
         skeleton="service"
         testID="services-list"

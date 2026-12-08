@@ -22,6 +22,8 @@ import { formatDate } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * One service (app-plan.md §1.6): what it is, when it is due, who assigned
@@ -52,12 +54,13 @@ function ServiceDetailScreen({ navigation, route }) {
   const [busyKey, setBusyKey] = useState(null);
   const [actionError, setActionError] = useState(null);
 
-  async function runAction(key, action) {
+  async function runAction(key, action, doneMessage) {
     setBusyKey(key);
     setActionError(null);
 
     try {
       await action();
+      confirmDone(doneMessage);
       await service.refetch();
     } catch (error) {
       setActionError(messageFromError(error));
@@ -77,7 +80,7 @@ function ServiceDetailScreen({ navigation, route }) {
   return (
     <Screen onRefresh={refreshAll} refreshing={service.isRefreshing} testID="service-detail-screen">
       <ScreenHeader
-        title={record?.title || "Service"}
+        title={record?.title || t("Service")}
         onBack={() => navigation.goBack()}
         right={
           record && canEdit ? (
@@ -85,7 +88,7 @@ function ServiceDetailScreen({ navigation, route }) {
               onPress={() => navigation.navigate(SCREENS.SERVICE_FORM, { service: record })}
               disabled={!isOnline}
               accessibilityRole="button"
-              accessibilityLabel="Edit service"
+              accessibilityLabel={t("Edit service")}
               style={styles.edit}
               testID="service-edit"
             >
@@ -101,17 +104,20 @@ function ServiceDetailScreen({ navigation, route }) {
         <>
           <Card>
             <View style={styles.pills}>
-              {isCompleted ? <StatusPill label="Completed" tone="success" /> : <StatusPill label="To Do" />}
-              {isOverdue(record) ? <StatusPill label="Overdue" tone="danger" testID="service-detail-overdue" /> : null}
+              {isCompleted ? <StatusPill label={t("Completed")} tone="success" /> : <StatusPill label={t("To Do")} />}
+              {isOverdue(record) ? <StatusPill label={t("Overdue")} tone="danger" testID="service-detail-overdue" /> : null}
             </View>
-            <Row label="Due date" value={record.dueDate ? formatDate(record.dueDate) : "No due date"} />
-            <Row label="Assigned by" value={nameById.get(record.createdById) || "—"} />
+            <Row label={t("Due date")} value={record.dueDate ? formatDate(record.dueDate) : t("No due date")} />
+            <Row label={t("Assigned by")} value={nameById.get(record.createdById) || "—"} />
             {isCompleted ? (
-              <Row label="Completed" value={`${formatDate(record.completedAt)} by ${nameById.get(record.completedById) || "—"}`} />
+              <Row
+                label={t("Completed")}
+                value={t("{date} by {name}", { date: formatDate(record.completedAt), name: nameById.get(record.completedById) || "—" })}
+              />
             ) : null}
             {record.description ? (
               <>
-                <Text style={[typography.label, styles.rowLabel]}>Description</Text>
+                <Text style={[typography.label, styles.rowLabel]}>{t("Description")}</Text>
                 <Text style={typography.body} testID="service-detail-description">
                   {record.description}
                 </Text>
@@ -120,14 +126,14 @@ function ServiceDetailScreen({ navigation, route }) {
           </Card>
 
           <Card>
-            <Text style={typography.label}>Subtasks</Text>
+            <Text style={typography.label}>{t("Subtasks")}</Text>
             {record.subtasks.length === 0 ? (
-              <Text style={[typography.subtitle, styles.rowValue]}>No subtasks.</Text>
+              <Text style={[typography.subtitle, styles.rowValue]}>{t("No subtasks.")}</Text>
             ) : (
               record.subtasks.map((subtask) => (
                 <Pressable
                   key={subtask._id}
-                  onPress={() => runAction(subtask._id, () => setSubtaskDone(serviceId, subtask._id, !subtask.isDone))}
+                  onPress={() => runAction(subtask._id, () => setSubtaskDone(serviceId, subtask._id, !subtask.isDone), t("Saved"))}
                   disabled={!isOnline || busyKey !== null}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: subtask.isDone, disabled: !isOnline || busyKey !== null }}
@@ -159,14 +165,15 @@ function ServiceDetailScreen({ navigation, route }) {
 
           {isCompleted || siteVisit ? null : (
             <PrimaryButton
-              title="Mark complete"
-              onPress={() => runAction("status", () => setServiceStatus(serviceId, SERVICE_STATUS.COMPLETED))}
+              title={t("Mark complete")}
+              icon="checkmark-circle"
+              onPress={() => runAction("status", () => setServiceStatus(serviceId, SERVICE_STATUS.COMPLETED), t("Work done"))}
               loading={busyKey === "status"}
               disabled={!isOnline || busyKey !== null}
               testID="service-mark-complete"
             />
           )}
-          {!isOnline ? <OfflineNote what="changing a service" /> : null}
+          {!isOnline ? <OfflineNote what={t("changing a service")} /> : null}
         </>
       ) : null}
     </Screen>

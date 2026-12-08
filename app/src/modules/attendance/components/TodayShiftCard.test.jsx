@@ -40,7 +40,7 @@ test("checked in: elapsed time since the check-in, and the check-out action", as
 
   expect(screen.getByTestId("shift-card-checked-in")).toBeTruthy();
   // One line, the owner's wording (2026-10-23): "Checked in at 9:42 AM · working 3h 15m".
-  expect(screen.getByTestId("shift-checked-in-line").props.children.join("")).toMatch(/^Checked in at \d{1,2}:\d{2} (AM|PM) · working 2h 05m$/);
+  expect([].concat(screen.getByTestId("shift-checked-in-line").props.children).join("")).toMatch(/^Checked in at \d{1,2}:\d{2} (AM|PM) · working 2h 05m$/);
   await fireEvent.press(screen.getByTestId("shift-check-out"));
   expect(onCheckOut).toHaveBeenCalled();
 });

@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { COUNTED } from "../live.utils";
+import { COUNTED, liveLabel } from "../live.utils";
 import { colors, radius, spacing } from "../../../theme";
 
 /**
@@ -23,7 +23,7 @@ function LiveCounts({ counts, meta, filter, onFilter }) {
           >
             <View style={[styles.dot, { backgroundColor: meta[key]?.color }]} />
             <Text style={styles.text}>
-              {meta[key]?.label ?? key} {counts?.[key] ?? 0}
+              {meta[key]?.label ? liveLabel(meta[key].label) : key} {counts?.[key] ?? 0}
             </Text>
           </Pressable>
         );

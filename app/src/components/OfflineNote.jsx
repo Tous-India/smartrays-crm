@@ -1,5 +1,6 @@
 import { StyleSheet, Text } from "react-native";
 import { colors, spacing, typography } from "../theme";
+import { t } from "../i18n";
 
 /**
  * The line under a disabled action when there is no network (app-plan.md
@@ -9,7 +10,7 @@ import { colors, spacing, typography } from "../theme";
 function OfflineNote({ what, testID = "offline-note" }) {
   return (
     <Text style={styles.text} testID={testID}>
-      No connection — {what} needs the server.
+      {t("No connection — {what} needs the server.", { what })}
     </Text>
   );
 }

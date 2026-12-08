@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 /** The same email test the backend's validators use (auth.validation.js). */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -10,13 +12,13 @@ export function validateLoginForm({ email, password }) {
   const errors = {};
 
   if (!email || !email.trim()) {
-    errors.email = "Email is required";
+    errors.email = t("Email is required");
   } else if (!EMAIL_PATTERN.test(email.trim())) {
-    errors.email = "Enter a valid email address";
+    errors.email = t("Enter a valid email address");
   }
 
   if (!password) {
-    errors.password = "Password is required";
+    errors.password = t("Password is required");
   }
 
   return errors;
@@ -27,7 +29,7 @@ export function validateTwoFactorForm({ token }) {
   const errors = {};
 
   if (!token || !token.trim()) {
-    errors.token = "Enter the code from your authenticator app, or a recovery code";
+    errors.token = t("Enter the code from your authenticator app, or a recovery code");
   }
 
   return errors;

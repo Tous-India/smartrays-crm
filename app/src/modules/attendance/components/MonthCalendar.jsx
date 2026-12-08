@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { isHindi, markT, t } from "../../../i18n";
+import { weekdayShort } from "../../../utils/date.utils";
 
 /**
  * My month at a glance (2026-10-23): one square per day, coloured by the
@@ -9,24 +11,26 @@ import { colors, radius, spacing, typography } from "../../../theme";
  * again for the whole month. `weeks` comes from buildMonthDays.
  */
 export const DAY_KINDS = {
-  present: { label: "Present", color: "#2f9e44", text: "#ffffff" },
-  half_day: { label: "Half day", color: "#f59f00", text: "#ffffff" },
-  absent: { label: "Absent", color: "#e03131", text: "#ffffff" },
-  on_leave: { label: "On leave", color: "#7048e8", text: "#ffffff" },
-  on_shift: { label: "On shift now", color: "#1971c2", text: "#ffffff" },
-  none: { label: "Nothing recorded", color: colors.brandPanelAlt, text: colors.textPrimary },
-  off: { label: "Sunday (weekly off)", color: "transparent", text: colors.textSecondary },
+  present: { label: markT("Present"), color: "#2f9e44", text: "#ffffff" },
+  half_day: { label: markT("Half day"), color: "#f59f00", text: "#ffffff" },
+  absent: { label: markT("Absent"), color: "#e03131", text: "#ffffff" },
+  on_leave: { label: markT("On leave"), color: "#7048e8", text: "#ffffff" },
+  on_shift: { label: markT("On shift now"), color: "#1971c2", text: "#ffffff" },
+  none: { label: markT("Nothing recorded"), color: colors.brandPanelAlt, text: colors.textPrimary },
+  off: { label: markT("Sunday (weekly off)"), color: "transparent", text: colors.textSecondary },
   future: { label: "", color: "transparent", text: colors.disabled },
 };
 
 const LEGEND = ["present", "half_day", "absent", "on_leave", "on_shift"];
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+// Monday first; in Hindi the short names (सोम, मंगल…) — single letters mean nothing there.
+const weekdayNames = () => (isHindi() ? [1, 2, 3, 4, 5, 6, 0].map(weekdayShort) : WEEKDAYS);
 
 function MonthCalendar({ weeks, selectedDay, onSelectDay }) {
   return (
     <View testID="history-calendar">
       <View style={styles.week}>
-        {WEEKDAYS.map((name, index) => (
+        {weekdayNames().map((name, index) => (
           <Text key={`${name}-${index}`} style={styles.weekday}>
             {name}
           </Text>
@@ -45,7 +49,7 @@ function MonthCalendar({ weeks, selectedDay, onSelectDay }) {
                 disabled={slot.records.length === 0}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                accessibilityLabel={`${slot.day}${kind.label ? ` — ${kind.label}` : ""}`}
+                accessibilityLabel={`${slot.day}${kind.label ? ` — ${t(kind.label)}` : ""}`}
                 style={styles.cell}
                 testID={`history-day-${slot.day}`}
               >
@@ -68,7 +72,7 @@ function MonthCalendar({ weeks, selectedDay, onSelectDay }) {
         {LEGEND.map((key) => (
           <View key={key} style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: DAY_KINDS[key].color }]} />
-            <Text style={typography.small}>{DAY_KINDS[key].label}</Text>
+            <Text style={typography.small}>{t(DAY_KINDS[key].label)}</Text>
           </View>
         ))}
       </View>

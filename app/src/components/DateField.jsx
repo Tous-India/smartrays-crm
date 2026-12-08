@@ -4,6 +4,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { formatDate } from "../utils/date.utils";
 import { colors, radius, spacing, typography } from "../theme";
+import { t } from "../i18n";
 
 /**
  * A labelled date in the TextField's clothes: tapping it opens the
@@ -28,11 +29,11 @@ function DateField({ label, value, onChange, minimumDate, maximumDate, error, te
       <Pressable
         onPress={() => setIsOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value ? formatDate(value) : "not set"}`}
+        accessibilityLabel={`${label}: ${value ? formatDate(value) : t("not set")}`}
         style={[styles.field, error && styles.fieldError]}
         testID={testID}
       >
-        <Text style={[typography.body, styles.value, !value && styles.placeholder]}>{value ? formatDate(value) : "Pick a date"}</Text>
+        <Text style={[typography.body, styles.value, !value && styles.placeholder]}>{value ? formatDate(value) : t("Pick a date")}</Text>
         <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
       </Pressable>
       {error ? (

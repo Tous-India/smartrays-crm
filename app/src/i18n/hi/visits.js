@@ -1,3 +1,26 @@
-/** Hindi for the visits screens: English text → simple everyday Hindi. */
+/** Hindi for the site visit screens: English text → simple everyday Hindi. */
 export default {
+  "Site visit": "साइट विज़िट",
+  "Arrived and Done work only within {radius} m of the site.": "पहुँच गए और हो गया — साइट से {radius} मीटर के अंदर ही होगा।",
+  "You are {distance} from the site.": "आप साइट से {distance} दूर हैं।",
+  "Arrived {time}": "पहुँचे {time}",
+  "{count} site photo(s)": "साइट की {count} फ़ोटो",
+  "Done {time}": "हो गया {time}",
+  "I've arrived": "मैं पहुँच गया",
+  "You have arrived": "आप पहुँच गए",
+  "Take a site photo": "साइट की फ़ोटो खींचें",
+  "What did you find? (optional)": "वहाँ क्या मिला? (चाहें तो)",
+  "Mark visit done": "विज़िट पूरी",
+  "Visit done": "विज़िट पूरी हो गई",
+  "recording the visit": "विज़िट दर्ज करने",
+  "Site photo": "साइट की फ़ोटो",
+  "Taken here, now — with your location": "अभी, यहीं से — आपकी लोकेशन के साथ",
+  "The camera is needed to photograph the site.": "साइट की फ़ोटो के लिए कैमरा चाहिए।",
+  "Not started": "शुरू नहीं हुई",
+  "Not at site": "साइट पर नहीं",
+  "At the site": "साइट पर हैं",
+  "Left early": "जल्दी चले गए",
+  "Done ✓": "हो गया ✓",
+  "Location permission is needed to prove you are at the site.": "साइट पर होने का सबूत देने के लिए लोकेशन की इजाज़त चाहिए।",
+  "Could not get your location. Step into the open and try again.": "लोकेशन नहीं मिली। खुले में जाकर फिर से कोशिश करें।",
 };

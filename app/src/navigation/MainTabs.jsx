@@ -20,6 +20,7 @@ import TeamMemberDayScreen from "../modules/team/screens/TeamMemberDayScreen";
 import ServiceFormScreen from "../modules/team/screens/ServiceFormScreen";
 import PersonDayScreen from "../modules/live/screens/PersonDayScreen";
 import { colors } from "../theme";
+import { t } from "../i18n";
 
 /**
  * The signed-in app's bottom tabs — Home · Services · Leave · Me for the
@@ -114,11 +115,11 @@ function MainTabs({ withTeam = false }) {
         popToTopOnBlur: false,
       })}
     >
-      <Tab.Screen name={SCREENS.HOME} component={HomeScreen} options={{ title: "Home", tabBarTestID: "tab-home" }} />
-      <Tab.Screen name={SCREENS.SERVICES_TAB} component={ServicesTab} options={{ title: "Services", tabBarTestID: "tab-services" }} />
-      {withTeam ? <Tab.Screen name={SCREENS.TEAM_TAB} component={TeamTab} options={{ title: "Team", tabBarTestID: "tab-team" }} /> : null}
-      <Tab.Screen name={SCREENS.LEAVE_TAB} component={LeaveTab} options={{ title: "Leave", tabBarTestID: "tab-leave" }} />
-      <Tab.Screen name={SCREENS.ME_TAB} component={MeTab} options={{ title: "Me", tabBarTestID: "tab-me" }} />
+      <Tab.Screen name={SCREENS.HOME} component={HomeScreen} options={{ title: t("Home"), tabBarTestID: "tab-home" }} />
+      <Tab.Screen name={SCREENS.SERVICES_TAB} component={ServicesTab} options={{ title: t("Services"), tabBarTestID: "tab-services" }} />
+      {withTeam ? <Tab.Screen name={SCREENS.TEAM_TAB} component={TeamTab} options={{ title: t("Team"), tabBarTestID: "tab-team" }} /> : null}
+      <Tab.Screen name={SCREENS.LEAVE_TAB} component={LeaveTab} options={{ title: t("Leave"), tabBarTestID: "tab-leave" }} />
+      <Tab.Screen name={SCREENS.ME_TAB} component={MeTab} options={{ title: t("Me"), tabBarTestID: "tab-me" }} />
     </Tab.Navigator>
   );
 }

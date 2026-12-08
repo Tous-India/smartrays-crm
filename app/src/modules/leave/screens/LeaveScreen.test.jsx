@@ -39,7 +39,7 @@ describe("LeaveScreen", () => {
     const screen = await render(<LeaveScreen navigation={navigation} />);
 
     await waitFor(() => expect(screen.getByTestId("leave-balance-remaining")).toBeTruthy());
-    expect(screen.getByTestId("leave-balance-remaining").props.children.join("")).toBe("1 of 2 left");
+    expect([].concat(screen.getByTestId("leave-balance-remaining").props.children).join("")).toBe("1 of 2 left");
     // Plain words, the same as the web (2026-12-07): "Declined", never the
     // server's "rejected"; the type reads "Paid"/"Unpaid", not "paid".
     expect(screen.getByTestId("leave-status-l1").props.children).toBe("Pending");

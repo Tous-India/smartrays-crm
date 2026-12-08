@@ -4,6 +4,7 @@ import StatusPill from "../../../components/StatusPill";
 import { isDueToday, isOverdue, subtaskProgress } from "../services.utils";
 import { formatShortDate } from "../../../utils/date.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * One service in a list: the title, its due date said plainly (OVERDUE in
@@ -21,14 +22,14 @@ function ServiceRow({ service, assignedByName, onPress }) {
         <Text style={[typography.body, styles.title]} numberOfLines={2}>
           {service.title}
         </Text>
-        {overdue ? <StatusPill label="Overdue" tone="danger" testID={`service-overdue-${service._id}`} /> : null}
-        {!overdue && dueToday ? <StatusPill label="Due today" tone="warning" /> : null}
-        {service.status === "completed" ? <StatusPill label="Completed" tone="success" /> : null}
+        {overdue ? <StatusPill label={t("Overdue")} tone="danger" testID={`service-overdue-${service._id}`} /> : null}
+        {!overdue && dueToday ? <StatusPill label={t("Due today")} tone="warning" /> : null}
+        {service.status === "completed" ? <StatusPill label={t("Completed")} tone="success" /> : null}
       </View>
       <Text style={[typography.small, styles.meta]}>
-        {service.dueDate ? `Due ${formatShortDate(service.dueDate)}` : "No due date"}
-        {assignedByName ? ` · from ${assignedByName}` : ""}
-        {progress ? ` · ${progress.done}/${progress.total} subtasks` : ""}
+        {service.dueDate ? t("Due {date}", { date: formatShortDate(service.dueDate) }) : t("No due date")}
+        {assignedByName ? ` · ${t("from {name}", { name: assignedByName })}` : ""}
+        {progress ? ` · ${t("{done}/{total} subtasks", { done: progress.done, total: progress.total })}` : ""}
       </Text>
     </Card>
   );

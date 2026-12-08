@@ -11,6 +11,7 @@ import { DISCLOSURE_ANSWERS } from "../../../constants/tracking.constants";
 import { PERMISSION_STATUS } from "../../../utils/permissions.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * The prominent in-app disclosure Google Play requires before background
@@ -65,8 +66,9 @@ function TrackingDisclosureScreen({ navigation, route }) {
 
       if (granted.fine !== PERMISSION_STATUS.GRANTED || granted.background !== PERMISSION_STATUS.GRANTED) {
         setNotice(
-          "Location was not allowed for all the time, so your shift will not be tracked. You can still check in; " +
-            "the shift card shows how to turn tracking on."
+          t(
+            "Location was not allowed for all the time, so your shift will not be tracked. You can still check in; the shift card shows how to turn tracking on."
+          )
         );
         setIsWorking(false);
         return;
@@ -74,7 +76,7 @@ function TrackingDisclosureScreen({ navigation, route }) {
 
       goToCheckIn();
     } catch (error) {
-      setNotice(messageFromError(error, "Your answer could not be recorded. Check your connection and try again."));
+      setNotice(messageFromError(error, t("Your answer could not be recorded. Check your connection and try again.")));
       setIsWorking(false);
     }
   }
@@ -91,39 +93,42 @@ function TrackingDisclosureScreen({ navigation, route }) {
       await recordDisclosureAnswer(DISCLOSURE_ANSWERS.DECLINED);
       goToCheckIn();
     } catch (error) {
-      setNotice(messageFromError(error, "Your answer could not be recorded. Check your connection and try again."));
+      setNotice(messageFromError(error, t("Your answer could not be recorded. Check your connection and try again.")));
       setIsWorking(false);
     }
   }
 
-  const cadence = intervalMinutes ? `about every ${intervalMinutes} minutes` : "a few times an hour";
+  const howOften = intervalMinutes
+    ? t("One position about every {minutes} minutes.", { minutes: intervalMinutes })
+    : t("One position a few times an hour.");
 
   return (
     <Screen testID="tracking-disclosure-screen">
-      <Text style={typography.title}>Smartrays tracks your location during your shift</Text>
-      <Text style={[typography.subtitle, styles.subtitle]}>Please read this before you check in.</Text>
+      <Text style={typography.title}>{t("Smartrays tracks your location during your shift")}</Text>
+      <Text style={[typography.subtitle, styles.subtitle]}>{t("Please read this before you check in.")}</Text>
 
       <View style={styles.card}>
-        <Row label="What is collected">Your phone&apos;s location (GPS position and its accuracy).</Row>
-        <Row label="When">
-          Only while you are checked in — including when the app is closed or your screen is off. Tracking starts
-          when you check in and stops when you check out. It never runs when you are not on a shift.
+        <Row label={t("What is collected")}>{t("Your phone's location (GPS position and its accuracy).")}</Row>
+        <Row label={t("When")}>
+          {t(
+            "Only while you are checked in — including when the app is closed or your screen is off. Tracking starts when you check in and stops when you check out. It never runs when you are not on a shift."
+          )}
         </Row>
-        <Row label="How often">One position {cadence}.</Row>
-        <Row label="Who can see it">Your manager and the company&apos;s admins, on the team map.</Row>
-        <Row label="How long it is kept">Up to 47 days, then deleted automatically.</Row>
+        <Row label={t("How often")}>{howOften}</Row>
+        <Row label={t("Who can see it")}>{t("Your manager and the company's admins, on the team map.")}</Row>
+        <Row label={t("How long it is kept")}>{t("Up to 47 days, then deleted automatically.")}</Row>
       </View>
 
       <ErrorBanner message={notice} testID="tracking-disclosure-notice" />
 
-      {notice && !notice.includes("could not be recorded") ? (
-        <PrimaryButton title="Check in without tracking" onPress={goToCheckIn} testID="tracking-disclosure-proceed" />
+      {notice && !notice.includes(t("Your answer could not be recorded. Check your connection and try again.")) ? (
+        <PrimaryButton title={t("Check in without tracking")} icon="finger-print" onPress={goToCheckIn} testID="tracking-disclosure-proceed" />
       ) : (
-        <PrimaryButton title="Continue" onPress={handleContinue} loading={isWorking} testID="tracking-disclosure-continue" />
+        <PrimaryButton title={t("Continue")} icon="checkmark-circle" onPress={handleContinue} loading={isWorking} testID="tracking-disclosure-continue" />
       )}
 
       <View style={styles.footer}>
-        <LinkText title="Not now" onPress={handleNotNow} testID="tracking-disclosure-not-now" />
+        <LinkText title={t("Not now")} onPress={handleNotNow} testID="tracking-disclosure-not-now" />
       </View>
     </Screen>
   );

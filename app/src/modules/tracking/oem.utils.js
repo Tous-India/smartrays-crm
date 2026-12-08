@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import { markT } from "../../i18n";
 
 /**
  * Manufacturers whose battery managers kill background services stock
@@ -11,44 +12,44 @@ const OEM_GUIDANCE = {
   xiaomi: {
     label: "Xiaomi / Redmi / POCO",
     steps: [
-      "Settings → Apps → Manage apps → Smartrays → Autostart: ON",
-      "Same screen → Battery saver: No restrictions",
-      "Recents → long-press Smartrays → Lock",
+      markT("Settings → Apps → Manage apps → Smartrays → Autostart: ON"),
+      markT("Same screen → Battery saver: No restrictions"),
+      markT("Recents → long-press Smartrays → Lock"),
     ],
   },
   oppo: {
     label: "OPPO",
     steps: [
-      "Settings → Battery → App battery management → Smartrays → Allow background activity",
-      "Settings → Apps → Smartrays → Auto-launch: ON",
+      markT("Settings → Battery → App battery management → Smartrays → Allow background activity"),
+      markT("Settings → Apps → Smartrays → Auto-launch: ON"),
     ],
   },
   realme: {
     label: "realme",
     steps: [
-      "Settings → Battery → App battery management → Smartrays → Allow background activity",
-      "Settings → Apps → Smartrays → Auto-launch: ON",
+      markT("Settings → Battery → App battery management → Smartrays → Allow background activity"),
+      markT("Settings → Apps → Smartrays → Auto-launch: ON"),
     ],
   },
   vivo: {
     label: "vivo / iQOO",
     steps: [
-      "Settings → Battery → Background power consumption management → Smartrays: Allow",
-      "i Manager → App manager → Autostart manager → Smartrays: ON",
+      markT("Settings → Battery → Background power consumption management → Smartrays: Allow"),
+      markT("i Manager → App manager → Autostart manager → Smartrays: ON"),
     ],
   },
   oneplus: {
     label: "OnePlus",
     steps: [
-      "Settings → Battery → Battery optimisation → Smartrays → Don't optimise",
-      "Settings → Apps → Smartrays → Battery → Allow background activity",
+      markT("Settings → Battery → Battery optimisation → Smartrays → Don't optimise"),
+      markT("Settings → Apps → Smartrays → Battery → Allow background activity"),
     ],
   },
   samsung: {
     label: "Samsung",
     steps: [
-      "Settings → Battery → Background usage limits → make sure Smartrays is NOT in Sleeping or Deep sleeping apps",
-      "Settings → Apps → Smartrays → Battery → Unrestricted",
+      markT("Settings → Battery → Background usage limits → make sure Smartrays is NOT in Sleeping or Deep sleeping apps"),
+      markT("Settings → Apps → Smartrays → Battery → Unrestricted"),
     ],
   },
 };

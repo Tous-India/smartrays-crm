@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import Card from "../../../components/Card";
-import { detailLine } from "../live.utils";
+import { detailLine, liveLabel } from "../live.utils";
+import { t } from "../../../i18n";
 import { colors, spacing, typography } from "../../../theme";
 
 /** One person in the team list: colour dot, name, status, what it means, battery warning. */
@@ -15,11 +16,11 @@ function LivePersonRow({ person, meta, onPress }) {
           <Text style={[typography.body, styles.name]} numberOfLines={1}>
             {person.name}
           </Text>
-          <Text style={[typography.small, styles.status]}>{status.label}</Text>
+          <Text style={[typography.small, styles.status]}>{liveLabel(status.label)}</Text>
           {detail ? <Text style={typography.small}>{detail}</Text> : null}
           {person.batteryLow ? (
             <Text style={[typography.small, styles.battery]} testID={`live-battery-low-${person.employeeId}`}>
-              Battery low · {person.battery} %
+              {t("Battery low · {battery} %", { battery: person.battery })}
             </Text>
           ) : null}
         </View>

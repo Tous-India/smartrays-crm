@@ -5,7 +5,8 @@ import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import useTeamToday from "../hooks/useTeamToday";
-import { TEAM_STATUS, TEAM_STATUS_LABELS, formatAgo } from "../team.utils";
+import { TEAM_STATUS, formatAgo, teamStatusLabel } from "../team.utils";
+import { markT, t } from "../../../i18n";
 import { formatClockTime } from "../../attendance/attendance.utils";
 import { formatDate } from "../../../utils/date.utils";
 import { statusLabel, typeLabel } from "../../leave/leave.utils";
@@ -27,6 +28,9 @@ const TONES = {
   [TEAM_STATUS.NOT_CHECKED_IN]: "neutral",
 };
 
+// The day's attendance status as the server spells it; in Hindi, its meaning.
+const RECORD_STATUS = { present: markT("present"), absent: markT("absent"), half_day: markT("half_day"), on_leave: markT("on_leave") };
+
 function Moment({ label, moment, testID }) {
   if (!moment?.time) {
     return <Row label={label} value="—" testID={testID} />;
@@ -35,7 +39,7 @@ function Moment({ label, moment, testID }) {
   return (
     <>
       <Row label={label} value={formatClockTime(moment.time)} testID={testID} />
-      {moment.photoUrl ? <Image source={{ uri: moment.photoUrl }} style={styles.photo} accessibilityLabel={`${label} photo`} testID={`${testID}-photo`} /> : null}
+      {moment.photoUrl ? <Image source={{ uri: moment.photoUrl }} style={styles.photo} accessibilityLabel={t("{label} photo", { label })} testID={`${testID}-photo`} /> : null}
     </>
   );
 }
@@ -58,13 +62,13 @@ function TeamMemberDayScreen({ navigation, route }) {
 
   return (
     <Screen onRefresh={team.refetch} refreshing={team.isRefreshing} testID="team-member-day-screen">
-      <ScreenHeader title={name} subtitle={`Today, ${formatDate(new Date())}`} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={name} subtitle={t("Today, {date}", { date: formatDate(new Date()) })} onBack={() => navigation.goBack()} />
 
       <ListState
         isLoading={team.isLoading}
         error={team.error}
         isEmpty={Boolean(team.data) && !row}
-        emptyText="This person is not on your team."
+        emptyText={t("This person is not on your team.")}
         onRetry={team.refetch}
         skeleton="team"
         skeletonCount={1}
@@ -74,18 +78,22 @@ function TeamMemberDayScreen({ navigation, route }) {
       {row ? (
         <Card>
           <View style={styles.pills}>
-            <StatusPill label={TEAM_STATUS_LABELS[row.status]} tone={TONES[row.status]} testID="team-member-status" />
-            {row.record?.status ? <StatusPill label={row.record.status} /> : null}
+            <StatusPill label={teamStatusLabel(row.status)} tone={TONES[row.status]} testID="team-member-status" />
+            {row.record?.status ? <StatusPill label={RECORD_STATUS[row.record.status] ? t(RECORD_STATUS[row.record.status]) : row.record.status} /> : null}
           </View>
-          <Moment label="Check-in" moment={row.record?.checkIn} testID="team-member-check-in" />
-          <Moment label="Check-out" moment={row.record?.checkOut} testID="team-member-check-out" />
-          {typeof row.record?.workingHours === "number" ? <Row label="Working hours" value={`${row.record.workingHours.toFixed(2)} h`} /> : null}
+          <Moment label={t("Check-in")} moment={row.record?.checkIn} testID="team-member-check-in" />
+          <Moment label={t("Check-out")} moment={row.record?.checkOut} testID="team-member-check-out" />
+          {typeof row.record?.workingHours === "number" ? <Row label={t("Working hours")} value={`${row.record.workingHours.toFixed(2)} h`} /> : null}
           <Row
-            label="Last known position"
-            value={row.lastSeenAt ? `${formatClockTime(row.lastSeenAt)} · ${formatAgo(row.lastSeenAt)} ago` : "None reported today"}
+            label={t("Last known position")}
+            value={
+              row.lastSeenAt
+                ? t("{time} · {ago} ago", { time: formatClockTime(row.lastSeenAt), ago: formatAgo(row.lastSeenAt) })
+                : t("None reported today")
+            }
             testID="team-member-last-seen"
           />
-          {row.leave ? <Row label="Leave" value={`${typeLabel(row.leave.type)} · ${statusLabel(row.leave.status)}`} /> : null}
+          {row.leave ? <Row label={t("Leave")} value={`${typeLabel(row.leave.type)} · ${statusLabel(row.leave.status)}`} /> : null}
         </Card>
       ) : null}
     </Screen>

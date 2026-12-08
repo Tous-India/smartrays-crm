@@ -66,7 +66,7 @@ describe("Hindi coverage", () => {
     for (const { file, text } of FILES.filter((entry) => entry.file.endsWith(".jsx"))) {
       // Comments can hold anything.
       const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
-      for (const match of code.matchAll(/(?:>|\}(?=[^<>{}]*<\/))([^<>{}]*[A-Za-z]{2,}[^<>{}]*)(?:<|\{)/g)) {
+      for (const match of code.matchAll(/(?:(?<!=)>|\}(?=[^<>{}]*<\/))([^<>{}]*[A-Za-z]{2,}[^<>{}]*)(?:<|\{)/g)) {
         const words = match[1].trim();
         // A generic like useState<string>() or an arrow (=>) is not JSX text.
         if (!words || /=$|^\s*\(|[;=]|\w\(|\)\s*[:?]|\?\s*\(|&&|\|\|/.test(words) || ALLOWED_RAW.test(words)) continue;

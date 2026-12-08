@@ -1,4 +1,5 @@
 import { startOfDay } from "../../utils/date.utils";
+import { markT, t } from "../../i18n";
 
 /**
  * Pure helpers over what the team endpoints return. They combine the
@@ -18,12 +19,17 @@ export const TEAM_STATUS = {
 const STATUS_ORDER = [TEAM_STATUS.SILENT, TEAM_STATUS.CHECKED_IN, TEAM_STATUS.CHECKED_OUT, TEAM_STATUS.ON_LEAVE, TEAM_STATUS.NOT_CHECKED_IN];
 
 export const TEAM_STATUS_LABELS = {
-  [TEAM_STATUS.SILENT]: "Silent",
-  [TEAM_STATUS.CHECKED_IN]: "Checked in",
-  [TEAM_STATUS.CHECKED_OUT]: "Checked out",
-  [TEAM_STATUS.ON_LEAVE]: "On leave",
-  [TEAM_STATUS.NOT_CHECKED_IN]: "Not checked in",
+  [TEAM_STATUS.SILENT]: markT("Silent"),
+  [TEAM_STATUS.CHECKED_IN]: markT("Checked in"),
+  [TEAM_STATUS.CHECKED_OUT]: markT("Checked out"),
+  [TEAM_STATUS.ON_LEAVE]: markT("On leave"),
+  [TEAM_STATUS.NOT_CHECKED_IN]: markT("Not checked in"),
 };
+
+/** A roster status in the app's language. */
+export function teamStatusLabel(status) {
+  return TEAM_STATUS_LABELS[status] ? t(TEAM_STATUS_LABELS[status]) : status;
+}
 
 /** The latest of a person's records whose `date` is today (local). */
 export function todaysRecordFor(records, employeeId, now = new Date()) {
@@ -112,7 +118,7 @@ export function groupServicesByAssignee(services, nameById) {
     const key = String(service.assignedToId);
 
     if (!groups.has(key)) {
-      groups.set(key, { assigneeId: key, name: nameById.get(key) || "Unknown", services: [] });
+      groups.set(key, { assigneeId: key, name: nameById.get(key) || t("Unknown"), services: [] });
     }
 
     groups.get(key).services.push(service);

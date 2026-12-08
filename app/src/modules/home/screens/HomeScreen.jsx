@@ -28,6 +28,7 @@ import { CAPTURE_MODES, SCREENS } from "../../../constants/screens.constants";
 import { roleLabel } from "../../../constants/roles.constants";
 import { TRACKING_FLAGS } from "../../../constants/tracking.constants";
 import { spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * The signed-in landing screen — the shift card first (app-plan.md §1.1),
@@ -124,10 +125,10 @@ function HomeScreen({ navigation }) {
   return (
     <Screen onRefresh={refreshAll} refreshing={servicesDue.isRefreshing} testID="home-screen">
       <View style={styles.titleRow}>
-        <Text style={[typography.title, styles.title]}>Hello, {user?.name}</Text>
+        <Text style={[typography.title, styles.title]}>{t("Hello, {name}", { name: user?.name })}</Text>
         <NotificationBell unread={unread} onPress={() => navigation.navigate(SCREENS.NOTIFICATIONS)} />
       </View>
-      <Text style={[typography.subtitle, styles.subtitle]}>Signed in as {roleLabel(user?.role)}</Text>
+      <Text style={[typography.subtitle, styles.subtitle]}>{t("Signed in as {role}", { role: roleLabel(user?.role) })}</Text>
 
       <TodayShiftCard
         openRecord={attendance.openRecord}

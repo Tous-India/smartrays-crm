@@ -20,6 +20,7 @@ import { listTeamLeaves } from "../api/teamApi";
 import { listServices } from "../../services/api/serviceApi";
 import { SERVICE_STATUS, sortByUrgency } from "../../services/services.utils";
 import { SCREENS } from "../../../constants/screens.constants";
+import { t } from "../../../i18n";
 
 /**
  * The manager's Team tab (app-plan.md §2): Today · Live · Services · Leave in
@@ -47,24 +48,24 @@ export function availableSegments(permissions) {
   const segments = [];
 
   if (canAny(permissions, "attendance", VIEW_TEAM)) {
-    segments.push({ value: SEGMENTS.TODAY, label: "Today" });
+    segments.push({ value: SEGMENTS.TODAY, label: t("Today") });
   }
 
   if (canAny(permissions, "location", VIEW_TEAM)) {
-    segments.push({ value: SEGMENTS.LIVE, label: "Live" });
+    segments.push({ value: SEGMENTS.LIVE, label: t("Live") });
   }
 
   if (can(permissions, "services", "view")) {
-    segments.push({ value: SEGMENTS.SERVICES, label: "Services" });
+    segments.push({ value: SEGMENTS.SERVICES, label: t("Services") });
   }
 
   if (canAny(permissions, "leave", VIEW_TEAM)) {
-    segments.push({ value: SEGMENTS.LEAVE, label: "Leave" });
+    segments.push({ value: SEGMENTS.LEAVE, label: t("Leave") });
   }
 
   // Expenses (2026-12-07): the team's claims with their receipts, to decide.
   if (can(permissions, "expenses", "view_team")) {
-    segments.push({ value: SEGMENTS.CLAIMS, label: "Claims" });
+    segments.push({ value: SEGMENTS.CLAIMS, label: t("Claims") });
   }
 
   return segments;
@@ -114,12 +115,12 @@ function TeamScreen({ navigation, route }) {
 
   return (
     <Screen onRefresh={refetchAll} refreshing={refreshing} testID="team-screen">
-      <ScreenHeader title="Team" subtitle="Your direct reports" />
+      <ScreenHeader title={t("Team")} subtitle={t("Your direct reports")} />
 
       {permissions === null ? (
         <ListState isLoading={!permissionsError} error={permissionsError} testID="team-permissions" />
       ) : segments.length === 0 ? (
-        <ListState isEmpty emptyText="You have no team permissions. Ask an admin." testID="team-permissions" />
+        <ListState isEmpty emptyText={t("You have no team permissions. Ask an admin.")} testID="team-permissions" />
       ) : (
         <>
           <SegmentedControl options={segments} value={current} onChange={setSegment} testID="team-segment" />

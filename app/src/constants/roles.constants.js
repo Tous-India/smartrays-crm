@@ -1,3 +1,5 @@
+import { markT, t } from "../i18n";
+
 /**
  * Role names exactly as the backend stores them (backend USER_ROLES). The
  * app never decides what a role MAY do — that is `GET /users/me/permissions`
@@ -13,15 +15,15 @@ export const ROLES = {
 
 /** How a role reads on screen (2026-10-23) — "sales associate", not "sales_associate". */
 export const ROLE_LABELS = {
-  [ROLES.ADMIN]: "admin",
-  [ROLES.MANAGER]: "manager",
-  [ROLES.SALES_ASSOCIATE]: "sales associate",
-  [ROLES.EMPLOYEE]: "employee",
-  [ROLES.CUSTOMER]: "customer",
+  [ROLES.ADMIN]: markT("admin"),
+  [ROLES.MANAGER]: markT("manager"),
+  [ROLES.SALES_ASSOCIATE]: markT("sales associate"),
+  [ROLES.EMPLOYEE]: markT("employee"),
+  [ROLES.CUSTOMER]: markT("customer"),
 };
 
 export function roleLabel(role) {
-  return ROLE_LABELS[role] ?? role ?? "";
+  return ROLE_LABELS[role] ? t(ROLE_LABELS[role]) : role ?? "";
 }
 
 /**

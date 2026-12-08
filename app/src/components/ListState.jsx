@@ -10,6 +10,7 @@ import {
 } from "./Skeleton";
 import { messageFromError } from "../utils/apiError.utils";
 import { spacing, typography } from "../theme";
+import { t } from "../i18n";
 
 /**
  * The three states every list screen has before it has rows (the rule for
@@ -50,7 +51,7 @@ function ListState({ isLoading, error, isEmpty, emptyText, onRetry, skeleton = "
     return (
       <View testID={`${testID}-error`}>
         <ErrorBanner message={messageFromError(error)} testID={`${testID}-error-message`} />
-        {onRetry ? <LinkText title="Try again" onPress={onRetry} testID={`${testID}-retry`} /> : null}
+        {onRetry ? <LinkText title={t("Try again")} onPress={onRetry} testID={`${testID}-retry`} /> : null}
       </View>
     );
   }

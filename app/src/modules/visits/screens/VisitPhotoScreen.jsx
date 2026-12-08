@@ -13,6 +13,8 @@ import { getFreshFix } from "../visits.utils";
 import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * A site photo for a verified visit (2026-10-22). The in-app camera only —
@@ -49,7 +51,7 @@ function VisitPhotoScreen({ navigation, route }) {
       const compressed = await compressPhoto(`file://${file.path}`);
       setPhoto({ uri: compressed.uri, takenAt });
     } catch {
-      setErrorMessage("Could not take the photo. Please try again.");
+      setErrorMessage(t("Could not take the photo. Please try again."));
     } finally {
       setIsCapturing(false);
     }
@@ -61,6 +63,7 @@ function VisitPhotoScreen({ navigation, route }) {
     try {
       const coords = await getFreshFix();
       await addVisitPhoto(visitId, { coords, photoUri: photo.uri, capturedAt: photo.takenAt });
+      confirmDone(t("Photo added"));
       navigation.goBack();
     } catch (error) {
       setErrorMessage(error.response || error.request ? messageFromError(error) : error.message);
@@ -73,12 +76,12 @@ function VisitPhotoScreen({ navigation, route }) {
 
   return (
     <Screen testID="visit-photo-screen">
-      <ScreenHeader title="Site photo" subtitle="Taken here, now — with your location" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Site photo")} subtitle={t("Taken here, now — with your location")} onBack={() => navigation.goBack()} />
 
       {blocked ? (
         <View style={styles.message}>
-          <Text style={typography.body}>The camera is needed to photograph the site.</Text>
-          <LinkText title="Open settings" onPress={openAppSettings} />
+          <Text style={typography.body}>{t("The camera is needed to photograph the site.")}</Text>
+          <LinkText title={t("Open settings")} onPress={openAppSettings} />
         </View>
       ) : photo ? (
         <Image source={{ uri: photo.uri }} style={styles.preview} testID="visit-photo-preview" />
@@ -94,13 +97,13 @@ function VisitPhotoScreen({ navigation, route }) {
 
       {photo ? (
         <>
-          <PrimaryButton title="Use this photo" onPress={send} loading={isSending} disabled={isSending} testID="visit-photo-send" />
+          <PrimaryButton title={t("Use this photo")} icon="cloud-upload" onPress={send} loading={isSending} disabled={isSending} testID="visit-photo-send" />
           <View style={styles.retake}>
-            <LinkText title="Take again" onPress={() => setPhoto(null)} testID="visit-photo-retake" />
+            <LinkText title={t("Take again")} onPress={() => setPhoto(null)} testID="visit-photo-retake" />
           </View>
         </>
       ) : (
-        <PrimaryButton title="Take photo" onPress={take} loading={isCapturing} disabled={blocked || !device || isCapturing} testID="visit-photo-take" />
+        <PrimaryButton title={t("Take photo")} icon="camera" onPress={take} loading={isCapturing} disabled={blocked || !device || isCapturing} testID="visit-photo-take" />
       )}
     </Screen>
   );

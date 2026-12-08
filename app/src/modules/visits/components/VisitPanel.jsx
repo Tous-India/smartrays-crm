@@ -7,7 +7,9 @@ import TextField from "../../../components/TextField";
 import ErrorBanner from "../../../components/ErrorBanner";
 import OfflineNote from "../../../components/OfflineNote";
 import { arriveAtVisit, completeVisit } from "../api/visitApi";
-import { VISIT_STATUS_LABEL, VISIT_STATUS_TONE, distanceMeters, getFreshFix, plainDistance } from "../visits.utils";
+import { VISIT_STATUS_TONE, distanceMeters, getFreshFix, plainDistance, visitStatusLabel } from "../visits.utils";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
 import { formatTime } from "../../../utils/date.utils";
@@ -31,13 +33,14 @@ function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto }) {
   const arrived = Boolean(visit.arrival?.at);
   const done = Boolean(visit.completion?.at);
 
-  async function withFix(key, action) {
+  async function withFix(key, action, doneMessage) {
     setBusy(key);
     setMessage(null);
     try {
       const coords = await getFreshFix();
       setLastDistance(distanceMeters(coords, visit.site));
       await action(coords);
+      confirmDone(doneMessage);
       await onChanged();
     } catch (error) {
       setMessage(error.response || error.request ? messageFromError(error) : error.message);
@@ -49,33 +52,34 @@ function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto }) {
   return (
     <Card testID="visit-panel">
       <View style={styles.header}>
-        <Text style={typography.label}>Site visit</Text>
-        <StatusPill label={VISIT_STATUS_LABEL[visit.status] || visit.status} tone={VISIT_STATUS_TONE[visit.status]} testID="visit-status" />
+        <Text style={typography.label}>{t("Site visit")}</Text>
+        <StatusPill label={visitStatusLabel(visit.status)} tone={VISIT_STATUS_TONE[visit.status]} testID="visit-status" />
       </View>
       {visit.siteAddress ? <Text style={[typography.body, styles.line]}>{visit.siteAddress}</Text> : null}
       <Text style={[typography.small, styles.line]}>
-        Arrived and Done work only within {visit.radiusMeters} m of the site.
+        {t("Arrived and Done work only within {radius} m of the site.", { radius: visit.radiusMeters })}
       </Text>
       {lastDistance !== null && !done ? (
         <Text style={[typography.body, styles.line, lastDistance > visit.radiusMeters && styles.far]} testID="visit-distance">
-          You are {plainDistance(lastDistance)} from the site.
+          {t("You are {distance} from the site.", { distance: plainDistance(lastDistance) })}
         </Text>
       ) : null}
 
-      {arrived ? <Text style={[typography.body, styles.line]}>Arrived {time(visit.arrival.at)}</Text> : null}
+      {arrived ? <Text style={[typography.body, styles.line]}>{t("Arrived {time}", { time: time(visit.arrival.at) })}</Text> : null}
       {arrived ? (
         <Text style={[typography.body, styles.line]} testID="visit-photo-count">
-          {visit.photoCount ?? visit.photos?.length ?? 0} site photo(s)
+          {t("{count} site photo(s)", { count: visit.photoCount ?? visit.photos?.length ?? 0 })}
         </Text>
       ) : null}
-      {done ? <Text style={[typography.body, styles.line]}>Done {time(visit.completion.at)}</Text> : null}
+      {done ? <Text style={[typography.body, styles.line]}>{t("Done {time}", { time: time(visit.completion.at) })}</Text> : null}
 
       <ErrorBanner message={message} testID="visit-error" />
 
       {canAct && !arrived ? (
         <PrimaryButton
-          title="I've arrived"
-          onPress={() => withFix("arrive", (coords) => arriveAtVisit(visit._id, coords))}
+          title={t("I've arrived")}
+          icon="location"
+          onPress={() => withFix("arrive", (coords) => arriveAtVisit(visit._id, coords), t("You have arrived"))}
           loading={busy === "arrive"}
           disabled={!isOnline || busy !== null}
           style={styles.button}
@@ -85,11 +89,12 @@ function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto }) {
 
       {canAct && arrived && !done ? (
         <>
-          <PrimaryButton title="Take a site photo" onPress={onTakePhoto} disabled={!isOnline || busy !== null} style={styles.button} testID="visit-photo" />
-          <TextField label="What did you find? (optional)" value={notes} onChangeText={setNotes} maxLength={1000} containerStyle={styles.button} testID="visit-notes" />
+          <PrimaryButton title={t("Take a site photo")} icon="camera" onPress={onTakePhoto} disabled={!isOnline || busy !== null} style={styles.button} testID="visit-photo" />
+          <TextField label={t("What did you find? (optional)")} value={notes} onChangeText={setNotes} maxLength={1000} containerStyle={styles.button} testID="visit-notes" />
           <PrimaryButton
-            title="Mark visit done"
-            onPress={() => withFix("complete", (coords) => completeVisit(visit._id, { coords, notes: notes.trim() }))}
+            title={t("Mark visit done")}
+            icon="checkmark-circle"
+            onPress={() => withFix("complete", (coords) => completeVisit(visit._id, { coords, notes: notes.trim() }), t("Visit done"))}
             loading={busy === "complete"}
             disabled={!isOnline || busy !== null}
             style={styles.button}
@@ -98,7 +103,7 @@ function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto }) {
         </>
       ) : null}
 
-      {canAct && !done && !isOnline ? <OfflineNote what="recording the visit" /> : null}
+      {canAct && !done && !isOnline ? <OfflineNote what={t("recording the visit")} /> : null}
     </Card>
   );
 }

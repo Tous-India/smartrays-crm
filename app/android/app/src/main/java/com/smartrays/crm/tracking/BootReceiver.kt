@@ -59,9 +59,12 @@ class BootReceiver : BroadcastReceiver() {
 
   private fun askToOpenTheApp(context: Context) {
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val hindi = TrackingState.isHindi(context)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val channel = NotificationChannel(CHANNEL_ID, "Shift tracking alerts", NotificationManager.IMPORTANCE_DEFAULT).apply {
-        description = "Shown when Smartrays needs you to open the app to keep tracking your shift."
+      val channelName = if (hindi) "ड्यूटी की ज़रूरी सूचना" else "Shift tracking alerts"
+      val channel = NotificationChannel(CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_DEFAULT).apply {
+        description = if (hindi) "जब ड्यूटी की लोकेशन चालू रखने के लिए Smartrays खोलना हो, तब यह दिखता है।"
+          else "Shown when Smartrays needs you to open the app to keep tracking your shift."
       }
       manager.createNotificationChannel(channel)
     }
@@ -71,8 +74,11 @@ class BootReceiver : BroadcastReceiver() {
       context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-      .setContentTitle("Open Smartrays to resume tracking")
-      .setContentText("Your phone restarted during your shift. Tap to continue tracking your location.")
+      .setContentTitle(if (hindi) "ड्यूटी जारी रखने के लिए Smartrays खोलें" else "Open Smartrays to resume tracking")
+      .setContentText(
+        if (hindi) "ड्यूटी के बीच फ़ोन बंद-चालू हुआ। लोकेशन फिर से चालू करने के लिए छुएँ।"
+        else "Your phone restarted during your shift. Tap to continue tracking your location."
+      )
       .setSmallIcon(android.R.drawable.ic_menu_mylocation)
       .setContentIntent(contentIntent)
       .setAutoCancel(true)

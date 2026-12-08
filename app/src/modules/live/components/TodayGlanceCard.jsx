@@ -3,6 +3,7 @@ import Card from "../../../components/Card";
 import ListState from "../../../components/ListState";
 import PrimaryButton from "../../../components/PrimaryButton";
 import { FILTER_GROUPS, GROUP_LABELS } from "../live.utils";
+import { t } from "../../../i18n";
 import { colors, radius, spacing, typography } from "../../../theme";
 
 /**
@@ -30,7 +31,7 @@ function TodayGlanceCard({ live, onOpen }) {
   if (live.isLoading || live.error || !live.data) {
     return (
       <Card testID="glance-card">
-        <Text style={typography.label}>Today at a glance</Text>
+        <Text style={typography.label}>{t("Today at a glance")}</Text>
         <ListState isLoading={live.isLoading} error={live.error} onRetry={live.refetch} testID="glance" />
       </Card>
     );
@@ -40,23 +41,23 @@ function TodayGlanceCard({ live, onOpen }) {
 
   return (
     <Card testID="glance-card">
-      <Text style={typography.label}>Today at a glance</Text>
+      <Text style={typography.label}>{t("Today at a glance")}</Text>
       <View style={styles.grid}>
         {ORDER.map((key) => (
           <Pressable
             key={key}
             onPress={() => onOpen(key)}
             accessibilityRole="button"
-            accessibilityLabel={`${GROUP_LABELS[key]}: ${counts[key]}`}
+            accessibilityLabel={`${t(GROUP_LABELS[key])}: ${counts[key]}`}
             style={styles.tile}
             testID={`glance-${key}`}
           >
             <Text style={[styles.count, TONES[key] && counts[key] > 0 && { color: TONES[key] }]}>{counts[key]}</Text>
-            <Text style={typography.small}>{GROUP_LABELS[key]}</Text>
+            <Text style={typography.small}>{t(GROUP_LABELS[key])}</Text>
           </Pressable>
         ))}
       </View>
-      <PrimaryButton title="Open live map" onPress={() => onOpen(null)} style={styles.button} testID="glance-open-map" />
+      <PrimaryButton title={t("Open live map")} icon="map" onPress={() => onOpen(null)} style={styles.button} testID="glance-open-map" />
     </Card>
   );
 }

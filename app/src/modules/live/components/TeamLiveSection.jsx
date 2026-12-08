@@ -6,7 +6,8 @@ import ListState from "../../../components/ListState";
 import PrimaryButton from "../../../components/PrimaryButton";
 import LiveCounts from "./LiveCounts";
 import LivePersonRow from "./LivePersonRow";
-import { GROUP_LABELS, detailLine, matchesFilter } from "../live.utils";
+import { GROUP_LABELS, detailLine, liveLabel, matchesFilter } from "../live.utils";
+import { t } from "../../../i18n";
 import { formatTime } from "../../../utils/date.utils";
 import { colors, spacing, typography } from "../../../theme";
 
@@ -57,24 +58,25 @@ function TeamLiveSection({ live, meta, onOpenPerson, initialFilter = null }) {
         <Card style={styles.selected} testID="team-live-selected">
           <Text style={[typography.body, styles.bold]}>{selected.name}</Text>
           <Text style={[typography.body, styles.bold, { color: selectedStatus?.color ?? colors.textPrimary }]}>
-            {selectedStatus?.label ?? selected.status}
-            {selected.since ? ` since ${formatTime(selected.since)}` : ""}
+            {selectedStatus?.label ? liveLabel(selectedStatus.label) : selected.status}
+            {selected.since ? ` ${t("since {time}", { time: formatTime(selected.since) })}` : ""}
           </Text>
           {detailLine(selected) ? <Text style={typography.small}>{detailLine(selected)}</Text> : null}
           {typeof selected.battery === "number" ? (
             <Text style={[typography.small, selected.batteryLow && styles.warn]}>
-              Battery {selected.battery} %{selected.charging ? " (charging)" : ""}
+              {t("Battery {battery} %", { battery: selected.battery })}
+              {selected.charging ? ` ${t("(charging)")}` : ""}
             </Text>
           ) : null}
-          {selected.lastPingAt ? <Text style={typography.small}>Last update {formatTime(selected.lastPingAt)}</Text> : null}
-          <PrimaryButton title="Open their day" onPress={() => onOpenPerson(selected)} style={styles.button} testID="team-live-open-day" />
+          {selected.lastPingAt ? <Text style={typography.small}>{t("Last update {time}", { time: formatTime(selected.lastPingAt) })}</Text> : null}
+          <PrimaryButton title={t("Open their day")} icon="time-outline" onPress={() => onOpenPerson(selected)} style={styles.button} testID="team-live-open-day" />
         </Card>
       ) : null}
 
-      <Text style={[typography.label, styles.section]}>{filter ? (meta[filter]?.label ?? GROUP_LABELS[filter]) : "Everyone — problems first"}</Text>
+      <Text style={[typography.label, styles.section]}>{filter ? liveLabel(meta[filter]?.label ?? GROUP_LABELS[filter]) : t("Everyone — problems first")}</Text>
       {shown.length === 0 ? (
         <Text style={[typography.subtitle, styles.empty]} testID="team-live-empty">
-          {filter ? "Nobody in this state right now." : "No one on the team yet."}
+          {filter ? t("Nobody in this state right now.") : t("No one on the team yet.")}
         </Text>
       ) : (
         shown.map((person) => (

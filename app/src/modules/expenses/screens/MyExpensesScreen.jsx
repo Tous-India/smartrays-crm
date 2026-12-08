@@ -16,6 +16,8 @@ import { formatAmount } from "../expenses.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * My expenses (2026-12-07): what I claimed, what is approved and still to
@@ -35,6 +37,7 @@ function MyExpensesScreen({ navigation }) {
     setError(null);
     try {
       await withdrawClaim(expenseId);
+      confirmDone(t("Claim withdrawn"));
       await expenses.refetch();
     } catch (withdrawError) {
       setError(messageFromError(withdrawError));
@@ -45,32 +48,33 @@ function MyExpensesScreen({ navigation }) {
 
   return (
     <Screen onRefresh={expenses.refetch} refreshing={expenses.isRefreshing} testID="my-expenses-screen">
-      <ScreenHeader title="My expenses" subtitle="Money you paid for work" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("My expenses")} subtitle={t("Money you paid for work")} onBack={() => navigation.goBack()} />
 
       {expenses.data ? (
         <Card testID="my-expenses-totals">
           <View style={styles.totals}>
-            <Total label="Waiting" value={totals.pending} />
-            <Total label="To be paid back" value={totals.owedBack} />
+            <Total label={t("Waiting")} value={totals.pending} />
+            <Total label={t("To be paid back")} value={totals.owedBack} />
           </View>
         </Card>
       ) : null}
 
       <PrimaryButton
-        title="Claim an expense"
+        title={t("Claim an expense")}
+        icon="receipt"
         onPress={() => navigation.navigate(SCREENS.CLAIM_EXPENSE)}
         disabled={!isOnline}
         testID="my-expenses-claim"
       />
-      {!isOnline ? <OfflineNote what="claiming an expense" /> : null}
+      {!isOnline ? <OfflineNote what={t("claiming an expense")} /> : null}
 
       <ErrorBanner message={error} testID="my-expenses-error" />
-      <Text style={[typography.label, styles.section]}>My claims</Text>
+      <Text style={[typography.label, styles.section]}>{t("My claims")}</Text>
       <ListState
         isLoading={expenses.isLoading}
         error={expenses.error}
         isEmpty={Boolean(expenses.data) && items.length === 0}
-        emptyText="No claims yet."
+        emptyText={t("No claims yet.")}
         onRetry={expenses.refetch}
         testID="my-expenses-list"
       />
@@ -79,7 +83,7 @@ function MyExpensesScreen({ navigation }) {
           {expense.status === "pending" ? (
             <View style={styles.action}>
               <LinkText
-                title={busyId === expense._id ? "Withdrawing…" : "Withdraw claim"}
+                title={busyId === expense._id ? t("Withdrawing…") : t("Withdraw claim")}
                 onPress={() => withdraw(expense._id)}
                 testID={`my-expense-${expense._id}-withdraw`}
               />

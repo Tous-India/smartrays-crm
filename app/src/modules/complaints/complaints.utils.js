@@ -1,16 +1,22 @@
 import Config from "react-native-config";
 import { toDateKey } from "../../utils/date.utils";
+import { markT, t } from "../../i18n";
 
 // Plain words for customer complaints (2026-10-23), matching the web's.
 
 export const STATUS_LABEL = {
-  open: "Not assigned",
-  assigned: "Assigned",
-  on_the_way: "On the way",
-  working: "Working",
-  resolved: "Resolved",
-  closed: "Resolved",
+  open: markT("Not assigned"),
+  assigned: markT("Assigned"),
+  on_the_way: markT("On the way"),
+  working: markT("Working"),
+  resolved: markT("Resolved"),
+  closed: markT("Resolved"),
 };
+
+/** A complaint status in the app's language; the server's word for an unknown one. */
+export function statusLabel(status) {
+  return STATUS_LABEL[status] ? t(STATUS_LABEL[status]) : status;
+}
 export const STATUS_TONE = {
   open: "danger",
   assigned: "info",
@@ -22,25 +28,25 @@ export const STATUS_TONE = {
 
 // The technician's steps after Assigned, in order.
 export const WORK_STEPS = [
-  { value: "on_the_way", label: "On the way" },
-  { value: "working", label: "Working" },
-  { value: "resolved", label: "Resolved" },
+  { value: "on_the_way", label: markT("On the way") },
+  { value: "working", label: markT("Working") },
+  { value: "resolved", label: markT("Resolved") },
 ];
 const STEP_INDEX = { assigned: 0, on_the_way: 1, working: 2, resolved: 3 };
 
 export const PRIORITIES = [
-  { value: "low", label: "Low", tone: "neutral" },
-  { value: "medium", label: "Medium", tone: "info" },
-  { value: "high", label: "High", tone: "warning" },
-  { value: "urgent", label: "Urgent", tone: "danger" },
+  { value: "low", label: markT("Low"), tone: "neutral" },
+  { value: "medium", label: markT("Medium"), tone: "info" },
+  { value: "high", label: markT("High"), tone: "warning" },
+  { value: "urgent", label: markT("Urgent"), tone: "danger" },
 ];
 export const PRIORITY = Object.fromEntries(PRIORITIES.map((p) => [p.value, p]));
 
 export const CALLBACK_LABEL = {
-  morning: "Morning (9 – 12)",
-  afternoon: "Afternoon (12 – 4)",
-  evening: "Evening (4 – 7)",
-  anytime: "Any time",
+  morning: markT("Morning (9 – 12)"),
+  afternoon: markT("Afternoon (12 – 4)"),
+  evening: markT("Evening (4 – 7)"),
+  anytime: markT("Any time"),
 };
 
 export function isResolved(complaint) {
@@ -66,11 +72,11 @@ export function isVisitOverdue(complaint, today = new Date()) {
 
 export function timeAgo(iso, now = Date.now()) {
   const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t("just now");
+  if (minutes < 60) return t("{minutes} min ago", { minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} days ago`;
+  if (hours < 48) return t("{hours} h ago", { hours });
+  return t("{days} days ago", { days: Math.round(hours / 24) });
 }
 
 /** Google Maps at the phone's GPS pin when the customer shared it, else the typed address. */
@@ -87,5 +93,5 @@ export function complaintFormUrl() {
 }
 
 export function complaintShareText(url) {
-  return `For any issue with your solar system, tell us here: ${url}`;
+  return t("For any issue with your solar system, tell us here: {url}", { url });
 }

@@ -45,4 +45,11 @@ object TrackingState {
   }
 
   fun getFlag(context: Context, key: String): String? = prefs(context).getString(FLAG_PREFIX + key, null)
+
+  /**
+   * The app's language (2026-12-08), as the JS saved it under "app.language"
+   * ("hi" or "en"). Hindi is the default, so anything but "en" is Hindi —
+   * the notifications this service shows follow the app, not the phone.
+   */
+  fun isHindi(context: Context): Boolean = getFlag(context, "app.language") != "en"
 }

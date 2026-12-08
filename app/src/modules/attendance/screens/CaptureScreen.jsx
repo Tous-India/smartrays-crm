@@ -21,6 +21,8 @@ import {
 } from "../../../utils/permissions.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { markT, t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * Check-in / check-out capture (app-plan.md §1.2): a live photo from the
@@ -33,8 +35,22 @@ import { colors, radius, spacing, typography } from "../../../theme";
  * nothing hangs.
  */
 const COPY = {
-  [CAPTURE_MODES.CHECK_IN]: { title: "Check in", confirm: "Check in", done: "Checked in" },
-  [CAPTURE_MODES.CHECK_OUT]: { title: "Check out", confirm: "Check out", done: "Checked out" },
+  [CAPTURE_MODES.CHECK_IN]: {
+    title: markT("Check in"),
+    confirm: markT("Check in"),
+    done: markT("Checked in"),
+    spoken: markT("Your check-in is done."),
+    failed: markT("Could not check in — please try again."),
+    icon: "finger-print",
+  },
+  [CAPTURE_MODES.CHECK_OUT]: {
+    title: markT("Check out"),
+    confirm: markT("Check out"),
+    done: markT("Checked out"),
+    spoken: markT("Your check-out is done."),
+    failed: markT("Could not check out — please try again."),
+    icon: "log-out-outline",
+  },
 };
 
 const TIMEOUT_SECONDS = Math.round(LOCATION_FIX_TIMEOUT_MS / 1000);
@@ -92,7 +108,7 @@ function CaptureScreen({ navigation, route }) {
       const compressed = await compressPhoto(`file://${file.path}`);
       setPhoto(compressed);
     } catch (captureError) {
-      setErrorMessage("Could not take the photo. Please try again.");
+      setErrorMessage(t("Could not take the photo. Please try again."));
     } finally {
       setIsCapturing(false);
     }
@@ -118,28 +134,29 @@ function CaptureScreen({ navigation, route }) {
         await checkIn(payload);
       }
 
+      confirmDone(t(copy.done), { spoken: t(copy.spoken) });
       navigation.goBack();
     } catch (submitError) {
-      setErrorMessage(messageFromError(submitError, `Could not ${copy.title.toLowerCase()} — please try again.`));
+      setErrorMessage(messageFromError(submitError, t(copy.failed)));
       setIsSubmitting(false);
     }
   }
 
   function blockingReason() {
     if (!isOnline) {
-      return "No connection — this needs the server.";
+      return t("No connection — this needs the server.");
     }
 
     if (!photo && !hasLocation) {
-      return "Take a photo and wait for your location.";
+      return t("Take a photo and wait for your location.");
     }
 
     if (!photo) {
-      return "Take a photo to continue.";
+      return t("Take a photo to continue.");
     }
 
     if (!hasLocation) {
-      return "Waiting for your location.";
+      return t("Waiting for your location.");
     }
 
     return null;
@@ -147,13 +164,13 @@ function CaptureScreen({ navigation, route }) {
 
   return (
     <Screen testID={`capture-screen-${mode}`}>
-      <Text style={typography.title}>{copy.title}</Text>
-      <Text style={[typography.subtitle, styles.subtitle]}>A live photo and your location — both are required.</Text>
+      <Text style={typography.title}>{t(copy.title)}</Text>
+      <Text style={[typography.subtitle, styles.subtitle]}>{t("A live photo and your location — both are required.")}</Text>
 
       <ErrorBanner message={errorMessage} testID="capture-error" />
 
       {/* --- Photo --- */}
-      <Text style={typography.label}>Photo</Text>
+      <Text style={typography.label}>{t("Photo")}</Text>
       <View style={styles.photoBox}>
         {photo ? (
           <Image source={{ uri: photo.uri }} style={styles.preview} resizeMode="cover" testID="capture-photo-preview" />
@@ -170,15 +187,16 @@ function CaptureScreen({ navigation, route }) {
       {photo ? (
         <View style={styles.photoRow}>
           <Text style={typography.small} testID="capture-photo-size">
-            Photo ready · {formatBytes(photo.sizeBytes)}
+            {t("Photo ready · {size}", { size: formatBytes(photo.sizeBytes) })}
           </Text>
-          <LinkText title="Retake" onPress={() => setPhoto(null)} testID="capture-retake" />
+          <LinkText title={t("Retake")} onPress={() => setPhoto(null)} testID="capture-retake" />
         </View>
       ) : (
         cameraPermission === PERMISSION_STATUS.GRANTED &&
         device && (
           <PrimaryButton
-            title="Take photo"
+            title={t("Take photo")}
+            icon="camera"
             onPress={handleTakePhoto}
             loading={isCapturing}
             testID="capture-take-photo"
@@ -188,12 +206,13 @@ function CaptureScreen({ navigation, route }) {
       )}
 
       {/* --- Location --- */}
-      <Text style={[typography.label, styles.sectionLabel]}>Location</Text>
+      <Text style={[typography.label, styles.sectionLabel]}>{t("Location")}</Text>
       <LocationStatus location={location} />
 
       {/* --- Confirm --- */}
       <PrimaryButton
-        title={copy.confirm}
+        title={t(copy.confirm)}
+        icon={copy.icon}
         onPress={handleConfirm}
         disabled={!canConfirm}
         loading={isSubmitting}
@@ -206,7 +225,7 @@ function CaptureScreen({ navigation, route }) {
         </Text>
       )}
       <View style={styles.footer}>
-        <LinkText title="Cancel" onPress={() => navigation.goBack()} testID="capture-cancel" />
+        <LinkText title={t("Cancel")} onPress={() => navigation.goBack()} testID="capture-cancel" />
       </View>
     </Screen>
   );
@@ -226,10 +245,9 @@ function CameraArea({ cameraRef, device, isActive, permission, onAskAgain }) {
     return (
       <View style={styles.placeholder} testID="capture-camera-blocked">
         <Text style={[typography.body, styles.placeholderText]}>
-          Camera access is turned off for Smartrays. The photo is required, so please allow the camera in the
-          app&apos;s settings and come back.
+          {t("Camera access is turned off for Smartrays. The photo is required, so please allow the camera in the app's settings and come back.")}
         </Text>
-        <PrimaryButton title="Open settings" onPress={openAppSettings} testID="capture-camera-settings" />
+        <PrimaryButton title={t("Open settings")} icon="settings" onPress={openAppSettings} testID="capture-camera-settings" />
       </View>
     );
   }
@@ -238,9 +256,9 @@ function CameraArea({ cameraRef, device, isActive, permission, onAskAgain }) {
     return (
       <View style={styles.placeholder} testID="capture-camera-denied">
         <Text style={[typography.body, styles.placeholderText]}>
-          The photo proves you were there, so the camera is required to {"check in or out"}.
+          {t("The photo proves you were there, so the camera is required to check in or out.")}
         </Text>
-        <PrimaryButton title="Allow camera" onPress={onAskAgain} testID="capture-camera-ask" />
+        <PrimaryButton title={t("Allow camera")} icon="camera" onPress={onAskAgain} testID="capture-camera-ask" />
       </View>
     );
   }
@@ -248,7 +266,7 @@ function CameraArea({ cameraRef, device, isActive, permission, onAskAgain }) {
   if (!device) {
     return (
       <View style={styles.placeholder} testID="capture-camera-none">
-        <Text style={[typography.body, styles.placeholderText]}>No camera was found on this device.</Text>
+        <Text style={[typography.body, styles.placeholderText]}>{t("No camera was found on this device.")}</Text>
       </View>
     );
   }
@@ -266,7 +284,7 @@ function LocationStatus({ location }) {
     return (
       <View style={styles.locationRow} testID="capture-location-locating">
         <ActivityIndicator size="small" color={colors.brandNavy} />
-        <Text style={[typography.body, styles.locationText]}>Getting your location (up to {TIMEOUT_SECONDS} seconds)…</Text>
+        <Text style={[typography.body, styles.locationText]}>{t("Getting your location (up to {seconds} seconds)…", { seconds: TIMEOUT_SECONDS })}</Text>
       </View>
     );
   }
@@ -274,7 +292,7 @@ function LocationStatus({ location }) {
   if (status === FIX_STATUS.FOUND) {
     return (
       <Text style={[typography.body, styles.locationOk]} testID="capture-location-found">
-        Location found {formatAccuracy(coords?.accuracy)}
+        {t("Location found {accuracy}", { accuracy: formatAccuracy(coords?.accuracy) })}
       </Text>
     );
   }
@@ -283,12 +301,11 @@ function LocationStatus({ location }) {
     return (
       <View testID="capture-location-poor">
         <Text style={[typography.body, styles.locationWarn]}>
-          Location accuracy is low ({formatAccuracy(coords?.accuracy)}). Move to an open area and try again, or use
-          this fix as it is.
+          {t("Location accuracy is low ({accuracy}). Move to an open area and try again, or use this fix as it is.", { accuracy: formatAccuracy(coords?.accuracy) })}
         </Text>
         <View style={styles.actions}>
-          <SecondaryAction title="Try again" onPress={location.request} testID="capture-location-retry" />
-          <SecondaryAction title="Use anyway" onPress={location.acceptPoorFix} testID="capture-location-accept" />
+          <SecondaryAction title={t("Try again")} onPress={location.request} testID="capture-location-retry" />
+          <SecondaryAction title={t("Use anyway")} onPress={location.acceptPoorFix} testID="capture-location-accept" />
         </View>
       </View>
     );
@@ -298,10 +315,10 @@ function LocationStatus({ location }) {
     return (
       <View testID="capture-location-timeout">
         <Text style={[typography.body, styles.locationWarn]}>
-          Couldn&apos;t get a GPS fix in {TIMEOUT_SECONDS} seconds. Move to an open area or near a window and try again.
+          {t("Couldn't get a GPS fix in {seconds} seconds. Move to an open area or near a window and try again.", { seconds: TIMEOUT_SECONDS })}
         </Text>
         <View style={styles.actions}>
-          <SecondaryAction title="Try again" onPress={location.request} testID="capture-location-retry" />
+          <SecondaryAction title={t("Try again")} onPress={location.request} testID="capture-location-retry" />
         </View>
       </View>
     );
@@ -311,15 +328,15 @@ function LocationStatus({ location }) {
     return (
       <View testID="capture-location-unavailable">
         <Text style={[typography.body, styles.locationWarn]}>
-          Location is off on this phone. Turn it on, come back, and tap Try again.
+          {t("Location is off on this phone. Turn it on, come back, and tap Try again.")}
         </Text>
         <View style={styles.actions}>
           <SecondaryAction
-            title="Turn on location"
+            title={t("Turn on location")}
             onPress={() => Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS").catch(openAppSettings)}
             testID="capture-location-turn-on"
           />
-          <SecondaryAction title="Try again" onPress={location.request} testID="capture-location-retry" />
+          <SecondaryAction title={t("Try again")} onPress={location.request} testID="capture-location-retry" />
         </View>
       </View>
     );
@@ -329,10 +346,10 @@ function LocationStatus({ location }) {
     return (
       <View testID="capture-location-denied">
         <Text style={[typography.body, styles.locationWarn]}>
-          Your location is required to record where you checked in. Please allow it.
+          {t("Your location is required to record where you checked in. Please allow it.")}
         </Text>
         <View style={styles.actions}>
-          <SecondaryAction title="Allow location" onPress={location.request} testID="capture-location-ask" />
+          <SecondaryAction title={t("Allow location")} onPress={location.request} testID="capture-location-ask" />
         </View>
       </View>
     );
@@ -341,12 +358,11 @@ function LocationStatus({ location }) {
   return (
     <View testID="capture-location-blocked">
       <Text style={[typography.body, styles.locationWarn]}>
-        Location access is turned off for Smartrays. It is required, so please allow it in the app&apos;s settings
-        and come back.
+        {t("Location access is turned off for Smartrays. It is required, so please allow it in the app's settings and come back.")}
       </Text>
       <View style={styles.actions}>
-        <SecondaryAction title="Open settings" onPress={openAppSettings} testID="capture-location-settings" />
-        <SecondaryAction title="Try again" onPress={location.request} testID="capture-location-retry" />
+        <SecondaryAction title={t("Open settings")} onPress={openAppSettings} testID="capture-location-settings" />
+        <SecondaryAction title={t("Try again")} onPress={location.request} testID="capture-location-retry" />
       </View>
     </View>
   );

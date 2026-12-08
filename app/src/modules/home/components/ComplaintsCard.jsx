@@ -5,6 +5,7 @@ import { SkeletonBlock } from "../../../components/Skeleton";
 import { isActive, isVisitOverdue } from "../../complaints/complaints.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 const PREVIEW_COUNT = 3;
 
@@ -23,11 +24,11 @@ function ComplaintsCard({ complaints, isLoading, error, onOpen, isAssigner = fal
   return (
     <Card onPress={onOpen} testID="complaints-card">
       <View style={styles.headerRow}>
-        <Text style={typography.label}>Customer complaints</Text>
+        <Text style={typography.label}>{t("Customer complaints")}</Text>
         {ready && isAssigner && shown.length > 0 ? (
-          <StatusPill label={`${shown.length} not assigned`} tone="danger" testID="complaints-card-unassigned" />
+          <StatusPill label={t("{count} not assigned", { count: shown.length })} tone="danger" testID="complaints-card-unassigned" />
         ) : null}
-        {overdueCount > 0 ? <StatusPill label={`${overdueCount} visit date passed`} tone="danger" testID="complaints-card-overdue" /> : null}
+        {overdueCount > 0 ? <StatusPill label={t("{count} visit date passed", { count: overdueCount })} tone="danger" testID="complaints-card-overdue" /> : null}
       </View>
 
       {isLoading ? (
@@ -36,20 +37,22 @@ function ComplaintsCard({ complaints, isLoading, error, onOpen, isAssigner = fal
         <Text style={[typography.small, styles.line, styles.danger]}>{messageFromError(error)}</Text>
       ) : shown.length === 0 ? (
         <Text style={[typography.subtitle, styles.line]} testID="complaints-card-empty">
-          {isAssigner ? "Every complaint is assigned." : "No open complaints for you."}
+          {isAssigner ? t("Every complaint is assigned.") : t("No open complaints for you.")}
         </Text>
       ) : (
         <>
           {shown.slice(0, PREVIEW_COUNT).map((row) => (
             <View key={row._id} style={styles.row}>
               <Text style={[typography.body, styles.title]} numberOfLines={1}>
-                {row.customerName || row.companyName || row.contactName || "Customer"}
+                {row.customerName || row.companyName || row.contactName || t("Customer")}
               </Text>
               <Text style={[typography.small, isVisitOverdue(row) && styles.danger]}>{row.number}</Text>
             </View>
           ))}
           <Text style={[typography.small, styles.line]}>
-            {shown.length > PREVIEW_COUNT ? `and ${shown.length - PREVIEW_COUNT} more · ` : ""}Tap to see all
+            {shown.length > PREVIEW_COUNT
+              ? t("and {count} more · tap to see all", { count: shown.length - PREVIEW_COUNT })
+              : t("Tap to see all")}
           </Text>
         </>
       )}

@@ -14,6 +14,8 @@ import { PRIORITIES } from "../complaints.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { startOfDay, toDateKey } from "../../../utils/date.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * Assign / reassign a complaint (2026-10-23) — who goes, how urgent, which
@@ -61,12 +63,13 @@ function AssignComplaintScreen({ navigation, route }) {
   }, [complaint.data]);
 
   async function save() {
-    if (!assignedToId) return setProblem("Choose who should go.");
-    if (!visitDay) return setProblem("Choose a visit date.");
+    if (!assignedToId) return setProblem(t("Choose who should go."));
+    if (!visitDay) return setProblem(t("Choose a visit date."));
     setProblem(null);
     setIsSaving(true);
     try {
       await assignComplaint(ticketId, { assignedToId, priority, visitDate: toDateKey(visitDay) });
+      confirmDone(t("Assigned"));
       navigation.goBack();
     } catch (error) {
       setProblem(messageFromError(error));
@@ -82,13 +85,13 @@ function AssignComplaintScreen({ navigation, route }) {
   return (
     <Screen testID="assign-complaint-screen">
       <ScreenHeader
-        title={record?.assignedTo ? "Reassign complaint" : "Assign complaint"}
-        subtitle={record ? `${record.number} · ${record.contactName || "Customer"}` : undefined}
+        title={record?.assignedTo ? t("Reassign complaint") : t("Assign complaint")}
+        subtitle={record ? `${record.number} · ${record.contactName || t("Customer")}` : undefined}
         onBack={() => navigation.goBack()}
       />
 
-      <Text style={[typography.label, styles.section]}>Who should go?</Text>
-      <ListState isLoading={people.isLoading} error={people.error} onRetry={people.refetch} isEmpty={(people.data || []).length === 0} emptyText="No staff found." skeleton="service" testID="assignees" />
+      <Text style={[typography.label, styles.section]}>{t("Who should go?")}</Text>
+      <ListState isLoading={people.isLoading} error={people.error} onRetry={people.refetch} isEmpty={(people.data || []).length === 0} emptyText={t("No staff found.")} skeleton="service" testID="assignees" />
       {(people.data || []).map((person) => {
         const selected = assignedToId === person._id;
         return (
@@ -101,22 +104,22 @@ function AssignComplaintScreen({ navigation, route }) {
         );
       })}
 
-      <Text style={[typography.label, styles.section]}>Priority</Text>
+      <Text style={[typography.label, styles.section]}>{t("Priority")}</Text>
       <View style={styles.row}>
         {PRIORITIES.map((p) => (
-          <Choice key={p.value} label={p.label} selected={priority === p.value} onPress={() => setPriority(p.value)} testID={`priority-${p.value}`} />
+          <Choice key={p.value} label={t(p.label)} selected={priority === p.value} onPress={() => setPriority(p.value)} testID={`priority-${p.value}`} />
         ))}
       </View>
 
-      <Text style={[typography.label, styles.section]}>Visit date</Text>
+      <Text style={[typography.label, styles.section]}>{t("Visit date")}</Text>
       <View style={styles.row}>
-        <Choice label="Today" selected={isSameDay(visitDay, plusDays(0))} onPress={() => setVisitDay(plusDays(0))} testID="visit-today" />
-        <Choice label="Tomorrow" selected={isSameDay(visitDay, plusDays(1))} onPress={() => setVisitDay(plusDays(1))} testID="visit-tomorrow" />
+        <Choice label={t("Today")} selected={isSameDay(visitDay, plusDays(0))} onPress={() => setVisitDay(plusDays(0))} testID="visit-today" />
+        <Choice label={t("Tomorrow")} selected={isSameDay(visitDay, plusDays(1))} onPress={() => setVisitDay(plusDays(1))} testID="visit-tomorrow" />
       </View>
-      <DateField label="Or pick a day" value={visitDay} onChange={setVisitDay} minimumDate={plusDays(0)} testID="visit-pick" />
+      <DateField label={t("Or pick a day")} value={visitDay} onChange={setVisitDay} minimumDate={plusDays(0)} testID="visit-pick" />
 
       <ErrorBanner message={problem} testID="assign-error" />
-      <PrimaryButton title="Assign" onPress={save} loading={isSaving} disabled={isSaving} style={styles.save} testID="assign-save" />
+      <PrimaryButton title={t("Assign")} icon="person-add" onPress={save} loading={isSaving} disabled={isSaving} style={styles.save} testID="assign-save" />
     </Screen>
   );
 }

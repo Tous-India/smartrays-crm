@@ -2,7 +2,8 @@ import { StyleSheet, Text, View } from "react-native";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
-import { TEAM_STATUS, TEAM_STATUS_LABELS, formatAgo } from "../team.utils";
+import { TEAM_STATUS, formatAgo, teamStatusLabel } from "../team.utils";
+import { markT, t } from "../../../i18n";
 import { formatClockTime } from "../../attendance/attendance.utils";
 import { colors, spacing, typography } from "../../../theme";
 
@@ -20,25 +21,27 @@ const TONES = {
   [TEAM_STATUS.NOT_CHECKED_IN]: "neutral",
 };
 
+const LEAVE_WORDS = { paid: markT("paid leave"), unpaid: markT("unpaid leave") };
+
 function detailLine(row) {
   const parts = [];
 
   if (row.record?.checkIn?.time) {
-    parts.push(`In ${formatClockTime(row.record.checkIn.time)}`);
+    parts.push(t("In {time}", { time: formatClockTime(row.record.checkIn.time) }));
   }
 
   if (row.record?.checkOut?.time) {
-    parts.push(`Out ${formatClockTime(row.record.checkOut.time)}`);
+    parts.push(t("Out {time}", { time: formatClockTime(row.record.checkOut.time) }));
   }
 
   if (row.status === TEAM_STATUS.SILENT) {
-    parts.push(row.lastSeenAt ? `last position ${formatAgo(row.lastSeenAt)} ago` : "no position yet");
+    parts.push(row.lastSeenAt ? t("last position {ago} ago", { ago: formatAgo(row.lastSeenAt) }) : t("no position yet"));
   } else if (row.status === TEAM_STATUS.CHECKED_IN && row.lastSeenAt) {
-    parts.push(`position ${formatAgo(row.lastSeenAt)} ago`);
+    parts.push(t("position {ago} ago", { ago: formatAgo(row.lastSeenAt) }));
   }
 
   if (row.status === TEAM_STATUS.ON_LEAVE && row.leave) {
-    parts.push(`${row.leave.type} leave`);
+    parts.push(LEAVE_WORDS[row.leave.type] ? t(LEAVE_WORDS[row.leave.type]) : `${row.leave.type} leave`);
   }
 
   return parts.join(" · ");
@@ -51,7 +54,7 @@ function TeamTodaySection({ team, onOpenPerson }) {
         isLoading={team.isLoading}
         error={team.error}
         isEmpty={Boolean(team.data) && team.data.reports.length === 0}
-        emptyText="No one reports to you yet."
+        emptyText={t("No one reports to you yet.")}
         onRetry={team.refetch}
         skeleton="team"
         testID="team-today"
@@ -61,9 +64,9 @@ function TeamTodaySection({ team, onOpenPerson }) {
             <Card key={row.person._id} onPress={() => onOpenPerson(row)} testID={`team-row-${row.person._id}`}>
               <View style={styles.rowHeader}>
                 <Text style={[typography.body, styles.name]}>{row.person.name}</Text>
-                <StatusPill label={TEAM_STATUS_LABELS[row.status]} tone={TONES[row.status]} testID={`team-status-${row.person._id}`} />
+                <StatusPill label={teamStatusLabel(row.status)} tone={TONES[row.status]} testID={`team-status-${row.person._id}`} />
               </View>
-              <Text style={[typography.small, styles.line]}>{detailLine(row) || "Nothing recorded today"}</Text>
+              <Text style={[typography.small, styles.line]}>{detailLine(row) || t("Nothing recorded today")}</Text>
             </Card>
           ))
         : null}

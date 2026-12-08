@@ -156,9 +156,9 @@ describe("AttendanceHistoryScreen", () => {
     expect(screen.getByTestId("history-day-1").props.accessibilityLabel).toMatch(/Present$/);
     expect(screen.getByTestId("history-day-2").props.accessibilityLabel).toMatch(/Half day$/);
     expect(screen.getByTestId("history-day-3").props.accessibilityLabel).toMatch(/On leave$/);
-    expect(screen.getByTestId("history-summary-present").props.children).toEqual([1, " present"]);
-    expect(screen.getByTestId("history-summary-half_day").props.children).toEqual([1, " half day"]);
-    expect(screen.getByTestId("history-summary-hours").props.children).toEqual(["12", " h worked"]);
+    expect(screen.getByTestId("history-summary-present").props.children).toEqual("1 present");
+    expect(screen.getByTestId("history-summary-half_day").props.children).toEqual("1 half day");
+    expect(screen.getByTestId("history-summary-hours").props.children).toEqual("12 h worked");
 
     await fireEvent.press(screen.getByTestId("history-day-2"));
     expect(screen.getAllByTestId(/^history-row-/).map((row) => row.props.testID)).toEqual(["history-row-h1"]);

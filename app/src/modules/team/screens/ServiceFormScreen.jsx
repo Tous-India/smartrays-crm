@@ -14,6 +14,8 @@ import useIsOnline from "../../../hooks/useIsOnline";
 import { createService, listAssignees, updateService } from "../api/teamApi";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * Assign a service (app-plan.md §2), or edit / reassign one: title,
@@ -57,6 +59,10 @@ function ServiceFormScreen({ navigation, route }) {
     setSubtasks((current) => current.map((subtask, i) => (i === index ? { ...subtask, title: text } : subtask)));
   }
 
+  function addSubtask() {
+    setSubtasks((current) => current.concat({ title: "", isDone: false }));
+  }
+
   function removeSubtask(index) {
     setSubtasks((current) => current.filter((_, i) => i !== index));
   }
@@ -69,11 +75,11 @@ function ServiceFormScreen({ navigation, route }) {
     const errors = {};
 
     if (!title.trim()) {
-      errors.title = "A title is required";
+      errors.title = t("A title is required");
     }
 
     if (!assignedToId) {
-      errors.assignedToId = "Choose who does this";
+      errors.assignedToId = t("Choose who does this");
     }
 
     setFieldErrors(errors);
@@ -100,6 +106,7 @@ function ServiceFormScreen({ navigation, route }) {
         await createService(payload);
       }
 
+      confirmDone(editing ? t("Saved") : t("Assigned"));
       navigation.goBack();
     } catch (error) {
       setServerError(messageFromError(error));
@@ -109,30 +116,30 @@ function ServiceFormScreen({ navigation, route }) {
 
   return (
     <Screen testID="service-form-screen">
-      <ScreenHeader title={editing ? "Edit service" : "Assign a service"} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={editing ? t("Edit service") : t("Assign a service")} onBack={() => navigation.goBack()} />
 
       <ErrorBanner message={serverError} testID="service-form-error" />
 
-      <TextField label="Title" value={title} onChangeText={handleTitleChange} error={fieldErrors.title} placeholder="What needs doing" autoCapitalize="sentences" testID="service-form-title" />
+      <TextField label={t("Title")} value={title} onChangeText={handleTitleChange} error={fieldErrors.title} placeholder={t("What needs doing")} autoCapitalize="sentences" testID="service-form-title" />
       <TextField
-        label="Description"
+        label={t("Description")}
         value={description}
         onChangeText={setDescription}
-        placeholder="Where, what, anything they need to know (optional)"
+        placeholder={t("Where, what, anything they need to know (optional)")}
         multiline
         numberOfLines={3}
         autoCapitalize="sentences"
         style={styles.multiline}
         testID="service-form-description"
       />
-      <DateField label="Due date" value={dueDate} onChange={setDueDate} testID="service-form-due" />
+      <DateField label={t("Due date")} value={dueDate} onChange={setDueDate} testID="service-form-due" />
 
-      <Text style={[typography.label, styles.sectionLabel]}>Assign to</Text>
+      <Text style={[typography.label, styles.sectionLabel]}>{t("Assign to")}</Text>
       <ListState
         isLoading={assignees.isLoading}
         error={assignees.error}
         isEmpty={Boolean(assignees.data) && assignees.data.length === 0}
-        emptyText="No one you can assign to."
+        emptyText={t("No one you can assign to.")}
         onRetry={assignees.refetch}
         skeleton="generic"
         skeletonCount={2}
@@ -162,29 +169,29 @@ function ServiceFormScreen({ navigation, route }) {
         : null}
       {fieldErrors.assignedToId ? <Text style={styles.fieldError}>{fieldErrors.assignedToId}</Text> : null}
 
-      <Text style={[typography.label, styles.sectionLabel]}>Subtasks</Text>
+      <Text style={[typography.label, styles.sectionLabel]}>{t("Subtasks")}</Text>
       {subtasks.map((subtask, index) => (
         <View key={index} style={styles.subtaskRow}>
           <TextField
             value={subtask.title}
             onChangeText={(text) => setSubtaskTitle(index, text)}
-            placeholder={`Subtask ${index + 1}`}
+            placeholder={t("Subtask {number}", { number: index + 1 })}
             autoCapitalize="sentences"
             containerStyle={styles.subtaskField}
             testID={`service-form-subtask-${index}`}
           />
-          <Pressable onPress={() => removeSubtask(index)} accessibilityRole="button" accessibilityLabel={`Remove subtask ${index + 1}`} style={styles.remove} testID={`service-form-subtask-remove-${index}`}>
+          <Pressable onPress={() => removeSubtask(index)} accessibilityRole="button" accessibilityLabel={t("Remove subtask {number}", { number: index + 1 })} style={styles.remove} testID={`service-form-subtask-remove-${index}`}>
             <Ionicons name="close-circle-outline" size={24} color={colors.textSecondary} />
           </Pressable>
         </View>
       ))}
-      <Pressable onPress={() => setSubtasks((current) => [...current, { title: "", isDone: false }])} accessibilityRole="button" style={styles.add} testID="service-form-add-subtask">
+      <Pressable onPress={addSubtask} accessibilityRole="button" style={styles.add} testID="service-form-add-subtask">
         <Ionicons name="add-circle-outline" size={22} color={colors.brandNavy} />
-        <Text style={[typography.body, styles.addText]}>Add a subtask</Text>
+        <Text style={[typography.body, styles.addText]}>{t("Add a subtask")}</Text>
       </Pressable>
 
-      <PrimaryButton title={editing ? "Save changes" : "Assign"} onPress={handleSubmit} loading={isSubmitting} disabled={!isOnline} style={styles.submit} testID="service-form-submit" />
-      {!isOnline ? <OfflineNote what={editing ? "saving a service" : "assigning a service"} /> : null}
+      <PrimaryButton title={editing ? t("Save changes") : t("Assign")} icon={editing ? "save" : "person-add"} onPress={handleSubmit} loading={isSubmitting} disabled={!isOnline} style={styles.submit} testID="service-form-submit" />
+      {!isOnline ? <OfflineNote what={editing ? t("saving a service") : t("assigning a service")} /> : null}
     </Screen>
   );
 }

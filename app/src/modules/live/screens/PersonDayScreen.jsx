@@ -6,7 +6,8 @@ import ListState from "../../../components/ListState";
 import useServerData from "../../../hooks/useServerData";
 import useLiveMeta from "../hooks/useLiveMeta";
 import { getDayTimeline } from "../api/liveApi";
-import { detailLine, todayKey } from "../live.utils";
+import { detailLine, liveLabel, todayKey } from "../live.utils";
+import { t } from "../../../i18n";
 import { formatTime } from "../../../utils/date.utils";
 import { colors, spacing, typography } from "../../../theme";
 
@@ -24,39 +25,40 @@ function PersonDayScreen({ navigation, route }) {
 
   return (
     <Screen onRefresh={day.refetch} refreshing={day.isRefreshing} testID="person-day-screen">
-      <ScreenHeader title={person.name} subtitle="Today" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={person.name} subtitle={t("Today")} onBack={() => navigation.goBack()} />
 
       <Card>
         <View style={styles.row}>
           <View style={[styles.dot, { backgroundColor: status.color }]} />
           <Text style={[typography.body, styles.bold]}>
-            {status.label}
-            {person.since ? ` since ${formatTime(person.since)}` : ""}
+            {liveLabel(status.label)}
+            {person.since ? ` ${t("since {time}", { time: formatTime(person.since) })}` : ""}
           </Text>
         </View>
         {detailLine(person) ? <Text style={[typography.small, styles.line]}>{detailLine(person)}</Text> : null}
         {typeof person.battery === "number" ? (
           <Text style={[typography.small, styles.line, person.batteryLow && styles.warn]}>
-            Battery {person.battery} %{person.charging ? " (charging)" : ""}
+            {t("Battery {battery} %", { battery: person.battery })}
+            {person.charging ? ` ${t("(charging)")}` : ""}
           </Text>
         ) : null}
-        {person.lastPingAt ? <Text style={[typography.small, styles.line]}>Last update {formatTime(person.lastPingAt)}</Text> : null}
+        {person.lastPingAt ? <Text style={[typography.small, styles.line]}>{t("Last update {time}", { time: formatTime(person.lastPingAt) })}</Text> : null}
       </Card>
 
-      <Text style={[typography.label, styles.section]}>The day</Text>
+      <Text style={[typography.label, styles.section]}>{t("The day")}</Text>
       <ListState
         isLoading={day.isLoading}
         error={day.error}
         onRetry={day.refetch}
         isEmpty={Boolean(day.data) && day.data.entries.length === 0}
-        emptyText="Nothing recorded today."
+        emptyText={t("Nothing recorded today.")}
         testID="person-day-timeline"
       />
       {(day.data?.entries || []).map((entry, index) => (
         <View key={`${entry.at}-${entry.status}-${index}`} style={styles.step} testID={`person-day-step-${index}`}>
           <Text style={[typography.small, styles.time]}>{formatTime(entry.at)}</Text>
           <View style={[styles.stepDot, { backgroundColor: meta[entry.status]?.color ?? colors.brandNavy }]} />
-          <Text style={[typography.body, styles.stepLabel]}>{entry.label}</Text>
+          <Text style={[typography.body, styles.stepLabel]}>{liveLabel(entry.label)}</Text>
         </View>
       ))}
     </Screen>

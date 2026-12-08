@@ -11,9 +11,11 @@ import OfflineNote from "../../../components/OfflineNote";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { listMyPayroll, openPayslip } from "../api/meApi";
-import { formatPayrollMonth, formatRupees, payslipRecords } from "../me.utils";
+import { formatPayrollMonth, formatRupees, payslipRecords, payslipStatusLabel } from "../me.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * Payslips (app-plan.md §1.6): the caller's approved and paid payroll
@@ -38,6 +40,7 @@ function PayslipsScreen({ navigation }) {
 
     try {
       await openPayslip(record._id, `payslip-${record.year}-${String(record.month).padStart(2, "0")}.pdf`);
+      confirmDone(t("Payslip downloaded"));
     } catch (error) {
       setOpenError(messageFromError(error));
     } finally {
@@ -47,16 +50,16 @@ function PayslipsScreen({ navigation }) {
 
   return (
     <Screen onRefresh={payroll.refetch} refreshing={payroll.isRefreshing} testID="payslips-screen">
-      <ScreenHeader title="Payslips" subtitle="Approved payroll periods" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Payslips")} subtitle={t("Approved payroll periods")} onBack={() => navigation.goBack()} />
 
       <ErrorBanner message={openError} testID="payslip-open-error" />
-      {!isOnline ? <OfflineNote what="opening a payslip" /> : null}
+      {!isOnline ? <OfflineNote what={t("opening a payslip")} /> : null}
 
       <ListState
         isLoading={payroll.isLoading}
         error={payroll.error}
         isEmpty={payroll.data.length === 0}
-        emptyText="No approved payslips yet."
+        emptyText={t("No approved payslips yet.")}
         onRetry={payroll.refetch}
         skeleton="leave"
         skeletonCount={2}
@@ -68,15 +71,15 @@ function PayslipsScreen({ navigation }) {
             <Card key={record._id} onPress={isOnline && !openingId ? () => handleOpen(record) : undefined} testID={`payslip-row-${record._id}`}>
               <View style={styles.rowHeader}>
                 <Text style={[typography.body, styles.month]}>{formatPayrollMonth(record)}</Text>
-                <StatusPill label={record.status} tone={record.status === "paid" ? "success" : "neutral"} />
+                <StatusPill label={payslipStatusLabel(record.status)} tone={record.status === "paid" ? "success" : "neutral"} />
               </View>
               <View style={styles.rowFooter}>
-                <Text style={typography.small}>Net {formatRupees(record.netAmount)}</Text>
+                <Text style={typography.small}>{t("Net {amount}", { amount: formatRupees(record.netAmount) })}</Text>
                 {openingId === record._id ? (
                   <ActivityIndicator color={colors.brandNavy} />
                 ) : (
                   <View style={styles.openHint}>
-                    <Text style={[typography.small, styles.openText]}>Open PDF</Text>
+                    <Text style={[typography.small, styles.openText]}>{t("Open PDF")}</Text>
                     <Ionicons name="open-outline" size={16} color={colors.brandNavy} />
                   </View>
                 )}

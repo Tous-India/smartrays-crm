@@ -3,6 +3,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import Card from "../../../components/Card";
 import { complaintFormUrl, complaintShareText } from "../complaints.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * "Share complaint link" (2026-10-23) — the ONE public complaint form, sent
@@ -18,20 +19,20 @@ function ShareComplaintLink() {
   const options = [
     { key: "whatsapp", label: "WhatsApp", icon: "logo-whatsapp", color: "#1d8343", run: () => Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`) },
     { key: "sms", label: "SMS", icon: "chatbubble-outline", color: colors.brandNavy, run: () => Linking.openURL(`sms:?body=${encodeURIComponent(text)}`) },
-    { key: "more", label: "More / Copy", icon: "share-social-outline", color: colors.brandNavy, run: () => Share.share({ message: text }) },
+    { key: "more", label: t("More / Copy"), icon: "share-social-outline", color: colors.brandNavy, run: () => Share.share({ message: text }) },
   ];
 
   return (
     <Card testID="share-complaint-link">
-      <Text style={typography.label}>Share complaint link</Text>
-      <Text style={[typography.small, styles.line]}>Customers tell us about a problem — or a new requirement — without logging in.</Text>
+      <Text style={typography.label}>{t("Share complaint link")}</Text>
+      <Text style={[typography.small, styles.line]}>{t("Customers tell us about a problem — or a new requirement — without logging in.")}</Text>
       <View style={styles.row}>
         {options.map((option) => (
           <Pressable
             key={option.key}
             onPress={() => option.run().catch(() => {})}
             accessibilityRole="button"
-            accessibilityLabel={`Share on ${option.label}`}
+            accessibilityLabel={t("Share on {app}", { app: option.label })}
             style={styles.button}
             testID={`share-${option.key}`}
           >

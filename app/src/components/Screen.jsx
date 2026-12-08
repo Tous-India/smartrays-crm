@@ -2,6 +2,7 @@ import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet,
 import { SafeAreaView } from "react-native-safe-area-context";
 import useIsOnline from "../hooks/useIsOnline";
 import { colors, spacing, typography } from "../theme";
+import { t } from "../i18n";
 
 /**
  * The frame every screen renders in: safe area, the page background, and a
@@ -50,7 +51,7 @@ function OfflineBanner() {
   return (
     <View style={styles.offline} testID="offline-banner" accessibilityRole="alert">
       <Text style={[typography.small, styles.offlineText]}>
-        No internet — showing what was last loaded. Your locations are saved and upload when you are back online.
+        {t("No internet — showing what was last loaded. Your locations are saved and upload when you are back online.")}
       </Text>
     </View>
   );

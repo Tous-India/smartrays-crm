@@ -7,6 +7,7 @@ import * as tracking from "../trackingAdapter";
 import { TRACKING_FLAGS } from "../../../constants/tracking.constants";
 import { openAppSettings } from "../../../utils/permissions.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * "Keep tracking alive on this phone" (app-plan.md §1.4) — shown once, after
@@ -30,25 +31,26 @@ function BatteryGuidanceScreen({ navigation }) {
 
   return (
     <Screen testID="battery-guidance-screen">
-      <Text style={typography.title}>Keep tracking alive on this phone</Text>
+      <Text style={typography.title}>{t("Keep tracking alive on this phone")}</Text>
       <Text style={[typography.subtitle, styles.subtitle]}>
-        {guidance ? `${guidance.label} phones` : "Some phones"} stop background apps to save battery, which would end
-        your shift tracking without telling anyone. Three settings keep it running.
+        {guidance
+          ? t("{brand} phones stop background apps to save battery, which would end your shift tracking without telling anyone. Three settings keep it running.", { brand: guidance.label })
+          : t("Some phones stop background apps to save battery, which would end your shift tracking without telling anyone. Three settings keep it running.")}
       </Text>
 
       <View style={styles.card}>
         {(guidance ? guidance.steps : []).map((step, index) => (
           <Text key={step} style={[typography.body, styles.step]}>
-            {index + 1}. {step}
+            {index + 1}. {t(step)}
           </Text>
         ))}
       </View>
 
-      <PrimaryButton title="Open battery settings" onPress={openBatterySettings} testID="battery-open-settings" />
-      <PrimaryButton title="Open app settings" onPress={openAppSettings} testID="battery-open-app-settings" style={styles.secondButton} />
+      <PrimaryButton title={t("Open battery settings")} icon="battery-charging" onPress={openBatterySettings} testID="battery-open-settings" />
+      <PrimaryButton title={t("Open app settings")} icon="settings" onPress={openAppSettings} testID="battery-open-app-settings" style={styles.secondButton} />
 
       <View style={styles.footer}>
-        <LinkText title="Done" onPress={handleDone} testID="battery-done" />
+        <LinkText title={t("Done")} onPress={handleDone} testID="battery-done" />
       </View>
     </Screen>
   );

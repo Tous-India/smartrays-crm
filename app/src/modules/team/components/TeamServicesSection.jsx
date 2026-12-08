@@ -5,6 +5,7 @@ import OfflineNote from "../../../components/OfflineNote";
 import ServiceRow from "../../services/components/ServiceRow";
 import { groupServicesByAssignee } from "../team.utils";
 import { spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
 
 /**
  * The team's open services grouped by assignee, overdue flagged on the row
@@ -19,8 +20,8 @@ function TeamServicesSection({ services, nameById, canCreate, isOnline, onAssign
     <>
       {canCreate ? (
         <>
-          <PrimaryButton title="Assign a service" onPress={onAssign} disabled={!isOnline} style={styles.assign} testID="team-assign-service" />
-          {!isOnline ? <OfflineNote what="assigning a service" /> : null}
+          <PrimaryButton title={t("Assign a service")} icon="add-circle" onPress={onAssign} disabled={!isOnline} style={styles.assign} testID="team-assign-service" />
+          {!isOnline ? <OfflineNote what={t("assigning a service")} /> : null}
         </>
       ) : null}
 
@@ -28,7 +29,7 @@ function TeamServicesSection({ services, nameById, canCreate, isOnline, onAssign
         isLoading={services.isLoading}
         error={services.error}
         isEmpty={Boolean(services.data) && services.data.length === 0}
-        emptyText="No open services on the team."
+        emptyText={t("No open services on the team.")}
         onRetry={services.refetch}
         skeleton="service"
         testID="team-services"

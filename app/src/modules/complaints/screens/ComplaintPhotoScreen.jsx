@@ -12,6 +12,8 @@ import { addComplaintPhoto } from "../api/complaintApi";
 import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * A photo for a complaint (2026-10-23) — the in-app camera only, back-facing,
@@ -46,7 +48,7 @@ function ComplaintPhotoScreen({ navigation, route }) {
       const compressed = await compressPhoto(`file://${file.path}`);
       setPhoto({ uri: compressed.uri });
     } catch {
-      setErrorMessage("Could not take the photo. Please try again.");
+      setErrorMessage(t("Could not take the photo. Please try again."));
     } finally {
       setIsCapturing(false);
     }
@@ -57,9 +59,10 @@ function ComplaintPhotoScreen({ navigation, route }) {
     setErrorMessage(null);
     try {
       await addComplaintPhoto(ticketId, photo.uri);
+      confirmDone(t("Photo added"));
       navigation.goBack();
     } catch (error) {
-      setErrorMessage(error.response ? messageFromError(error) : "Could not send the photo. Please check your internet.");
+      setErrorMessage(error.response ? messageFromError(error) : t("Could not send the photo. Please check your internet."));
     } finally {
       setIsSending(false);
     }
@@ -69,12 +72,12 @@ function ComplaintPhotoScreen({ navigation, route }) {
 
   return (
     <Screen testID="complaint-photo-screen">
-      <ScreenHeader title="Complaint photo" subtitle="What you see at the site" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Complaint photo")} subtitle={t("What you see at the site")} onBack={() => navigation.goBack()} />
 
       {blocked ? (
         <View style={styles.message}>
-          <Text style={typography.body}>The camera is needed to take a photo.</Text>
-          <LinkText title="Open settings" onPress={openAppSettings} />
+          <Text style={typography.body}>{t("The camera is needed to take a photo.")}</Text>
+          <LinkText title={t("Open settings")} onPress={openAppSettings} />
         </View>
       ) : photo ? (
         <Image source={{ uri: photo.uri }} style={styles.preview} testID="complaint-photo-preview" />
@@ -90,13 +93,13 @@ function ComplaintPhotoScreen({ navigation, route }) {
 
       {photo ? (
         <>
-          <PrimaryButton title="Use this photo" onPress={send} loading={isSending} disabled={isSending} testID="complaint-photo-send" />
+          <PrimaryButton title={t("Use this photo")} icon="cloud-upload" onPress={send} loading={isSending} disabled={isSending} testID="complaint-photo-send" />
           <View style={styles.retake}>
-            <LinkText title="Take again" onPress={() => setPhoto(null)} testID="complaint-photo-retake" />
+            <LinkText title={t("Take again")} onPress={() => setPhoto(null)} testID="complaint-photo-retake" />
           </View>
         </>
       ) : (
-        <PrimaryButton title="Take photo" onPress={take} loading={isCapturing} disabled={blocked || !device || isCapturing} testID="complaint-photo-take" />
+        <PrimaryButton title={t("Take photo")} icon="camera" onPress={take} loading={isCapturing} disabled={blocked || !device || isCapturing} testID="complaint-photo-take" />
       )}
     </Screen>
   );

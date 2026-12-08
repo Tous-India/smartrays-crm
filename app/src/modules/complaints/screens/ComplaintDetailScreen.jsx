@@ -15,11 +15,15 @@ import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import useSessionStore from "../../../store/sessionStore";
 import { changeComplaintStatus, getComplaint, linkComplaintCustomer, saveComplaintContact, sendComplaintBack } from "../api/complaintApi";
-import { CALLBACK_LABEL, PRIORITY, STATUS_LABEL, STATUS_TONE, isResolved, mapsUrl, nextSteps, timeAgo } from "../complaints.utils";
+import { CALLBACK_LABEL, PRIORITY, STATUS_TONE, isResolved, mapsUrl, nextSteps, statusLabel, timeAgo } from "../complaints.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { formatDate } from "../../../utils/date.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone } from "../../../feedback/feedback";
+
+const STEP_ICON = { on_the_way: "car", working: "construct", resolved: "checkmark-circle" };
 
 /**
  * One customer complaint (2026-10-23), for the person handling it in the
@@ -31,12 +35,12 @@ import { colors, spacing, typography } from "../../../theme";
  * words. Offline, the buttons stay, disabled (§3.3).
  */
 const HISTORY_TEXT = {
-  sent_back: (entry) => `Sent back — ${entry.comment}`,
-  status_change: (entry) => `${STATUS_LABEL[entry.toStatus] || entry.toStatus}${entry.comment ? ` — ${entry.comment}` : ""}`,
+  sent_back: (entry) => t("Sent back — {reason}", { reason: entry.comment }),
+  status_change: (entry) => `${statusLabel(entry.toStatus)}${entry.comment ? ` — ${entry.comment}` : ""}`,
 };
 
 function historyText(entry) {
-  if (entry.type === "comment" && entry.by === "Customer") return "Complaint received";
+  if (entry.type === "comment" && entry.by === "Customer") return t("Complaint received");
   return HISTORY_TEXT[entry.type]?.(entry) ?? entry.comment ?? entry.type;
 }
 
@@ -62,6 +66,7 @@ function ComplaintDetailScreen({ navigation, route }) {
     setActionError(null);
     try {
       await changeComplaintStatus(ticketId, status, note.trim() || undefined);
+      confirmDone(statusLabel(status));
       setNote("");
       await complaint.refetch();
     } catch (error) {
@@ -77,6 +82,7 @@ function ComplaintDetailScreen({ navigation, route }) {
     setActionError(null);
     try {
       await action();
+      confirmDone(t("Saved"));
       await complaint.refetch();
     } catch (error) {
       setActionError(messageFromError(error));
@@ -87,13 +93,14 @@ function ComplaintDetailScreen({ navigation, route }) {
 
   async function sendBack() {
     if (reason.trim().length < 5) {
-      setReasonError("Please say why you are sending it back.");
+      setReasonError(t("Please say why you are sending it back."));
       return;
     }
     setBusy("send-back");
     setActionError(null);
     try {
       await sendComplaintBack(ticketId, reason.trim());
+      confirmDone(t("Sent back"));
       navigation.goBack();
     } catch (error) {
       setActionError(messageFromError(error));
@@ -104,7 +111,7 @@ function ComplaintDetailScreen({ navigation, route }) {
 
   return (
     <Screen onRefresh={complaint.refetch} refreshing={complaint.isRefreshing} testID="complaint-detail-screen">
-      <ScreenHeader title={record?.number ? `Complaint ${record.number}` : "Complaint"} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={record?.number ? t("Complaint {number}", { number: record.number }) : t("Complaint")} onBack={() => navigation.goBack()} />
 
       <ListState isLoading={complaint.isLoading} error={complaint.error} onRetry={complaint.refetch} skeleton="service" skeletonCount={2} testID="complaint-detail" />
 
@@ -112,22 +119,28 @@ function ComplaintDetailScreen({ navigation, route }) {
         <>
           <Card>
             <View style={styles.header}>
-              <Text style={[typography.body, styles.customer]}>{record.contactName || "Customer"}</Text>
-              <StatusPill label={STATUS_LABEL[record.status]} tone={STATUS_TONE[record.status]} testID="complaint-status" />
+              <Text style={[typography.body, styles.customer]}>{record.contactName || t("Customer")}</Text>
+              <StatusPill label={statusLabel(record.status)} tone={STATUS_TONE[record.status]} testID="complaint-status" />
             </View>
             <Text style={[typography.small, styles.line, record.matchedCustomer ? styles.matched : null]} testID="complaint-match">
               {record.matchedCustomer
-                ? `Existing customer: ${record.matchedCustomer.companyName}${record.matchedCustomer.commissioningDate ? `, installed ${formatDate(record.matchedCustomer.commissioningDate)}` : ""}`
-                : "Not matched to an existing customer"}
+                ? record.matchedCustomer.commissioningDate
+                  ? t("Existing customer: {name}, installed {date}", {
+                      name: record.matchedCustomer.companyName,
+                      date: formatDate(record.matchedCustomer.commissioningDate),
+                    })
+                  : t("Existing customer: {name}", { name: record.matchedCustomer.companyName })
+                : t("Not matched to an existing customer")}
             </Text>
             {!record.matchedCustomer && record.companyName ? (
-              <Text style={[typography.body, styles.line, styles.bold]}>They typed: {record.companyName}</Text>
+              <Text style={[typography.body, styles.line, styles.bold]}>{t("They typed: {name}", { name: record.companyName })}</Text>
             ) : null}
             {record.canAssign && !record.matchedCustomer
               ? (record.suggestedCustomers || []).map((suggestion) => (
                   <PrimaryButton
                     key={suggestion._id}
-                    title={`Did you mean ${suggestion.companyName}? Link`}
+                    title={t("Did you mean {name}? Link", { name: suggestion.companyName })}
+                    icon="link"
                     onPress={() => act(`link-${suggestion._id}`, () => linkComplaintCustomer(ticketId, suggestion._id))}
                     loading={busy === `link-${suggestion._id}`}
                     disabled={!isOnline || busy !== null}
@@ -138,7 +151,8 @@ function ComplaintDetailScreen({ navigation, route }) {
               : null}
             {record.canSaveContact && record.matchedCustomer ? (
               <PrimaryButton
-                title={`Save ${record.contactPhone} as a contact for ${record.matchedCustomer.companyName}`}
+                title={t("Save {phone} as a contact for {name}", { phone: record.contactPhone, name: record.matchedCustomer.companyName })}
+                icon="person-add"
                 onPress={() => act("save-contact", () => saveComplaintContact(ticketId))}
                 loading={busy === "save-contact"}
                 disabled={!isOnline || busy !== null}
@@ -149,7 +163,7 @@ function ComplaintDetailScreen({ navigation, route }) {
             {record.address ? <Text style={[typography.body, styles.line]}>{record.address}</Text> : null}
             {record.callbackTime ? (
               <Text style={[typography.small, styles.line]} testID="complaint-callback">
-                Wants a call: {CALLBACK_LABEL[record.callbackTime]}
+                {t("Wants a call: {when}", { when: CALLBACK_LABEL[record.callbackTime] ? t(CALLBACK_LABEL[record.callbackTime]) : record.callbackTime })}
               </Text>
             ) : null}
 
@@ -157,31 +171,31 @@ function ComplaintDetailScreen({ navigation, route }) {
               <Pressable
                 onPress={() => Linking.openURL(`tel:${record.contactPhone.replace(/[^\d+]/g, "")}`)}
                 accessibilityRole="button"
-                accessibilityLabel={`Call ${record.contactName || "customer"}`}
+                accessibilityLabel={t("Call {name}", { name: record.contactName || t("customer") })}
                 style={styles.call}
                 testID="complaint-call"
               >
                 <Ionicons name="call" size={22} color={colors.textOnBrand} />
                 <Text style={styles.callText} numberOfLines={1}>
-                  Call {record.contactPhone}
+                  {t("Call {phone}", { phone: record.contactPhone })}
                 </Text>
               </Pressable>
             ) : null}
             <Pressable onPress={() => Linking.openURL(mapsUrl(record))} accessibilityRole="button" style={styles.maps} testID="complaint-maps">
               <Ionicons name="navigate" size={20} color={colors.brandNavy} />
-              <Text style={styles.mapsText}>Open in Google Maps</Text>
+              <Text style={styles.mapsText}>{t("Open in Google Maps")}</Text>
             </Pressable>
           </Card>
 
           <Card>
-            <Text style={typography.small}>Sent {timeAgo(record.createdAt)}</Text>
+            <Text style={typography.small}>{t("Sent {when}", { when: timeAgo(record.createdAt) })}</Text>
             <Text style={[typography.body, styles.line]} testID="complaint-description">
               {record.description}
             </Text>
             {record.customerPhotos.length > 0 ? (
               <View style={styles.photos}>
                 {record.customerPhotos.map((photo, index) => (
-                  <Pressable key={photo.url} onPress={() => Linking.openURL(photo.url)} accessibilityLabel={`Open customer photo ${index + 1}`} testID={`complaint-photo-${index}`}>
+                  <Pressable key={photo.url} onPress={() => Linking.openURL(photo.url)} accessibilityLabel={t("Open customer photo {number}", { number: index + 1 })} testID={`complaint-photo-${index}`}>
                     <Image source={{ uri: photo.url }} style={styles.photo} />
                   </Pressable>
                 ))}
@@ -191,23 +205,24 @@ function ComplaintDetailScreen({ navigation, route }) {
 
           <Card>
             <View style={styles.header}>
-              <Text style={typography.label}>Assignment</Text>
-              {priority ? <StatusPill label={priority.label} tone={priority.tone} /> : null}
+              <Text style={typography.label}>{t("Assignment")}</Text>
+              {priority ? <StatusPill label={t(priority.label)} tone={priority.tone} /> : null}
             </View>
             {record.assignedTo ? (
               <>
                 <Text style={[typography.body, styles.line, styles.bold]}>
                   {record.assignedTo.name}
-                  {record.visitDate ? ` · visit ${formatDate(record.visitDate)}` : ""}
+                  {record.visitDate ? ` · ${t("visit {date}", { date: formatDate(record.visitDate) })}` : ""}
                 </Text>
-                {record.assignedBy ? <Text style={[typography.small, styles.line]}>Assigned by {record.assignedBy.name}</Text> : null}
+                {record.assignedBy ? <Text style={[typography.small, styles.line]}>{t("Assigned by {name}", { name: record.assignedBy.name })}</Text> : null}
               </>
             ) : (
-              <Text style={[typography.body, styles.line, styles.danger]}>Not assigned yet</Text>
+              <Text style={[typography.body, styles.line, styles.danger]}>{t("Not assigned yet")}</Text>
             )}
             {record.canAssign ? (
               <PrimaryButton
-                title={record.assignedTo ? "Reassign" : "Assign"}
+                title={record.assignedTo ? t("Reassign") : t("Assign")}
+                icon="person-add"
                 onPress={() => navigation.navigate(SCREENS.ASSIGN_COMPLAINT, { ticketId })}
                 disabled={!isOnline}
                 style={styles.button}
@@ -220,12 +235,13 @@ function ComplaintDetailScreen({ navigation, route }) {
 
           {canWork ? (
             <Card>
-              <Text style={typography.label}>Update</Text>
-              <TextField label="Note (optional)" value={note} onChangeText={setNote} maxLength={1000} containerStyle={styles.button} testID="complaint-note" />
+              <Text style={typography.label}>{t("Update")}</Text>
+              <TextField label={t("Note (optional)")} value={note} onChangeText={setNote} maxLength={1000} containerStyle={styles.button} testID="complaint-note" />
               {nextSteps(record).map((step) => (
                 <PrimaryButton
                   key={step.value}
-                  title={step.label}
+                  title={t(step.label)}
+                  icon={STEP_ICON[step.value]}
                   onPress={() => move(step.value)}
                   loading={busy === step.value}
                   disabled={!isOnline || busy !== null}
@@ -241,13 +257,13 @@ function ComplaintDetailScreen({ navigation, route }) {
                 testID="complaint-photo"
               >
                 <Ionicons name="camera-outline" size={20} color={colors.brandNavy} />
-                <Text style={styles.mapsText}>Add photo</Text>
+                <Text style={styles.mapsText}>{t("Add photo")}</Text>
               </Pressable>
 
               {isMine && !sendingBack ? (
                 <View style={styles.sendBackLink}>
                   <LinkText
-                    title={`Send back${record.assignedBy ? ` to ${record.assignedBy.name.split(" ")[0]}` : ""}`}
+                    title={record.assignedBy ? t("Send back to {name}", { name: record.assignedBy.name.split(" ")[0] }) : t("Send back")}
                     onPress={() => setSendingBack(true)}
                     testID="complaint-send-back"
                   />
@@ -256,7 +272,7 @@ function ComplaintDetailScreen({ navigation, route }) {
               {isMine && sendingBack ? (
                 <>
                   <TextField
-                    label="Why are you sending it back?"
+                    label={t("Why are you sending it back?")}
                     value={reason}
                     onChangeText={(value) => {
                       setReason(value);
@@ -268,7 +284,8 @@ function ComplaintDetailScreen({ navigation, route }) {
                     testID="complaint-send-back-reason"
                   />
                   <PrimaryButton
-                    title="Send back"
+                    title={t("Send back")}
+                    icon="arrow-undo"
                     onPress={sendBack}
                     loading={busy === "send-back"}
                     disabled={!isOnline || busy !== null}
@@ -277,16 +294,16 @@ function ComplaintDetailScreen({ navigation, route }) {
                   />
                 </>
               ) : null}
-              {!isOnline ? <OfflineNote what="updating a complaint" /> : null}
+              {!isOnline ? <OfflineNote what={t("updating a complaint")} /> : null}
             </Card>
           ) : null}
 
           {record.staffPhotos.length > 0 ? (
             <Card>
-              <Text style={typography.label}>Photos from the site</Text>
+              <Text style={typography.label}>{t("Photos from the site")}</Text>
               <View style={styles.photos}>
                 {record.staffPhotos.map((photo, index) => (
-                  <Pressable key={photo.url} onPress={() => Linking.openURL(photo.url)} accessibilityLabel={`Open site photo ${index + 1}`}>
+                  <Pressable key={photo.url} onPress={() => Linking.openURL(photo.url)} accessibilityLabel={t("Open site photo {number}", { number: index + 1 })}>
                     <Image source={{ uri: photo.url }} style={styles.photo} />
                   </Pressable>
                 ))}
@@ -294,7 +311,7 @@ function ComplaintDetailScreen({ navigation, route }) {
             </Card>
           ) : null}
 
-          <Text style={[typography.label, styles.section]}>History</Text>
+          <Text style={[typography.label, styles.section]}>{t("History")}</Text>
           {/* A key per entry, not the index: with index keys, a refetch that
               added entries drew one row's text over another on Android. */}
           {record.history.map((entry, index) => (
