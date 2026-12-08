@@ -203,8 +203,8 @@ function PageAction({ page, state, busy, run, navigation }) {
   if (page === "battery") {
     return (
       <>
-        <Text style={styles.hint}>{t("Find Smartrays and choose \"Not optimised\" / \"Unrestricted\".")}</Text>
-        <PrimaryButton title={t("Open battery settings")} icon="battery-charging" size="large" onPress={() => run(openBatterySettings)} style={styles.action} testID="setup-open-battery" />
+        <PrimaryButton title={t("Allow")} icon="battery-charging" size="large" onPress={() => run(openBatterySettings)} style={styles.action} testID="setup-open-battery" />
+        <Text style={styles.hint}>{t("Then tap \"Allow\". If a list opens: find Smartrays, choose \"Not optimised\".")}</Text>
       </>
     );
   }

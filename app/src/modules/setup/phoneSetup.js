@@ -104,8 +104,14 @@ export async function allowNotifications() {
 }
 
 /** Android's own list, where the person picks "Don't optimise" for Smartrays (Play restricts the direct dialog). */
-export function openBatterySettings() {
-  return Linking.sendIntent("android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS").catch(() => openAppSettings());
+/**
+ * Android's one-tap "always run in the background?" prompt first; only on a
+ * phone without it, the list of every app (where the person must find
+ * Smartrays) — and the app's own page as the last resort.
+ */
+export async function openBatterySettings() {
+  if (await safe(phone()?.requestIgnoreBatteryOptimizations?.() ?? Promise.resolve(false), false)) return;
+  await Linking.sendIntent("android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS").catch(() => openAppSettings());
 }
 
 export function confirmBrandSetting() {

@@ -14,6 +14,7 @@ export default {
   "Allow all the time": "हमेशा की इजाज़त दें",
   "Find Smartrays and choose \"Not optimised\" / \"Unrestricted\".": "Smartrays ढूँढें और \"Not optimised\" / \"Unrestricted\" चुनें।",
   "Open battery settings": "बैटरी सेटिंग खोलें",
+  "Then tap \"Allow\". If a list opens: find Smartrays, choose \"Not optimised\".": "फिर \"Allow\" दबाएँ। अगर ऐप की लिस्ट खुले: Smartrays ढूँढें, \"Not optimised\" चुनें।",
   "Open app settings": "ऐप सेटिंग खोलें",
   "I did it": "कर दिया",
   Later: "बाद में",
