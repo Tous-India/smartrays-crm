@@ -1,0 +1,32 @@
+1280 /dashboard               Dashboard                      ok
+1280 /leads                   Needs Attention (11)           ok
+1280 /leads/board             Needs Attention (11)           ok
+1280 /customers                                              ok
+1280 /attendance                                             ok
+1280 /payroll                 Payroll                        ok
+1280 /complaints              My complaints                  ok
+1280 /expenses                Expenses                       ok
+1280 /services                Services                       ok
+1280 /visits                  Site visits                    ok
+1280 /reports                 Reports & Analytics            ok
+1280 /leave                                                  ok
+1280 /team                                                   ok
+1280 /profile                                                ok
+1280 /settings/account                                       ok
+1280 /notifications                                          ok
+390 /dashboard               Dashboard                      ok
+390 /leads                   Needs Attention (11)           ok
+390 /leads/board             Needs Attention (11)           ok
+390 /customers                                              ok
+390 /attendance                                             ok
+390 /payroll                 Payroll                        ok
+390 /complaints              My complaints                  ok
+390 /expenses                Expenses                       ok
+390 /services                Services                       ok
+390 /visits                  Site visits                    ok
+390 /reports                 Reports & Analytics            ok
+390 /leave                                                  ok
+390 /team                                                   ok
+390 /profile                                                ok
+390 /settings/account                                       ok
+390 /notifications                                          ok

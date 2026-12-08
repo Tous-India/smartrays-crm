@@ -7,7 +7,7 @@ import * as leadApi from "../modules/lead/api/leadApi";
 import * as customerApi from "../modules/customer/api/customerApi";
 import * as attendanceApi from "../modules/attendance/api/attendanceApi";
 import * as leaveApi from "../modules/leave/api/leaveApi";
-import * as ticketApi from "../modules/ticket/api/ticketApi";
+import * as complaintApi from "../modules/complaint/api/complaintApi";
 import * as amcApi from "../modules/amc/api/amcApi";
 import * as paymentApi from "../modules/payment/api/paymentApi";
 import * as payrollApi from "../modules/payroll/api/payrollApi";
@@ -30,8 +30,9 @@ vi.mock("../modules/leave/api/leaveApi", () => ({
   listLeave: vi.fn(),
 }));
 
-vi.mock("../modules/ticket/api/ticketApi", () => ({
-  listTickets: vi.fn(),
+// The "Customer complaints" widget reads the complaints list (2026-10-23).
+vi.mock("../modules/complaint/api/complaintApi", () => ({
+  listComplaints: vi.fn(),
 }));
 
 vi.mock("../modules/amc/api/amcApi", () => ({
@@ -48,6 +49,13 @@ vi.mock("../modules/payroll/api/payrollApi", () => ({
 
 vi.mock("../services/userDirectoryApi", () => ({
   fetchUserDropdown: vi.fn(),
+}));
+
+// Services (§7.72) — the two dashboard widgets fetch through this.
+vi.mock("../modules/service/api/serviceApi", () => ({
+  listServices: vi.fn().mockResolvedValue({ data: { data: [] } }),
+  changeServiceStatus: vi.fn(),
+  toggleSubtask: vi.fn(),
 }));
 
 function renderPage() {
@@ -67,7 +75,7 @@ const EMPTY_CUSTOMERS = { data: { data: [] } };
 function mockOperationalWidgetsEmpty() {
   attendanceApi.getTeamAttendance.mockResolvedValue({ data: { data: [] } });
   leaveApi.listLeave.mockResolvedValue({ data: { data: [] } });
-  ticketApi.listTickets.mockResolvedValue({ data: { data: [] } });
+  complaintApi.listComplaints.mockResolvedValue({ data: { data: [] } });
   amcApi.listAmc.mockResolvedValue({ data: { data: [] } });
   paymentApi.listPayments.mockResolvedValue({ data: { data: [] } });
   payrollApi.listPayroll.mockResolvedValue({ data: { data: [] } });
@@ -99,13 +107,13 @@ describe("DashboardPage — role-based widget composition", () => {
     expect(screen.getByText("Recently Added Customers")).toBeInTheDocument();
     expect(screen.getByText("Present Today")).toBeInTheDocument();
     expect(screen.getByText("Pending Leave Requests")).toBeInTheDocument();
-    expect(screen.getByText("Open Tickets")).toBeInTheDocument();
+    expect(screen.getByText("Customer complaints")).toBeInTheDocument();
     expect(screen.getByText("AMC Renewals Due")).toBeInTheDocument();
     expect(screen.getByText("Payments This Month")).toBeInTheDocument();
     expect(screen.getByText("Payroll Status (This Month)")).toBeInTheDocument();
   });
 
-  it("renders manager's narrower operational widget set (Attendance/Tickets/AMC, not Leave/Payments/Payroll)", async () => {
+  it("renders manager's narrower operational widget set (Attendance/AMC, not Leave/Payments/Payroll/Complaints)", async () => {
     useSessionStore.setState({
       user: {
         _id: "manager-1",
@@ -123,7 +131,8 @@ describe("DashboardPage — role-based widget composition", () => {
     renderPage();
 
     expect(await screen.findByText("Present Today")).toBeInTheDocument();
-    expect(screen.getByText("Open Tickets")).toBeInTheDocument();
+    // Complaints follow complaints.* since 2026-10-23 — the old tickets grant no longer shows them.
+    expect(screen.queryByText("Customer complaints")).not.toBeInTheDocument();
     expect(screen.getByText("AMC Renewals Due")).toBeInTheDocument();
     expect(screen.queryByText("Pending Leave Requests")).not.toBeInTheDocument();
     expect(screen.queryByText("Payments This Month")).not.toBeInTheDocument();
@@ -146,12 +155,15 @@ describe("DashboardPage — role-based widget composition", () => {
     expect(await screen.findByText("Leads Pipeline")).toBeInTheDocument();
     expect(screen.queryByText("Customers Overview")).not.toBeInTheDocument();
     expect(screen.queryByText("Recently Added Customers")).not.toBeInTheDocument();
-    expect(screen.queryByText("Open Tickets")).not.toBeInTheDocument();
+    expect(screen.queryByText("Customer complaints")).not.toBeInTheDocument();
   });
 
-  it("shows the 'no widgets' message for a role with an empty candidate list (employee)", () => {
+  it("shows the 'no widgets' message for a role with an empty candidate list (customer)", () => {
+    // Employee stopped being the empty-list example in §7.72 — it now has
+    // MyServicesWidget as a candidate. Customer never renders this page in
+    // practice (PortalLayout), but it is the one role whose list is still [].
     useSessionStore.setState({
-      user: { _id: "employee-1", role: "employee", permissions: {} },
+      user: { _id: "customer-1", role: "customer", permissions: {} },
       isAuthenticated: true,
       isLoading: false,
     });
@@ -164,6 +176,58 @@ describe("DashboardPage — role-based widget composition", () => {
 });
 
 describe("DashboardPage — permission-gating overrides role defaults", () => {
+  it("renders My Services for an employee holding services.view, and nothing at all for one without (§7.72)", async () => {
+    useSessionStore.setState({
+      user: { _id: "employee-1", role: "employee", permissions: { services: { view: true } } },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+    const { unmount } = renderPage();
+
+    expect(await screen.findByText(/My Services/)).toBeInTheDocument();
+    unmount();
+
+    // No grant: the candidate renders null. The candidate list is non-empty,
+    // so the old `widgets.length === 0` check would not fire — the page now
+    // measures what the grid painted and falls back to the same message
+    // rather than a blank page (§7.72). Not an error state.
+    useSessionStore.setState({
+      user: { _id: "employee-2", role: "employee", permissions: {} },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+    renderPage();
+
+    expect(screen.queryByText(/My Services/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load this widget")).not.toBeInTheDocument();
+    expect(screen.getByText("No dashboard widgets are available for your role yet.")).toBeInTheDocument();
+  });
+
+  it("falls back to the message for ANY role whose whole candidate set renders nothing — not a Services special case", () => {
+    // A manager with every grant overridden away: 9 candidates, all null.
+    useSessionStore.setState({
+      user: { _id: "manager-2", role: "manager", permissions: {} },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+    renderPage();
+
+    expect(screen.getByText("No dashboard widgets are available for your role yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Leads Pipeline")).not.toBeInTheDocument();
+  });
+
+  it("shows NO message once any candidate paints — the message and the grid are never both meaningful", async () => {
+    useSessionStore.setState({
+      user: { _id: "employee-3", role: "employee", permissions: { services: { view: true } } },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+    renderPage();
+
+    expect(await screen.findByText(/My Services/)).toBeInTheDocument();
+    expect(screen.queryByText("No dashboard widgets are available for your role yet.")).not.toBeInTheDocument();
+  });
+
   it("hides every widget for a manager whose permissions were overridden to grant nothing, even though manager's role config includes 8 widgets", async () => {
     vi.clearAllMocks();
     leadApi.listLeads.mockResolvedValue(EMPTY_LEADS);
@@ -178,8 +242,9 @@ describe("DashboardPage — permission-gating overrides role defaults", () => {
 
     renderPage();
 
-    // The role-level candidate list is non-empty, so this isn't the "no
-    // widgets for this role" message — each widget itself renders nothing.
+    // Each widget itself renders nothing. The candidate list is non-empty,
+    // so until §7.72 this was a blank page; the page now measures the grid
+    // and shows the same "no widgets" message (asserted in the test below).
     await screen.findByRole("heading", { name: "Dashboard" });
     expect(screen.queryByText("Leads Pipeline")).not.toBeInTheDocument();
     expect(screen.queryByText("Follow-ups Due")).not.toBeInTheDocument();
@@ -187,12 +252,12 @@ describe("DashboardPage — permission-gating overrides role defaults", () => {
     expect(screen.queryByText("Customers Overview")).not.toBeInTheDocument();
     expect(screen.queryByText("Recently Added Customers")).not.toBeInTheDocument();
     expect(screen.queryByText("Present Today")).not.toBeInTheDocument();
-    expect(screen.queryByText("Open Tickets")).not.toBeInTheDocument();
+    expect(screen.queryByText("Customer complaints")).not.toBeInTheDocument();
     expect(screen.queryByText("AMC Renewals Due")).not.toBeInTheDocument();
     expect(leadApi.listLeads).not.toHaveBeenCalled();
     expect(customerApi.listCustomers).not.toHaveBeenCalled();
     expect(attendanceApi.getTeamAttendance).not.toHaveBeenCalled();
-    expect(ticketApi.listTickets).not.toHaveBeenCalled();
+    expect(complaintApi.listComplaints).not.toHaveBeenCalled();
     expect(amcApi.listAmc).not.toHaveBeenCalled();
   });
 });
@@ -224,14 +289,14 @@ describe("DashboardPage — one widget failing doesn't break the others", () => 
     expect(screen.getByText("Customers Overview")).toBeInTheDocument();
   });
 
-  it("shows an inline error on the failing Tickets widget while the AMC widget on the same page still renders real data", async () => {
+  it("shows an inline error on the failing Complaints widget while the AMC widget on the same page still renders real data", async () => {
     vi.clearAllMocks();
     leadApi.listLeads.mockResolvedValue(EMPTY_LEADS);
     customerApi.listCustomers.mockResolvedValue(EMPTY_CUSTOMERS);
     customerApi.listContracts.mockResolvedValue({ data: { data: [] } });
     attendanceApi.getTeamAttendance.mockResolvedValue({ data: { data: [] } });
     leaveApi.listLeave.mockResolvedValue({ data: { data: [] } });
-    ticketApi.listTickets.mockRejectedValue(new Error("tickets API down"));
+    complaintApi.listComplaints.mockRejectedValue(new Error("tickets API down"));
     amcApi.listAmc.mockResolvedValue({
       data: { data: [{ _id: "amc1", renewalDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() }] },
     });

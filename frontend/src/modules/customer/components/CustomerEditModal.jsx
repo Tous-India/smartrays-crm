@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Form, Input, Select, InputNumber, DatePicker, Divider, Row, Col } from "antd";
 import dayjs from "dayjs";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -45,7 +46,10 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
   }, [open, customer, form]);
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     const dateFields = {};
     SOLAR_DATE_FIELDS.forEach((field) => {
       dateFields[field] = values[field] ? values[field].toISOString() : null;

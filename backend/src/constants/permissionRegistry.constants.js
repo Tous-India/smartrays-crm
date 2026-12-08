@@ -89,6 +89,12 @@ export const PERMISSION_REGISTRY = {
   // `sales_associate` gets none of these — the matrix marks both ticket rows
   // "–" for that role.
   tickets: ["create", "assign", "view_all", "view_assigned", "view_own"],
+  // Customer complaints (2026-10-23) — tickets from the public complaint
+  // form. `view_all` sees every complaint; `assign` hands them to a
+  // technician and receives every new complaint and its reminders. Admin
+  // only by default; grantable to anyone (e.g. an office coordinator). A
+  // technician needs neither to work the complaints assigned to them.
+  complaints: ["view_all", "assign"],
   // Added (§7.9, Phase 7). Admin only per §5's matrix — every other role is
   // "–", so no manager/sales_associate/employee/customer default exists at
   // all for this module (unlike every ownership-scoped module above).
@@ -96,6 +102,12 @@ export const PERMISSION_REGISTRY = {
   // as their own actions rather than folded into `create`, matching how
   // leads/customers keep edit/delete distinct from create.
   payments: ["view", "create", "edit", "delete"],
+  // Expenses (2026-12-07): view/view_team/view_all = own claims / direct
+  // reports' claims / everything plus Money In vs Out; create = submit my own
+  // claim; approve = decide claims (a manager only for their own team);
+  // record = enter a company expense and mark claims paid back; delete = remove
+  // any expense (soft). A claimant may always withdraw their own waiting claim.
+  expenses: ["view", "view_team", "view_all", "create", "approve", "record", "delete"],
   // Added (§7.10, Phase 7). Only two actions — §5's matrix lists "amc.view/edit"
   // as one combined row, no separate create action (creating an AMC record is
   // gated by `edit`, the same "manage" reasoning `customers.edit` already
@@ -105,6 +117,14 @@ export const PERMISSION_REGISTRY = {
   // rather than duplicating the ownership-scoping logic. Employee/customer
   // get neither — matrix marks both "–".
   amc: ["view", "edit"],
+  // Services (§7.72, 2026-09-19) — internal work items assigned to one
+  // employee. Same four-action ladder as leads/customers, with the SCOPE
+  // resolved by role inside service.service.js (admin: everyone; manager:
+  // their direct reports and themselves; anyone else: only what is assigned
+  // to them) rather than by view_team/view_all tiers — `view` alone is the
+  // grant, the scope is who you are. Supersedes the `tasks` entry removed
+  // 2026-07-29.
+  services: ["view", "create", "edit", "delete"],
   // Team is an org-structure entity (like Permissions' own templates) —
   // `manage` is the admin-only combined create/edit/delete/reassign-head
   // tier, matching `permissions.manage`'s exact shape rather than inventing

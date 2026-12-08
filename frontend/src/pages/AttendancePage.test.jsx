@@ -95,6 +95,18 @@ describe("AttendancePage — role-based tabs", () => {
     expect(screen.queryByRole("tab", { name: "My Attendance" })).not.toBeInTheDocument();
   });
 
+  it("opens on the tab named in ?tab= — the dashboard's 'Open live map' (2026-10-23)", () => {
+    setUser({ _id: "admin-1", role: "admin", permissions: {} });
+    window.history.pushState({}, "", "/attendance?tab=live-map");
+
+    try {
+      render(<AttendancePage />);
+      expect(screen.getByRole("tab", { name: "Live Map" })).toHaveAttribute("aria-selected", "true");
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
+  });
+
   it("gives an admin the §7.47 Report tab, after Leave Requests", () => {
     setUser({ _id: "admin-1", role: "admin", permissions: {} });
 
@@ -159,5 +171,50 @@ describe("AttendancePage — role-based tabs", () => {
 
     expect(await screen.findByRole("combobox", { name: "Team" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Date range" })).toBeInTheDocument();
+  });
+});
+
+/**
+ * Found 2026-12-03: at 390 px the admin's Leave Requests, Live Map and
+ * Location History tabs sat behind a "…" menu, so on a phone they looked
+ * missing. On a narrow screen every tab is now a visible button that wraps.
+ */
+describe("AttendancePage — narrow screens", () => {
+  function narrowScreen() {
+    const original = window.matchMedia;
+    window.matchMedia = (query) => ({
+      ...original(query),
+      matches: query === "(max-width: 767px)",
+    });
+    return () => {
+      window.matchMedia = original;
+    };
+  }
+
+  // The real look at 390 px is checked in Chrome; jsdom cannot lay out.
+  it("shows every tab as a choice, none in a menu, and switching works", async () => {
+    const restore = narrowScreen();
+    try {
+      setUser({ _id: "admin-1", role: "admin", permissions: {} });
+      render(<AttendancePage />);
+
+      for (const name of ["Attendance", "Leave Requests", "Live Map", "Location History", "Report"]) {
+        expect(screen.getByRole("radio", { name })).toBeInTheDocument();
+      }
+      expect(screen.getByRole("radio", { name: "Attendance" })).toBeChecked();
+
+      await userEvent.click(screen.getByRole("radio", { name: "Leave Requests" }).closest("label"));
+      expect(screen.getByRole("radio", { name: "Leave Requests" })).toBeChecked();
+    } finally {
+      restore();
+    }
+  });
+
+  it("keeps the normal tabs on a wide screen", () => {
+    setUser({ _id: "admin-1", role: "admin", permissions: {} });
+    render(<AttendancePage />);
+
+    expect(screen.getByRole("tab", { name: "Live Map" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Live Map" })).not.toBeInTheDocument();
   });
 });

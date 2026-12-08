@@ -2,6 +2,7 @@ import PayrollYearView from "../modules/payroll/components/PayrollYearView";
 import useSessionStore from "../store/sessionStore";
 import { can } from "../utils/permission.utils";
 import PlaceholderPage from "../components/PlaceholderPage";
+import MyPayslips from "../modules/payroll/components/MyPayslips";
 
 /**
  * `/payroll` — the pay run index (§7.57, 2026-08-12).
@@ -19,7 +20,8 @@ function PayrollPage() {
   const user = useSessionStore((state) => state.user);
 
   if (!can(user, "payroll", "run")) {
-    return <PlaceholderPage title="Payroll" />;
+    // Staff (payroll.view = own payslip only): their own payslips.
+    return can(user, "payroll", "view") ? <MyPayslips /> : <PlaceholderPage title="Payroll" />;
   }
 
   return <PayrollYearView />;

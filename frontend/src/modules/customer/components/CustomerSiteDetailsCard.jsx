@@ -8,6 +8,7 @@ import {
   NET_METERING_STATUS_LABELS,
   SUBSIDY_CLAIM_STATUS_LABELS,
 } from "../constants/customer.constants";
+import { formatDate } from "../../../utils/date.utils";
 
 /**
  * "Site & Installation Details" card — the solar-specific fields carried
@@ -31,14 +32,20 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
         </PermissionGate>
       }
     >
-      <Descriptions bordered column={2} size="small">
+      {/* One column below `sm` (2026-09-19): two columns of bordered
+          label/value cells with labels like "Panel Warranty Expiry" cannot
+          shrink, and at 390 the grid ran 16px past the viewport.
+          "filled" (2026-12-07): a fixed span={2} overran the one-column
+          layout, and the odd item count left the last row half full, both
+          of which printed an AntD warning on every customer page. */}
+      <Descriptions bordered column={{ xs: 1, sm: 2 }} size="small">
         <Descriptions.Item label="Client Type">
           {customer.clientType ? CLIENT_TYPE_LABELS[customer.clientType] : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Roof Type">
           {customer.roofType ? ROOF_TYPE_LABELS[customer.roofType] : "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Site Address" span={2}>
+        <Descriptions.Item label="Site Address" span="filled">
           {customer.siteAddress || "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Connection Type">
@@ -51,7 +58,7 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
           {customer.installedCapacityKw ?? "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Commissioning Date">
-          {customer.commissioningDate ? new Date(customer.commissioningDate).toLocaleDateString() : "—"}
+          {customer.commissioningDate ? formatDate(customer.commissioningDate) : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Panel Brand / Model">
           {customer.panelBrand || customer.panelModel
@@ -64,22 +71,22 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
             : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Panel Warranty Expiry">
-          {customer.panelWarrantyExpiry ? new Date(customer.panelWarrantyExpiry).toLocaleDateString() : "—"}
+          {customer.panelWarrantyExpiry ? formatDate(customer.panelWarrantyExpiry) : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Inverter Warranty Expiry">
           {customer.inverterWarrantyExpiry
-            ? new Date(customer.inverterWarrantyExpiry).toLocaleDateString()
+            ? formatDate(customer.inverterWarrantyExpiry)
             : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Workmanship Warranty Expiry">
           {customer.workmanshipWarrantyExpiry
-            ? new Date(customer.workmanshipWarrantyExpiry).toLocaleDateString()
+            ? formatDate(customer.workmanshipWarrantyExpiry)
             : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Net Metering Status">
           {NET_METERING_STATUS_LABELS[customer.netMeteringStatus] || "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Subsidy Claim Status">
+        <Descriptions.Item label="Subsidy Claim Status" span="filled">
           {SUBSIDY_CLAIM_STATUS_LABELS[customer.subsidyClaimStatus] || "—"}
         </Descriptions.Item>
       </Descriptions>

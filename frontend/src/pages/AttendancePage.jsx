@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
-import { Tabs } from "antd";
+import { Radio, Tabs } from "antd";
 import PersonalAttendanceView from "../modules/attendance/components/PersonalAttendanceView";
 import TeamAttendanceView from "../modules/attendance/components/TeamAttendanceView";
 import AdminAttendanceView from "../modules/attendance/components/AdminAttendanceView";
 import LeaveSection from "../modules/leave/components/LeaveSection";
 import LiveTrackingMap from "../modules/location/components/LiveTrackingMap";
+import LocationConsentPanel from "../modules/location/components/LocationConsentPanel";
+import LocationHistoryMap from "../modules/location/components/LocationHistoryMap";
 import MonthlyReportSection from "../modules/attendance/components/MonthlyReportSection";
 import useSessionStore from "../store/sessionStore";
 import { can } from "../utils/permission.utils";
+import canViewLocationMaps from "../modules/location/locationAccess";
+import { useIsPhone } from "../hooks/useIsPhone";
 
 /**
  * `/attendance` — the single home for attendance AND leave (§B, 2026-08-05).
@@ -34,14 +38,24 @@ import { can } from "../utils/permission.utils";
  * §7.5c/§7.5d; every gate still comes from the same `leave.*` grants, and
  * the backend is untouched.
  */
+/** The Live Map tab: the map, then the consent panel (§7.73) beneath it. */
+function LiveMapTab() {
+  return (
+    <div className="flex flex-col gap-4">
+      <LiveTrackingMap />
+      <LocationConsentPanel />
+    </div>
+  );
+}
+
 function AttendancePage() {
   const user = useSessionStore((state) => state.user);
   const isAdmin = user?.role === "admin";
   const canViewTeamAttendance = can(user, "attendance", "view_team");
-  // §B6 — the live map shows other people's positions, so it's gated on the
-  // same `attendance.view_location` grant that already governs seeing
-  // coordinates at all. Admin passes via can()'s own admin bypass.
-  const canViewLiveMap = can(user, "attendance", "view_location");
+  // §7.67 — ONE gate, matching the API. This was `attendance.view_location`,
+  // which disagreed with the `location.*` gate the routes actually enforce and
+  // hid the tab from default managers the API would have served.
+  const canViewLiveMap = canViewLocationMaps(user);
   // §7.47 — mirrors the route's own gate exactly. Hiding the tab is the
   // courtesy; the 403 on GET /payroll/monthly-report is the guarantee.
   const canViewMonthlyReport = can(user, "payroll", "run");
@@ -60,7 +74,14 @@ function AttendancePage() {
         // filter, stat cards and history table; `hidePendingCards` stops the
         // cards appearing in both places.
         { key: "leave-requests", label: "Leave Requests", children: <LeaveSection hidePendingCards /> },
-        ...(canViewLiveMap ? [{ key: "live-map", label: "Live Map", children: <LiveTrackingMap /> }] : []),
+        ...(canViewLiveMap
+          ? [
+              // §7.73 — who has agreed to tracking sits under the map it governs.
+              { key: "live-map", label: "Live Map", children: <LiveMapTab /> },
+              // §7.67 — same gate as Live Map, matching the API.
+              { key: "location-history", label: "Location History", children: <LocationHistoryMap /> },
+            ]
+          : []),
         // §7.47 (2026-08-11) — the monthly leave-and-attendance report, last
         // because it summarises what the earlier tabs record. Gated on
         // `payroll.run`, the existing "see everyone's payroll" grant: this
@@ -78,7 +99,13 @@ function AttendancePage() {
         { key: "my-attendance", label: "My Attendance", children: <PersonalAttendanceView /> },
         { key: "team-attendance", label: "Team Attendance", children: <TeamAttendanceView /> },
         { key: "leave", label: "Leave", children: <LeaveSection view="all" /> },
-        ...(canViewLiveMap ? [{ key: "live-map", label: "Live Map", children: <LiveTrackingMap /> }] : []),
+        ...(canViewLiveMap
+          ? [
+              { key: "live-map", label: "Live Map", children: <LiveMapTab /> },
+              // §7.67 — same gate as Live Map, matching the API.
+              { key: "location-history", label: "Location History", children: <LocationHistoryMap /> },
+            ]
+          : []),
       ];
     }
 
@@ -89,9 +116,33 @@ function AttendancePage() {
     return [{ key: "my-attendance", label: "My Attendance", children: <PersonalAttendanceView /> }];
   }, [isAdmin, canViewTeamAttendance, canViewLiveMap, canViewMonthlyReport]);
 
-  const [activeKey, setActiveKey] = useState(items[0].key);
+  // ?tab=live-map (2026-10-23) — the dashboard's "Open live map" lands on that
+  // tab; an unknown or unavailable key falls back to the first tab.
+  const [activeKey, setActiveKey] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    return items.some((item) => item.key === requested) ? requested : items[0].key;
+  });
 
-  return <Tabs activeKey={activeKey} onChange={setActiveKey} items={items} destroyOnHidden />;
+  // On a phone (2026-12-07) the tab bar hid Leave Requests, Live Map and
+  // Location History behind a "…" menu, so they looked missing. There, every
+  // tab is a visible button and the row wraps; the content is unchanged.
+  const isPhone = useIsPhone();
+  const renderTabBar =
+    isPhone && items.length > 1
+      ? () => (
+          <Radio.Group
+            value={activeKey}
+            onChange={(event) => setActiveKey(event.target.value)}
+            optionType="button"
+            buttonStyle="solid"
+            className="mb-4 flex flex-wrap gap-2 [&_.ant-radio-button-wrapper]:rounded-md [&_.ant-radio-button-wrapper]:border-s"
+            options={items.map((item) => ({ value: item.key, label: item.label }))}
+            aria-label="Attendance sections"
+          />
+        )
+      : undefined;
+
+  return <Tabs activeKey={activeKey} onChange={setActiveKey} items={items} destroyOnHidden renderTabBar={renderTabBar} />;
 }
 
 export default AttendancePage;

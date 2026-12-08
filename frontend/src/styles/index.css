@@ -815,6 +815,16 @@ input:-webkit-autofill:focus {
   opacity: 1;
 }
 
+/*
+ * A label never breaks mid-word (2026-09-19). At 390 the Today column was
+ * squeezed and "Half Day" / "Full Day" split across lines inside their own
+ * buttons. With the labels unbreakable the group stacks its two buttons
+ * instead — the cell grows; the words stay whole.
+ */
+.roster-state-control .ant-radio-button-wrapper {
+  white-space: nowrap;
+}
+
 /* An UNchecked disabled option should recede, not compete with the chosen one. */
 .roster-state-control .ant-radio-button-wrapper-disabled:not(.ant-radio-button-wrapper-checked) {
   background: #fafafa;
@@ -851,4 +861,60 @@ input:-webkit-autofill:focus {
 background-color: white !important;
 opacity: 1 !important;
 color:black !important;
+}
+/*
+ * Segmented controls are intrinsic-width (2026-09-19 responsive pass) — an
+ * AntD `Segmented` never shrinks below the sum of its option labels, so a
+ * five-option date filter is ~410px wherever it sits. At 390 that either
+ * pushes the page sideways (Payments, +217px, with Record Payment off-screen)
+ * or gets clipped by its card (Attendance → Report). Wrapping the control in
+ * this makes IT scroll inside its own box while the row around it wraps
+ * normally; `min-width: 0` is what lets a flex child shrink below its content
+ * at all. One class, every Segmented site, so the behaviour is identical.
+ */
+.app-segmented-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.app-segmented-scroll > .ant-segmented {
+  flex: none;
+}
+
+/*
+ * Date-and-time pickers on a phone (2026-12-07). AntD puts the time columns
+ * BESIDE the calendar, about 457 px in all, so at 390 px the panel ran off
+ * the left edge and Sunday/Monday were cut off (payments, lead follow-ups,
+ * log call). Below 576 px the time columns go UNDER the calendar instead;
+ * wider screens keep AntD's side-by-side layout.
+ */
+@media (max-width: 575px) {
+  .ant-picker-dropdown .ant-picker-datetime-panel {
+    flex-direction: column;
+  }
+
+  .ant-picker-dropdown .ant-picker-datetime-panel .ant-picker-time-panel {
+    border-inline-start: 0;
+    border-top: 1px solid rgba(5, 5, 5, 0.06);
+  }
+
+  .ant-picker-dropdown .ant-picker-datetime-panel .ant-picker-time-panel .ant-picker-content {
+    justify-content: center;
+    height: 144px;
+  }
+
+  /*
+   * Stacked, the panel is taller than the space above or below most fields,
+   * so AntD opened it partly off the top of the screen (month header and
+   * first week unreachable). On a phone it is pinned near the top of the
+   * screen, centred, whatever the page's scroll position.
+   */
+  .ant-picker-dropdown:has(.ant-picker-datetime-panel) {
+    position: fixed !important;
+    top: 8px !important;
+    left: 50% !important;
+    transform: translateX(-50%);
+  }
 }

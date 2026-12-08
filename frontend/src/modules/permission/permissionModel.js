@@ -43,7 +43,7 @@ export const LEVEL_LABELS = { none: "None", view: "View", edit: "Edit", full: "F
  * one module's scope differently from every other, so all five of its keys
  * render as chips instead and nothing is silently coerced.
  */
-const CAPABILITY_ONLY_MODULES = new Set(["permissions", "teams", "tickets"]);
+const CAPABILITY_ONLY_MODULES = new Set(["permissions", "teams", "tickets", "complaints"]);
 
 /**
  * Modules where scope is real behaviour but is NOT stored as a permission
@@ -52,7 +52,7 @@ const CAPABILITY_ONLY_MODULES = new Set(["permissions", "teams", "tickets"]);
  * renders inert on these rows with this explanation, rather than offering a
  * choice that has nowhere to be saved.
  */
-const OWNERSHIP_SCOPED_MODULES = new Set(["leads", "customers", "payments", "amc"]);
+const OWNERSHIP_SCOPED_MODULES = new Set(["leads", "customers", "payments", "amc", "services"]);
 
 const OWNERSHIP_SCOPE_REASON =
   "Scope for this module follows record ownership and is set by role, not by permission.";
@@ -68,11 +68,14 @@ export const MODULE_LABELS = {
   credentials: "Credentials Vault",
   projects: "Projects",
   attendance: "Attendance",
+  services: "Services",
   leave: "Leave",
   travelLogs: "Travel Logs",
   payroll: "Payroll",
   tickets: "Support Tickets",
+  complaints: "Customer Complaints",
   payments: "Payments",
+  expenses: "Expenses",
   amc: "AMC Contracts",
   teams: "Teams",
 };
@@ -94,6 +97,16 @@ export const CAPABILITY_LABELS = {
   "tickets.view_own": "See own tickets",
   "tickets.view_assigned": "See assigned tickets",
   "tickets.view_all": "See all tickets",
+  "complaints.view_all": "See all customer complaints",
+  "complaints.assign": "Assign complaints (gets every new complaint and reminder)",
+  // Services (§7.72) — the standard ladder; scope is by role (own / own team / all).
+  "services.view": "See services",
+  "services.create": "Create and assign services",
+  "services.edit": "Edit and reassign services",
+  "services.delete": "Delete services",
+  // Expenses (2026-12-07).
+  "expenses.approve": "Approve expense claims (own team; admin all)",
+  "expenses.record": "Record company expenses, mark claims paid back",
 };
 
 export function labelForCapability(moduleName, action) {

@@ -1,15 +1,18 @@
 import ApiError from "../../utils/ApiError.js";
 import { can } from "../../helpers/permission.helper.js";
 import { env } from "../../config/env.js";
-import { uploadAttendancePhoto, deleteCloudinaryAsset } from "../../services/cloudinary.service.js";
+import { uploadAttendancePhoto, deleteCloudinaryAsset, signedAttendancePhotoUrl } from "../../services/cloudinary.service.js";
 import { generateExcelReport, generatePdfReport, excludeInactiveOrDeletedRefs } from "../../services/report.service.js";
-import { haversineDistanceMeters } from "../../services/geo.service.js";
+import { evaluateFixAgainstFence } from "../../services/geo.service.js";
 import { generateAutoTravelLog } from "../transport/travelLog.service.js";
 import { createNotification } from "../notification/notification.service.js";
 import Attendance from "./attendance.model.js";
 import User from "../user/user.model.js";
 import Payroll from "../payroll/payroll.model.js";
 import AttendanceRetentionLog from "./attendanceRetentionLog.model.js";
+import ShiftReminder from "./shiftReminder.model.js";
+import LocationPing from "../location/location.model.js";
+import { untrackedWindows } from "./untrackedTime.js";
 
 /**
  * Opens a new attendance record for "now". Rejects (403) if the requesting
@@ -105,12 +108,7 @@ export async function checkOut(requestingUser, coords, photo) {
     photoUrl: upload?.secureUrl || null,
     photoPublicId: upload?.publicId || null,
   };
-  openRecord.workingHours = computeWorkingHours(
-    openRecord.checkIn.time,
-    now,
-    openRecord.connectivityGaps,
-    breakDurationMs(openRecord)
-  );
+  await settleWorkingHours(openRecord);
 
   await openRecord.save();
 
@@ -239,6 +237,13 @@ export async function recordHeartbeat(employeeId) {
   applyConnectivityGapIfNeeded(openRecord, new Date());
   await openRecord.save();
 
+  // §7.74 — a heartbeat is the moment we know a shift is still running: if
+  // it has run well past a working day, this is where the one reminder goes
+  // out. Never fails the heartbeat.
+  await remindOpenShiftIfDue(openRecord).catch((error) => {
+    console.error(`[attendance] Open-shift reminder failed for ${openRecord._id}:`, error.message);
+  });
+
   return openRecord;
 }
 
@@ -278,11 +283,27 @@ export async function applyGeofenceCheck(attendance, coords, now) {
       return;
     }
 
-    const distance = haversineDistanceMeters(checkInCoords, coords);
-    const radiusMeters = Number(env.geofenceRadiusMeters);
+    // Accuracy (mobile-backend-plan.md §3.6, 2026-09-21): the rule lives in
+    // geo.service.js#evaluateFixAgainstFence (shared with site visits,
+    // 2026-10-22, unchanged). A fix less precise than
+    // GEOFENCE_MAX_ACCURACY_METERS is not evaluated; otherwise it is outside
+    // when `distance − accuracy > radius`. No accuracy (every web ping) →
+    // distance alone, exactly as before.
+    const fence = evaluateFixAgainstFence(
+      checkInCoords,
+      coords,
+      Number(env.geofenceRadiusMeters),
+      Number(env.geofenceMaxAccuracyMeters)
+    );
+
+    if (!fence.evaluated) {
+      return;
+    }
+
+    const distance = fence.distanceMeters;
     const openViolation = attendance.geofenceViolations.find((violation) => !violation.end);
 
-    if (distance > radiusMeters) {
+    if (fence.outside) {
       if (openViolation) {
         openViolation.maxDistanceMeters = Math.max(openViolation.maxDistanceMeters, distance);
       } else {
@@ -306,7 +327,7 @@ export async function applyGeofenceCheck(attendance, coords, now) {
  * `applyConnectivityGapIfNeeded`. Wrapped in try/catch for the same
  * never-block-checkout guarantee.
  */
-function closeOpenGeofenceViolation(attendance, now) {
+export function closeOpenGeofenceViolation(attendance, now) {
   try {
     const openViolation = attendance.geofenceViolations.find((violation) => !violation.end);
 
@@ -330,11 +351,134 @@ function closeOpenGeofenceViolation(attendance, now) {
  * places (hours).
  */
 function computeWorkingHours(checkInTime, checkOutTime, connectivityGaps, breakMs = 0) {
+  // `connectivityGaps` here is whatever is DEDUCTED: a closed shift's
+  // untrackedGaps (see settleWorkingHours), or [] for a manual record.
   const grossMs = checkOutTime - checkInTime;
   const gapMs = connectivityGaps.reduce((total, gap) => total + (gap.end - gap.start), 0);
   const netMs = Math.max(0, grossMs - gapMs - breakMs);
 
   return Math.round((netMs / 3600000) * 100) / 100;
+}
+
+/**
+ * Payroll gap rule (owner's decision, 2026-12-03): a silent window counts
+ * against working hours only where the phone recorded NO locations. Reads
+ * this shift's pings captured inside its connectivityGaps (`capturedAt`, so
+ * fixes uploaded late from the offline queue count), stores the stretches
+ * left uncovered as `untrackedGaps`, and computes workingHours from those.
+ * A gap with no fixes at all — signed out, phone off — still deducts whole.
+ *
+ * Called at checkout, and again by the batch upload when queued fixes land
+ * in a shift that has already closed. Does not save. A no-op on an open
+ * shift: hours are only settled once there is a checkout.
+ */
+export async function settleWorkingHours(record) {
+  if (!record.checkIn?.time || !record.checkOut?.time) {
+    return record;
+  }
+
+  const { untrackedGaps, workingHours } = await trackedHours(record);
+  record.untrackedGaps = untrackedGaps;
+  record.workingHours = workingHours;
+
+  return record;
+}
+
+/**
+ * For queued fixes that land in a shift that has ALREADY closed (the batch
+ * upload). Owner's decision 2026-12-03: the hours may rise until that
+ * month's payroll is approved. Once it is approved or paid, the shift keeps
+ * the hours the payslip showed; the fixes themselves are already stored, and
+ * the would-be difference is recorded in `lateHoursCorrections` and sent to
+ * every admin, so it can be added as a payroll adjustment. Notifies only
+ * when the tracked hours actually moved since the last record. Does not save.
+ */
+export async function settleLateFixes(record) {
+  if (!record.checkIn?.time || !record.checkOut?.time) {
+    return record;
+  }
+
+  const frozenBy = await approvedPayrollFor(record);
+
+  if (!frozenBy) {
+    return settleWorkingHours(record);
+  }
+
+  const { workingHours: tracked } = await trackedHours(record);
+  const corrections = record.lateHoursCorrections || [];
+  const lastTracked = corrections.length ? corrections[corrections.length - 1].trackedHours : record.workingHours;
+
+  if (tracked === lastTracked) {
+    return record;
+  }
+
+  const payslipHours = record.workingHours ?? 0;
+  const differenceHours = Math.round((tracked - payslipHours) * 100) / 100;
+  record.lateHoursCorrections = [
+    ...corrections,
+    { recordedAt: new Date(), payslipHours, trackedHours: tracked, differenceHours, payrollMonth: frozenBy.month, payrollYear: frozenBy.year },
+  ];
+
+  await notifyLateHours(record, frozenBy, payslipHours, tracked, differenceHours);
+
+  return record;
+}
+
+/** The shift's month — the same local-calendar month payroll counts it in — if its payroll is approved or paid. */
+async function approvedPayrollFor(record) {
+  const day = new Date(record.date);
+
+  return Payroll.findOne({
+    employeeId: record.employeeId,
+    month: day.getMonth() + 1,
+    year: day.getFullYear(),
+    status: { $in: ["approved", "paid"] },
+  })
+    .select("month year status")
+    .lean();
+}
+
+async function notifyLateHours(record, payroll, payslipHours, tracked, differenceHours) {
+  const employee = await User.findById(record.employeeId).select("name").lean();
+  const day = new Date(record.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const monthName = new Date(payroll.year, payroll.month - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const sign = differenceHours >= 0 ? "+" : "−";
+  const message =
+    `${employee?.name || "An employee"}'s shift on ${day}: late location fixes make it ${tracked.toFixed(2)} h ` +
+    `(payslip used ${payslipHours.toFixed(2)} h, ${sign}${Math.abs(differenceHours).toFixed(2)} h). ` +
+    `${monthName} payroll is ${payroll.status}, so the shift was not changed — add a payroll adjustment if due.`;
+
+  const admins = await User.find({ role: "admin" }).select("_id").lean();
+  await Promise.all(
+    admins.map((one) => createNotification(one._id, "attendance_late_hours", message, { module: "attendance", id: record._id }))
+  );
+}
+
+/** What the hours come to from the fixes stored right now — no writes. */
+async function trackedHours(record) {
+  const gaps = record.connectivityGaps || [];
+  const fixes =
+    gaps.length === 0
+      ? []
+      : await LocationPing.find({
+          attendanceId: record._id,
+          $or: gaps.map((gap) => ({ capturedAt: { $gt: gap.start, $lt: gap.end } })),
+        })
+          .select("capturedAt")
+          .lean();
+
+  const thresholdMs = Number(env.attendanceGapThresholdMinutes) * 60000;
+  const untrackedGaps = untrackedWindows(gaps, fixes.map((fix) => fix.capturedAt), thresholdMs);
+
+  return {
+    untrackedGaps,
+    workingHours: computeWorkingHours(record.checkIn.time, record.checkOut.time, untrackedGaps, breakDurationMs(record)),
+  };
+}
+
+/** What a settled record deducted: its untrackedGaps, or — settled before the 2026-12-03 rule — every gap. */
+function deductedGaps(record) {
+  return Array.isArray(record.untrackedGaps) ? record.untrackedGaps : record.connectivityGaps;
 }
 
 /**
@@ -383,7 +527,13 @@ export async function getTeamAttendance(month, requestingUser) {
     filter.date = { $gte: start, $lt: end };
   }
 
-  const records = await Attendance.find(filter).sort({ date: -1 });
+  // `photoPublicId` is `select: false`, and since §7.69 it is what a photo URL
+  // is signed FROM — without it a permitted viewer would correctly, and
+  // invisibly, get no photo at all. This is the one read path that releases
+  // other people's photos, so it is the one that has to ask for it.
+  const records = await Attendance.find(filter)
+    .sort({ date: -1 })
+    .select("+checkIn.photoPublicId +checkOut.photoPublicId");
   const visibility = viewerVisibility(requestingUser);
 
   return records.map((record) => applyVisibilityRules(record, visibility));
@@ -496,7 +646,7 @@ export async function adjustAttendance(attendanceId, payload, requestingUser, op
 
   record.workingHours =
     record.checkIn.time && record.checkOut.time
-      ? computeWorkingHours(record.checkIn.time, record.checkOut.time, record.connectivityGaps, breakDurationMs(record))
+      ? computeWorkingHours(record.checkIn.time, record.checkOut.time, deductedGaps(record), breakDurationMs(record))
       : null;
 
   record.isManuallyAdjusted = true;
@@ -778,16 +928,40 @@ const SELF_VIEW_VISIBILITY = { canSeePhotos: false, canSeeLocation: false };
  * breakIn/breakOut) from a record per the given visibility — never mutates
  * the original Mongoose document, works on a plain object copy so a caller
  * that still holds the original (e.g. `checkOut` re-using `openRecord` after
- * this runs) isn't affected. `photoPublicId` never reaches this at all
- * (schema `select: false`), so there's nothing to strip for it here.
+ * this runs) isn't affected.
+ *
+ * SIGNS THE PHOTO FOR A PERMITTED VIEWER (§7.69). The stored `photoUrl` is
+ * the asset's unsigned authenticated address and returns 401 on its own, so
+ * this replaces it with a short-lived signed URL minted from
+ * `photoPublicId`. This function is still the ONLY place that decides
+ * whether a photo is released at all — authenticated delivery sits
+ * underneath that decision, it does not replace it.
+ *
+ * A permitted viewer whose record carries no `photoPublicId` gets null
+ * rather than the stored URL: failing closed is right, and it is also the
+ * honest signal that a caller forgot `.select("+checkIn.photoPublicId
+ * +checkOut.photoPublicId")` — the field is `select: false`, so it has to be
+ * asked for explicitly.
+ *
+ * `photoPublicId` is deleted from the output unconditionally. It is now
+ * loaded by the queries that feed this, and it is an internal reference, not
+ * something any response should carry.
  */
 function applyVisibilityRules(record, { canSeePhotos, canSeeLocation }) {
   const obj = typeof record.toObject === "function" ? record.toObject() : { ...record };
 
-  if (!canSeePhotos) {
-    if (obj.checkIn) obj.checkIn = { ...obj.checkIn, photoUrl: null };
-    if (obj.checkOut) obj.checkOut = { ...obj.checkOut, photoUrl: null };
-  }
+  ["checkIn", "checkOut"].forEach((kind) => {
+    if (!obj[kind]) {
+      return;
+    }
+
+    obj[kind] = {
+      ...obj[kind],
+      photoUrl: canSeePhotos ? signedAttendancePhotoUrl(obj[kind].photoPublicId) : null,
+    };
+
+    delete obj[kind].photoPublicId;
+  });
 
   if (!canSeeLocation) {
     if (obj.checkIn) obj.checkIn = { ...obj.checkIn, coords: null };
@@ -917,8 +1091,22 @@ function findOpenAttendance(employeeId) {
   });
 }
 
+/**
+ * The attendance day of a moment: the India (Asia/Kolkata) calendar day
+ * (owner's decision, 2026-12-07). The production server's clock is UTC, and
+ * reading the day from the server clock put a check-in between 00:00 and
+ * 05:30 IST on the previous day. Only WHICH day changes: the stored value
+ * keeps its old form, midnight of that day on the server's clock, so every
+ * record made before this fix still matches.
+ */
 function startOfDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  if (Number.isNaN(date.getTime())) {
+    return new Date(NaN);
+  }
+
+  const [year, month, day] = date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).split("-").map(Number);
+
+  return new Date(year, month - 1, day);
 }
 
 function resolveMonthRange(month) {
@@ -1044,4 +1232,91 @@ async function deleteRecordPhotoAssets(record) {
   for (const publicId of publicIds) {
     await deleteCloudinaryAsset(publicId);
   }
+}
+
+/**
+ * The forgotten check-out (§7.74). A shift open longer than
+ * SHIFT_REMINDER_AFTER_HOURS gets ONE push — "still checked in?" — to the
+ * employee, recorded in ShiftReminder so a second heartbeat, or the cron,
+ * never repeats it. That is all the server does about it: the shift stays
+ * open, the attendance record is not written to, and closing it remains the
+ * employee's or an admin's act. The app's own response — stopping location
+ * tracking after TRACKING_STOP_AFTER_HOURS — reads the same two figures
+ * from GET /location/config.
+ *
+ * Returns the reminder when one was sent, null when nothing was due.
+ */
+export async function remindOpenShiftIfDue(openRecord, now = new Date()) {
+  if (!openRecord?.checkIn?.time || openRecord.checkOut?.time) {
+    return null;
+  }
+
+  const openForHours = (now.getTime() - new Date(openRecord.checkIn.time).getTime()) / 3600000;
+
+  if (openForHours < env.shiftReminderAfterHours) {
+    return null;
+  }
+
+  const alreadySent = await ShiftReminder.exists({ attendanceId: openRecord._id });
+
+  if (alreadySent) {
+    return null;
+  }
+
+  let reminder;
+
+  try {
+    reminder = await ShiftReminder.create({
+      attendanceId: openRecord._id,
+      employeeId: openRecord.employeeId,
+      openForHours: Math.round(openForHours * 10) / 10,
+    });
+  } catch (error) {
+    // A racing heartbeat got there first: the unique index says so.
+    if (error.code === 11000) {
+      return null;
+    }
+
+    throw error;
+  }
+
+  const hours = Math.floor(openForHours);
+  await createNotification(
+    openRecord.employeeId,
+    "shift_open_reminder",
+    `Your shift has been open for ${hours} hours. Forgot to check out?`,
+    { module: "attendance", id: openRecord._id }
+  );
+
+  return reminder;
+}
+
+/**
+ * The backstop for phones that stopped sending heartbeats (§7.74): every
+ * open shift older than the threshold that has not been reminded about.
+ * Called by the cron endpoint; idempotent through ShiftReminder. Returns
+ * how many reminders went out.
+ */
+export async function remindAllOverdueOpenShifts(now = new Date()) {
+  const cutoff = new Date(now.getTime() - env.shiftReminderAfterHours * 3600000);
+  const openRecords = await Attendance.find({
+    "checkIn.time": { $ne: null, $lte: cutoff },
+    "checkOut.time": null,
+  });
+
+  let sent = 0;
+
+  for (const record of openRecords) {
+    // eslint-disable-next-line no-await-in-loop
+    const reminder = await remindOpenShiftIfDue(record, now).catch((error) => {
+      console.error(`[attendance] Open-shift reminder failed for ${record._id}:`, error.message);
+      return null;
+    });
+
+    if (reminder) {
+      sent += 1;
+    }
+  }
+
+  return { scanned: openRecords.length, sent };
 }

@@ -17,8 +17,16 @@ import AttendancePage from "../pages/AttendancePage";
 import AttendanceTeamPage from "../pages/AttendanceTeamPage";
 import PayrollPage from "../pages/PayrollPage";
 import PayslipDetailPage from "../pages/PayslipDetailPage";
-// Tickets is DEFERRED from the UI, 2026-08-07 — see the routes below.
+// Tickets is DEFERRED from the UI, 2026-08-07 — see the routes below. It
+// returns as "Complaints" (2026-10-22); one public complaint form (2026-10-23).
+import ComplaintsPage from "../modules/complaint/components/ComplaintsPage";
+import ComplaintDetailPage from "../modules/complaint/components/ComplaintDetailPage";
+import PublicComplaintForm from "../modules/complaint/components/PublicComplaintForm";
+import PublicComplaintStatus from "../modules/complaint/components/PublicComplaintStatus";
+import VisitsPage from "../modules/visit/components/VisitsPage";
 import PaymentsPage from "../pages/PaymentsPage";
+import ExpensesPage from "../modules/expense/components/ExpensesPage";
+import ServicesPage from "../modules/service/components/ServicesPage";
 import ReportsPage from "../pages/ReportsPage";
 import SettingsPage from "../pages/SettingsPage";
 import EmployeeLeavePage from "../pages/EmployeeLeavePage";
@@ -27,6 +35,7 @@ import EmployeeProfilePage from "../pages/EmployeeProfilePage";
 import UserDetailPage from "../pages/UserDetailPage";
 import PortalHomePage from "../pages/PortalHomePage";
 import NotFoundPage from "../pages/NotFoundPage";
+import { ROUTE_PATHS } from "../constants/routePaths.constants";
 
 /**
  * The full §8 route map. Per smartrays.md's fixed routing rule, this is the
@@ -39,12 +48,19 @@ import NotFoundPage from "../pages/NotFoundPage";
  * `PortalLayout` (customer, no internal nav, §8) are separate layout routes
  * under the same auth gate.
  */
-export const router = createBrowserRouter(
-  createRoutesFromElements(
+// Exported on its own (2026-12-03) so a test can mount the real route table
+// in a memory router — `router` below is still the one the app uses.
+export const appRoutes = createRoutesFromElements(
     <>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      {/* Public, no login — the one complaint form for every customer and
+          its status page (2026-10-23). Short paths: pasted into WhatsApp/SMS. */}
+      <Route path="/complaint" element={<PublicComplaintForm />} />
+      <Route path="/complaint/status/:token" element={<PublicComplaintStatus />} />
+      {/* A customer's own link with a code — the same form, prefilled (back 2026-10-23). */}
+      <Route path="/c/:token" element={<PublicComplaintForm />} />
 
       <Route element={<ProtectedRoute />}>
         <Route index element={<RootRedirect />} />
@@ -68,13 +84,19 @@ export const router = createBrowserRouter(
               deleted rather than commented out — restoring means recreating
               two 7-line files, re-adding their imports above, and
               uncommenting the nav block in `MainLayout.jsx`. */}
+          <Route path="complaints" element={<ComplaintsPage />} />
+          <Route path="complaints/:id" element={<ComplaintDetailPage />} />
           <Route path="payments" element={<PaymentsPage />} />
+          <Route path="expenses" element={<ExpensesPage />} />
+          <Route path="services" element={<ServicesPage />} />
+          <Route path="visits" element={<VisitsPage />} />
+          <Route path="visits/:id" element={<VisitsPage />} />
           <Route path="reports" element={<ReportsPage />} />
           {/* Bare /settings redirects to the Users tab — the sidebar's one
               flat "Settings" nav item links here. Both concrete routes
               render the same SettingsPage, which picks the active tab from
               the current path (§ sidebar redesign). */}
-          <Route path="settings" element={<Navigate to="settings/users" replace />} />
+          <Route path="settings" element={<Navigate to={ROUTE_PATHS.SETTINGS_USERS} replace />} />
           <Route path="settings/permissions" element={<SettingsPage />} />
           {/* §7.39 — employee-facing routes. Admin/manager keep the combined
               tabbed Attendance page and are unaffected. */}
@@ -94,7 +116,8 @@ export const router = createBrowserRouter(
 
       <Route path="*" element={<NotFoundPage />} />
     </>
-  )
 );
+
+export const router = createBrowserRouter(appRoutes);
 
 export default router;

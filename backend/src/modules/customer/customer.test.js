@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { startTestDatabase, stopTestDatabase } from "../../../tests/helpers/testDb.js";
 import { getTestApp } from "../../../tests/helpers/testApp.js";
 import { createUserDirectly, loginAsAgent } from "../../../tests/helpers/authHelpers.js";
+import { completePermissions } from "../../../tests/helpers/permissionBody.js";
 import Customer from "./customer.model.js";
 import Contact from "./contact.model.js";
 import Contract from "./contract.model.js";
@@ -128,7 +129,10 @@ describe("Customer CRUD + scoping", () => {
   it("a manager sees only their direct reports' customers, not an unaffiliated sales associate's", async () => {
     await sales1Agent.post("/api/v1/customers").send(buildCustomerPayload({ projectManagerId: manager1._id }));
     await sales2Agent.post("/api/v1/customers").send(buildCustomerPayload({ projectManagerId: manager1._id }));
-    await sales3Agent.post("/api/v1/customers").send(buildCustomerPayload({ projectManagerId: manager1._id }));
+    // Neither owned nor project-managed by the manager's team. (Since
+    // 2026-10-23 a manager also sees customers their team project-manages, so
+    // this one must have a project manager outside the team to stay hidden.)
+    await sales3Agent.post("/api/v1/customers").send(buildCustomerPayload({ projectManagerId: sales3._id }));
 
     const response = await managerAgent.get("/api/v1/customers");
 
@@ -320,7 +324,7 @@ describe("Bulk actions", () => {
     });
     await adminAgent
       .patch(`/api/v1/users/${noDeleteResponse.body.data._id}/permissions`)
-      .send({ permissions: { customers: { view: true, edit: true } } });
+      .send({ permissions: completePermissions({ customers: { view: true, edit: true } }) });
     const noDeleteAgent = await loginAsAgent(app, "nodelete@test.local", "Password123");
 
     const deleteResponse = await noDeleteAgent

@@ -32,7 +32,13 @@ export const ROUTE_PATHS = {
   // because `AmcRenewalsDueWidget` still references it, and that file has
   // uncommitted work from a concurrent session. Its "View all AMC records"
   // link needs repointing at /customers as a follow-up; see frontend/README.
+  // Customer complaints (2026-10-22) — the Tickets backend, back in the UI.
+  COMPLAINTS: "/complaints",
   PAYMENTS: "/payments",
+  EXPENSES: "/expenses",
+  SERVICES: "/services",
+  // Verified site visits (2026-10-22).
+  VISITS: "/visits",
   REPORTS: "/reports",
   // Bare `/settings` redirects to `SETTINGS_USERS` — the sidebar's single
   // flat "Settings" nav item links here; the two concrete routes below are

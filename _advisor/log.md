@@ -1,0 +1,1011 @@
+# Log
+
+One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
+
+## DEPLOY 2026-12-08 — RESULTS (your "GO DEPLOY") (READ THIS FIRST)
+
+**Live now (deployed 2026-12-08 ~09:45 IST with the Vercel CLI from a clean `git archive` of `backup/full-2026-12-03`
+at `6054292`; `main` not pushed, no Vercel setting changed, no environment variable added or changed):**
+| | New deployment | Roll back to (what was live before) |
+|---|---|---|
+| Backend `smartrays-crm-backend` | `smartrays-crm-backend-n8jhkdc3b` (`dpl_8uLCQLN69tXhvR3WscCBfGCrZWQR`) | `smartrays-crm-backend-g6d7vm0vj-smartrays.vercel.app` (`fe52e79`) |
+| Web `smartrays-crm` | `smartrays-31zjhyy0r` (`dpl_51HqbovGjRG4rYzpJTnrf8uJkJTB`) | `smartrays-gq3p1sgdy-smartrays.vercel.app` (`fe52e79`, bundle `index-DgX0HAC0.js`) |
+
+`crm.smartrayssolutions.com` serves the new bundle `index-CuZRX8Li.js`. Nothing was rolled back; nothing broke.
+One backend attempt (`nfijpgw8s`) failed at build because it was started from `backend/` while the project's Root
+Directory is `backend`. A failed build is never promoted, and live was unchanged (checked). It was redeployed from the
+export root, as with the web.
+
+**Checked before deploying:**
+- **Receipt photos are private.** They are uploaded to Cloudinary as `type: "authenticated"` in
+  `<root>/expenses` through the same `uploadPrivatePhoto` path as complaint and site-visit photos. Attendance photos
+  use the same delivery type. Only the public ID is stored, never a URL. Viewers get a signed `private_download_url`
+  that expires after 5 minutes (`signedExpenseReceiptUrl`). No public link exists.
+- **Expense permissions for existing users.** At start-up, `reconcileRoleTemplate` adds the missing template keys and
+  `reconcileUserPermissions` (§7.12c) copies the `expenses` module only to users who have no `expenses` key at all.
+  Nothing present is overwritten. Defaults by role:
+  | Role | Expense actions |
+  |---|---|
+  | Admin | everything (admin bypasses permissions) |
+  | Manager | view (own), create (claim), view_team, approve (their reports' claims) |
+  | Sales associate | view (own), create |
+  | Employee | view (own), create |
+  | Customer | none |
+  Company expenses (`record`), everyone's (`view_all`) and Money In vs Out stay admin-only.
+
+**Backend checks after deploy:** `/health` 200. All three crons still answer "configured" (401 "Invalid or missing
+token" without the secret, not 503). No authorised cron call was sent. `/api/v1/expenses/claims` exists (401 without
+a session; before the deploy it was 404).
+
+**Smoke tests on `crm.smartrayssolutions.com`:** your signed-in admin window, view only. A script blocked every
+non-GET call; none was attempted.
+| Check | Result |
+|---|---|
+| Every admin page (21) at 1280 and 390, 42 loads | PASS: no errors, no failed API calls, no sideways scroll, no "coming soon" |
+| Dashboard 1280 / 390 | PASS |
+| Leads toolbar at 1024 | PASS: New Lead right edge 969/1024, Import/Export 846 |
+| Leads toolbar at 1280 | PASS: New Lead right edge 1225/1280, Import/Export 1102 |
+| Lead detail at 390 | PASS: one item per row, no narrow value cells, no word broken mid-letter |
+| "Assign a site visit" map 1280 / 390 | PASS: 100% of the map covered by loaded tiles (was one tile + grey), then Cancel |
+| `/expenses` 1280 / 390 | PASS: opens, no sideways scroll |
+| Money In vs Out 1280 / 390 | PASS: Money In ₹33,30,052, Money Out ₹0 (no expenses on live yet), no clipped cards |
+| Employee's Payroll page | NOT RUN LIVE: no live employee login. The live bundle contains the new "My payslips" page; the employee flow passed locally overnight |
+
+Screenshots: `_advisor/screenshots/deploy-2026-12-08/` (`walk/` and `smoke/`).
+Script: `D:\Tools\verify\deploy-smoke-2026-12-08.mjs`.
+
+**APK:** no `app/` change between the overnight production build (`967dc48`) and the deployed commit, so no rebuild.
+- Live API host inside it (BuildConfig in the dex): `https://smartrays-crm-backend.vercel.app/api/v1`.
+- Same signing key as the APK already handed out: SHA-1 `6e01758e0492a186cfdf13f5c262fa733a6d454f`. It installs as an update.
+- `app/dist/Smartrays-1.0.apk` was replaced with it.
+  - Size: 109,557,614 bytes (104.5 MB).
+  - SHA-256: `b8c202b5bf5ab817b341e783209a32850fc8c8c188bdbb0afeb89b2d7b1fe68b`.
+  - Previous file: `d842b547…`.
+
+**PR #1** (`backup/full-2026-12-03` → `main`) picks up the new commits with this push. It is not merged.
+
+**Still waiting for you:** the live walkthrough as manager and employee (2FA code, employee login), the travel-km check,
+Firebase and a real-phone test, and merging PR #1.
+
+## MORNING SUMMARY — OVERNIGHT 2026-12-07 → 12-08
+
+Everything below is on the backup branch `backup/full-2026-12-03` (pushed after each item). **Nothing new was deployed,
+`main` was not pushed, and no record on the live database was created or changed.** The live check was view only:
+a script blocked every write call.
+
+### 1. Built: Expenses (needs your "go deploy" to reach live)
+- **Staff claim from the app.** Me → My expenses → Claim an expense. They enter amount, what for (Material,
+  Fuel/Travel, Labour, Salary advance, Office, Tools, Other), how they paid, who they paid, the date, and optionally the
+  customer and notes. The receipt photo is taken with the in-app camera and is required. They can also claim on the web.
+- **Approval.** The person's manager (Team → Claims in the app, or Expenses on the web) or an admin approves, or rejects
+  with a reason. A manager can't approve their own claim. The admin marks approved claims "paid back". Everyone involved
+  gets a notification at each step.
+- **The owner's records.** The admin records company expenses (paid directly, no claim). The employee record shows that
+  person's approved claims. **Payroll is unchanged.**
+- **Money In vs Out** (Expenses → Money In vs Out): payments recorded against approved expenses, by month, by category,
+  by customer and by project.
+- **Exports.** PDF and Excel through the existing report service, from the Expenses page and the Reports page.
+- **Permissions.** Expenses uses the existing permission system: view / team / all / create / approve / record / delete.
+  Managers get team + approve by default; staff get view + create.
+- **Verified:**
+  - backend tests 1323/1323, app tests 230/230, web expense tests;
+  - local Chrome at 1280 and 390: employee claims with a receipt → manager approves → admin pays back → Money In vs
+    Out → export → employee record: 6/6 PASS;
+  - test APK on the emulator: claim with a receipt photo from the in-app camera → manager approves in Team → Claims →
+    employee sees "Approved": PASS.
+- Commits: backend `258e218`, web `fd2c2e2`, app `f248ae3`, demo seed `a235044`, Reports page `9fabf4c`.
+
+### 2. Bugs found and fixed tonight (each its own commit, each with a test that failed first)
+| # | Bug | Where | Commit |
+|---|---|---|---|
+| 1 | "Assign a site visit" map: one tile, rest grey (**also on live**) | web, 1280 + 390 | `1a7152e` |
+| 2 | Money In vs Out showed "₹-5,72,477"; at 390 the Net column was cut off | web (new) | in `fd2c2e2` |
+| 3 | Leads: New Lead and Import/Export pushed off-screen at 1024 and 1280 (**also on live**) | web | `ec58bcc` |
+| 4 | Lead detail on a phone broke words mid-letter ("Res-ide-nti-al", phone number) (**also on live**) | web 390 | `bf03f62` |
+| 5 | Reports page had no Expenses or Money In vs Out | web | `9fabf4c` |
+| 6 | Top bar on a phone, when checked in: date wrapped onto 3 lines and was cut off (**also on live**) | web 390 | `e9ca2cd` |
+| 7 | Staff opening Payroll saw "This page is coming soon"; payslip links too (**also on live**). Now "My payslips" with PDF | web | `f511811` |
+| 8 | Employee record's Payroll History linked a month still under review (server refuses its payslip) (**also on live**) | web | `1a3bd4f` |
+| 9 | App site visit: a dropped connection showed the raw "Network Error" | app | `967dc48` |
+
+### 3. What was checked end to end (local, real Chrome at 1280 and 390, and the test APK on the emulator)
+All PASS after the fixes above:
+- **Leads:** add with a follow-up → log a call → board → convert (contract amount) → customer listed.
+- **Customers:** add, contact, AMC contract, payment, complaint share link.
+- **Money:** payment → expense → Money In vs Out; every report export (Leads, Customers, Attendance, Leave, Travel,
+  Payroll, Expenses, Money In vs Out; Excel and PDF).
+- **Employees:**
+  - web check-in → break → resume → check-out with camera and location;
+  - live map, location history and visit route (all map tiles load);
+  - leave apply ×2 → manager approves one, declines one → employee sees both, with the bell;
+  - payroll run → review → finalise → payslip PDF (admin and the employee's own);
+  - app: check-out → check-in with live photo and GPS; tracking reports once the phone moves;
+  - app site visit: refused 3 km away → Arrived at the site → site photo → Done;
+  - app leave → manager approves in Team → employee sees Approved.
+- **Complaints:** public form matched and unmatched → admin assigns → technician On the way → Working (photo) →
+  Resolved → customer status page updates; New requirement → lead; technician sends back with a reason.
+- **Services** with subtasks, notifications, settings (new user, team, permissions).
+- **Every page** for admin (27 pages), manager and employee (16 each), at 1280 and 390: no errors, no sideways scroll.
+
+### 4. Live site check (crm.smartrayssolutions.com, your signed-in Chrome, VIEW ONLY)
+- **Coverage:** 21 admin pages at 1280 and 390, 42 page loads.
+- **Result:** no console errors, no failed API calls, no sideways scroll, no write attempted. Screenshots:
+  `_advisor/screenshots/2026-12-07-overnight/live/`.
+- **Expected differences until "go deploy":**
+  - `/expenses` is a 404 (Expenses is not deployed yet);
+  - bugs 1, 3, 4, 6, 7 and 8 above are still live.
+
+### 5. APKs (built from the backup branch, app code at `967dc48`)
+- Test build (talks to this PC, 192.168.1.15:5000): `app/dist/smartrays-localtest-signed-1.0.apk`, 109,557,590 bytes, SHA-256 `bb9bba879e8397d1191c1aab764fdaeffa8d1d407727139cc29d795131892b5a` (installed on the emulator: signs in, My expenses opens)
+- Production build (talks to the live backend): `app/dist/smartrays-production-signed-1.0.apk`, 109,557,614 bytes, SHA-256 `b8c202b5bf5ab817b341e783209a32850fc8c8c188bdbb0afeb89b2d7b1fe68b` (build confirmed the live API host inside)
+  - It has Expenses. Expense screens stay hidden until the live backend has Expenses (after "go deploy").
+- The build that matches what is live today is unchanged: `app/dist/Smartrays-1.0.apk`
+  (SHA-256 `d842b5471417d1579b3a0405879f66e239a070d96cdf28e8b53c9121d12b7288`).
+
+### 6. Needs your "go deploy"
+Backend + web from `backup/full-2026-12-03` (HEAD at the time of the summary): Expenses, and fixes 1–8.
+- After the backend deploy, existing accounts get the Expenses grants automatically at start-up (same mechanism as
+  before).
+- No new environment variables are needed. Receipts use the existing Cloudinary settings, in a private "expenses"
+  folder.
+- Then share the new production APK (section 5).
+
+### 7. SUGGESTED FEATURES (thinking as Vinay; not built, your call)
+1. **Pay back in one go:** a weekly "pay back all approved claims" list per person, with one UPI or bank reference.
+2. **GST on expenses:** GST amount and the vendor's GSTIN on material bills, so input credit can be claimed and
+   exported for the accountant.
+3. **Budget vs actual per project:** set the expected material, labour and travel cost when a project is won, and see
+   the margin live as expenses come in.
+4. **Vendor list:** pick "Paid to" from saved suppliers (with GSTIN, phone, UPI), with spend per vendor.
+5. **Recurring expenses:** rent, internet, vehicle EMI added every month automatically.
+6. **Cash book / petty cash:** cash given to a site supervisor, spent against claims, with the balance left.
+7. **Fuel claims from travel logs:** suggest the amount from the day's tracked km × a rate per km.
+8. **Profit per customer:** contract value − expenses − service visits, on the customer page.
+
+### 8. WAITING FOR OWNER
+- **Live walkthrough as admin, manager and employee with the production APK:** the admin and manager logins need your
+  2FA code, and I have no employee login for live.
+- **Travel-km check on live:** there was no location data on live in the last 45 days.
+- **Firebase / push on a real phone, and a real-phone test of the APK** (only the emulator was used).
+- **Merge PR #1 into `main`:** https://github.com/Tous-India/smartrays-crm/pull/1 (not merged; your call).
+- **"go deploy"** for section 6.
+
+### Notes
+- `UserManagementPage.test.jsx` sometimes times out under heavy machine load (emulator, several Chromes); it passes
+  27/27 with a 20 s timeout. Not a product bug.
+- On the emulator, location tracking shows "waiting for the first fix" until the location changes. That is the
+  emulator standing still, not a bug: after moving it, the app showed "last fix 0h 00m ago".
+- Verification scripts are in `D:\Tools\verify` (lead-flow, reports-expenses, checkin-web, payslip-staff, app-expense,
+  app-leave-flow, live-walk). Local screenshots: `_advisor/screenshots/2026-12-07-overnight/`.
+
+## DEPLOY 2026-12-07 — RESULTS (your "GO DEPLOY")
+
+**Live now (deployed 2026-12-07 with the Vercel CLI from `backup/full-2026-12-03`; `main` not pushed):**
+| | Deployment | Commit | Roll back to |
+|---|---|---|---|
+| Backend `smartrays-crm-backend` | `smartrays-crm-backend-g6d7vm0vj` | `fe52e79` (clean `git archive` export) | `smartrays-crm-backend-71ty484k5-smartrays.vercel.app` |
+| Web `smartrays-crm` | `smartrays-gq3p1sgdy` (`dpl_CJJXh7v1cjJcvBM3nAJBFHxDeeQu`) | `fe52e79` | `smartrays-96xccyx3d-smartrays.vercel.app` (21 Sep; Vercel recorded no git SHA for it) |
+
+`crm.smartrayssolutions.com` points at the NEW web deployment (it serves the new bundle `index-DgX0HAC0.js`).
+Nothing was rolled back; nothing broke.
+
+**Before the deploy (names only, values never shown):** backend Production has all 19 required variables, and
+also `CRON_SECRET` (added at your GO, random, never printed or written anywhere) and `VAPID_PUBLIC_KEY`. Web Production
+has `VITE_API_BASE_URL` and `VITE_VAPID_PUBLIC_KEY` (copied from the backend at your GO; a script compared the two values
+without showing them: they match). `ATTENDANCE_CLEANUP_TOKEN` left unset: `CRON_SECRET` alone authorises all three
+crons. The crons in `vercel.json` are daily only (02:30, 17:30, 03:30 UTC).
+
+**Crons:** I confirmed "configured" only. A request without the secret gets 401 "Invalid or missing token", not 503
+"not configured". I did NOT send an authorised request, because each cron changes live data.
+
+**Smoke tests on `crm.smartrayssolutions.com` (view only; a script blocked every write call):**
+| Check | 1280 | 390 |
+|---|---|---|
+| Login page, logged out | PASS | PASS |
+| Forgot password, logged out (opens and stays) | PASS | PASS |
+| Admin dashboard (your signed-in window) | PASS, no errors | PASS, no errors |
+| Live map | PASS: correct empty state "No one is currently checked in" | PASS |
+| OpenStreetMap tiles (in "Assign a site visit", then Cancel) | PASS, OSM credit shown | PASS |
+| Location history | no data in the last 45 days | — |
+
+**Bug found live (not fixed on live):** in "Assign a site visit", the map draws one tile and the rest is grey, at
+1280 and 390. The map measures itself while the modal is still opening. The fix goes on the backup branch tonight;
+it needs your "go deploy" to reach live.
+
+**Production APK on the emulator (view only):**
+- Built from the deployed code: there is no `app/` change between the APK's commit and `fe52e79`.
+- Talks to the live host (`smartrays-crm-backend.vercel.app`, found inside the APK).
+- Signer SHA-1 `6e01758e0492a186cfdf13f5c262fa733a6d454f`.
+- Steps: test build uninstalled, production installed, Metro stopped, visible emulator.
+- Splash and login: PASS.
+- "Forgot password?" opens `crm.smartrayssolutions.com/forgot-password` in Chrome: PASS.
+- Screenshots: `_advisor/screenshots/final-apk/`.
+- **Admin, manager and employee walkthrough on live: SKIPPED.**
+  - The live admin and manager logins ask for a 2FA code, which only you have.
+  - There is no live employee login I may use.
+  - I didn't try any password, to avoid lockouts and writes. See WAITING FOR OWNER.
+
+**Final APK:** `app/dist/Smartrays-1.0.apk`, a copy of the production build.
+- Size: 109,531,434 bytes (104.5 MB).
+- SHA-256: `d842b5471417d1579b3a0405879f66e239a070d96cdf28e8b53c9121d12b7288`
+
+**Screenshots:** `_advisor/screenshots/deploy-2026-12-07/`, in three folders:
+- `1-backend-new-web-old/`: after the backend deploy, before the web deploy.
+- `backend-new-web-old/`: the logged-out pages at that same point.
+- `2-new-web/`: on the production domain after the web deploy.
+
+## SUMMARY — OWNER'S DECISIONS 2026-12-07, BUILT (READ THIS FIRST)
+
+**Verdict: READY to deploy. Stopped, waiting for your "go deploy".** Nothing was deployed, no Vercel setting was
+touched, `main` was not pushed. Everything is on `backup/full-2026-12-03` (pushed). The production database was
+read **once, read-only** (counts only) for the travel-km check you asked for. A second, wider read-only count was
+refused by this machine's permission check, so it was not run.
+
+**Built (one commit each; each test failed before its fix):**
+| Your item | What changed | Commit |
+|---|---|---|
+| 2. Attendance day | The day is the India (Asia/Kolkata) day. A 00:00–05:30 IST check-in counts on that same India day on the UTC server. The stored date keeps its form, so old records still match. No other rule changed. Tests run the app with the clock on UTC. | `2b26f44` |
+| 3. Duplicate leave | A request overlapping the same person's pending or approved request is refused (409) with a message naming the days, e.g. "You already have a pending or approved leave request covering 10 Dec 2026. Pick days that are not already requested." A declined request frees its days. Admin on-behalf requests are covered too. | `825cf7c` |
+| 9. Manager's Leave tab | Opens on Team | `86eb50e` |
+| low | App leave statuses in plain words ("Declined", "Paid"), also on the manager's team list and member day. The web row tag said "Rejected"; it now says "Declined" too. | `a26a054` |
+| low | Employee typing `/leads` sees "Not authorized", and no leads API call is made | `6a28e81` |
+| low | Public form: the missing field (company, or any other) is outlined red, with the message under it and the cursor in it | `0f7cee0` |
+| low | Customer detail dev console warning gone. It came from two cards; Chrome confirmed the second. | `70d00da`, `5536cb4` |
+| low | Attendance on a phone: every section is a visible button, none behind "…" | `2b85af7` |
+| low | Date-and-time pickers on a phone: the time sits under the calendar and the panel opens fully on screen. This covers payments, lead follow-ups and log call. | `6fcae97`, `d3b4fd8` |
+
+**Two judgment calls, please check:**
+- A **half day counts as covering its day**, so a second half day on the same day is refused too. Two half-day
+  quota tests that requested the same day twice now use separate days.
+- Found while building item 3: the web leave page had **no error handling on submit**. Any refusal (this one, or
+  the existing paid-leave limits) showed nothing and left the form open. It now shows the server's message.
+  Fixed in the same commit.
+
+**4. Travel km on the live server: NOT proven.** I kept the key as you said. The live database has **0 automatic
+travel logs ever** and **no check-outs in the last 28 days**; the last check-out was 19 Sep 2026. So no record
+shows whether Google answers with this key. If Google refuses, the check-out still works and the log is silently
+skipped, which matches "0 logs" just as well as "nobody checked out". To settle it after the deploy, check in and
+out at two different places and look for a travel log with km. Calling Google now would use the paid key, so I
+didn't.
+
+**Tests (final, 2026-12-07 ~16:20):** backend **1291/1291**, app **219/219**, web 1027/1034. The 7 web failures
+are load timeouts in the full parallel run (5 known `UserManagementPage`, 1 `PermissionManagementPage`, 1
+`CustomersListPage`); all three files pass alone, 63/63. Real Chrome at 1280/390: **8/8** checks pass
+(`D:\Tools\verify\round-2026-12-07.mjs`). Also noticed, not fixed: three web test files print "unhandled error"
+lines from their own incomplete mocks (AdminAttendanceView, AttendanceRowAction, SettingsPage). It's test noise,
+already there before today; the tests pass.
+
+**APKs (rebuilt 16:36 / 16:39, signed with the upload key SHA-1 6E:01:…:4F, host and new code checked inside):**
+- PRODUCTION: `app/dist/smartrays-production-signed-1.0.apk` → `smartrays-crm-backend.vercel.app`
+- TEST: `app/dist/smartrays-localtest-signed-1.0.apk` → `http://192.168.1.15:5000`. The laptop's Wi-Fi address
+  changed from `.22` to `.15`.
+
+**WAITING FOR OWNER:**
+1. **"go deploy"** (order in the readiness report; step 1 now includes the travel-km check).
+2. After the deploy is confirmed working, I open the PR `backup/full-2026-12-03` → `main` (your decision; not
+   before).
+3. Still open from before: Firebase (can follow the deploy), moving the upload-key password file out of
+   `D:\Tools\keys`, a real phone test with the test APK.
+
+**Screenshots:** `_advisor/screenshots/2026-12-07/` (`before-picker/` shows the cut-off picker). Readiness report:
+`_advisor/deploy-readiness-2026-10-26.md` (updated).
+
+## FINAL SUMMARY — OVERNIGHT 2026-12-03 → 12-04
+
+**Verdict: READY to deploy when you say go, with the items under "WAITING FOR OWNER" decided first
+or knowingly left for later.** Nothing was deployed, no Vercel setting was touched, the production database was
+never connected, main was not pushed. Everything is on `backup/full-2026-12-03` (pushed).
+
+Why READY: every item in the brief was done and tested. The web was tested in real Chrome, all 3 roles at
+1280 and 390 px; the app on the emulator from a signed release APK. All 7 bugs found were fixed, each with a test
+that failed first. Tests: backend **1280/1280**, app **218/218**, web 1019/1024 (only the known
+`UserManagementPage` load timeouts; the file passes alone 27/27). No blocker was found. The open points below are
+rules or settings that need your decision, not broken features.
+
+**Bugs found (all FIXED):**
+| # | Where | Bug | Severity | Commit |
+|---|---|---|---|---|
+| W4 | web + push | Leave notices named the day BEFORE the one requested (UTC vs India) | medium | `82d0f4f` |
+| W3 | web | Leave form re-opened with the previous request's dates; the next request was refused with only a passing toast | medium | `bbd9a35` |
+| A1 | app | "What the office sees" stayed "Offline — No internet … Open Wi-Fi settings" after the locations had uploaded | medium | `6000dc8` |
+| A2 | app | No OpenStreetMap credit visible on the phone map (tile-policy requirement) | medium | `4472fd0` |
+| W2 | backend | Forgot password revealed which emails have accounts when the email failed | low–medium (security) | `d0e3059` |
+| W1 | web | Typing `/settings` showed a 404 | low | `c0d05d1` |
+| W5 | web | 13 forms threw an uncaught console error when OK was pressed with a field missing | low | `977cbef` |
+
+**Found, NOT fixed (low; suggestions):** the manager's Leave tab opens on "Own" while team requests wait under
+"Team"; at 390 px the Attendance tabs hide behind "…" and the payment date-time picker is wider than the screen;
+an employee typing `/leads` sees an empty table instead of "no access"; the empty company field on the public form
+isn't highlighted; app leave statuses show raw words ("rejected"); a development-only console warning on
+customer detail. Details: items 2 and 3 below.
+
+**APKs (rebuilt ~20:05 after every fix, signed with the upload key, host checked inside each):**
+- PRODUCTION: `app/dist/smartrays-production-signed-1.0.apk` → `smartrays-crm-backend.vercel.app` (HTTPS). Needs
+  the backend deployed first.
+- TEST: `app/dist/smartrays-localtest-signed-1.0.apk` → this laptop at `http://192.168.1.22:5000`. The laptop's
+  Wi-Fi address changed from `.10` tonight; if it changes again, the test APK must be rebuilt.
+
+**WAITING FOR OWNER:**
+1. **Deploy go** (backend → web → hand out the APK; order in the readiness report).
+2. **Attendance day on a UTC server.** A check-in between 00:00 and 05:30 IST would count on the previous day.
+   Attendance rule → your call (fix in code, India time).
+3. **The same leave day can be requested several times while pending.** Leave rule → your call.
+4. **Backend `GOOGLE_MAPS_API_KEY`** (Distance Matrix: travel kilometres, not maps): keep or remove.
+5. **Firebase** (push): can follow the deploy.
+6. **Move the upload-key password file** out of `D:\Tools\keys`.
+7. **Real phone test** with the test APK on the same Wi-Fi.
+8. **How to bring the branch into `main`** (merge / PR); main was not pushed.
+9. Optional: the manager's Leave tab opening on "Team" (a UX choice).
+
+**Local test data changed tonight (local DB only; `npm run seed:demo -- --reset` restores it):** November payroll
+approved (to test payslips), test leads/customers/users/teams/leave/complaints named "Overnight …", complaint 1007
+resolved, the Verma Villa visit completed, the public-form rate-limit counter cleared once.
+
+**Screenshots:** `_advisor/screenshots/overnight-2026-12-03/` — `web-walk/`, `web-maps/`, `actions/`, `flows/`
+(+ `flows/complaints/`), `app/` (+ `app/complaints/`). Readiness report: `_advisor/deploy-readiness-2026-10-26.md`.
+
+## MONDAY 2026-10-26 — READ THIS FIRST
+
+**Install on the phone:** `D:Projectssmart-rays-crmappdistsmartrays-localtest-signed-1.0.apk`
+(66 MB, release build, R8 on, signed with the NEW upload key). It talks to THIS laptop's backend at
+http://192.168.1.10:5000 (the laptop's Wi-Fi address changed from .8 to .10 over the weekend — if it changes
+again, edit app/.env.localtest and re-run `scripts/build-release.sh localtest`). Phone on the same Wi-Fi,
+backend running. Production build: `appdistsmartrays-production-signed-1.0.apk` (live backend, HTTPS only).
+
+**New upload key (owner's go, 2026-10-26):** the old key could not be found, so a NEW one was created —
+`D:Toolskeyssmartrays-upload.jks` (outside the repo), alias `smartrays-upload`, valid to 2054;
+the four SMARTRAYS_UPLOAD_* properties are in `D:Toolsgradle-homegradle.properties`; the password is in
+`D:ToolskeysPASSWORD-MOVE-THIS.txt` — move it AND a copy of the .jks to a safe place, then delete the
+text file. Upload key SHA-1 `6E:01:75:8E:04:92:A1:86:CF:DF:13:F5:C2:62:FA:73:3A:6D:45:4F`, SHA-256
+`59:CE:86:E0:9C:B1:5A:27:B7:E6:A9:63:1C:EE:27:F5:AB:BD:B0:8E:40:6D:DB:FD:AF:EA:C6:B2:C7:69:21:52`.
+Both APKs verified with apksigner. Old debug-key APKs deleted. A phone that has a debug-key build must
+UNINSTALL it first (different signature).
+
+**Works — and how it was tested** (emulator, release APK with Metro stopped, local backend; web in Chrome):
+- Login (employee, sales associate, manager, admin); new app icon.
+- Check-in / check-out with live photo + GPS; "Checked in at 6:23 PM · working 2h 24m".
+- Background tracking: screen off, app swiped away, reboot, app UPDATE (fixed Friday), offline queue.
+- Live status: phone sends battery/charging/network/location-on; GPS off → manager sees "Location off" in
+  seconds; employee sees "What the office sees" + fix-it button; Team → Live (counts, list problems
+  first, person's day timeline); "Today at a glance" + "Open live map" on Home; web Live Map + dashboard
+  "Live staff".
+- Notifications list + bell in the app (manager's "no signal" alerts visible without push).
+- Attendance calendar + month summary (now counting DAYS — see below); complaints; leave; services.
+- Suites: backend 1265/1265, app 212/212, web 1016 (1 known flaky file under full load, passes alone).
+
+**Doesn't work yet:**
+- Maps: "Map not configured" everywhere until the Google keys exist (lists/counts still work).
+- Push notifications: need Firebase files.
+- The live backend doesn't have this work yet (not deployed — your go); the production APK needs it.
+- Real-phone test: not done (waiting for "phone ready").
+
+**Today's answers (owner's Monday message):**
+1. Backup — all commits on `backup/full-2026-10-23` (local HEAD = remote); main untouched.
+2. 0.37 h shift — CAUSE: the server subtracts "silent" windows >10 min (gross − connectivity gaps).
+   Deepak's phone sent nothing 18:44–20:47 IST because I had signed him out on the emulator to test as
+   other users (last ping 18:43:59, next 20:47:28). Rule worked as written; not an emulator pause.
+   LATENT ISSUE FOUND: gaps are measured from heartbeats, and the app heartbeats only after an upload —
+   so a technician in a no-signal area whose phone keeps CAPTURING fixes still loses that time.
+   PROPOSED (not done, needs your yes): when a gap closes, keep only the parts with no captured fix
+   (fixes uploaded late still prove presence); and warn before signing out during an open shift.
+3. Count DAYS — done on web + app (`0560d51`, `79dc81e`). Deepak, October: BEFORE 22 present, 100 %
+   → AFTER 19 present, 1 on leave, 86.4 % (19 of 22 working days). 23 Oct had 4 records.
+
+**WAITING FOR OWNER** (full list at the bottom of this log): Firebase files · move the key password ·
+Google Maps keys (Android + browser) · your yes on the gap fix (2 above) · "phone ready" · deploy go.
+
+## Instruction #1 — Overnight build brief
+Started: 2026-10-22 17:40 IST
+Status: done 2026-10-22 19:55 IST — see FINAL REPORT at the end of this section (device testing blocked)
+
+### Progress
+- 17:35 Stopped the local backend: it was still connected to the PRODUCTION cluster from the
+  earlier "run it locally" request. Nothing connects to production from here on.
+- 17:38 `backend/.env.local` now points `MONGODB_URI` at `mongodb://127.0.0.1:27017/smartrays_dev`
+  (one key edited in place; no values displayed). `backend/.env` still holds the Vercel pull and
+  is overridden by `.env.local`; the startup guard below makes a fallback to it impossible.
+- 17:40 Machine check: no Docker; not an administrator; 7.7 GB RAM; Windows Hypervisor Platform
+  not active (HypervisorPresent=False) — see "Blocked" for what this means for the emulator.
+
+### Phase 1 — Local database: DONE (18:00)
+- **Local MongoDB 8.0.17** (Community Server zip, checksum verified, no installer/admin needed) at
+  `D:\Tools\mongodb`, data in `D:\Tools\mongodb-data`, bound to 127.0.0.1:27017 only.
+  It runs as a background process of this session; to start it yourself:
+  `D:\Tools\mongodb\bin\mongod.exe --dbpath D:\Tools\mongodb-data --bind_ip 127.0.0.1 --port 27017`
+- **Startup guard** `4b2eae4`: outside production, `connectDatabase()` refuses any non-localhost
+  `MONGODB_URI` unless `ALLOW_REMOTE_DB=true`. Covers server, Vercel entry and every script.
+  20 tests, all failing before the guard existed; end-to-end check refuses in 1 ms, before any
+  connection attempt. Error message never contains the URI.
+- **Seed** `ae71fab`: `npm run seed:demo -- --reset` — 9 fake accounts (admin Arjun Mehra;
+  managers Neha Arora / Sandeep Rana; 3 field employees each), 2 teams, 21 leads (3 per stage),
+  8 Delhi NCR customers with contacts, contracts, owner + project manager, 13 payments,
+  10 services with subtasks, 6 leave requests (approved / pending / rejected / half day),
+  198 attendance days + 21,486 pings over 30 days; 3 people on shift now. Password `Demo@1234`
+  for all, emails `@demo.smartrays.test`. Refuses non-local databases even with ALLOW_REMOTE_DB.
+- Verified in real Chrome (Playwright driving the installed Chrome): demo admin signs in;
+  dashboard and attendance render at 1280 and 390 with no console errors and no sideways scroll.
+
+### Test-suite fixes found on the way (18:10)
+- `cf46312` Backend tests read the developer's `.env.local` (dotenv `override: true` ran under
+  Vitest): 11 lead-intake tests failed here, and test runs loaded real keys. Now hermetic.
+- `46496fd` Frontend push tests read `VITE_VAPID_PUBLIC_KEY` from the local env; now stub their own.
+- Baseline before any of my changes: backend 1150/1161 (the 11 above). After: backend **1191/1191**.
+
+### Phase 5 — project stages design: DONE (18:05, `13e153d`)
+`.context/project-stages-plan.md` — design only. Its §9 holds **15 questions for you**
+(payment split, subsidy pricing, DISCOM paperwork owner, PM Surya Ghar filing, WhatsApp budget, …).
+
+### Phase 2 — Customer complaint link: web + backend DONE and verified (18:30); app next
+**Reused** from the Tickets backend: the Ticket model (customer, assignee, status, history,
+comments), `PATCH /tickets/:id/status`, `/assign`, `/comments`, the scope rules (admin/manager see
+all, employees see assigned) and the existing assignment push. **Added**: complaint fields on
+Ticket (number, source, callback time, private photos, acknowledged/resolved times, escalation
+record), a per-customer link, public endpoints, routing, escalation, daily summary, ticket detail.
+No permission templates changed.
+
+What the owner gets:
+- **Link**: "Complaint link" on each customer page and each row of the customers table. One click
+  copies it and offers **Share on WhatsApp** (free wa.me link, ready English + Hindi message) and
+  **Make a new link** (kills the old one).
+- **Customer page** `/c/<token>`: name only, four big problem tiles, one text box, up to 3 photos
+  (shrunk on the phone before upload), callback time, Hindi lines under each label. Then
+  "Complaint no. 1004", and later the same link shows **Received / In progress / Resolved**.
+- **Routing**: Billing and Something else → account owner; Not working and Installation → project
+  manager; inactive → the other one → admin. Assignee gets a push + bell + sidebar badge. Admin does not.
+- **Complaints page** (sidebar): Waiting / In progress / Resolved, overdue first in red; open one →
+  one-tap **Call**, the customer's words and photos, **I'm on it** → **Mark resolved**; admin/manager
+  can hand it to someone else.
+- **Escalation**: not picked up in 4 h → assignee's manager; still not, 4 h later → admins. Not
+  resolved in 48 h → same ladder. Admin otherwise gets only one summary a day (from 9 AM IST).
+  On Vercel: runs on activity (complaint page, complaint list, the bell's poll) + a daily Vercel Cron
+  backstop at 09:00 IST (`/api/v1/tickets/escalations/run`, same credential as attendance cleanup).
+  Times are env-configurable (`COMPLAINT_ACKNOWLEDGE_HOURS` / `_RESOLVE_HOURS` / `_ADMIN_AFTER_HOURS`).
+- **Security**: 192-bit token stored only as a hash + an encrypted copy; one identical 404 for every
+  wrong link; no internal ids in any public response; photos checked by content (JPG/PNG/WebP,
+  ≤5 MB, ≤3) and kept private (signed 5-minute links for staff); rate limits in MongoDB (works across
+  Vercel instances): 60 page loads / 15 min and 5 complaints / hour per address, 20 / day per link.
+
+Tests: backend 30 new (all failing before), frontend 13 new (failing without the components).
+Real-browser run (Chrome, local DB): admin copies link (clipboard checked) → customer on 390 px
+raises "Not working" with a photo → No. 1002 → Deepak (project manager) sees it, photo loads, call
+button dials the contact, taps I'm on it → customer's page shows "In progress". Escalation: a
+complaint aged 5 h → Sandeep (Deepak's manager) alerted, admin not. 0 px sideways scroll at 390.
+Screenshots: `_advisor/screenshots/phase2-complaints/`.
+
+**Bug found and fixed** `9241406` (HIGH, likely live): signed-out visitors were redirected from
+`/forgot-password` and `/reset-password` to the login page — the emailed password-reset link
+could never be used. Reproduced in Chrome, fixed, 3 tests.
+
+**Needs from you / notes**
+- Test photos go to the production Cloudinary account (no separate dev account exists); local
+  uploads use folder `smartrays-dev/` and I delete each one by id after verifying. A free separate
+  Cloudinary account for development would be cleaner — your call.
+- Hindi: I added one short Hindi line under each label on the customer page; easy to remove.
+- `backend/vercel.json` already had `open-shift-reminders` **hourly**; Vercel's Hobby plan allows
+  only daily crons (noted in §7.74). The new complaint cron is daily. Check the plan before deploying.
+
+### Phase 3 — Verified site visits: DONE on backend + web + app (19:05); emulator blocked
+**Reused, not duplicated**: a visit **is a Service** (created through `createService` → assignee
+check, push, Services list; scope and "only the assignee" from Services — **no new permission
+keys**); the geofence test is the attendance rule, moved unchanged into
+`geo.service#evaluateFixAgainstFence` (attendance+location tests 199/199); the route is the
+existing location pings / history endpoint; photos use the same private-Cloudinary helper as complaints.
+
+What it does:
+- **Assign** (web, admin/manager): customer → what for (chips) → who → day → where exactly (the
+  customer's saved site, or "Find" the address on OpenStreetMap, or tap the map). The spot is saved
+  on the customer. A manager can pick customers their team owns **or project-manages** (the normal
+  customer list is by owner only, which showed the installation manager zero customers).
+- **App**: on that Service's screen — **I've arrived** → **Take a site photo** (back camera only,
+  no gallery) → **Mark visit done** (+ notes). Each press takes a fresh GPS fix; the server accepts
+  only inside the site's fence (`VISIT_RADIUS_METERS`, default 200 m; fixes vaguer than ±100 m
+  refused), Arrived only during an open shift, photos only if taken in the last 15 min, Done only
+  with ≥1 photo. Refusals read like "You are 19.3 km from the site. You can tap Arrived only at the
+  site." "Mark complete" can no longer finish a visit's Service from anywhere (server refuses too).
+- **Office view** `/visits` (sidebar "Site visits"): one day at a time, problems first, each with one
+  word and one sentence — **Verified** (arrived + done at site, route stayed), **Left early** (two
+  consecutive pings outside between Arrived and Done, or no Done by end of day), **Not at site**
+  (day passed with no Arrived — the app allows Arrived only at the site), **At site now**,
+  **Not started**. Opening a visit shows the site circle, that day's route, Arrived/Done/photo points,
+  the photos stamped with time and distance, and notes.
+
+Tests: backend 23 (all failing before), web 4, app 7 (all failing without the code). Suites:
+backend 1214 / web (complaint+visit+touched files) green / app 156/156.
+Real Chrome (local DB): seeded week shows Verified ×4, Left early ("phone left the site at 11:47"),
+Not at site (route went to Connaught Place instead of DLF Phase 3), At site, Not started; route
+drawn; assigning a visit through the form works for the installation manager; 0 px sideways scroll
+at 390. The app's calls run against the local backend as Deepak: photo at site accepted, Done from
+Delhi refused ("17.2 km from the site"), Done at site → Verified; web shows the stamped photo.
+Screenshots: `_advisor/screenshots/phase3-visits/`.
+
+**Blocked — emulator**: this laptop has no hypervisor enabled (HypervisorPresent=False), I am not an
+administrator, and there is no JDK/Android SDK. Running the app needs you (admin) to: install JDK 17
+and Android Studio (SDK + emulator), enable "Windows Hypervisor Platform" (Windows Features) and
+reboot. RAM is 7.7 GB — an emulator will be tight; a real Android phone over USB is the better
+test. All app changes tonight are covered by Jest only.
+
+### Phase 4 — Find and fix issues: DONE (19:45)
+Walked every page as **admin** (18 pages), **manager** (13) and **employee** (13), each at 1280 and
+390 px in real Chrome, recording console errors, failed API calls and sideways scroll; then
+exercised the main actions (complaint flow, visits, pay run, reports PDF/Excel for all 6 modules,
+live map/history, new-lead form, leave approval). Admin and manager: **0 console errors, 0 failed
+API calls, 0 px sideways scroll on every page.** The app was not walked (no emulator).
+
+| # | Sev | Issue | Status |
+|---|---|---|---|
+| 1 | HIGH | Signed-out visitors were bounced from `/forgot-password` and `/reset-password` to login — the emailed reset link could not be used (likely live in production) | **Fixed** `9241406` |
+| 2 | HIGH | Backend tests read the developer's `.env.local` (11 failures here; real keys loaded in tests) | **Fixed** `cf46312` |
+| 3 | HIGH (product) | Managers see customers by **owner** only: the installation manager (whose team are project managers) sees **zero** customers | **Question for you** (Q4) — not changed (permissions) |
+| 4 | MED | Payroll "Run payroll" for the **current, unfinished** month pays every day of the month (only marked absences deduct); no warning | **Not changed** (payroll) — recommend a warning |
+| 5 | MED | Attendance "Attendance Rate (of 22 working days)" divides the records in view by the month's weekdays — in the org-wide "Today" view 3 people present shows **13.6 %** | **Not changed** (attendance figure) — recommend hiding it unless one person/month is selected |
+| 6 | MED | Header check-in / break / check-out were icon-only (meaning only in a hover tooltip) | **Fixed** `d2e1cb6` |
+| 7 | MED | Leave Approve/Decline were a bare tick and cross | **Fixed** `defcad5` |
+| 8 | MED | Dashboard "Open Tickets" widget pointed nowhere and counted "unassigned" | **Fixed** `eef9ef9` → "Customer complaints": Waiting / Overdue / link |
+| 9 | LOW | Employee opening `/payments` by address: uncaught 403 error behind "Not authorized" | **Fixed** `444ac57` |
+| 10 | LOW | Employee opening `/customers` by address: two 403 API calls (page itself fine) | Open |
+| 11 | LOW | Dates use the browser's locale (`toLocaleString()` in ~20 places): a US-English browser shows 10/23/2026, 1:00:00 PM | Open — one shared en-IN formatter recommended |
+| 12 | LOW | Leads page on a phone: 9 "Needs attention" cards before the table | Open |
+| 13 | LOW | Frontend tests near the 5 s timeout are flaky on this laptop (customer wizard, lead call log) | Open — raise `testTimeout` |
+| 14 | LOW | ESLint `react-hooks/set-state-in-effect` fails across existing hooks (and new code following them) | Open — repo-wide decision |
+| 15 | LOW | Unused, end-of-life `mongodb@3.7` dependency in backend `package.json` (nothing imports it) | Open — remove with your OK (changes the lockfile) |
+| 16 | INFO | `vercel.json` already had an **hourly** cron; Vercel Hobby allows only daily | Open (deploy-time) |
+| 17 | INFO | Live map base layer shows "API KEY REQUIRED" (CARTO) | Left open as you instructed |
+| 18 | INFO | Global gotcha: antd's unlayered reset beats Tailwind on `<button>` text colour and `<p>` margins | Worked around in new code; noted |
+
+Test photos uploaded to the production Cloudinary account during verification (3, all under
+`smartrays-dev/`) were **deleted by id**; the folder is empty.
+
+### Phase 4 — late fixes (19:50)
+- #10 fixed `132e10f`: `/customers` shows "Not authorized" without customers.view, before any fetch.
+- #13 fixed `147b31f`: frontend `testTimeout` 15 s (was 5 s). One file still flakes **only under
+  full-suite load** on this 7.7 GB laptop: `UserManagementPage.test.jsx` deactivate tests (27/27 when
+  run alone; the same file also failed in the first full run, before any of tonight's web changes).
+
+---
+
+## FINAL REPORT — Instruction #1 (2026-10-22, 19:55 IST)
+**Status: done**, except the device/emulator part, which this machine cannot run (see Blocked).
+35 local commits on `backup/full-2026-09-25` (`3dd2a30` → this one). **Nothing pushed, nothing
+deployed, no Vercel change, production MongoDB never touched.**
+
+### Built and verified
+1. **Local database (Phase 1)** — MongoDB 8.0.17 on 127.0.0.1; a guard that refuses any non-local
+   database outside production unless `ALLOW_REMOTE_DB=true`; `npm run seed:demo -- --reset` with
+   realistic fake data (9 people, 2 teams, 21 leads, 8 customers, payments, services, leave, 30 days of
+   attendance + 21k pings, 8 site visits). Password `Demo@1234`, emails `@demo.smartrays.test`.
+2. **Customer complaint link (Phase 2)** — per-customer link (copy / WhatsApp share in one click),
+   phone-friendly public page with Hindi lines, routing to account owner / project manager / admin,
+   push + badge for the assignee, status on the same link, escalation 4 h / 48 h → manager → admins,
+   one admin summary a day, rate limits, private photos. Web + backend verified end to end in Chrome;
+   app screens built (Jest only).
+3. **Verified site visits (Phase 3)** — assign on a map; Arrived / photos / Done accepted only at the
+   site (accuracy-aware fence, open shift, live photo, ≥1 photo); verdicts Verified / Left early /
+   Not at site / At site now / Not started computed from the route; office view next to the day's
+   route. Web + backend verified in Chrome; the app's server calls verified with curl; app screens
+   Jest only.
+4. **Issues (Phase 4)** — 18 logged; 9 fixed tonight, including a likely-live HIGH bug (password-reset
+   pages unreachable when signed out). See the Phase 4 table.
+5. **Installation stages (Phase 5)** — design only, `.context/project-stages-plan.md`.
+
+Tests at the end: **backend 1214/1214**, **app 156/156**, **web 969/973 in a full run** (the 4 are
+the load-flaky file above; 27/27 alone). Every new test was shown failing before its change.
+
+### Still broken / not done
+- **App not run on a device or emulator** (no hypervisor, not admin, no Android SDK here).
+- Live map base layer watermark (CARTO) — left open as you said.
+- Phase 4 open items: #3 manager customer visibility, #4 payroll mid-month warning, #5 attendance
+  rate, #11 date formats, #12 leads cards on phones, #14 lint rule, #15 unused mongodb@3.7, #16 cron plan.
+- The other open items from earlier (dev/prod split in production, privacy policy, Play Store,
+  production crons, VAPID key, mileage rate, photo consent, ticket categories) — untouched as instructed.
+
+### Questions waiting for you
+1. **Push / deploy** — review the 35 commits and say go. Before deploying: on Vercel set `CRON_SECRET`
+   (or `ATTENDANCE_CLEANUP_TOKEN`) so the daily complaint check can run; optional `COMPLAINT_*_HOURS`,
+   `VISIT_RADIUS_METERS`; check the Vercel plan allows the crons in `vercel.json` (one is hourly).
+2. **Escalation timings** — keep 4 h (not picked up) / 48 h (not resolved) / +4 h to admins, and the
+   9 AM daily summary?
+3. **"Something else" complaints** go to the account owner. OK, or to the admin?
+4. **Manager customer visibility** — should a manager also see customers where their team is the
+   *project manager* (today: owner only, so the installation manager sees none)? Permission change.
+5. **Visit radius 200 m** and "Arrived only after checking in" — OK?
+6. **Complaint form** — add an optional "your name / phone" field (companies have several contacts)?
+7. **Hindi lines** on the customer page — keep?
+8. **Payroll mid-month warning** and the **attendance-rate fix** — may I change these? (Both touch
+   areas you reserved.)
+9. **Cloudinary** — a free separate account for development, so test photos never touch production's?
+10. **Remove the unused `mongodb@3.7`** dependency?
+11. **Device testing** — install Android Studio + JDK 17 and enable Windows Hypervisor Platform (admin,
+    reboot), or plug in a real Android phone (better on 7.7 GB RAM).
+12. The **15 questions** at the end of `.context/project-stages-plan.md` (§9).
+
+### Recommended next
+1. Review and deploy Phases 2–3 together with the password-reset fix (it is likely broken on live).
+2. Test the app on one real phone: complaint push → I'm on it; a site visit at a real address;
+   tracking through a full shift on a Xiaomi/Oppo/Vivo (the open OEM question).
+3. Split dev and production databases on the server side too (locally it is now enforced).
+4. Then the stage tracker from `project-stages-plan.md`, once §9 is answered.
+
+### Local machine state (for whoever picks this up)
+Running as background processes of this session (they stop when the session ends): MongoDB
+(`D:\Tools\mongodb`, data `D:\Tools\mongodb-data`), backend on :5000, frontend on :5173.
+`backend/.env.local` = the Vercel pull with local overrides (local `MONGODB_URI`, `NODE_ENV=development`,
+`VERCEL=1`, `CLOUDINARY_FOLDER_ROOT=smartrays-dev`, a local-only `CRON_SECRET`). Browser scripts used
+for verification are in `D:\Tools\verify` (outside the repo).
+
+---
+
+## Chat request 2026-10-23 — fix the remaining issues (owner's answers)
+Status: done (11:00–12:05 IST). Local only; nothing pushed or deployed.
+
+| Item | Done | Verified | Commit |
+|---|---|---|---|
+| Managers see customers their team project-manages (Q4) | yes | test (fails before); Chrome 1280+390: installation manager 0 → 8 customers | `0bfb4c8` |
+| Payroll warning for an unfinished month (Q8) | yes | test (fails before); Chrome 1280+390 | `f00412c` |
+| Attendance rate fix (Q8) | yes | 8 tests (fail before); Chrome 1280+390, 3 views | `467eee5` |
+| Dates DD MMM YYYY everywhere — web | yes | tests + source scan (fail before); Chrome forced to en-US, 9 pages × 2 widths, 0 slash dates; build passes | `23e660e` |
+| Dates DD MMM YYYY — app | yes | tests + scan (fail before); Jest only (no device) | `e78da65` |
+| Leads page usable on a phone | yes | 2 tests (fail before); Chrome 390 + 1280 | `eeefcbd` |
+| Remove mongodb@3.7 (Q10) | yes | test (fails before); backend suite 1219/1219 after | `0104571` |
+| Hourly cron → daily (Vercel Hobby) | yes | test holds every cron to ≤ daily (failed before) | `2c2fc82` |
+| Map tiles: CARTO → OpenStreetMap, one constant | yes | tests (fail before); Chrome 1280+390: tiles from tile.openstreetmap.org, OSM credit shown | `e985aec`, `2f4bdb3` |
+| Complaint form: optional name + phone (Q6) | yes | tests (fail before); Chrome 390: form → PM sees caller, Call dials their number | `c9e3ebb`, `29eb22f`, `20193c8` |
+| Check-in required before Arrived (Q5) | already built 2026-10-22 | test (failed before then); re-checked live today: Ritu not checked in → "Please check in first" | `0c2a2a5` |
+
+Attendance rate — old: (present + ½ half day) ÷ Mon–Fri days in the WHOLE month; new: (present +
+½ half day) ÷ (people in view × Mon–Sat days from the period start up to today), max 100 %, "—" before
+any working day. Why: the old one divided a whole team's days by one person's month (3 of 8 present =
+13.6 %), counted future days, and left Saturdays out of the bottom while worked Saturdays counted on top.
+
+Suites: backend 1224/1224, app 160/160, web 986/989 (3 = UserManagementPage, flaky only under
+full-suite load; 27/27 alone). Screenshots: `_advisor/screenshots/fixes-2026-10-23/`.
+
+---
+
+## Chat brief 2026-10-23 — Complaints redesign (one public link, Vinay assigns)
+Status: done (13:00–15:40 IST). Local only; nothing pushed or deployed.
+Owner's answers used: assign picker = all active staff; keep the 9 AM summary (to assigners);
+typed address + optional GPS; preferred time = time of day; permission = complaints.view_all +
+complaints.assign (admin by default, grantable).
+
+| Item | Verified | Commit |
+|---|---|---|
+| complaints.view_all / complaints.assign permission | test (fails before) | `16047e1` |
+| One public form; requirement → lead; phone match; status token. Removed: per-customer links + auto-routing. Reused: rate limiter, photo checks, number counter, private photos | 9 tests (fail before) | `3454cc6` |
+| Staff API: list, detail, assign (+priority, visit date), technician steps, photos, send-back, notifications, history; /tickets no longer shows complaints | 15 tests (fail before) | `3d7f012` |
+| Reminders: unassigned 4 h, visit date passed, daily summary to assigners (config: COMPLAINT_ASSIGN_REMINDER_HOURS, COMPLAINT_VISIT_GRACE_HOURS) | 8 tests (fail before); live through the cron endpoint | `4097774` |
+| Web: form, status page, share link, list, complaint page | tests (fail before); Chrome 1280 + 390 full loop | `fa3942b`, `ba6254a`, `d48ae51`, `f8f9366`, `d505de6` |
+| App: admin signs in; push routing; list/detail/assign/photo/send-back | Jest (fail before); emulator walk-through | `e1ac689`, `d5e04f1`, `20730d8`, `6e6d61e`, `071d15d`, `1a0bbf0` |
+
+Bugs found while testing and fixed: invisible "See the status" button (antd link reset); phone filters
+cut off; **app kept the previous person's permissions after sign-out (pre-existing)**; app history rows
+drawn over each other. Screenshots: `_advisor/screenshots/complaints-redesign/`.
+Test data and its 3 dev-folder Cloudinary photos were deleted afterwards.
+
+## Chat brief 2026-10-23 — company/household name only when the phone does not match (MASTER BRIEF item 2)
+Status: done (15:00–15:55 IST). Owner's answers: per-customer coded link comes BACK; "Your name" stays
+required; address optional when matched, required when not.
+
+- Phone check `POST /public/complaints/check-phone` → only `{ matched }`. **Limits chosen: 10 per 15 min
+  per address, 300 per hour overall** (submit stays 5/hour/address).
+- Server enforces: not matched → company/household name + address required (also for requirements).
+- Per-customer link with a code restored (`/c/:token`, prefilled, no phone check); customer page shares it.
+- Vinay: typed name, "Did you mean …?", Link, customer search, "Save <number> as a contact for …?".
+
+Verified: 15 backend tests + web/app tests (all failed before); Chrome 390: matched → no field; unmatched
+→ field, empty refused, sends with name; API without name → 400; check-phone 11th call → 429; own link
+prefilled; Did you mean → Link → Save contact → number now matches. Screenshots:
+`_advisor/screenshots/complaint-identify/`.
+Commits: `f68177d`, `d8be41a`, `edfe299`, `e7ade23`, `f08adbd`, `0d699dd`.
+
+## MASTER BRIEF (2026-10-23, afternoon) — progress
+- Item 1 — all suites rerun (16:05): backend 1242/1242, app 172/172, web 1003/1005 → the 2 failures:
+  DashboardPage test still expected the old tickets grant to show complaints (updated, `c98635d`);
+  UserManagementPage = the known full-load flake (passes alone). Screenshots committed (`9b6fcdc`).
+- Item 2 — done (see the entry above).
+- Item 3 — Phase 2 device testing on the EMULATOR (no real phone connected yet), 16:10–17:20, local backend:
+  | Flow | Result |
+  |---|---|
+  | Login (employee, manager, admin) | ✓ |
+  | Tracking permissions: disclosure → location → notifications → "Allow all the time" | ✓ — **bug fixed** (`4c7899b`): "Turn on" during an open shift opened the check-in camera |
+  | Check-out and check-in, live photo + GPS | ✓ |
+  | Pings reach the server (2-min interval) | ✓ stored ~2 s after capture |
+  | Screen off 5 min | ✓ pings continued, position moving |
+  | App swiped away from Recents | ✓ pings continued (foreground service) |
+  | Phone reboot, app NOT opened | ✓ tracking restarted by itself ~30 s after boot |
+  | Offline 6 min (airplane mode) | ✓ 3 queued pings uploaded 1 min after reconnect, original capture times kept |
+  | Leave apply (employee) | ✓ |
+  | Leave approve (manager) | **gap fixed** (`0e9c2ec`): the app could not approve — added Approve / Decline on the Team tab; ✓ on device |
+  | Services + subtask tick | ✓ (saved on the server) |
+  | Attendance history | ✓ |
+  | Payslips | ✓ empty state; after approving the LOCAL October draft, the PDF opens in the phone's viewer |
+  | Complaints (admin + technician) | ✓ (earlier today) |
+  | Site visit: refused when not checked in, refused 3.0 km away, Arrived at site, live photo, Done | ✓ |
+  | Push notifications | NOT TESTABLE — needs Firebase files (see WAITING FOR OWNER) |
+  Notes: the app has no in-app notifications list (only push banners) — listed for item 8. A check-out
+  at 16:52 was caused by my adb driver tapping from a stale screen dump (driver fixed), not by the app.
+  The local October payroll draft was approved to test payslips (local data only).
+  Screenshots: `_advisor/screenshots/phase2/`.
+  **Unexplained:** Deepak's shift was checked out at 17:31 IST with a real live photo (camera opened inside
+  the app). No code path checks anyone out automatically; most likely my driver again, but not proven —
+  to watch on the real phone.
+- Item 4 — LIVE EMPLOYEE STATUS, backend + web done (`da6af9e`, `de1d37d`, `96d50b0`, `1fa19e4`):
+  device report on pings, location-off events, status for every person, day timeline, manager push,
+  web Live Map counts / problems first / coloured markers / a person's day (Chrome 1280 + 390 px).
+  App side done 18:30–18:55 (`9cde5ac`, `b087672`, `e426abe`):
+  - Team tab "Live" (manager + admin): tappable counts, status-coloured markers, list problems first,
+    tap a marker/person → card → "Open their day" (status now + timeline); refreshes every 45 s.
+    Map markers were invisible with MapLibre ViewAnnotation on Android → switched to Marker (fixed).
+  - Home "What the office sees" (employee): own status + fix-it button (location settings / Wi-Fi /
+    tracking screen); the shift card now says "Tracking paused — location is off" instead of "active".
+  - Phone sends speed, battery, charging, location on, network with every fix (native queue v2 —
+    the upgrade kept queued fixes); GPS switched off/on → event queued and sent at once when online;
+    permission removed during a shift → "location off (permission revoked)" once.
+  - Emulator (debug build, local backend): GPS off → server had `location_off/gps_off` 0.4 s later,
+    manager API + app showed Deepak "Location off"; Home card showed it with "Turn on location", which
+    opened Location settings; GPS on → `location_on` 1 s later. Pings stored with
+    `{battery 100, charging false, locationOn true, network wifi}`. Manager Team → Live screenshots in
+    `_advisor/screenshots/live-status/app-*.png`.
+  - Tests: app 191/191 (new: Team Live, MyStatusCard, live.utils, flush device report + events,
+    permission events, location-off card state — each shown failing before its change).
+  - Not tested on device: the manager PUSH after 15 min (needs Firebase — backend tests cover the
+    notification record).
+- Item 5 — ATTENDANCE UI done 18:55–19:05 (`677f9fb`, `e095422`, `4b49993`), no rule changed:
+  - Home shift card: big Check in / Check out; "Checked in at 6:23 PM · working 0h 15m", tracking
+    status right under it.
+  - Check-in steps: Check in → Take photo → Check in (3 taps; the tracking notice only the first time).
+    Every failure has words + a fix: camera denied/blocked, location denied/blocked, poor fix, GPS timeout,
+    no internet, server refusal (server's words) — added "Turn on location" when location is off.
+  - Me → Attendance history: month calendar (present green, half day amber, absent red, on leave purple,
+    on shift blue, Sundays plain), tap a day for its records; summary = the WEB's own rule copied
+    (present + ½ half day over Mon–Sat working days so far) + hours worked.
+  - Managers/admins: "Today at a glance" on Home — On shift · Need attention · Not checked in · Checked
+    out · On leave; each opens Team → Live filtered; "Open live map" = the live map in one tap (item 8).
+  - Emulator as Sandeep (manager): glance 2/1/1/0/0, "Not checked in" → Live list with just Ritu;
+    his October calendar 18 present, 156.55 h, 90% of 20 working days. Screenshots
+    `_advisor/screenshots/attendance-ui/`. App tests 201/201.
+- Item 6 — SALES ASSOCIATES done 19:05–19:12 (`6923f08`, `58b0ac7`): they get the employee screens
+  (Home with check-in + tracking + "What the office sees", Services, Leave, Me). Payslips is hidden
+  for anyone without `payroll.view` — the server refuses own payslips without it (sales associates and
+  managers have no payroll grant by design). Role shows as "sales associate".
+  Emulator: created ONE local demo user (local dev DB only) Kavita Sharma, sales_associate,
+  kavita.sharma@demo.smartrays.test / Demo@1234, manager Sandeep; signed in, walked the tabs, saw the
+  tracking notice, checked in with photo + GPS, tracking active. Screenshots
+  `_advisor/screenshots/sales-associate/`. App tests 202/202.
+- Owner's away-until-Monday list, (2) + (3), 18:00–18:30:
+  - App icon recreated (`a013ac2`) by `app/scripts/generate-icons.mjs` from the logo: every density,
+    adaptive + round + themed monochrome, background #fbfbfa = splash, `app/store/play-icon-512.png`.
+    Checked on the emulator: clean, no dark fringe (`_advisor/screenshots/release-apk/01-app-drawer.png`).
+  - Release setup (`cb245ee`): signing from SMARTRAYS_UPLOAD_* (falls back to the debug key, says so),
+    R8 on with `-keep class com.smartrays.crm.BuildConfig { *; }`, production = HTTPS only, localtest
+    adds plain http. `app/scripts/build-release.sh localtest|production`.
+  - No upload key on this laptop → built `app/dist/smartrays-localtest-NOT-FOR-PLAY-debugkey-1.0.apk`
+    (105 MB, R8 on, debug-key signed — installs on a phone, NOT for Play). API host found in the APK
+    (classes.dex + resources.arsc). Installed on the emulator with Metro stopped: login ✓, home data ✓,
+    check-in with live photo + GPS ✓, tracking disclosure → "Allow all the time" ✓, foreground tracking
+    service ✓, first ping stored by the local backend ✓.
+- Item 7 — GOOGLE MAPS done 19:15–20:05 (`a987813`, `53a5a1c`, `dbb7c2f`; side fix `cc1706b`):
+  - App: react-native-maps with the Google provider on the Team → Live map (MapLibre removed). Key from the
+    untracked env file (GOOGLE_MAPS_API_KEY in app/.env / .env.localtest / .env.production) → manifest.
+  - Web: the official Maps JavaScript API via @vis.gl/react-google-maps (+ @googlemaps/markerclusterer) for
+    every map — Live Map, Location History, attendance map, site visits. Leaflet removed entirely (no tiles).
+    Key from frontend/.env.local (VITE_GOOGLE_MAPS_API_KEY).
+  - No key exists yet (backend/.env's GOOGLE_MAPS_API_KEY is a 26-char placeholder, not a real key), so
+    every map shows "Map not configured" — the lists, counts and timelines around it all still work.
+    Checked: web in Chrome 1280/390 (no Maps request, no console error, no overflow); app on the emulator.
+    Screenshots `_advisor/screenshots/google-maps/`. No paid extras (no Places/Directions/Geocoding).
+  - SHA-1 for the Android key restriction — debug: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
+    (React Native's standard debug keystore). Release/upload: no upload key on this laptop (see waiting list);
+    for Play builds also add the "App signing key" SHA-1 from Play Console.
+  - Side fix found while testing: installing an app update during a shift killed tracking until the app was
+    opened — now restarts by itself (MY_PACKAGE_REPLACED), verified on the emulator.
+  - Web tests: map suites 327/327; the full run has load-timeout flakes on this 7.7 GB laptop with the
+    emulator up (each failing file passes alone) — full rerun with the emulator off is in item 11.
+- Item 8 — GAPS + POLISH done 20:05–20:40 (`5ffea1d`, `3be814a`, `99b79fe`, `c3053c6`, `7555150`):
+  App vs web, per role (✓ = in the app):
+  | | Employee / Sales associate | Manager | Admin |
+  |---|---|---|---|
+  | Check in/out, tracking, own status | ✓ | ✓ | (not field staff) |
+  | Services / complaints | ✓ own | ✓ team + assign | ✓ all + assign |
+  | Leave apply / approve | ✓ apply | ✓ approve/decline | ✓ |
+  | Live status, map, person's day | — | ✓ team | ✓ everyone |
+  | Today at a glance / Open live map | — | ✓ | ✓ (one tap from Home) |
+  | Notifications | ✓ NEW list + bell | ✓ | ✓ |
+  | Attendance calendar + summary | ✓ | ✓ | ✓ |
+  | Payslips | ✓ if payroll.view | hidden (server refuses) | ✓ |
+  | Leads, customers, payments, AMC, reports, exports, payroll runs, permissions, users | web only (by design) | web only | web only |
+  - Web dashboard: "Live staff" widget for admin/manager — counts + "Open live map →" lands on the Live Map
+    tab (`?tab=live-map`). Chrome 1280/390 OK.
+  - App: in-app notifications (bell with unread count on Home + list, mark read/all) — the manager's
+    "no signal / location off" alerts are visible without push. Tapping one opens Team → Live (Need
+    attention).
+  - BUG FIXED: push/notification taps navigated to a tab name from the root navigator, which React
+    Navigation ignores ("not handled by any navigator") — every push tap would have landed nowhere.
+    Now routed through MainTabs; verified on the emulator via the notifications list.
+  - App: one offline banner on every screen (shared frame); empty / error / loading states were already
+    uniform through ListState / skeletons.
+- Item 9 — TEST APK done 20:35–20:55 (`0ccca69`, `0b9aeee`):
+  `app/dist/smartrays-localtest-NOT-FOR-PLAY-debugkey-1.0.apk` — 66 MB (68,290,232 bytes; was 105 MB before
+  MapLibre left), all 4 CPU types, R8 on, release build, signed with the DEBUG key (no upload key here —
+  installs on any phone, NOT for the Play Store). API = http://192.168.1.8:5000/api/v1 (this laptop on Wi-Fi;
+  the phone must be on the same Wi-Fi and the backend running). API host verified inside the APK.
+  - BUG FIXED: the first build crashed at start — R8 renamed WorkManager's Room database (pulled in since
+    react-native-maps). Keep rules added; rebuilt.
+  - Tested on the emulator with Metro STOPPED: manager — Home glance 3/3/1/0/0, bell 9+, notifications list
+    with the real staff alerts, Open live map → Team Live ("Map not configured", list + counts), person's
+    day timeline; employee — login, Home "Checked in at 6:23 PM · working 2h 24m", "What the office sees",
+    tracking resumed on sign-in, attendance calendar + summary, CHECK-OUT and CHECK-IN with the camera +
+    GPS, pings uploaded with the device report, GPS off/on events sent within 1 s.
+  - Seen, not changed (owner's rules): the server recorded 0.37 h for a 6:23–8:48 PM shift; and the month
+    summary (the web's rule, copied) counts RECORDS, so a day with several shifts counts several times
+    ("21 present" in a 20-working-day month) — see WAITING FOR OWNER 5.
+- Item 10 — PRODUCTION APK built 20:55–21:00:
+  `app/dist/smartrays-production-NOT-FOR-PLAY-debugkey-1.0.apk` — 66 MB, R8 on, API
+  https://smartrays-crm-backend.vercel.app/api/v1 (the host the web's /api proxy points at; host verified in
+  the APK), web link https://crm.smartrayssolutions.com. HTTPS ONLY — checked in the built manifest:
+  usesCleartextTraffic=false, network_security_config_production. Signed with the DEBUG key because there is
+  no upload key here → NOT for the Play Store; re-run `scripts/build-release.sh production` once the
+  SMARTRAYS_UPLOAD_* properties exist and it signs with the upload key.
+  - Smoke test: installed on the emulator, starts to the login screen, no crash. NOT logged in — that would
+    use the live backend and production database (not without your go). Test APK put back afterwards.
+  - Heads-up: the live backend does not have today's endpoints yet (live status, timeline, status events,
+    complaints redesign…) until the backend is deployed (your go) — until then those parts of this APK
+    would show errors against the live server.
+- Item 11 — DEPLOY READINESS REPORT (2026-10-26, NOT deployed): `_advisor/deploy-readiness-2026-10-26.md` —
+  ready to deploy on your go: backend 1265/1265, app 212/212, web 1016 (one known flaky file); no new required
+  env vars; 2 new daily crons on existing secrets (check the plan's cron limit); DB changes additive only (no
+  migration); order backend → web → production APK.
+
+### FINAL — MASTER BRIEF (2026-10-26)
+All 11 items done: 1 suites + screenshots · 2 complaint company-name rule · 3 phase-2 device tests ·
+4 live employee status (backend, web, app, native) · 5 attendance UI · 6 sales associates · 7 Google Maps
+(app + web, "Map not configured" until keys) · 8 gaps + polish (notifications, dashboard live staff, offline
+banner, push-tap fix) · 9 TEST APK · 10 PRODUCTION APK (now signed with the new upload key) · 11 readiness
+report. Bugs found and fixed along the way: tracking dead after an app update, release crash (R8 + WorkManager),
+push taps landing nowhere, invisible map markers, a date-rule violation. Open: the connectivity-gap payroll fix
+(your yes), keys/Firebase, real-phone test, deploy.
+
+### WAITING FOR OWNER
+1. Firebase: `app/android/app/google-services.json` + backend FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL /
+   FIREBASE_PRIVATE_KEY (local) — needed to test push on the phone.
+2. Signing key: path to `smartrays-upload.jks` and `D:\Tools\gradle-home\gradle.properties`
+   (SMARTRAYS_UPLOAD_STORE_FILE / _STORE_PASSWORD / _KEY_ALIAS / _KEY_PASSWORD) — needed for items 9–10.
+3. A real phone over Wireless debugging (Developer options → Wireless debugging → pair) for device tests.
+4. Google Maps keys (Google Cloud — creating the project/billing is yours): an ANDROID key restricted to
+   package com.smartrays.crm + the SHA-1s above ("Maps SDK for Android" only) → app/.env.production and
+   .env.localtest as GOOGLE_MAPS_API_KEY; a BROWSER key restricted to the CRM's domains ("Maps JavaScript
+   API" only) → frontend/.env.local locally and VITE_GOOGLE_MAPS_API_KEY in Vercel (your go). Until then
+   maps say "Map not configured".
+5. Two attendance numbers to confirm (no rule was changed): (a) Deepak's shift 6:23–8:48 PM got
+   workingHours 0.37 from the server — expected (e.g. only tracked time counts), or a bug to look at?
+   (b) The month summary (web and app, same rule) counts attendance RECORDS; with two shifts in a day that
+   day counts twice. Count DAYS instead? Your call — it changes a displayed calculation.
+
+## 2026-12-03 — Backup, payroll gap rule, crons (NOT deployed)
+- Backup: the uncommitted leave-row fix was finished work (test fails without it). Committed `af5ba4a` and pushed
+  to `backup/full-2026-12-03` (main untouched). `_advisor/demo/` (58 MB of screenshots and videos) is left
+  uncommitted on purpose.
+- Payroll gap rule (owner's yes): `657e8a6`. Deepak 23 Oct stays 0.37 h (signed out, no fixes). Offline-queue
+  test case 0.35 → 2.42 h. Details and the "watch" list are in `deploy-readiness-2026-10-26.md`.
+- Crons: 3 daily jobs fit every Vercel plan (100 per project; Hobby = daily only, fires within the hour). Not merged.
+- Tests: backend 1272/1272, web all but the known flaky file, app 213/213 serially. Fixed a date time-bomb test
+  (`1265c43`). Run the tests from `D:\`, not `d:\` (Vitest "failed to find the runner").
+- Still WAITING FOR OWNER: Firebase · Maps keys · move the key password · "phone ready" · deploy go.
+
+## 2026-12-03 (later) — Owner's decisions: past shifts, approved payroll, Maps key (NOT deployed)
+- Past shifts closed before the deploy keep their hours. No recalculation, nothing written.
+- Late fixes after the month's payroll is APPROVED/PAID: the hours stay; the difference goes to
+  `lateHoursCorrections`, and admins get an "attendance_late_hours" notice suggesting a payroll adjustment.
+  3 tests failed before the change; backend 1277/1277.
+  Note: pay is from day counts, so the hours difference is information; any money is the admin's call.
+- Readiness report: HARD BLOCKER added — `VITE_GOOGLE_MAPS_API_KEY` in the frontend Vercel project before the web
+  deploy (live maps are Leaflet today, the branch uses Google Maps, and the key is baked in at build). Firebase
+  may follow the deploy.
+
+## OVERNIGHT 2026-12-03 → 12-04 (owner away until the afternoon) — NOT deployed
+Brief: free map · full web test in Chrome (3 roles × 1280/390) · app test on the emulator · rebuild APKs ·
+readiness report · final summary at the top. Screenshots: `_advisor/screenshots/overnight-2026-12-03/`.
+
+### Item 1 — Free map (OpenStreetMap), Google Maps removed
+- Reverted `53a5a1c` (web) and `a987813` (app) together. Applied with no conflicts: no later commit touched a map
+  file. Web: Leaflet + `leaflet.markercluster` are back, `@vis.gl/react-google-maps` / `@googlemaps/markerclusterer`
+  are gone. App: `@maplibre/maplibre-react-native` is back with **Marker** (the ViewAnnotation-invisible fix was
+  already in it), and `react-native-maps` is gone, along with its manifest key and gradle entries.
+- KEPT `dbb7c2f`: not a map change. It's the live-status panel's date key without toLocale*String, plus a lint fix.
+  Reverting it would only bring back a date-rule violation. Also kept: `cc1706b` and everything after the switch.
+- One tile constant per side (`mapTiles.constants.js`), OpenStreetMap credit on every map (LeafletMapView,
+  VisitMap, app TeamMap).
+- Google key variables gone from code, env examples, frontend README, readiness report. The hard blocker was dropped.
+- NOT removed: backend `GOOGLE_MAPS_API_KEY`. It's the Distance Matrix key for travel kilometres (payroll travel
+  total), not a map, and it's required on the live server → WAITING FOR OWNER.
+- Added 4 app tests for the MapLibre TeamMap (tiles from the constant, credit on, Marker not ViewAnnotation,
+  status colour, tap selects). Web map tests 354/354; app 214/214 serially.
+- In-browser / emulator check of every map screen: done in items 2 and 3 (screenshots there).
+
+### Item 2 — Full web test in real Chrome (local backend + local DB), DONE
+How: Playwright on real Chrome (`D:\Tools\verify\overnight-*.mjs`). Page walk of every page for admin,
+manager and employee at 1280 and 390, plus every action below at both widths. Screenshots are in
+`web-walk/`, `web-maps/`, `actions/` and `flows/` (with `flows/complaints/`).
+
+**Maps (item 1 checked in the browser):** dashboard widget, live map (status colours red/blue/orange/violet,
+tap popup, today's route), clusters in location history, attendance location modal, site-visit detail with
+geofence circle and route. OSM tiles load and the credit shows on every map. No sideways scroll, no console
+errors at either width.
+
+**Actions that work (both widths):** forgot password (generic answer) · reset with a bad token (clear message) ·
+lead add (2 steps) / board / convert to customer / export / import (3-step wizard; a duplicate phone is
+skipped and reported) · customer add (5-step wizard) / contact / contract / payment / share complaint link ·
+payments page · service with subtasks + ticking a subtask · payroll draft → review → PDF/Excel → **approve
+(November, local DB) → 8 payslips, PDF downloads** · all 12 report exports (6 reports × PDF/Excel) ·
+notifications · new user (role "Executive" = employee) · create team · both permission tabs ·
+**leave**: employee applies twice → manager (Sandeep, Team view) approves one, declines one with a reason
+→ employee sees both outcomes + notices · **complaints**: public form matched/unmatched, requirement → lead
+(with the company/household field), admin notified, assign, technician On the way → Working → Resolved
+with note, admin notified at each step, customer status page updates to Resolved, send back needs a reason →
+unassigned again + admin notified, public-form rate limit answers in plain words.
+
+**Bugs found and FIXED (each a separate commit, its test failed first):**
+| # | Bug | Severity | Commit |
+|---|-----|----------|--------|
+| W1 | Typing `/settings` showed a 404 | low | `c0d05d1` |
+| W2 | Forgot password returned 500 for a real account when the email failed and 200 for an unknown address, so it revealed which emails have accounts | low–medium (security) | `d0e3059` |
+| W3 | Leave: after one request, the next opened pre-filled with the old dates and Half Day. A stale End Date before the new Start Date was rejected with only a passing toast | medium (staff get stuck) | `bbd9a35` |
+| W4 | **Leave notices named the day BEFORE the one requested** (browser sends Indian midnight, server clock is UTC): request, approve, decline, unapproved-absence notices and their push. Seen live: 11 Dec showed as "2026-12-10". Now "11 Dec 2026" | medium | `82d0f4f` |
+| W5 | 13 forms (convert lead, contact, contract, customer add/edit, AMC renew, log call, lost reason, payroll adjustment, team, user, reset password, profile) threw an uncaught error in the console whenever OK was pressed with a field missing | low (console only; inline errors were shown) | `977cbef` |
+
+**Found, NOT fixed (logged, low):**
+- Manager's Leave tab opens on **Own** (empty) while the Attendance badge says requests are waiting; they're under
+  the **Team** switch. Suggest opening on Team when the person approves leave. A UX choice, left for you.
+- At 390 px the Attendance tabs (Leave, Live Map, Location History) hide behind "…".
+- At 390 px the payment date-and-time picker is wider than the screen (Sun/Mon columns cut off). The date is
+  pre-filled with now, so it's rarely opened.
+- The same leave day can be requested several times while pending (three identical half days were accepted).
+  Changing that is a leave rule → **WAITING FOR OWNER**.
+- Customer detail: a development-only console warning (Site & Installation card has an odd item count). Cosmetic.
+- An employee typing `/leads` sees an empty table rather than "no access".
+- A user created in December appears in a re-run November payroll, flagged "No salary set". Flagged, not paid.
+- Public form: when the company/household name is missing, the message shows under the call-time buttons, but
+  the empty field itself isn't highlighted.
+
+**Found while testing, NOT changed (rule): attendance day on a UTC server.** Attendance `date` is the SERVER's
+local midnight. The production server clock is UTC, so a check-in between 00:00 and 05:30 IST would count on the
+previous day. Rare for day-shift field staff, but it's an attendance rule → **WAITING FOR OWNER**.
+
+### Item 3 — App on the emulator (signed TEST APK, release build, Metro off), DONE
+APK: `app/dist/smartrays-localtest-signed-1.0.apk`, built at 18:58 against this laptop's **current** Wi-Fi
+address `192.168.1.22`. The laptop's address had changed from `.10`, so `app/.env.localtest` (git-ignored, URLs
+only) was updated; the host check inside the APK passed. Screenshots: `app/` and `app/complaints/`.
+
+| Area | Result |
+|---|---|
+| Sign in (employee / manager / admin) | works |
+| Check-out + check-in, live photo + GPS | works (shift 1:51→7:05 PM = 3.94 h: silent stretches with no locations deducted, per the owner's rule) |
+| Tracking, screen off | pings every 2 min (the server setting), on the server within 1–2 s |
+| Tracking, swiped away from recents | foreground service stays; pings continue every 2 min |
+| Tracking, reboot | the boot receiver restarts tracking by itself; pings resume without opening the app ("Allow all the time" granted) |
+| Offline, then back online | fixes queue on the phone; after reconnecting they upload with their **original capture times** (19:35 and 19:37 captured, uploaded 19:42) |
+| Live status, Team live map (MapLibre + OSM) | tiles, name labels, status colours, tap a marker → card → "Open their day" timeline |
+| Attendance calendar · payslips (Nov PDF opens) · notifications · leave apply (form starts clean) · manager approves in the app · services + subtask tick · site visit photo + Done · complaints: admin assigns in the app, technician On the way → Working → photo → note → Resolved | all work |
+
+**Bugs found and FIXED (test failed first, one commit each):**
+| # | Bug | Severity | Commit |
+|---|-----|----------|--------|
+| A1 | Back online with the locations uploaded, "What the office sees" kept saying **"Offline — No internet … Open Wi-Fi settings"**. It was read only when Home gained focus; it's now re-read when the queue drains and when the app returns from the background | medium (wrong advice to field staff) | `6000dc8` |
+| A2 | **No OpenStreetMap credit anywhere on the phone map.** MapLibre Android's (i) dialog keeps only *links* and ours was plain text, so it showed only "MapLibre Android". It's now visible in the map corner and also listed as a link | medium (OSM tile policy; owner's brief) | `4472fd0` |
+Both reach the phone in the item 4 rebuild.
+
+**Checked, NOT bugs:** "Stationary" while the emulator moved: `geo fix` reports a GPS speed of exactly 0 and the app
+trusts the phone's speed when it has one (real phones report speed; without one the server uses distance between
+fixes). Upload waiting a few minutes after reconnecting: the emulator gives no fresh fix while its position is
+unchanged; on a phone the next 2-minute fix pushes the queue. Employee receives "Deepak Yadav checked in": by
+design, the employee gets a receipt. Visit "Left early": correct, since the route left the site before Done.
+Minor wording: app leave statuses show raw words ("rejected"), the web says "Declined".
+
+### Item 4 — APKs rebuilt after every fix, DONE
+Both rebuilt ~20:05 (`scripts/build-release.sh localtest` / `production`), each signed with the upload key
+(SHA-1 6E:01:…:4F, checked with apksigner), API host found inside each APK, and the 19:55 map fix confirmed in both
+JS bundles. The rebuilt test APK was installed on the emulator: the OpenStreetMap credit now shows on the map.
+
+### Item 5 — Readiness report updated, all suites run, DONE
+Backend 1280/1280 · app 218/218 (`--runInBand`) · web 1019/1024 (only the known `UserManagementPage` load
+timeouts; 27/27 alone). Report: `_advisor/deploy-readiness-2026-10-26.md` (what changed item 7, tests, mobile,
+risks 5–6).

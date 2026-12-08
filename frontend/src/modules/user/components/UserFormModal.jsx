@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import dayjs from "dayjs";
 import { Modal, Form, Input, Select, InputNumber, DatePicker, Row, Col, Divider } from "antd";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -177,7 +178,10 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitti
   }
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     // `departmentTeamId` only exists to drive `handleDepartmentChange`
     // above — the real, submitted field is `managerId`, already derived
     // onto `values` by the hidden Form.Item.

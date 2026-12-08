@@ -1,7 +1,7 @@
-import LeadsListPage from "../modules/lead/components/LeadsListPage";
+import { LeadsView } from "./LeadsPage";
 
 function LeadsBoardPage() {
-  return <LeadsListPage view="board" />;
+  return <LeadsView view="board" />;
 }
 
 export default LeadsBoardPage;

@@ -1,0 +1,62 @@
+import { useState } from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import Card from "../../../components/Card";
+import StatusPill from "../../../components/StatusPill";
+import { claimStatus, formatAmount } from "../expenses.utils";
+import { formatDate } from "../../../utils/date.utils";
+import { colors, radius, spacing, typography } from "../../../theme";
+
+/**
+ * One claim (2026-12-07): amount, status, what for, when, and the receipt —
+ * a small picture that opens full width on a tap, so a manager can read it
+ * before deciding. `showName` for the team list; `children` are the actions.
+ */
+function ExpenseCard({ expense, showName = false, children, testID }) {
+  const [isReceiptOpen, setIsReceiptOpen] = useState(false);
+  const status = claimStatus(expense);
+  const link = [expense.customerId?.companyName, expense.projectId?.name].filter(Boolean).join(" · ");
+
+  return (
+    <Card testID={testID}>
+      <View style={styles.header}>
+        <Text style={typography.title}>{formatAmount(expense.amount)}</Text>
+        <StatusPill label={status.label} tone={status.tone} />
+      </View>
+      {showName ? <Text style={[typography.body, styles.name]}>{expense.employeeId?.name}</Text> : null}
+      <Text style={typography.body}>
+        {expense.categoryLabel}
+        {expense.paidTo ? ` · ${expense.paidTo}` : ""}
+      </Text>
+      <Text style={typography.small}>
+        {formatDate(expense.date)} · {expense.paymentModeLabel}
+        {link ? ` · ${link}` : ""}
+      </Text>
+      {expense.notes ? <Text style={[typography.small, styles.line]}>{expense.notes}</Text> : null}
+      {expense.status === "rejected" && expense.rejectionReason ? (
+        <Text style={[typography.small, styles.line, styles.danger]}>Why: {expense.rejectionReason}</Text>
+      ) : null}
+      {expense.receiptUrl ? (
+        <Pressable
+          onPress={() => setIsReceiptOpen((open) => !open)}
+          accessibilityRole="imagebutton"
+          accessibilityLabel={isReceiptOpen ? "Make the receipt small" : "Open the receipt"}
+          testID={testID ? `${testID}-receipt` : undefined}
+        >
+          <Image source={{ uri: expense.receiptUrl }} style={isReceiptOpen ? styles.receiptOpen : styles.receipt} resizeMode="contain" />
+        </Pressable>
+      ) : null}
+      {children}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, marginBottom: spacing.xs },
+  name: { fontWeight: "600" },
+  line: { marginTop: spacing.xs },
+  danger: { color: colors.danger },
+  receipt: { width: 72, height: 96, marginTop: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.brandPanelAlt },
+  receiptOpen: { width: "100%", aspectRatio: 3 / 4, marginTop: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.brandPanelAlt },
+});
+
+export default ExpenseCard;

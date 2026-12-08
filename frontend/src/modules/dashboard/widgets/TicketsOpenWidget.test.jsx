@@ -3,10 +3,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import TicketsOpenWidget from "./TicketsOpenWidget";
 import useSessionStore from "../../../store/sessionStore";
-import * as ticketApi from "../../ticket/api/ticketApi";
+import * as complaintApi from "../../complaint/api/complaintApi";
 
-vi.mock("../../ticket/api/ticketApi", () => ({
-  listTickets: vi.fn(),
+vi.mock("../../complaint/api/complaintApi", () => ({
+  listComplaints: vi.fn(),
 }));
 
 function renderWidget() {
@@ -17,53 +17,43 @@ function renderWidget() {
   );
 }
 
-describe("TicketsOpenWidget", () => {
+const setUser = (user) => useSessionStore.setState({ user, isAuthenticated: true, isLoading: false });
+
+describe("TicketsOpenWidget — customer complaints on the dashboard (2026-10-23)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useSessionStore.setState({
-      user: { _id: "admin-1", role: "admin", permissions: {} },
-      isAuthenticated: true,
-      isLoading: false,
-    });
   });
 
-  it("derives open + open-and-unassigned counts from mocked data", async () => {
-    ticketApi.listTickets.mockResolvedValue({
+  it("counts complaints not assigned yet and those past their visit date, and links to them", async () => {
+    setUser({ _id: "admin-1", role: "admin", permissions: {} });
+    complaintApi.listComplaints.mockResolvedValue({
       data: {
         data: [
-          { _id: "t1", status: "open", assignedToId: null },
-          { _id: "t2", status: "open", assignedToId: "user-1" },
-          { _id: "t3", status: "closed", assignedToId: null },
+          { _id: "a", status: "open", visitDate: null },
+          { _id: "b", status: "open", visitDate: null },
+          { _id: "c", status: "working", visitDate: "2020-01-01" },
+          { _id: "d", status: "assigned", visitDate: "2999-01-01" },
+          { _id: "e", status: "resolved", visitDate: "2020-01-01" },
         ],
       },
     });
-
     renderWidget();
 
-    expect(await screen.findByText("2")).toBeInTheDocument(); // open
-    expect(screen.getByText("1")).toBeInTheDocument(); // unassigned
+    await waitFor(() => expect(screen.getByText("Not assigned").closest(".ant-statistic")).toHaveTextContent("2"));
+    expect(screen.getByText("Visit date passed").closest(".ant-statistic")).toHaveTextContent("1");
+    expect(screen.getByRole("link", { name: /View complaints/ })).toHaveAttribute("href", "/complaints");
   });
 
-  it("shows an inline error instead of crashing when the fetch rejects", async () => {
-    ticketApi.listTickets.mockRejectedValue(new Error("down"));
+  it("shows for someone granted complaints.assign, not for a manager with only the old tickets permissions", async () => {
+    complaintApi.listComplaints.mockResolvedValue({ data: { data: [] } });
+    setUser({ _id: "m-1", role: "manager", permissions: { tickets: { view_all: true, assign: true } } });
+    const { unmount } = renderWidget();
+    expect(screen.queryByText("Customer complaints")).not.toBeInTheDocument();
+    expect(complaintApi.listComplaints).not.toHaveBeenCalled();
+    unmount();
 
+    setUser({ _id: "c-1", role: "employee", permissions: { complaints: { view_all: true, assign: true } } });
     renderWidget();
-
-    expect(await screen.findByText("Couldn't load this widget")).toBeInTheDocument();
-  });
-
-  it("renders nothing for a user with no tickets.view_all grant", async () => {
-    useSessionStore.setState({
-      user: { _id: "employee-1", role: "employee", permissions: { tickets: { view_assigned: true } } },
-      isAuthenticated: true,
-      isLoading: false,
-    });
-
-    const { container } = renderWidget();
-
-    await waitFor(() => {
-      expect(ticketApi.listTickets).not.toHaveBeenCalled();
-    });
-    expect(container).toBeEmptyDOMElement();
+    expect(await screen.findByText("Customer complaints")).toBeInTheDocument();
   });
 });

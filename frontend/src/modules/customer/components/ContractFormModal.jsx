@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Form, Select, InputNumber, Input, DatePicker, Row, Col } from "antd";
 import dayjs from "dayjs";
 import { CONTRACT_TYPE_UI_OPTIONS, CONTRACT_TYPE_LABELS } from "../constants/customer.constants";
@@ -96,7 +97,10 @@ function ContractFormModal({ open, mode, initialContract, onCancel, onSubmit, is
   }
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     // AntD's Form keeps a field's last value in its internal store even
     // after its Form.Item unmounts (the Term/Start/Expiry fields, hidden
     // for anything but Yearly) — explicitly clearing them here for a

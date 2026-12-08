@@ -1,0 +1,76 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
+import { Camera, useCameraDevice } from "react-native-vision-camera";
+import PrimaryButton from "../../../components/PrimaryButton";
+import LinkText from "../../../components/LinkText";
+import { compressPhoto } from "../../attendance/photo.utils";
+import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
+import { colors, radius, spacing, typography } from "../../../theme";
+
+/**
+ * The receipt, photographed in the app (2026-12-07): the back camera, no
+ * gallery — the owner asked for receipts taken in-app. Opens inside the claim
+ * form so nothing typed is lost; `onTaken({ uri })` hands back a compressed
+ * JPEG, `onCancel` closes it.
+ */
+function ReceiptCamera({ onTaken, onCancel }) {
+  const isFocused = useIsFocused();
+  const cameraRef = useRef(null);
+  const device = useCameraDevice("back");
+  const [permission, setPermission] = useState(null);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [error, setError] = useState(null);
+
+  const ask = useCallback(async () => setPermission(await requestPermission(CAMERA_PERMISSION)), []);
+  useEffect(() => {
+    ask();
+  }, [ask]);
+
+  async function take() {
+    setIsCapturing(true);
+    setError(null);
+    try {
+      const file = await cameraRef.current.takePhoto({ flash: "off", enableShutterSound: false });
+      const compressed = await compressPhoto(`file://${file.path}`);
+      onTaken({ uri: compressed.uri });
+    } catch {
+      setError("Could not take the photo. Please try again.");
+      setIsCapturing(false);
+    }
+  }
+
+  const blocked = permission === PERMISSION_STATUS.BLOCKED || permission === PERMISSION_STATUS.DENIED;
+
+  return (
+    <View testID="receipt-camera">
+      {blocked ? (
+        <View style={styles.message}>
+          <Text style={typography.body}>The camera is needed to photograph the receipt.</Text>
+          <LinkText title="Open settings" onPress={openAppSettings} />
+        </View>
+      ) : device && permission === PERMISSION_STATUS.GRANTED ? (
+        <Camera ref={cameraRef} style={styles.preview} device={device} isActive={isFocused} photo testID="receipt-camera-view" />
+      ) : (
+        <View style={[styles.preview, styles.centre]}>
+          <ActivityIndicator color={colors.brandNavy} />
+        </View>
+      )}
+      {error ? <Text style={[typography.small, styles.error]}>{error}</Text> : null}
+      <PrimaryButton title="Take photo" onPress={take} loading={isCapturing} disabled={blocked || !device || isCapturing} testID="receipt-take" />
+      <View style={styles.cancel}>
+        <LinkText title="Cancel" onPress={onCancel} testID="receipt-cancel" />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  preview: { width: "100%", aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: colors.brandPanelAlt, marginBottom: spacing.md, overflow: "hidden" },
+  centre: { alignItems: "center", justifyContent: "center" },
+  message: { paddingVertical: spacing.xl, gap: spacing.md },
+  error: { color: colors.danger, marginBottom: spacing.sm },
+  cancel: { marginTop: spacing.md, alignSelf: "center" },
+});
+
+export default ReceiptCamera;

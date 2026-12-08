@@ -10,8 +10,12 @@ import {
   FileDoneOutlined,
   WalletOutlined,
   CreditCardOutlined,
+  AccountBookOutlined,
   BarChartOutlined,
   IdcardOutlined,
+  CheckSquareOutlined,
+  CustomerServiceOutlined,
+  EnvironmentOutlined,
 } from "@ant-design/icons";
 import useSessionStore from "../store/sessionStore";
 import { can } from "../utils/permission.utils";
@@ -133,8 +137,13 @@ function MainLayout() {
   // Employees get a narrower, self-service nav (§7.39); every other role's
   // nav is untouched.
   const isEmployee = user?.role === "employee";
-  const { newLeadsCount, pendingLeaveCount } = useSidebarBadgeCounts({
+  // Customer complaints (2026-10-23): every staff member may be assigned one
+  // ("My complaints"); assigners see them all ("Complaints").
+  const canViewComplaints = Boolean(user) && user.role !== "customer";
+  const isComplaintAssigner = can(user, "complaints", "assign") || can(user, "complaints", "view_all");
+  const { newLeadsCount, pendingLeaveCount, newComplaintsCount } = useSidebarBadgeCounts({
     canViewLeads,
+    canViewComplaints,
   });
 
   const menuItems = useMemo(() => {
@@ -158,11 +167,34 @@ function MainLayout() {
         icon: <TeamOutlined />,
         show: can(user, "customers", "view"),
       },
+      // Services (§7.72) — every role that can be an assignee holds
+      // `services.view` by template; the page scopes itself server-side.
+      {
+        key: ROUTE_PATHS.SERVICES,
+        label: "Services",
+        icon: <CheckSquareOutlined />,
+        show: can(user, "services", "view"),
+      },
+      // Verified site visits (2026-10-22) — built on Services, same grant.
+      {
+        key: ROUTE_PATHS.VISITS,
+        label: "Site visits",
+        icon: <EnvironmentOutlined />,
+        show: can(user, "services", "view"),
+      },
       {
         key: ROUTE_PATHS.PAYMENTS,
         label: "Payments",
         icon: <CreditCardOutlined />,
         show: user?.role === "admin",
+      },
+      // Expenses (2026-12-07): staff claim, managers approve, the owner sees
+      // Money In vs Out. Any of the three view tiers, or the right to claim.
+      {
+        key: ROUTE_PATHS.EXPENSES,
+        label: "Expenses",
+        icon: <AccountBookOutlined />,
+        show: ["view", "view_team", "view_all", "create"].some((action) => can(user, "expenses", action)),
       },
       {
         key: ROUTE_PATHS.ATTENDANCE,
@@ -180,18 +212,16 @@ function MainLayout() {
         icon: <WalletOutlined />,
         show: can(user, "payroll", "view") || can(user, "payroll", "run"),
       },
-      // Tickets is DEFERRED from the UI, 2026-08-07 — hidden, not removed. It
-      // is still a core module in final-plan.md with a Customer Portal
-      // dependency, and its backend module, routes, model and data are all
-      // untouched. Restoring it is this block plus the two routes in
-      // `router.jsx`; the permission tiers, the api module and the Dashboard
-      // widget were all deliberately left in place.
-      // {
-      //   key: ROUTE_PATHS.TICKETS,
-      //   label: "Tickets",
-      //   icon: <CustomerServiceOutlined />,
-      //   show: can(user, "tickets", "view_assigned") || can(user, "tickets", "view_all"),
-      // },
+      // Tickets, deferred from the UI 2026-08-07, returns as "Complaints"
+      // (2026-10-22) — what customers send through the public complaint form
+      // (2026-10-23). The badge counts unread complaint notifications.
+      {
+        key: ROUTE_PATHS.COMPLAINTS,
+        label: isComplaintAssigner ? "Complaints" : "My complaints",
+        icon: <CustomerServiceOutlined />,
+        show: canViewComplaints,
+        badgeCount: newComplaintsCount,
+      },
       { key: ROUTE_PATHS.REPORTS, label: "Reports", icon: <BarChartOutlined />, show: true },
       // §7.39 (2026-08-05) — employee-only destinations. Leave is its own
       // page for this role (it's a tab inside Attendance for admin/manager),
@@ -230,7 +260,7 @@ function MainLayout() {
     }
 
     return items;
-  }, [user, canViewSettings, canViewLeads, newLeadsCount, pendingLeaveCount]);
+  }, [user, canViewSettings, canViewLeads, canViewComplaints, isComplaintAssigner, newLeadsCount, pendingLeaveCount, newComplaintsCount]);
 
   const allKnownKeys = useMemo(() => menuItems.map((item) => item.key), [menuItems]);
 

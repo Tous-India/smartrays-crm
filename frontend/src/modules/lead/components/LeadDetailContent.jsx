@@ -12,6 +12,7 @@ import {
   SwapOutlined,
 } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
+import { useIsPhone } from "../../../hooks/useIsPhone";
 import {
   CALL_OUTCOME_LABELS,
   CLIENT_TYPE_LABELS,
@@ -28,6 +29,7 @@ import {
 const WON_ICON_COLOR = "#52c41a";
 const LOST_ICON_COLOR = "#f5222d";
 import { buildActivityTimeline } from "../utils/buildActivityTimeline";
+import { formatDate, formatDateTime } from "../../../utils/date.utils";
 
 /**
  * The slide-over's body: fields, call history, the assembled activity
@@ -49,6 +51,10 @@ function LeadDetailContent({
   onDelete,
 }) {
   const timeline = buildActivityTimeline(lead, callHistory);
+  // Two label/value pairs per row squeeze a 390 px phone to a few letters a
+  // line ("Res-ide-nti-al"), so a phone gets one pair per row.
+  const isPhone = useIsPhone();
+  const columns = isPhone ? 1 : 2;
 
   return (
     <div>
@@ -146,7 +152,7 @@ function LeadDetailContent({
         </Space>
       </div>
 
-      <Descriptions bordered column={2} size="small" className="!mb-6">
+      <Descriptions bordered column={columns} size="small" className="!mb-6">
         <Descriptions.Item label="Name">{lead.name}</Descriptions.Item>
         <Descriptions.Item label="Company">{lead.companyName || "—"}</Descriptions.Item>
         <Descriptions.Item label="Email">{lead.email || "—"}</Descriptions.Item>
@@ -157,12 +163,12 @@ function LeadDetailContent({
           {lead.budget != null ? lead.budget.toLocaleString() : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Follow-up">
-          {lead.followUpDate ? new Date(lead.followUpDate).toLocaleString() : "—"}
+          {lead.followUpDate ? formatDateTime(lead.followUpDate) : "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Follow-up Note" span={2}>
+        <Descriptions.Item label="Follow-up Note" span={columns}>
           {lead.followUpNote || "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Notes" span={2}>
+        <Descriptions.Item label="Notes" span={columns}>
           {lead.notes || "—"}
         </Descriptions.Item>
       </Descriptions>
@@ -172,12 +178,12 @@ function LeadDetailContent({
       {lead.clientType && (
         <>
           <h4 className="mb-2 font-medium">Site Details</h4>
-          <Descriptions bordered column={2} size="small" className="!mb-6">
+          <Descriptions bordered column={columns} size="small" className="!mb-6">
             <Descriptions.Item label="Client Type">
               {CLIENT_TYPE_LABELS[lead.clientType] || "—"}
             </Descriptions.Item>
             <Descriptions.Item label="Roof Type">{ROOF_TYPE_LABELS[lead.roofType] || "—"}</Descriptions.Item>
-            <Descriptions.Item label="Site Address" span={2}>
+            <Descriptions.Item label="Site Address" span={columns}>
               {lead.siteAddress || "—"}
             </Descriptions.Item>
             <Descriptions.Item label="Monthly Electricity Bill">
@@ -202,7 +208,7 @@ function LeadDetailContent({
             </Descriptions.Item>
             {lead.siteSurveyStatus && lead.siteSurveyStatus !== "not_scheduled" && (
               <Descriptions.Item label="Site Survey Date">
-                {lead.siteSurveyDate ? new Date(lead.siteSurveyDate).toLocaleDateString() : "—"}
+                {lead.siteSurveyDate ? formatDate(lead.siteSurveyDate) : "—"}
               </Descriptions.Item>
             )}
           </Descriptions>
@@ -219,7 +225,7 @@ function LeadDetailContent({
           <List.Item>
             <div>
               <div>
-                {new Date(call.calledAt).toLocaleString()} —{" "}
+                {formatDateTime(call.calledAt)} —{" "}
                 {CALL_OUTCOME_LABELS[call.outcome] || call.outcome}
               </div>
               {call.notes && <div className="text-xs text-gray-500">{call.notes}</div>}
@@ -234,7 +240,7 @@ function LeadDetailContent({
         dataSource={timeline}
         renderItem={(entry) => (
           <List.Item key={entry.key}>
-            <span className="text-xs text-gray-500">{new Date(entry.date).toLocaleString()}</span>
+            <span className="text-xs text-gray-500">{formatDateTime(entry.date)}</span>
             <span className="ml-2">{entry.description}</span>
           </List.Item>
         )}
