@@ -60,7 +60,7 @@ function SetupCheckScreen({ navigation }) {
         { key: "locationAlways", look: SETUP_LOOK.location, label: t("Location all the time"), ok: state.locationAlways, fix: allowLocationOrDisclose },
         { key: "locationOn", look: SETUP_LOOK.location, label: t("Location switched on"), ok: state.locationOn, fix: openLocationSwitch },
         { key: "notifications", look: SETUP_LOOK.notifications, label: t("Notifications"), ok: state.notifications, fix: allowNotifications },
-        { key: "battery", look: SETUP_LOOK.battery, label: t("Battery saver off for Smartrays"), ok: state.battery, fix: openBatterySettings },
+        { key: "battery", look: SETUP_LOOK.battery, label: t("Battery"), ok: state.battery, fix: openBatterySettings },
         ...(state.oem
           ? [{ key: "brand", look: SETUP_LOOK.brand, label: `${state.oem.label}: ${t("auto-start")}`, ok: state.oemConfirmed, fix: openAppSettings, confirm: true }]
           : []),

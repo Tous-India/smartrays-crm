@@ -26,7 +26,6 @@ export default {
   "Location allowed": "लोकेशन की इजाज़त",
   "Location all the time": "लोकेशन हमेशा",
   "Location switched on": "लोकेशन चालू",
-  "Battery saver off for Smartrays": "Smartrays के लिए बैटरी सेवर बंद",
   "auto-start": "ऑटो-स्टार्ट",
   "{count} to fix": "{count} ठीक करने हैं",
   Fix: "ठीक करें",
