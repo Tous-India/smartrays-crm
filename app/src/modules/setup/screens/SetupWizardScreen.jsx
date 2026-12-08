@@ -252,9 +252,11 @@ const styles = StyleSheet.create({
   dotDone: { backgroundColor: "#1d8343" },
   body: { flexGrow: 1, padding: spacing.xl, justifyContent: "center" },
   page: { alignItems: "center", gap: spacing.lg },
-  title: { fontSize: 30, fontWeight: "800", color: colors.textPrimary, textAlign: "center" },
-  why: { fontSize: 20, color: colors.textLabel, textAlign: "center", lineHeight: 28 },
-  hint: { fontSize: 17, color: colors.textSecondary, textAlign: "center" },
+  // Stretched: a centred, wrapping Text on Android can be measured one line
+  // short at large font and lose its last line.
+  title: { alignSelf: "stretch", fontSize: 30, fontWeight: "800", color: colors.textPrimary, textAlign: "center" },
+  why: { alignSelf: "stretch", fontSize: 20, color: colors.textLabel, textAlign: "center", lineHeight: 28 },
+  hint: { alignSelf: "stretch", fontSize: 17, color: colors.textSecondary, textAlign: "center" },
   okRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   okText: { fontSize: 26, fontWeight: "800", color: "#1d8343" },
   action: { alignSelf: "stretch" },

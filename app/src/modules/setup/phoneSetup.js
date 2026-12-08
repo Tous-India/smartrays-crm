@@ -47,7 +47,8 @@ export async function readPhoneSetup() {
   return {
     camera: Boolean(camera),
     location: Boolean(permissions.fine),
-    locationAlways: Boolean(permissions.background) && disclosure === DISCLOSURE_ANSWERS.GRANTED,
+    // getDisclosureAnswer() gives { answer, version } (or null), not the bare answer.
+    locationAlways: Boolean(permissions.background) && disclosure?.answer === DISCLOSURE_ANSWERS.GRANTED,
     locationOn: locationOn !== false,
     notifications: Boolean(permissions.notifications),
     battery: Boolean(batteryFree),
@@ -82,7 +83,7 @@ export async function allowCamera() {
  * questions are asked straight away.
  */
 export async function allowLocation() {
-  if ((await getDisclosureAnswer()) !== DISCLOSURE_ANSWERS.GRANTED) {
+  if ((await getDisclosureAnswer())?.answer !== DISCLOSURE_ANSWERS.GRANTED) {
     return "disclosure";
   }
   const granted = await requestTrackingPermissions();
