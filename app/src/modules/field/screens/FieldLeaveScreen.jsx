@@ -6,6 +6,7 @@ import StatusPill from "../../../components/StatusPill";
 import FieldHeader from "../components/FieldHeader";
 import PictureChoice from "../components/PictureChoice";
 import TickButton from "../components/TickButton";
+import useRevealNext from "../useRevealNext";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { listMyLeaves, requestLeave } from "../../leave/api/leaveApi";
@@ -59,6 +60,7 @@ function FieldLeaveScreen({ navigation }) {
   const [dayType, setDayType] = useState(null);
   const [reason, setReason] = useState(null);
   const [isSending, setIsSending] = useState(false);
+  const { scrollRef, reveal } = useRevealNext();
 
   const multiDay = Boolean(start && end && !sameDay(start, end));
 
@@ -118,7 +120,7 @@ function FieldLeaveScreen({ navigation }) {
   const shift = (delta) => setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
 
   return (
-    <Screen onRefresh={leaves.refetch} refreshing={leaves.isRefreshing} testID="field-leave-screen">
+    <Screen onRefresh={leaves.refetch} refreshing={leaves.isRefreshing} scrollRef={scrollRef} testID="field-leave-screen">
       <FieldHeader icon="calendar" title={t("Leave")} color="#e8710a" onBack={() => navigation.goBack()} />
 
       <View style={styles.monthRow}>
@@ -163,7 +165,7 @@ function FieldLeaveScreen({ navigation }) {
       </View>
 
       {start ? (
-        <View style={styles.section}>
+        <View style={styles.section} onLayout={reveal}>
           <Text style={styles.picked} testID="leave-picked">
             {multiDay ? `${formatShortDate(start)} → ${formatShortDate(end)}` : formatDate(start)}
           </Text>
@@ -186,7 +188,7 @@ function FieldLeaveScreen({ navigation }) {
       )}
 
       {start && dayType ? (
-        <View style={styles.section}>
+        <View style={styles.section} onLayout={reveal}>
           <PictureChoice
             options={REASONS.map((option) => ({ value: option.value, icon: option.icon, label: option.label() }))}
             value={reason}
@@ -198,13 +200,16 @@ function FieldLeaveScreen({ navigation }) {
       ) : null}
 
       {start && dayType && reason ? (
-        <TickButton label={t("Send")} onPress={send} busy={isSending} disabled={!isOnline} testID="leave-send" />
+        <View onLayout={reveal}>
+          <TickButton label={t("Send")} onPress={send} busy={isSending} disabled={!isOnline} testID="leave-send" />
+        </View>
       ) : null}
 
       {(leaves.data || []).length > 0 ? (
         <View style={styles.list}>
           {[...leaves.data]
-            .sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
+            // Newest request first, so the one just sent is on top.
+            .sort((a, b) => new Date(b.createdAt || b.startDate) - new Date(a.createdAt || a.startDate))
             .slice(0, 6)
             .map((leave) => (
               <View key={leave._id} style={styles.listRow}>

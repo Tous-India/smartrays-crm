@@ -12,7 +12,7 @@ import { t } from "../i18n";
  * Offline (2026-10-23), a slim banner on top says so — on every screen, the
  * same way; the screens still decide which of their buttons need the server.
  */
-function Screen({ children, centered = false, scroll = true, onRefresh, refreshing = false, testID }) {
+function Screen({ children, centered = false, scroll = true, onRefresh, refreshing = false, scrollRef, testID }) {
   const content = (
     <View style={[styles.content, centered && styles.centered]} testID={testID}>
       {children}
@@ -25,6 +25,7 @@ function Screen({ children, centered = false, scroll = true, onRefresh, refreshi
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={[styles.scrollContent, centered && styles.centered]}
             keyboardShouldPersistTaps="handled"
             refreshControl={

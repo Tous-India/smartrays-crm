@@ -6,6 +6,7 @@ import FieldHeader from "../components/FieldHeader";
 import PictureChoice from "../components/PictureChoice";
 import NumberPad from "../components/NumberPad";
 import TickButton from "../components/TickButton";
+import useRevealNext from "../useRevealNext";
 import TapCamera from "../components/TapCamera";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { submitClaim } from "../../expenses/api/expenseApi";
@@ -43,6 +44,7 @@ function QuickClaimScreen({ navigation }) {
   const [paymentMode, setPaymentMode] = useState(null);
   const [amount, setAmount] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const { scrollRef, place, goTo } = useRevealNext();
 
   if (!receipt) {
     return (
@@ -70,7 +72,7 @@ function QuickClaimScreen({ navigation }) {
   }
 
   return (
-    <Screen testID="quick-claim-screen">
+    <Screen scrollRef={scrollRef} testID="quick-claim-screen">
       <FieldHeader
         icon="receipt"
         title={t("Expense")}
@@ -90,23 +92,30 @@ function QuickClaimScreen({ navigation }) {
       <PictureChoice
         options={EXPENSE_CATEGORIES.map((option) => ({ value: option.value, icon: CATEGORY_ICONS[option.value], label: t(option.label) }))}
         value={category}
-        onChange={setCategory}
+        onChange={(value) => {
+          setCategory(value);
+          // On to the next picture, unless it was already chosen.
+          if (!paymentMode) goTo("payment");
+        }}
         columns={3}
         color="#6a1b9a"
         testID="quick-claim-category"
       />
 
-      <Step number={2} icon="wallet" />
+      <Step number={2} icon="wallet" onLayout={place("payment")} />
       <PictureChoice
         options={PAYMENT_MODES.map((option) => ({ value: option.value, icon: PAYMENT_ICONS[option.value], label: t(option.label) }))}
         value={paymentMode}
-        onChange={setPaymentMode}
+        onChange={(value) => {
+          setPaymentMode(value);
+          if (!amount) goTo("amount");
+        }}
         columns={3}
         color="#6a1b9a"
         testID="quick-claim-payment"
       />
 
-      <Step number={3} icon="calculator" />
+      <Step number={3} icon="calculator" onLayout={place("amount")} />
       <NumberPad value={amount} onChange={setAmount} testID="quick-claim-amount" />
 
       <TickButton
@@ -121,9 +130,9 @@ function QuickClaimScreen({ navigation }) {
 }
 
 /** A numbered picture between sections — "1 🏷", "2 👛", "3 🧮" — instead of a heading to read. */
-function Step({ number, icon }) {
+function Step({ number, icon, onLayout }) {
   return (
-    <View style={styles.step}>
+    <View style={styles.step} onLayout={onLayout}>
       <View style={styles.stepNumber}>
         <Text style={styles.stepNumberText}>{number}</Text>
       </View>
