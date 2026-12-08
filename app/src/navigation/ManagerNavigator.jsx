@@ -7,6 +7,10 @@ import BatteryGuidanceScreen from "../modules/tracking/screens/BatteryGuidanceSc
 import VisitPhotoScreen from "../modules/visits/screens/VisitPhotoScreen";
 import ComplaintPhotoScreen from "../modules/complaints/screens/ComplaintPhotoScreen";
 import NotificationsScreen from "../modules/notifications/screens/NotificationsScreen";
+import SetupWizardScreen from "../modules/setup/screens/SetupWizardScreen";
+import SetupCheckScreen from "../modules/setup/screens/SetupCheckScreen";
+import LanguageScreen from "../modules/setup/screens/LanguageScreen";
+import { useSetupDone } from "../modules/setup/phoneSetup";
 
 const Stack = createNativeStackNavigator();
 
@@ -15,10 +19,20 @@ const Stack = createNativeStackNavigator();
  * Team tab (ManagerTabs). The tab and its screens exist only here — an
  * employee's navigator never registers them, so there is no route for an
  * employee to reach; the server's own gates refuse the endpoints besides.
+ *
+ * 2026-12-08: managers and admins keep these fuller screens (now in Hindi
+ * too), and get the same first-time setup, Setup check and Language screens
+ * as field staff (opened from Me).
  */
 function ManagerNavigator() {
+  const setupDone = useSetupDone();
+
+  if (setupDone === null) {
+    return null;
+  }
+
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={setupDone ? SCREENS.MAIN_TABS : SCREENS.SETUP_WIZARD}>
       <Stack.Screen name={SCREENS.MAIN_TABS} component={ManagerTabs} />
       <Stack.Screen name={SCREENS.CAPTURE} component={CaptureScreen} />
       <Stack.Screen name={SCREENS.VISIT_PHOTO} component={VisitPhotoScreen} />
@@ -26,6 +40,9 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.TRACKING_DISCLOSURE} component={TrackingDisclosureScreen} />
       <Stack.Screen name={SCREENS.BATTERY_GUIDANCE} component={BatteryGuidanceScreen} />
       <Stack.Screen name={SCREENS.NOTIFICATIONS} component={NotificationsScreen} />
+      <Stack.Screen name={SCREENS.SETUP_WIZARD} component={SetupWizardScreen} initialParams={{ home: SCREENS.MAIN_TABS }} />
+      <Stack.Screen name={SCREENS.SETUP_CHECK} component={SetupCheckScreen} />
+      <Stack.Screen name={SCREENS.LANGUAGE} component={LanguageScreen} />
     </Stack.Navigator>
   );
 }

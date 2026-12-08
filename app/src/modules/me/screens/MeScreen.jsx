@@ -14,6 +14,8 @@ import { SCREENS } from "../../../constants/screens.constants";
 import { roleLabel } from "../../../constants/roles.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import { confirmDone, setVoiceEnabled, useVoiceStore } from "../../../feedback/feedback";
 
 /**
  * Me (app-plan.md §1.6): who the server says you are — name, role,
@@ -22,6 +24,7 @@ import { colors, spacing, typography } from "../../../theme";
  * profile stays on the web.
  */
 function MeScreen({ navigation }) {
+  const voiceOn = useVoiceStore((state) => state.enabled);
   const user = useSessionStore((state) => state.user);
   const team = useServerData(async () => (await getMyTeam()).data.data);
   // Own payslips need payroll.view on the server; without it (a sales
@@ -47,29 +50,29 @@ function MeScreen({ navigation }) {
 
   return (
     <Screen onRefresh={team.refetch} refreshing={team.isRefreshing} testID="me-screen">
-      <ScreenHeader title="Me" />
+      <ScreenHeader title={t("Me")} />
 
       <Card testID="me-profile">
         <Text style={typography.title}>{user?.name}</Text>
         <Text style={[typography.subtitle, styles.line]}>{user?.email}</Text>
-        <Row label="Role" value={roleLabel(user?.role)} />
-        {user?.designation ? <Row label="Designation" value={user.designation} /> : null}
-        <Row label="Department" value={teamLine((data) => data?.name)} testID="me-department" />
-        <Row label="Manager" value={teamLine((data) => data?.head?.name)} testID="me-manager" />
+        <Row label={t("Role")} value={roleLabel(user?.role)} />
+        {user?.designation ? <Row label={t("Designation")} value={user.designation} /> : null}
+        <Row label={t("Department")} value={teamLine((data) => data?.name)} testID="me-department" />
+        <Row label={t("Manager")} value={teamLine((data) => data?.head?.name)} testID="me-manager" />
       </Card>
 
       <LinkRow
         icon="time-outline"
-        title="Attendance history"
-        subtitle="Your days, times and hours by month"
+        title={t("Attendance history")}
+        subtitle={t("Your days, times and hours by month")}
         onPress={() => navigation.navigate(SCREENS.ATTENDANCE_HISTORY)}
         testID="me-attendance-history"
       />
       {hasPayslips ? (
         <LinkRow
           icon="document-text-outline"
-          title="Payslips"
-          subtitle="Approved payroll runs, as PDFs"
+          title={t("Payslips")}
+          subtitle={t("Approved payroll runs, as PDFs")}
           onPress={() => navigation.navigate(SCREENS.PAYSLIPS)}
           testID="me-payslips"
         />
@@ -78,14 +81,40 @@ function MeScreen({ navigation }) {
       {canClaim ? (
         <LinkRow
           icon="receipt-outline"
-          title="My expenses"
-          subtitle="Claim money you paid for work, with the receipt"
+          title={t("My expenses")}
+          subtitle={t("Claim money you paid for work, with the receipt")}
           onPress={() => navigation.navigate(SCREENS.MY_EXPENSES)}
           testID="me-expenses"
         />
       ) : null}
 
-      <PrimaryButton title="Sign out" onPress={signOut} style={styles.signOut} testID="me-sign-out" />
+      {/* 2026-12-08: the language, spoken confirmations and the phone's setup check, for managers too. */}
+      <LinkRow
+        icon="language"
+        title={t("Language")}
+        subtitle={t("हिंदी / English")}
+        onPress={() => navigation.navigate(SCREENS.LANGUAGE)}
+        testID="me-language"
+      />
+      <LinkRow
+        icon={voiceOn ? "volume-high" : "volume-mute"}
+        title={voiceOn ? t("Voice on") : t("Voice off")}
+        subtitle={t("Speak a short confirmation after each action")}
+        onPress={async () => {
+          await setVoiceEnabled(!voiceOn);
+          confirmDone(voiceOn ? t("Voice off") : t("Voice on"));
+        }}
+        testID="me-voice"
+      />
+      <LinkRow
+        icon="shield-checkmark"
+        title={t("Setup check")}
+        subtitle={t("Camera, location, notifications and battery on this phone")}
+        onPress={() => navigation.navigate(SCREENS.SETUP_CHECK)}
+        testID="me-setup-check"
+      />
+
+      <PrimaryButton title={t("Sign out")} icon="log-out-outline" onPress={signOut} style={styles.signOut} testID="me-sign-out" />
     </Screen>
   );
 }

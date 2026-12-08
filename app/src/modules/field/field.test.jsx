@@ -1,0 +1,162 @@
+import { Vibration } from "react-native";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react-native";
+import FieldHomeScreen from "./screens/FieldHomeScreen";
+import MyWorkScreen from "./screens/MyWorkScreen";
+import FieldLeaveScreen from "./screens/FieldLeaveScreen";
+import QuickClaimScreen from "./screens/QuickClaimScreen";
+import NumberPad, { indianGrouping } from "./components/NumberPad";
+import { getMyAttendance } from "../attendance/api/attendanceApi";
+import { listNotifications } from "../notifications/api/notificationApi";
+import { changeComplaintStatus, listComplaints } from "../complaints/api/complaintApi";
+import { listServices, setServiceStatus } from "../services/api/serviceApi";
+import { listMyLeaves, requestLeave } from "../leave/api/leaveApi";
+import { submitClaim } from "../expenses/api/expenseApi";
+import apiClient from "../../api/apiClient";
+import useSessionStore from "../../store/sessionStore";
+import { hideFeedback, useFeedbackStore } from "../../feedback/feedback";
+import { setLanguageNow, t } from "../../i18n";
+import { toDateKey } from "../../utils/date.utils";
+
+jest.mock("../attendance/api/attendanceApi", () => ({ getMyAttendance: jest.fn(), checkIn: jest.fn(), checkOut: jest.fn() }));
+jest.mock("../notifications/api/notificationApi", () => ({ listNotifications: jest.fn() }));
+jest.mock("../complaints/api/complaintApi", () => ({ listComplaints: jest.fn(), changeComplaintStatus: jest.fn(), addComplaintPhoto: jest.fn() }));
+jest.mock("../services/api/serviceApi", () => ({ listServices: jest.fn(), setServiceStatus: jest.fn() }));
+jest.mock("../leave/api/leaveApi", () => ({ listMyLeaves: jest.fn(), requestLeave: jest.fn() }));
+jest.mock("../expenses/api/expenseApi", () => ({ submitClaim: jest.fn() }));
+jest.mock("../../api/apiClient", () => ({ __esModule: true, default: { get: jest.fn() } }));
+jest.mock("../tracking/hooks/useTrackingLifecycle", () => () => ({ trackingState: { status: "off", reason: null } }));
+jest.mock("@react-navigation/native", () => ({ useFocusEffect: jest.fn(), useIsFocused: () => true }));
+// The bill camera: under Jest the photo is taken by pressing the shutter.
+jest.mock("./components/TapCamera", () => {
+  const { Pressable } = require("react-native");
+  return ({ onPhoto, testID }) => <Pressable testID={testID} onPress={() => onPhoto({ uri: "file:///bill.jpg" })} />;
+});
+
+/**
+ * The tap-only field app (2026-12-08): four tiles; jobs with picture
+ * buttons; leave and an expense claim made only of taps — each sending the
+ * exact body the server already validates, and ending in the green tick.
+ */
+const ok = (data) => Promise.resolve({ data: { data } });
+const navigation = { navigate: jest.fn(), goBack: jest.fn(), addListener: jest.fn(() => () => {}) };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  hideFeedback();
+  useSessionStore.setState({ user: { _id: "u1", name: "Ravi", role: "employee" } });
+  getMyAttendance.mockReturnValue(ok([]));
+  listNotifications.mockReturnValue(ok([{ _id: "n1", isRead: false }]));
+  listComplaints.mockReturnValue(ok([]));
+  listServices.mockReturnValue(ok([]));
+  apiClient.get.mockReturnValue(ok([]));
+  jest.spyOn(Vibration, "vibrate").mockImplementation(() => {});
+});
+
+afterEach(async () => {
+  await cleanup();
+  hideFeedback();
+});
+
+test("Home: four tiles; Check In turns into a red Check Out once checked in", async () => {
+  const screen = await render(<FieldHomeScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByTestId("tile-check-in")).toBeTruthy());
+  ["tile-my-work", "tile-leave", "tile-me"].forEach((id) => expect(screen.getByTestId(id)).toBeTruthy());
+  expect(screen.getByTestId("strip-not-checked-in")).toBeTruthy();
+
+  getMyAttendance.mockReturnValue(ok([{ _id: "a1", date: new Date().toISOString(), checkIn: { time: new Date(Date.now() - 3 * 3600e3).toISOString() } }]));
+  const again = await render(<FieldHomeScreen navigation={navigation} />);
+  await waitFor(() => expect(again.getByTestId("tile-check-out")).toBeTruthy());
+  expect(again.getByTestId("strip-checked-in")).toBeTruthy();
+  expect(again.getByText("3 h 0 min")).toBeTruthy();
+});
+
+test("My Work: a complaint moves forward with picture buttons; Done opens the camera", async () => {
+  listComplaints.mockReturnValue(
+    ok([{ _id: "c1", number: "C-7", status: "assigned", customerName: "Verma Villa", contactPhone: "98100 00001", address: "Sector 9" }])
+  );
+  changeComplaintStatus.mockReturnValue(ok({}));
+  const screen = await render(<MyWorkScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByText("Verma Villa")).toBeTruthy());
+  expect(screen.getByTestId("job-call-complaint-c1")).toBeTruthy();
+  expect(screen.getByTestId("job-map-complaint-c1")).toBeTruthy();
+
+  await fireEvent.press(screen.getByTestId("job-step-on_the_way-complaint-c1"));
+  await waitFor(() => expect(changeComplaintStatus).toHaveBeenCalledWith("c1", "on_the_way"));
+  expect(useFeedbackStore.getState().current).toMatchObject({ kind: "done", message: "On the way" });
+
+  await fireEvent.press(screen.getByTestId("job-step-done-complaint-c1"));
+  expect(navigation.navigate).toHaveBeenCalledWith("JobPhoto", { job: expect.objectContaining({ kind: "complaint", id: "c1" }) });
+});
+
+test("My Work: a plain service has only Done, which completes it", async () => {
+  listServices.mockReturnValue(ok([{ _id: "s1", title: "Clean panels", assignedToId: "u1", status: "todo" }]));
+  setServiceStatus.mockReturnValue(ok({}));
+  const screen = await render(<MyWorkScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByText("Clean panels")).toBeTruthy());
+  expect(screen.queryByTestId("job-step-on_the_way-service-s1")).toBeNull();
+
+  await fireEvent.press(screen.getByTestId("job-step-done-service-s1"));
+  await waitFor(() => expect(setServiceStatus).toHaveBeenCalledWith("s1", "completed"));
+});
+
+test("Leave: a day, Full day, a reason picture and the tick send the request", async () => {
+  listMyLeaves.mockReturnValue(ok([]));
+  requestLeave.mockReturnValue(ok({}));
+  const screen = await render(<FieldLeaveScreen navigation={navigation} />);
+  const day = new Date();
+  day.setDate(day.getDate() === 28 ? 27 : 28);
+  const key = toDateKey(new Date(day.getFullYear(), day.getMonth(), day.getDate()));
+
+  await waitFor(() => expect(screen.getByTestId(`leave-day-${key}`)).toBeTruthy());
+  await fireEvent.press(screen.getByTestId(`leave-day-${key}`));
+  await fireEvent.press(screen.getByTestId("leave-day-type-full"));
+  await fireEvent.press(screen.getByTestId("leave-reason-Sick"));
+  await fireEvent.press(screen.getByTestId("leave-send"));
+
+  await waitFor(() => expect(requestLeave).toHaveBeenCalledWith({ startDate: key, endDate: key, type: "paid", isHalfDay: false, reason: "Sick" }));
+  expect(useFeedbackStore.getState().current).toMatchObject({ kind: "done", message: "Leave request sent" });
+});
+
+test("Expense: bill photo, category, how paid, amount on the pad, tick", async () => {
+  submitClaim.mockReturnValue(ok({}));
+  const screen = await render(<QuickClaimScreen navigation={navigation} />);
+  await fireEvent.press(screen.getByTestId("quick-claim-camera"));
+
+  await fireEvent.press(screen.getByTestId("quick-claim-category-fuel_travel"));
+  await fireEvent.press(screen.getByTestId("quick-claim-payment-upi"));
+  for (const key of ["1", "2", "5", "0"]) await fireEvent.press(screen.getByTestId(`quick-claim-amount-key-${key}`));
+  expect(screen.getByTestId("quick-claim-amount-amount").props.children).toBe("₹ 1,250");
+  await fireEvent.press(screen.getByTestId("quick-claim-send"));
+
+  await waitFor(() =>
+    expect(submitClaim).toHaveBeenCalledWith({
+      date: toDateKey(new Date()),
+      amount: "1250",
+      category: "fuel_travel",
+      paymentMode: "upi",
+      receiptUri: "file:///bill.jpg",
+    })
+  );
+  expect(navigation.goBack).toHaveBeenCalled();
+});
+
+test("Number pad: no leading zero, backspace, Indian commas", async () => {
+  let value = "";
+  const screen = await render(<NumberPad value={value} onChange={(next) => (value = next)} testID="pad" />);
+  await fireEvent.press(screen.getByTestId("pad-key-0"));
+  expect(value).toBe("");
+  expect(indianGrouping(1234567)).toBe("12,34,567");
+  expect(indianGrouping(999)).toBe("999");
+});
+
+test("Hindi: the tiles read in Hindi", async () => {
+  setLanguageNow("hi");
+  try {
+    const screen = await render(<FieldHomeScreen navigation={navigation} />);
+    await waitFor(() => expect(screen.getByText("चेक इन")).toBeTruthy());
+    expect(screen.getByText("मेरा काम")).toBeTruthy();
+    expect(t("Leave")).not.toBe("Leave");
+  } finally {
+    await act(async () => setLanguageNow("en"));
+  }
+});

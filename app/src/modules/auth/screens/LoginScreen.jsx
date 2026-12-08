@@ -13,6 +13,8 @@ import { signIn } from "../session.service";
 import { validateLoginForm } from "../../../utils/validation.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { spacing, typography } from "../../../theme";
+import { t } from "../../../i18n";
+import LanguageSwitch from "../../setup/components/LanguageSwitch";
 
 /**
  * Sign in (app-plan.md §1.0) — email + password against POST /auth/mobile/
@@ -83,18 +85,19 @@ function LoginScreen({ navigation }) {
 
   return (
     <Screen centered testID="login-screen">
+      <LanguageSwitch />
       <BrandHeader />
-      <Text style={typography.title}>Welcome back</Text>
-      <Text style={[typography.subtitle, styles.subtitle]}>Sign in to your account to continue</Text>
+      <Text style={typography.title}>{t("Welcome back")}</Text>
+      <Text style={[typography.subtitle, styles.subtitle]}>{t("Sign in to your account to continue")}</Text>
 
       <ErrorBanner message={errorMessage} testID="login-error" />
 
       <TextField
-        label="Email"
+        label={t("Email")}
         value={email}
         onChangeText={setEmail}
         error={fieldErrors.email}
-        placeholder="you@example.com"
+        placeholder={t("you@example.com")}
         keyboardType="email-address"
         autoComplete="email"
         textContentType="emailAddress"
@@ -105,7 +108,7 @@ function LoginScreen({ navigation }) {
       />
       <PasswordField
         ref={passwordRef}
-        label="Password"
+        label={t("Password")}
         value={password}
         onChangeText={setPassword}
         error={fieldErrors.password}
@@ -120,10 +123,10 @@ function LoginScreen({ navigation }) {
         testID="login-password"
       />
 
-      <PrimaryButton title="Log in" onPress={handleSubmit} loading={isSubmitting} testID="login-submit" />
+      <PrimaryButton title={t("Log in")} icon="log-in-outline" onPress={handleSubmit} loading={isSubmitting} testID="login-submit" />
 
       <View style={styles.footer}>
-        <LinkText title="Forgot password?" onPress={handleForgotPassword} testID="login-forgot" />
+        <LinkText title={t("Forgot password?")} onPress={handleForgotPassword} testID="login-forgot" />
       </View>
     </Screen>
   );

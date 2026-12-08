@@ -1,30 +1,67 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { SCREENS } from "../constants/screens.constants";
-import { EmployeeTabs } from "./MainTabs";
-import CaptureScreen from "../modules/attendance/screens/CaptureScreen";
+import FieldHomeScreen from "../modules/field/screens/FieldHomeScreen";
+import FieldCaptureScreen from "../modules/field/screens/FieldCaptureScreen";
+import MyWorkScreen from "../modules/field/screens/MyWorkScreen";
+import JobPhotoScreen from "../modules/field/screens/JobPhotoScreen";
+import FieldLeaveScreen from "../modules/field/screens/FieldLeaveScreen";
+import QuickClaimScreen from "../modules/field/screens/QuickClaimScreen";
+import FieldMeScreen from "../modules/field/screens/FieldMeScreen";
+import SetupWizardScreen from "../modules/setup/screens/SetupWizardScreen";
+import SetupCheckScreen from "../modules/setup/screens/SetupCheckScreen";
+import LanguageScreen from "../modules/setup/screens/LanguageScreen";
+import { useSetupDone } from "../modules/setup/phoneSetup";
 import TrackingDisclosureScreen from "../modules/tracking/screens/TrackingDisclosureScreen";
 import BatteryGuidanceScreen from "../modules/tracking/screens/BatteryGuidanceScreen";
-import VisitPhotoScreen from "../modules/visits/screens/VisitPhotoScreen";
-import ComplaintPhotoScreen from "../modules/complaints/screens/ComplaintPhotoScreen";
 import NotificationsScreen from "../modules/notifications/screens/NotificationsScreen";
+import AttendanceHistoryScreen from "../modules/me/screens/AttendanceHistoryScreen";
+import PayslipsScreen from "../modules/me/screens/PayslipsScreen";
+import MyExpensesScreen from "../modules/expenses/screens/MyExpensesScreen";
+import ClaimExpenseScreen from "../modules/expenses/screens/ClaimExpenseScreen";
 
 const Stack = createNativeStackNavigator();
 
 /**
- * The employee's app (app-plan.md §1): the bottom tabs (MainTabs), and above
- * them the full-screen flows that must hide the tab bar — the camera, the
- * tracking disclosure, the battery guidance.
+ * The field staff's app (2026-12-08, owner's tap-only brief — employees and
+ * sales associates): no tab bar. Home is four big tiles (FieldHomeScreen);
+ * each opens a big-picture flow, and Back comes home.
+ *
+ *   Check In / Out  → FieldCaptureScreen (registered as SCREENS.CAPTURE, so the
+ *                     tracking disclosure's "go on to check in" lands here too)
+ *   My Work         → MyWorkScreen → JobPhotoScreen (Done)
+ *   Leave           → FieldLeaveScreen
+ *   Me              → FieldMeScreen → expense claim, hours, payslips, messages,
+ *                     language, setup check
+ *
+ * First-time setup opens first on a phone where it was never finished.
+ * Managers and admins keep the fuller app (ManagerNavigator).
  */
 function EmployeeNavigator() {
+  const setupDone = useSetupDone();
+
+  if (setupDone === null) {
+    return null;
+  }
+
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name={SCREENS.MAIN_TABS} component={EmployeeTabs} />
-      <Stack.Screen name={SCREENS.CAPTURE} component={CaptureScreen} />
-      <Stack.Screen name={SCREENS.VISIT_PHOTO} component={VisitPhotoScreen} />
-      <Stack.Screen name={SCREENS.COMPLAINT_PHOTO} component={ComplaintPhotoScreen} />
+    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={setupDone ? SCREENS.FIELD_HOME : SCREENS.SETUP_WIZARD}>
+      <Stack.Screen name={SCREENS.FIELD_HOME} component={FieldHomeScreen} />
+      <Stack.Screen name={SCREENS.SETUP_WIZARD} component={SetupWizardScreen} initialParams={{ home: SCREENS.FIELD_HOME }} />
+      <Stack.Screen name={SCREENS.CAPTURE} component={FieldCaptureScreen} />
+      <Stack.Screen name={SCREENS.MY_WORK} component={MyWorkScreen} />
+      <Stack.Screen name={SCREENS.JOB_PHOTO} component={JobPhotoScreen} />
+      <Stack.Screen name={SCREENS.FIELD_LEAVE} component={FieldLeaveScreen} />
+      <Stack.Screen name={SCREENS.QUICK_CLAIM} component={QuickClaimScreen} />
+      <Stack.Screen name={SCREENS.FIELD_ME} component={FieldMeScreen} />
+      <Stack.Screen name={SCREENS.SETUP_CHECK} component={SetupCheckScreen} />
+      <Stack.Screen name={SCREENS.LANGUAGE} component={LanguageScreen} />
       <Stack.Screen name={SCREENS.TRACKING_DISCLOSURE} component={TrackingDisclosureScreen} />
       <Stack.Screen name={SCREENS.BATTERY_GUIDANCE} component={BatteryGuidanceScreen} />
       <Stack.Screen name={SCREENS.NOTIFICATIONS} component={NotificationsScreen} />
+      <Stack.Screen name={SCREENS.ATTENDANCE_HISTORY} component={AttendanceHistoryScreen} />
+      <Stack.Screen name={SCREENS.PAYSLIPS} component={PayslipsScreen} />
+      <Stack.Screen name={SCREENS.MY_EXPENSES} component={MyExpensesScreen} />
+      <Stack.Screen name={SCREENS.CLAIM_EXPENSE} component={ClaimExpenseScreen} />
     </Stack.Navigator>
   );
 }

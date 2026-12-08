@@ -1,0 +1,245 @@
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import Screen from "../../../components/Screen";
+import StatusPill from "../../../components/StatusPill";
+import FieldHeader from "../components/FieldHeader";
+import PictureChoice from "../components/PictureChoice";
+import TickButton from "../components/TickButton";
+import useServerData from "../../../hooks/useServerData";
+import useIsOnline from "../../../hooks/useIsOnline";
+import { listMyLeaves, requestLeave } from "../../leave/api/leaveApi";
+import { formatLeaveSpan, statusLabel, statusTone } from "../../leave/leave.utils";
+import { FIXES, confirmDone, showProblem } from "../../../feedback/feedback";
+import { messageFromError } from "../../../utils/apiError.utils";
+import { formatDate, formatShortDate, monthName, toDateKey, weekdayShort } from "../../../utils/date.utils";
+import { t } from "../../../i18n";
+import { colors, spacing } from "../../../theme";
+
+/**
+ * Leave without typing (2026-12-08, tap-only app):
+ *   tap a day on the big calendar (tap a second day for more than one) →
+ *   Full day or Half day → a reason picture (sick, family, personal,
+ *   other) → the big green tick.
+ * The reason is sent as its English word ("Sick") — the server needs a
+ * reason and the office reads it on the web. The leave type is "paid", the
+ * same default the old form opened on; the quota, the half-day rule and
+ * overlaps stay the server's to decide, and its answer is shown.
+ *
+ * The calendar also shows my requests in colour: green approved, amber
+ * waiting, red declined — the same pictures as the list under it.
+ */
+const REASONS = [
+  { value: "Sick", icon: "medkit", label: () => t("Sick") },
+  { value: "Family", icon: "people", label: () => t("Family") },
+  { value: "Personal", icon: "person", label: () => t("Personal") },
+  { value: "Other", icon: "ellipsis-horizontal-circle", label: () => t("Other") },
+];
+const DAY_TYPES = { FULL: "full", HALF: "half" };
+const MARK = { approved: "#1d8343", pending: "#e8a20a", rejected: "#c62828" };
+
+const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+const sameDay = (a, b) => a && b && toDateKey(a) === toDateKey(b);
+
+function monthGrid(month) {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const cells = Array.from({ length: first.getDay() }, () => null);
+  for (let day = 1; day <= days; day += 1) cells.push(new Date(month.getFullYear(), month.getMonth(), day));
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
+function FieldLeaveScreen({ navigation }) {
+  const isOnline = useIsOnline();
+  const leaves = useServerData(async () => (await listMyLeaves()).data.data, { initialData: [] });
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [start, setStart] = useState(null);
+  const [end, setEnd] = useState(null);
+  const [dayType, setDayType] = useState(null);
+  const [reason, setReason] = useState(null);
+  const [isSending, setIsSending] = useState(false);
+
+  const multiDay = Boolean(start && end && !sameDay(start, end));
+
+  // Which of my requests covers each day, for the colours.
+  const marks = useMemo(() => {
+    const map = new Map();
+    for (const leave of leaves.data || []) {
+      const from = startOfDay(new Date(leave.startDate));
+      const to = startOfDay(new Date(leave.endDate));
+      for (let day = new Date(from); day <= to; day.setDate(day.getDate() + 1)) {
+        const key = toDateKey(day);
+        // An approved or waiting request outranks a declined one on the same day.
+        if (!map.has(key) || map.get(key) === "rejected") map.set(key, leave.status);
+      }
+    }
+    return map;
+  }, [leaves.data]);
+
+  function pickDay(day) {
+    if (!start || multiDay || day < start) {
+      setStart(day);
+      setEnd(day);
+      return;
+    }
+    if (sameDay(day, start)) {
+      return;
+    }
+    setEnd(day);
+    if (dayType === DAY_TYPES.HALF) setDayType(null);
+  }
+
+  async function send() {
+    setIsSending(true);
+    try {
+      await requestLeave({
+        startDate: toDateKey(start),
+        endDate: toDateKey(end),
+        type: "paid",
+        isHalfDay: dayType === DAY_TYPES.HALF,
+        reason,
+      });
+      confirmDone(t("Leave request sent"), { spoken: t("Your leave request has been sent") });
+      setStart(null);
+      setEnd(null);
+      setDayType(null);
+      setReason(null);
+      await leaves.refetch();
+    } catch (error) {
+      showProblem({ message: messageFromError(error), fix: error.response ? FIXES.ok() : FIXES.retry(send) });
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  const cells = monthGrid(month);
+  const today = startOfDay(new Date());
+  const shift = (delta) => setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
+
+  return (
+    <Screen onRefresh={leaves.refetch} refreshing={leaves.isRefreshing} testID="field-leave-screen">
+      <FieldHeader icon="calendar" title={t("Leave")} color="#e8710a" onBack={() => navigation.goBack()} />
+
+      <View style={styles.monthRow}>
+        <Pressable onPress={() => shift(-1)} style={styles.monthButton} accessibilityRole="button" accessibilityLabel={t("Back")} testID="leave-month-prev">
+          <Ionicons name="chevron-back" size={36} color={colors.textPrimary} />
+        </Pressable>
+        <Text style={styles.monthText}>{`${monthName(month.getMonth())} ${month.getFullYear()}`}</Text>
+        <Pressable onPress={() => shift(1)} style={styles.monthButton} accessibilityRole="button" accessibilityLabel={t("Next")} testID="leave-month-next">
+          <Ionicons name="chevron-forward" size={36} color={colors.textPrimary} />
+        </Pressable>
+      </View>
+
+      <View style={styles.week}>
+        {[0, 1, 2, 3, 4, 5, 6].map((index) => (
+          <Text key={index} style={[styles.weekday, index === 0 && styles.sunday]}>
+            {weekdayShort(index)}
+          </Text>
+        ))}
+      </View>
+      <View style={styles.days} testID="leave-calendar">
+        {cells.map((day, index) => {
+          if (!day) return <View key={`blank-${index}`} style={styles.cell} />;
+          const key = toDateKey(day);
+          const selected = start && end && day >= start && day <= end;
+          const mark = marks.get(key);
+          return (
+            <Pressable
+              key={key}
+              onPress={() => pickDay(day)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: Boolean(selected) }}
+              accessibilityLabel={key}
+              style={[styles.cell, styles.day, mark && { backgroundColor: MARK[mark] }, sameDay(day, today) && styles.today, selected && styles.selected]}
+              testID={`leave-day-${key}`}
+            >
+              <Text style={[styles.dayText, (mark || selected) && styles.dayTextOnColour, day.getDay() === 0 && !mark && !selected && styles.sunday]}>
+                {day.getDate()}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {start ? (
+        <View style={styles.section}>
+          <Text style={styles.picked} testID="leave-picked">
+            {multiDay ? `${formatShortDate(start)} → ${formatShortDate(end)}` : formatDate(start)}
+          </Text>
+          <PictureChoice
+            options={[
+              { value: DAY_TYPES.FULL, icon: "sunny", label: t("Full day") },
+              { value: DAY_TYPES.HALF, icon: "partly-sunny", label: t("Half day"), disabled: multiDay },
+            ]}
+            value={dayType}
+            onChange={setDayType}
+            color="#e8710a"
+            testID="leave-day-type"
+          />
+        </View>
+      ) : (
+        <View style={styles.hint}>
+          <Ionicons name="hand-left" size={36} color="#e8710a" />
+          <Text style={styles.hintText}>{t("Tap a day")}</Text>
+        </View>
+      )}
+
+      {start && dayType ? (
+        <View style={styles.section}>
+          <PictureChoice
+            options={REASONS.map((option) => ({ value: option.value, icon: option.icon, label: option.label() }))}
+            value={reason}
+            onChange={setReason}
+            color="#e8710a"
+            testID="leave-reason"
+          />
+        </View>
+      ) : null}
+
+      {start && dayType && reason ? (
+        <TickButton label={t("Send")} onPress={send} busy={isSending} disabled={!isOnline} testID="leave-send" />
+      ) : null}
+
+      {(leaves.data || []).length > 0 ? (
+        <View style={styles.list}>
+          {[...leaves.data]
+            .sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
+            .slice(0, 6)
+            .map((leave) => (
+              <View key={leave._id} style={styles.listRow}>
+                <Ionicons name="calendar-outline" size={26} color={colors.textSecondary} />
+                <Text style={styles.listText}>{formatLeaveSpan(leave)}</Text>
+                <StatusPill label={statusLabel(leave.status)} tone={statusTone(leave.status)} />
+              </View>
+            ))}
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  monthRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
+  monthButton: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: colors.brandPanelAlt },
+  monthText: { fontSize: 24, fontWeight: "800", color: colors.textPrimary },
+  week: { flexDirection: "row" },
+  weekday: { width: `${100 / 7}%`, textAlign: "center", fontSize: 14, fontWeight: "700", color: colors.textSecondary },
+  sunday: { color: colors.danger },
+  days: { flexDirection: "row", flexWrap: "wrap", marginTop: 4 },
+  cell: { width: `${100 / 7}%`, aspectRatio: 1, padding: 2 },
+  day: { alignItems: "center", justifyContent: "center", borderRadius: 12 },
+  today: { borderWidth: 2, borderColor: colors.brandNavy },
+  selected: { backgroundColor: colors.brandNavy },
+  dayText: { fontSize: 20, fontWeight: "700", color: colors.textPrimary },
+  dayTextOnColour: { color: colors.textOnBrand },
+  section: { marginTop: spacing.lg },
+  picked: { fontSize: 22, fontWeight: "800", color: colors.textPrimary, marginBottom: spacing.md, textAlign: "center" },
+  hint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.lg },
+  hintText: { fontSize: 22, fontWeight: "700", color: colors.textPrimary },
+  list: { marginTop: spacing.xxl, gap: spacing.sm },
+  listRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.card, borderRadius: 12, padding: spacing.md },
+  listText: { flex: 1, fontSize: 16, color: colors.textPrimary },
+});
+
+export default FieldLeaveScreen;

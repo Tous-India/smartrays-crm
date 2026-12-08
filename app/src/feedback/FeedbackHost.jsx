@@ -6,7 +6,8 @@ import { colors, radius, spacing } from "../theme";
 /**
  * The big tick / big red sign over everything (2026-12-08). A tick goes by
  * itself after a moment (or on a tap); a problem stays until its one button
- * is pressed — the button runs its fix and closes the sign.
+ * is pressed — the button runs its fix and closes the sign. A small × in the
+ * corner closes it without the fix (the fix may not be possible right now).
  */
 function FeedbackHost() {
   const current = useFeedbackStore((state) => state.current);
@@ -16,6 +17,7 @@ function FeedbackHost() {
   }
 
   const isDone = current.kind === "done";
+  const isAsk = current.kind === "ask";
 
   function handleFix() {
     hideFeedback();
@@ -27,11 +29,16 @@ function FeedbackHost() {
       style={styles.backdrop}
       onPress={isDone ? hideFeedback : undefined}
       accessibilityLiveRegion="assertive"
-      testID={isDone ? "feedback-done" : "feedback-problem"}
+      testID={isDone ? "feedback-done" : isAsk ? "feedback-ask" : "feedback-problem"}
     >
       <View style={styles.panel}>
-        <View style={[styles.circle, { backgroundColor: isDone ? colors.brandGreen : colors.danger }]}>
-          <Ionicons name={isDone ? "checkmark" : "alert"} size={96} color={colors.textOnBrand} />
+        {!isDone ? (
+          <Pressable onPress={hideFeedback} accessibilityRole="button" accessibilityLabel="×" hitSlop={12} style={styles.close} testID="feedback-close">
+            <Ionicons name="close" size={34} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
+        <View style={[styles.circle, { backgroundColor: isDone ? colors.brandGreen : isAsk ? colors.brandNavy : colors.danger }]}>
+          <Ionicons name={isDone ? "checkmark" : isAsk ? "help" : "alert"} size={96} color={colors.textOnBrand} />
         </View>
         {current.message ? (
           <Text style={styles.message} testID="feedback-message">
@@ -69,6 +76,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xl,
   },
+  close: { position: "absolute", top: spacing.md, right: spacing.md, zIndex: 1 },
   circle: { width: 160, height: 160, borderRadius: 80, alignItems: "center", justifyContent: "center" },
   message: { fontSize: 24, fontWeight: "700", color: colors.textPrimary, textAlign: "center" },
   fix: {

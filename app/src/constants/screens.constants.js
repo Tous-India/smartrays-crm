@@ -41,6 +41,18 @@ export const SCREENS = {
   // Expenses (2026-12-07), inside the Me tab: my claims, and a new claim.
   MY_EXPENSES: "MyExpenses",
   CLAIM_EXPENSE: "ClaimExpense",
+  // The tap-only employee app (2026-12-08): four tiles and big-picture flows.
+  FIELD_HOME: "FieldHome",
+  FIELD_CAPTURE: "FieldCapture",
+  MY_WORK: "MyWork",
+  JOB_PHOTO: "JobPhoto",
+  FIELD_LEAVE: "FieldLeave",
+  QUICK_CLAIM: "QuickClaim",
+  FIELD_ME: "FieldMe",
+  // First-time setup, the setup check and the language, for every role.
+  SETUP_WIZARD: "SetupWizard",
+  SETUP_CHECK: "SetupCheck",
+  LANGUAGE: "Language",
 };
 
 /** What the capture screen is for — its `mode` route param. */

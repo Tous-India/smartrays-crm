@@ -8,6 +8,7 @@ import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.smartrays.crm.push.NotificationChannels
 import com.smartrays.crm.tracking.TrackingPackage
+import com.smartrays.crm.ux.UxPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -19,6 +20,8 @@ class MainApplication : Application(), ReactApplication {
           // Packages that cannot be autolinked yet can be added manually here, for example:
           // add(MyReactNativePackage())
           add(TrackingPackage())
+          // Sound, speech and the phone checks of the tap-only app (2026-12-08).
+          add(UxPackage())
         },
     )
   }

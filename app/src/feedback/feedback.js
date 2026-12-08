@@ -71,6 +71,13 @@ export function showProblem({ message, fix, spoken } = {}) {
   speak(spoken || message);
 }
 
+/** A question with one answer button ("Log out?") — blue, no error sound; the × says no. */
+export function askConfirm({ message, answer }) {
+  clearTimeout(hideTimer);
+  useFeedbackStore.setState({ current: { kind: "ask", message, fix: answer, id: Date.now() } });
+  speak(message);
+}
+
 /** The one button under a problem. Each returns { label, icon, onPress }. */
 export const FIXES = {
   location: () => ({
