@@ -83,6 +83,10 @@ export const EXACT = {
   "No open check-in found — heartbeats are only accepted during an open shift.": "आप चेक इन नहीं हैं।",
   "No open check-in found.": "आप चेक इन नहीं हैं।",
   "You are already checked in — check out before checking in again.": "आप पहले से चेक इन हैं।",
+  // Safe automatic retry (idempotency.middleware.js, 2026-12-08).
+  "The first attempt is still being processed. Try again in a moment.": "पहली बार भेजा गया अभी चल रहा है। थोड़ी देर में फिर कोशिश करें।",
+  "Invalid Idempotency-Key": APP_PROBLEM,
+  "This Idempotency-Key was already used for a different request": APP_PROBLEM,
   "You're already on break.": "आप पहले से ब्रेक पर हैं।",
   "You're not currently on break.": "आप अभी ब्रेक पर नहीं हैं।",
   "You're still on break — end your break before checking out.": "आप ब्रेक पर हैं। पहले ब्रेक खत्म करें, फिर चेक आउट करें।",

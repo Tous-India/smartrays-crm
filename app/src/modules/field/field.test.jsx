@@ -114,11 +114,34 @@ test("Leave: a day, Full day, a reason picture and the tick send the request", a
   await fireEvent.press(screen.getByTestId("leave-reason-Sick"));
   await fireEvent.press(screen.getByTestId("leave-send"));
 
-  await waitFor(() => expect(requestLeave).toHaveBeenCalledWith({ startDate: key, endDate: key, type: "paid", isHalfDay: false, reason: "Sick" }));
+  // Unpaid: approval itself grants the month's free paid day (server rule, unchanged).
+  await waitFor(() =>
+    expect(requestLeave).toHaveBeenCalledWith(
+      { startDate: key, endDate: key, type: "unpaid", isHalfDay: false, reason: "Sick" },
+      { requestKey: expect.stringMatching(/^[A-Za-z0-9_-]{8,100}$/) }
+    )
+  );
   expect(useFeedbackStore.getState().current).toMatchObject({ kind: "done", message: "Leave request sent" });
 });
 
-test("Expense: bill photo, category, how paid, amount on the pad, tick", async () => {
+test("Expense: bill photo, category, amount on the pad, tick — paid in Cash unless changed", async () => {
+  submitClaim.mockReturnValue(ok({}));
+  const screen = await render(<QuickClaimScreen navigation={navigation} />);
+  await fireEvent.press(screen.getByTestId("quick-claim-camera"));
+
+  await fireEvent.press(screen.getByTestId("quick-claim-category-fuel_travel"));
+  expect(screen.getByTestId("quick-claim-paid-chip")).toBeTruthy();
+  for (const key of ["3", "5", "0"]) await fireEvent.press(screen.getByTestId(`quick-claim-amount-key-${key}`));
+  await fireEvent.press(screen.getByTestId("quick-claim-send"));
+  await waitFor(() =>
+    expect(submitClaim).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: "350", category: "fuel_travel", paymentMode: "cash" }),
+      { requestKey: expect.any(String) }
+    )
+  );
+});
+
+test("Expense: how it was paid can still be changed", async () => {
   submitClaim.mockReturnValue(ok({}));
   const screen = await render(<QuickClaimScreen navigation={navigation} />);
   await fireEvent.press(screen.getByTestId("quick-claim-camera"));
@@ -136,7 +159,7 @@ test("Expense: bill photo, category, how paid, amount on the pad, tick", async (
       category: "fuel_travel",
       paymentMode: "upi",
       receiptUri: "file:///bill.jpg",
-    })
+    }, { requestKey: expect.any(String) })
   );
   expect(navigation.goBack).toHaveBeenCalled();
 });
@@ -167,4 +190,47 @@ test("My Work: customer jobs come before office tasks, even when the task is old
   listComplaints.mockReturnValue(ok([{ _id: "c1", number: "C-8", status: "assigned", customerName: "New customer", visitDate: "2026-12-08" }]));
   const jobs = await loadMyJobs("u1");
   expect(jobs.map((job) => job.key)).toEqual(["complaint-c1", "service-s1"]);
+});
+
+test("Leave: a lost connection shows Try again, which repeats with the SAME ID (no second request)", async () => {
+  listMyLeaves.mockReturnValue(ok([]));
+  requestLeave.mockRejectedValueOnce(Object.assign(new Error("Network Error"), { request: {} })).mockReturnValueOnce(ok({}));
+  const screen = await render(<FieldLeaveScreen navigation={navigation} />);
+  const day = new Date();
+  day.setDate(day.getDate() === 28 ? 27 : 28);
+  const key = toDateKey(new Date(day.getFullYear(), day.getMonth(), day.getDate()));
+
+  await waitFor(() => expect(screen.getByTestId(`leave-day-${key}`)).toBeTruthy());
+  await fireEvent.press(screen.getByTestId(`leave-day-${key}`));
+  await fireEvent.press(screen.getByTestId("leave-day-type-full"));
+  await fireEvent.press(screen.getByTestId("leave-reason-Family"));
+  await fireEvent.press(screen.getByTestId("leave-send"));
+  await waitFor(() => expect(useFeedbackStore.getState().current).toMatchObject({ kind: "problem" }));
+
+  await act(async () => useFeedbackStore.getState().current.fix.onPress());
+  await waitFor(() => expect(requestLeave).toHaveBeenCalledTimes(2));
+  expect(requestLeave.mock.calls[1][1].requestKey).toBe(requestLeave.mock.calls[0][1].requestKey);
+  expect(useFeedbackStore.getState().current).toMatchObject({ kind: "done" });
+});
+
+test("Leave: the calendar week starts on Monday", async () => {
+  listMyLeaves.mockReturnValue(ok([]));
+  const screen = await render(<FieldLeaveScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByTestId("leave-calendar")).toBeTruthy());
+  const first = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const blanksBefore = (first.getDay() + 6) % 7;
+  const cells = screen.getByTestId("leave-calendar").props.children;
+  expect(cells.slice(0, blanksBefore).every((cell) => cell.key.startsWith("blank-"))).toBe(true);
+  expect(cells[blanksBefore].key).not.toMatch(/^blank-/);
+  expect(screen.getByText("Mon")).toBeTruthy();
+});
+
+test("My Work: a site visit card calls the customer in one tap", async () => {
+  listServices.mockReturnValue(ok([{ _id: "s2", title: "Site check", assignedToId: "u1", status: "todo", dueDate: "2026-12-08" }]));
+  apiClient.get.mockReturnValue(
+    ok([{ _id: "v1", serviceId: "s2", customer: { companyName: "Sharma Residence", phone: "98100 00002" }, site: { lat: 28.5, lng: 77.1 }, siteAddress: "DLF Phase 3" }])
+  );
+  const screen = await render(<MyWorkScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByText("Sharma Residence")).toBeTruthy());
+  expect(screen.getByTestId("job-call-visit-v1")).toBeTruthy();
 });

@@ -11,6 +11,7 @@ import { compressPhoto } from "../../attendance/photo.utils";
 import { addComplaintPhoto } from "../api/complaintApi";
 import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
+import { useRequestKeys } from "../../../api/sendOnce";
 import { colors, radius, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
@@ -22,6 +23,8 @@ import { confirmDone } from "../../../feedback/feedback";
  * complaint has no geofence.
  */
 function ComplaintPhotoScreen({ navigation, route }) {
+  // Safe automatic retry (sendOnce.js): one ID per distinct request.
+  const { keyFor } = useRequestKeys();
   const { ticketId } = route.params;
   const isFocused = useIsFocused();
   const cameraRef = useRef(null);
@@ -58,7 +61,7 @@ function ComplaintPhotoScreen({ navigation, route }) {
     setIsSending(true);
     setErrorMessage(null);
     try {
-      await addComplaintPhoto(ticketId, photo.uri);
+      await addComplaintPhoto(ticketId, photo.uri, { requestKey: keyFor(photo.uri) });
       navigation.goBack();
       confirmDone(t("Photo added"), { afterLeaving: true });
     } catch (error) {

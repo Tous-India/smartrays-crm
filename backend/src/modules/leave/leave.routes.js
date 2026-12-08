@@ -1,5 +1,6 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
+import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import { request, list, approve, decline, markAbsence, remove, balance, pendingCount } from "./leave.controller.js";
 import { validateLeaveRequestInput, validateScopeQuery, validateDeclineInput } from "./leave.validation.js";
@@ -8,7 +9,7 @@ const leaveRouter = Router();
 
 // No module-permission gate — requesting your own leave is a self-service
 // action, same reasoning as Attendance check-in/out (§7.4).
-leaveRouter.post("/request", authenticate, validateLeaveRequestInput, request);
+leaveRouter.post("/request", authenticate, idempotency, validateLeaveRequestInput, request);
 
 // Permission checked inside listLeaves per the requested ?scope=, not at the
 // route level — each scope maps to its own leave.* action (view/view_team/

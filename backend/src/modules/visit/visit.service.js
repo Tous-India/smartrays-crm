@@ -113,7 +113,7 @@ async function pingsFor(visit, service, now) {
 
 async function present(visit, service, { now = new Date(), withPhotos = true } = {}) {
   const [customer, assignee, pings] = await Promise.all([
-    Customer.findById(visit.customerId).select("companyName siteAddress").lean(),
+    Customer.findById(visit.customerId).select("companyName siteAddress phone").lean(),
     User.findById(service.assignedToId).select("name").lean(),
     pingsFor(visit, service, now),
   ]);
@@ -126,7 +126,8 @@ async function present(visit, service, { now = new Date(), withPhotos = true } =
     status,
     leftAt,
     dueDate: service.dueDate,
-    customer: { _id: visit.customerId, companyName: customer?.companyName ?? null },
+    // phone (2026-12-08): the field app's visit card calls the customer in one tap.
+    customer: { _id: visit.customerId, companyName: customer?.companyName ?? null, phone: customer?.phone || null },
     assignee: { _id: service.assignedToId, name: assignee?.name ?? null },
     site: visit.site,
     siteAddress: visit.siteAddress,

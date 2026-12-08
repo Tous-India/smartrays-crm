@@ -1,5 +1,6 @@
 import apiClient from "../../../api/apiClient";
 import { API_PATHS } from "../../../constants/api.constants";
+import { sendOnce } from "../../../api/sendOnce";
 
 /**
  * The attendance endpoints the app uses — the web's own, over Bearer auth.
@@ -29,10 +30,11 @@ function buildCaptureForm({ coords, photoUri, fileName }) {
 
 // axios must not JSON-encode the body: an explicit multipart type makes the
 // platform's XHR add the boundary and stream the file part.
-const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
+const multipart = (config) => ({ ...config, headers: { ...config.headers, "Content-Type": "multipart/form-data" } });
 
-export function checkIn({ coords, photoUri }) {
-  return apiClient.post(API_PATHS.CHECK_IN, buildCaptureForm({ coords, photoUri, fileName: "check-in.jpg" }), MULTIPART);
+// `requestKey` (sendOnce.js): retried by itself on a weak connection, never checked in twice.
+export function checkIn({ coords, photoUri }, { requestKey } = {}) {
+  return sendOnce((config) => apiClient.post(API_PATHS.CHECK_IN, buildCaptureForm({ coords, photoUri, fileName: "check-in.jpg" }), multipart(config)), requestKey);
 }
 
 /**
@@ -44,6 +46,6 @@ export function heartbeat() {
   return apiClient.post(API_PATHS.HEARTBEAT);
 }
 
-export function checkOut({ coords, photoUri }) {
-  return apiClient.post(API_PATHS.CHECK_OUT, buildCaptureForm({ coords, photoUri, fileName: "check-out.jpg" }), MULTIPART);
+export function checkOut({ coords, photoUri }, { requestKey } = {}) {
+  return sendOnce((config) => apiClient.post(API_PATHS.CHECK_OUT, buildCaptureForm({ coords, photoUri, fileName: "check-out.jpg" }), multipart(config)), requestKey);
 }

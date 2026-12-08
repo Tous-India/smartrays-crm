@@ -7,6 +7,7 @@ import { checkIn, checkOut } from "../../attendance/api/attendanceApi";
 import { CAPTURE_MODES } from "../../../constants/screens.constants";
 import { FIXES, confirmDone, showProblem } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
+import { useRequestKeys } from "../../../api/sendOnce";
 import { t } from "../../../i18n";
 
 /**
@@ -44,13 +45,16 @@ function FieldCaptureScreen({ navigation, route }) {
   const [isSending, setIsSending] = useState(false);
   const retriedPoorFix = useRef(false);
   const sentFor = useRef(null);
+  // One ID per photo: a retry of the same photo can never check in twice.
+  const { keyFor } = useRequestKeys();
 
   async function send(currentPhoto, currentCoords) {
     setIsSending(true);
 
     try {
       const payload = { coords: currentCoords, photoUri: currentPhoto.uri };
-      await (mode === CAPTURE_MODES.CHECK_OUT ? checkOut(payload) : checkIn(payload));
+      const options = { requestKey: keyFor(`${mode}:${currentPhoto.uri}`) };
+      await (mode === CAPTURE_MODES.CHECK_OUT ? checkOut(payload, options) : checkIn(payload, options));
       navigation.goBack();
       confirmDone(copy.done(), { spoken: copy.spoken(), afterLeaving: true });
     } catch (error) {

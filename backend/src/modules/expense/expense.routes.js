@@ -1,6 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import authenticate from "../../middlewares/authenticate.middleware.js";
+import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorize, authorizeAny } from "../../middlewares/authorize.middleware.js";
 import ApiError from "../../utils/ApiError.js";
 import { RECEIPT_MAX_BYTES } from "./expense.constants.js";
@@ -29,7 +30,7 @@ expenseRouter.get("/", authenticate, anyView, validateListQuery, list);
 // Before "/:id", so these paths are never read as an expense id.
 expenseRouter.get("/summary", authenticate, authorize("expenses", "view_all"), validateListQuery, summary);
 expenseRouter.get("/link-options", authenticate, authorizeAny("expenses", ["create", "record"]), linkOptions);
-expenseRouter.post("/claims", authenticate, authorize("expenses", "create"), receiveReceipt, validateExpenseInput, claim);
+expenseRouter.post("/claims", authenticate, authorize("expenses", "create"), idempotency, receiveReceipt, validateExpenseInput, claim);
 expenseRouter.post("/", authenticate, authorize("expenses", "record"), receiveReceipt, validateExpenseInput, record);
 expenseRouter.get("/:id", authenticate, anyView, getOne);
 expenseRouter.post("/:id/approve", authenticate, authorize("expenses", "approve"), approve);

@@ -1,4 +1,5 @@
 import apiClient from "../../../api/apiClient";
+import { sendOnce } from "../../../api/sendOnce";
 import { API_PATHS } from "../../../constants/api.constants";
 
 /**
@@ -21,6 +22,6 @@ export function listMyLeaves() {
  * The server validates (dates, half-day on one day, the reason) and answers
  * with its own message when it refuses.
  */
-export function requestLeave(payload) {
-  return apiClient.post(API_PATHS.LEAVE_REQUEST, payload);
+export function requestLeave(payload, { requestKey } = {}) {
+  return sendOnce((config) => apiClient.post(API_PATHS.LEAVE_REQUEST, payload, config), requestKey);
 }

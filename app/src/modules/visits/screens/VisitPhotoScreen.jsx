@@ -12,6 +12,7 @@ import { addVisitPhoto } from "../api/visitApi";
 import { getFreshFix } from "../visits.utils";
 import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
+import { useRequestKeys } from "../../../api/sendOnce";
 import { colors, radius, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
@@ -24,6 +25,8 @@ import { confirmDone } from "../../../feedback/feedback";
  * is not at the site or the photo is not from just now.
  */
 function VisitPhotoScreen({ navigation, route }) {
+  // Safe automatic retry (sendOnce.js): one ID per distinct request.
+  const { keyFor } = useRequestKeys();
   const { visitId } = route.params;
   const isFocused = useIsFocused();
   const cameraRef = useRef(null);
@@ -62,9 +65,9 @@ function VisitPhotoScreen({ navigation, route }) {
     setErrorMessage(null);
     try {
       const coords = await getFreshFix();
-      await addVisitPhoto(visitId, { coords, photoUri: photo.uri, capturedAt: photo.takenAt });
-      confirmDone(t("Photo added"));
+      await addVisitPhoto(visitId, { coords, photoUri: photo.uri, capturedAt: photo.takenAt }, { requestKey: keyFor(photo.uri) });
       navigation.goBack();
+      confirmDone(t("Photo added"), { afterLeaving: true });
     } catch (error) {
       setErrorMessage(error.response || error.request ? messageFromError(error) : error.message);
     } finally {

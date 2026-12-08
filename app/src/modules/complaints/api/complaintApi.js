@@ -1,4 +1,5 @@
 import apiClient from "../../../api/apiClient";
+import { sendOnce } from "../../../api/sendOnce";
 import { API_PATHS } from "../../../constants/api.constants";
 
 /**
@@ -30,15 +31,18 @@ export function assignComplaint(ticketId, { assignedToId, priority, visitDate })
 }
 
 /** `PATCH /complaints/:id/status` — on_the_way, working or resolved; forward only. */
-export function changeComplaintStatus(ticketId, status, note) {
-  return apiClient.patch(`${API_PATHS.COMPLAINTS}/${ticketId}/status`, note ? { status, note } : { status });
+export function changeComplaintStatus(ticketId, status, note, { requestKey } = {}) {
+  return sendOnce((config) => apiClient.patch(`${API_PATHS.COMPLAINTS}/${ticketId}/status`, note ? { status, note } : { status }, config), requestKey);
 }
 
 /** `POST /complaints/:id/photos` — one live-camera photo. */
-export function addComplaintPhoto(ticketId, photoUri) {
-  const form = new FormData();
-  form.append("photo", { uri: photoUri, name: "complaint.jpg", type: "image/jpeg" });
-  return apiClient.post(`${API_PATHS.COMPLAINTS}/${ticketId}/photos`, form, MULTIPART);
+export function addComplaintPhoto(ticketId, photoUri, { requestKey } = {}) {
+  const buildForm = () => {
+    const form = new FormData();
+    form.append("photo", { uri: photoUri, name: "complaint.jpg", type: "image/jpeg" });
+    return form;
+  };
+  return sendOnce((config) => apiClient.post(`${API_PATHS.COMPLAINTS}/${ticketId}/photos`, buildForm(), { ...config, headers: { ...config.headers, ...MULTIPART.headers } }), requestKey);
 }
 
 /** `POST /complaints/:id/send-back` — back to the assigners, unassigned, with a reason. */

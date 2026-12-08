@@ -23,6 +23,8 @@ import { readSetting, writeSetting } from "../store/settingsStorage";
  * old build — the overlay and vibration still work, silently.
  */
 const DONE_VISIBLE_MS = 1800;
+// If the tick window never reports that it is on screen, it still goes.
+const DONE_LONGEST_MS = 15000;
 const VOICE_SETTING = "app.voice";
 
 export const useFeedbackStore = create(() => ({ current: null }));
@@ -70,15 +72,26 @@ export function confirmDone(message, { spoken, afterLeaving = false } = {}) {
   play("success");
   speak(spoken || message);
 
+  // The 1.8 s count starts when the tick is really on screen (doneShown,
+  // from FeedbackHost): after a camera screen closes, Android can be busy
+  // for seconds, and a tick timed from here was gone before it ever appeared
+  // (emulator, 2026-12-08).
   const show = () => {
     useFeedbackStore.setState({ current: { kind: "done", message, id: Date.now() } });
-    hideTimer = setTimeout(hideFeedback, DONE_VISIBLE_MS);
+    hideTimer = setTimeout(hideFeedback, DONE_LONGEST_MS);
   };
   if (afterLeaving) {
     showTimer = setTimeout(show, AFTER_LEAVING_MS);
   } else {
     show();
   }
+}
+
+/** FeedbackHost: the tick is on screen now — it stays DONE_VISIBLE_MS from here. */
+export function doneShown() {
+  if (useFeedbackStore.getState().current?.kind !== "done") return;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(hideFeedback, DONE_VISIBLE_MS);
 }
 
 /** The red sign with one fixing button. `fix` is one of FIXES (or { label, icon, onPress }). */

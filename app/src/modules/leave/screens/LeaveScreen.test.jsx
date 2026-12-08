@@ -114,7 +114,7 @@ describe("ApplyLeaveScreen", () => {
         type: "unpaid",
         isHalfDay: false,
         reason: "Wedding",
-      })
+      }, { requestKey: expect.any(String) })
     );
     expect(navigation.goBack).toHaveBeenCalled();
   });
@@ -129,7 +129,12 @@ describe("ApplyLeaveScreen", () => {
     await fireEvent.changeText(screen.getByTestId("apply-leave-reason"), "Doctor");
     await fireEvent.press(screen.getByTestId("apply-leave-submit"));
 
-    await waitFor(() => expect(requestLeave).toHaveBeenCalledWith(expect.objectContaining({ startDate: "2026-09-28", endDate: "2026-09-28", isHalfDay: true })));
+    // Opens on Unpaid (2026-12-08): approval grants the free paid day by itself.
+    await waitFor(() =>
+      expect(requestLeave).toHaveBeenCalledWith(expect.objectContaining({ startDate: "2026-09-28", endDate: "2026-09-28", isHalfDay: true, type: "unpaid" }), {
+        requestKey: expect.any(String),
+      })
+    );
   });
 
   test("the server's refusal is shown word for word and the screen stays", async () => {

@@ -58,7 +58,8 @@ function visitJob(service, visit) {
     serviceId: service._id,
     title: visit.customer?.companyName || service.title,
     detail: visit.siteAddress || service.title,
-    phone: null,
+    // The customer's phone (sent by the server since 2026-12-08), for tap-to-call.
+    phone: visit.customer?.phone || null,
     mapUrl: visit.site ? directionsUrl(visit.site) : null,
     // On the way has no record on the server; arrived is "Working".
     stepIndex: visit.completion?.at ? 3 : arrived ? 2 : 0,

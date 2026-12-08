@@ -19,6 +19,7 @@ import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 import { toDateKey } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
+import { useRequestKeys } from "../../../api/sendOnce";
 import { colors, radius, spacing, typography } from "../../../theme";
 
 const MAX_CUSTOMERS_SHOWN = 8;
@@ -32,6 +33,8 @@ const MAX_CUSTOMERS_SHOWN = 8;
  * record, not something to queue.
  */
 function ClaimExpenseScreen({ navigation }) {
+  // Safe automatic retry (sendOnce.js): one ID per distinct request.
+  const { keyFor } = useRequestKeys();
   const isOnline = useIsOnline();
   const options = useServerData(async () => (await getLinkOptions()).data.data, { initialData: { customers: [], projects: [] } });
   const [date, setDate] = useState(() => {
@@ -69,7 +72,7 @@ function ClaimExpenseScreen({ navigation }) {
 
     setIsSubmitting(true);
     try {
-      await submitClaim({
+      const claim = {
         date: toDateKey(date),
         amount,
         category,
@@ -78,7 +81,8 @@ function ClaimExpenseScreen({ navigation }) {
         customerId,
         notes: notes.trim(),
         receiptUri: receipt.uri,
-      });
+      };
+      await submitClaim(claim, { requestKey: keyFor(claim) });
       navigation.goBack();
       confirmDone(t("Claim sent"), { afterLeaving: true });
     } catch (error) {

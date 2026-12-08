@@ -13,6 +13,7 @@ import { submitClaim } from "../../expenses/api/expenseApi";
 import { EXPENSE_CATEGORIES, PAYMENT_MODES } from "../../expenses/expenses.utils";
 import { FIXES, confirmDone, showProblem } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
+import { isRetryable, useRequestKeys } from "../../../api/sendOnce";
 import { toDateKey } from "../../../utils/date.utils";
 import { t } from "../../../i18n";
 import { colors, spacing } from "../../../theme";
@@ -21,9 +22,9 @@ import { colors, spacing } from "../../../theme";
  * An expense claim without typing (2026-12-08, tap-only app):
  *   the camera opens → one tap photographs the bill → tap what it was for →
  *   tap how it was paid → the amount on the big number pad → the green tick.
- * The date is today. "How it was paid" is one more tap than the brief
- * asked for because the server requires it (cash / UPI / card / bank);
- * nothing is guessed for the person. Who was paid and the notes are
+ * The date is today. "How it was paid" is required by the server; it starts
+ * on Cash (owner, 2026-12-08) and the page skips past it to the amount — the
+ * chosen mode shows beside the amount, and a tap on it goes back to change it. Who was paid and the notes are
  * optional on the server and left out here; the web form still has them.
  */
 const CATEGORY_ICONS = {
@@ -41,10 +42,11 @@ function QuickClaimScreen({ navigation }) {
   const isOnline = useIsOnline();
   const [receipt, setReceipt] = useState(null);
   const [category, setCategory] = useState(null);
-  const [paymentMode, setPaymentMode] = useState(null);
+  const [paymentMode, setPaymentMode] = useState("cash");
   const [amount, setAmount] = useState("");
   const [isSending, setIsSending] = useState(false);
   const { scrollRef, place, goTo } = useRevealNext();
+  const { keyFor, forget } = useRequestKeys();
 
   if (!receipt) {
     return (
@@ -62,12 +64,14 @@ function QuickClaimScreen({ navigation }) {
   async function send() {
     setIsSending(true);
     try {
-      await submitClaim({ date: toDateKey(new Date()), amount, category, paymentMode, receiptUri: receipt.uri });
+      const claim = { date: toDateKey(new Date()), amount, category, paymentMode, receiptUri: receipt.uri };
+      await submitClaim(claim, { requestKey: keyFor(claim) });
+      forget();
       navigation.goBack();
       confirmDone(t("Claim sent"), { spoken: t("Your expense claim has been sent"), afterLeaving: true });
     } catch (error) {
       setIsSending(false);
-      showProblem({ message: messageFromError(error), fix: error.response ? FIXES.ok() : FIXES.retry(send) });
+      showProblem({ message: messageFromError(error), fix: isRetryable(error) ? FIXES.retry(send) : FIXES.ok() });
     }
   }
 
@@ -94,8 +98,8 @@ function QuickClaimScreen({ navigation }) {
         value={category}
         onChange={(value) => {
           setCategory(value);
-          // On to the next picture, unless it was already chosen.
-          if (!paymentMode) goTo("payment");
+          // On to the amount (how it was paid is already Cash), unless it is in.
+          if (!amount) goTo("amount");
         }}
         columns={3}
         color="#6a1b9a"
@@ -115,7 +119,18 @@ function QuickClaimScreen({ navigation }) {
         testID="quick-claim-payment"
       />
 
-      <Step number={3} icon="calculator" onLayout={place("amount")} />
+      <Step number={3} icon="calculator" onLayout={place("amount")}>
+        <Pressable
+          onPress={() => goTo("payment")}
+          style={styles.paidChip}
+          accessibilityRole="button"
+          accessibilityLabel={t(PAYMENT_MODES.find((option) => option.value === paymentMode)?.label || "Other")}
+          testID="quick-claim-paid-chip"
+        >
+          <Ionicons name={PAYMENT_ICONS[paymentMode]} size={22} color="#6a1b9a" />
+          <Text style={styles.paidChipText}>{t(PAYMENT_MODES.find((option) => option.value === paymentMode)?.label || "Other")}</Text>
+        </Pressable>
+      </Step>
       <NumberPad value={amount} onChange={setAmount} testID="quick-claim-amount" />
 
       <TickButton
@@ -130,7 +145,7 @@ function QuickClaimScreen({ navigation }) {
 }
 
 /** A numbered picture between sections — "1 🏷", "2 👛", "3 🧮" — instead of a heading to read. */
-function Step({ number, icon, onLayout }) {
+function Step({ number, icon, onLayout, children }) {
   return (
     <View style={styles.step} onLayout={onLayout}>
       <View style={styles.stepNumber}>
@@ -138,6 +153,7 @@ function Step({ number, icon, onLayout }) {
       </View>
       <Ionicons name={icon} size={30} color="#6a1b9a" />
       <View style={styles.stepLine} />
+      {children}
     </View>
   );
 }
@@ -149,6 +165,8 @@ const styles = StyleSheet.create({
   stepNumber: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#6a1b9a", alignItems: "center", justifyContent: "center" },
   stepNumberText: { fontSize: 20, fontWeight: "800", color: colors.textOnBrand },
   stepLine: { flex: 1, height: 2, backgroundColor: colors.inputBorder },
+  paidChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.md, minHeight: 44, borderRadius: 22, borderWidth: 2, borderColor: "#6a1b9a", backgroundColor: colors.card },
+  paidChipText: { fontSize: 18, fontWeight: "700", color: "#6a1b9a" },
 });
 
 export default QuickClaimScreen;

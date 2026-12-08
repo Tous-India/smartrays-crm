@@ -1,6 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import authenticate from "../../middlewares/authenticate.middleware.js";
+import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorizeAny, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import {
   checkIn,
@@ -41,10 +42,11 @@ const attendanceRouter = Router();
 // Location's POST /pings (§7.4b). upload.single("photo") is a no-op when the
 // request isn't multipart/form-data, so a plain JSON body with a base64
 // `photo` string still works on the same route.
-attendanceRouter.post("/check-in", authenticate, upload.single("photo"), validateCheckInInput, checkIn);
+attendanceRouter.post("/check-in", authenticate, idempotency, upload.single("photo"), validateCheckInInput, checkIn);
 attendanceRouter.post(
   "/check-out",
   authenticate,
+  idempotency,
   upload.single("photo"),
   validateCheckOutInput,
   checkOut

@@ -16,7 +16,9 @@ import { colors, spacing } from "../../../theme";
  * (a green tick, or a red sign with one fixing button).
  *
  * `status` is a short line over the camera while something runs ("Finding
- * your location"); `busy` turns the button into a spinner.
+ * your location"); `busy` turns the button into a spinner and turns the camera
+ * off (its shutdown then happens while the photo is sent, not as the screen
+ * closes — which held up the green tick, 2026-12-08).
  */
 function TapCamera({ facing = "back", title, icon, status, busy = false, onPhoto, onClose, ready = true, testID }) {
   const isFocused = useIsFocused();
@@ -68,7 +70,7 @@ function TapCamera({ facing = "back", title, icon, status, busy = false, onPhoto
 
       <View style={styles.cameraBox}>
         {granted && device ? (
-          <Camera ref={cameraRef} style={StyleSheet.absoluteFill} device={device} isActive={isFocused} photo testID="tap-camera-view" />
+          <Camera ref={cameraRef} style={StyleSheet.absoluteFill} device={device} isActive={isFocused && !busy} photo testID="tap-camera-view" />
         ) : permission === null ? (
           <ActivityIndicator size="large" color="#ffffff" />
         ) : (

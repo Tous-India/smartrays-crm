@@ -64,7 +64,7 @@ test("check-in sends the compressed photo and the coords WITH accuracy, then goe
   expect(checkIn).toHaveBeenCalledWith({
     coords: { lat: 28.61, lng: 77.2, accuracy: 9 },
     photoUri: "file:///tmp/photo-small.jpg",
-  });
+  }, { requestKey: expect.any(String) });
   expect(checkOut).not.toHaveBeenCalled();
 });
 

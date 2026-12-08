@@ -14,6 +14,7 @@ import { requestLeave } from "../api/leaveApi";
 import { LEAVE_TYPES } from "../leave.utils";
 import { toDateKey } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
+import { useRequestKeys } from "../../../api/sendOnce";
 import { spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
@@ -30,11 +31,14 @@ import { confirmDone } from "../../../feedback/feedback";
  * a server record, not something to queue.
  */
 function ApplyLeaveScreen({ navigation }) {
+  // Safe automatic retry (sendOnce.js): one ID per distinct request.
+  const { keyFor } = useRequestKeys();
   const isOnline = useIsOnline();
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [isHalfDay, setIsHalfDay] = useState(false);
-  const [type, setType] = useState(LEAVE_TYPES[0].value);
+  // Unpaid by default (owner, 2026-12-08): approval grants the free paid day by itself.
+  const [type, setType] = useState("unpaid");
   const [reason, setReason] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState(null);
@@ -103,13 +107,14 @@ function ApplyLeaveScreen({ navigation }) {
     setIsSubmitting(true);
 
     try {
-      await requestLeave({
+      const payload = {
         startDate: toDateKey(startDate),
         endDate: toDateKey(endDate),
         type,
         isHalfDay,
         reason: reason.trim(),
-      });
+      };
+      await requestLeave(payload, { requestKey: keyFor(payload) });
       navigation.goBack();
       confirmDone(t("Leave request sent"), { afterLeaving: true });
     } catch (error) {

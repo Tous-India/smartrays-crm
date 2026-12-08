@@ -7,6 +7,7 @@ import { getFreshFix } from "../../visits/visits.utils";
 import { locationProblem } from "../fieldActions";
 import { FIXES, confirmDone, showProblem } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
+import { useRequestKeys } from "../../../api/sendOnce";
 import { t } from "../../../i18n";
 
 /**
@@ -25,6 +26,8 @@ function JobPhotoScreen({ navigation, route }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
   const completed = useRef({ arrived: Boolean(job.arrived), photo: false });
+  // One ID per step of this photo: each step retries by itself, never twice.
+  const { keyFor } = useRequestKeys();
 
   async function finish(photo) {
     setBusy(true);
@@ -33,25 +36,25 @@ function JobPhotoScreen({ navigation, route }) {
       if (job.kind === JOB_KINDS.COMPLAINT) {
         if (!completed.current.photo) {
           setStatus(t("Sending photo…"));
-          await addComplaintPhoto(job.id, photo.uri);
+          await addComplaintPhoto(job.id, photo.uri, { requestKey: keyFor(`photo:${photo.uri}`) });
           completed.current.photo = true;
         }
         setStatus(t("Finishing the job…"));
-        await changeComplaintStatus(job.id, "resolved");
+        await changeComplaintStatus(job.id, "resolved", undefined, { requestKey: keyFor(`resolved:${photo.uri}`) });
       } else if (job.kind === JOB_KINDS.VISIT) {
         setStatus(t("Finding your location…"));
         const coords = await getFreshFix();
         if (!completed.current.arrived) {
-          await arriveAtVisit(job.id, coords);
+          await arriveAtVisit(job.id, coords, { requestKey: keyFor(`arrive:${photo.uri}`) });
           completed.current.arrived = true;
         }
         if (!completed.current.photo) {
           setStatus(t("Sending photo…"));
-          await addVisitPhoto(job.id, { coords, photoUri: photo.uri, capturedAt: new Date().toISOString() });
+          await addVisitPhoto(job.id, { coords, photoUri: photo.uri, capturedAt: new Date().toISOString() }, { requestKey: keyFor(`photo:${photo.uri}`) });
           completed.current.photo = true;
         }
         setStatus(t("Finishing the job…"));
-        await completeVisit(job.id, { coords, notes: "" });
+        await completeVisit(job.id, { coords, notes: "" }, { requestKey: keyFor(`complete:${photo.uri}`) });
       }
 
       navigation.goBack();

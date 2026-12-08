@@ -13,6 +13,7 @@ import { listMyLeaves, requestLeave } from "../../leave/api/leaveApi";
 import { formatLeaveSpan, statusLabel, statusTone } from "../../leave/leave.utils";
 import { FIXES, confirmDone, showProblem } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
+import { isRetryable, useRequestKeys } from "../../../api/sendOnce";
 import { formatDate, formatShortDate, monthName, toDateKey, weekdayShort } from "../../../utils/date.utils";
 import { t } from "../../../i18n";
 import { colors, spacing } from "../../../theme";
@@ -23,9 +24,13 @@ import { colors, spacing } from "../../../theme";
  *   Full day or Half day → a reason picture (sick, family, personal,
  *   other) → the big green tick.
  * The reason is sent as its English word ("Sick") — the server needs a
- * reason and the office reads it on the web. The leave type is "paid", the
- * same default the old form opened on; the quota, the half-day rule and
- * overlaps stay the server's to decide, and its answer is shown.
+ * reason and the office reads it on the web. The leave type is "unpaid"
+ * (owner, 2026-12-08): the server refuses a paid request over one day, and
+ * approval itself turns a one-day request into the month's free paid day
+ * (leave.service.js applyFreeMonthlyPaidDay) — exactly as from the web. The
+ * half-day rule and overlaps stay the server's to decide.
+ *
+ * The week starts on Monday, like the hours calendar.
  *
  * The calendar also shows my requests in colour: green approved, amber
  * waiting, red declined — the same pictures as the list under it.
@@ -45,7 +50,8 @@ const sameDay = (a, b) => a && b && toDateKey(a) === toDateKey(b);
 function monthGrid(month) {
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const cells = Array.from({ length: first.getDay() }, () => null);
+  // Monday first: Sunday (0) is the last column.
+  const cells = Array.from({ length: (first.getDay() + 6) % 7 }, () => null);
   for (let day = 1; day <= days; day += 1) cells.push(new Date(month.getFullYear(), month.getMonth(), day));
   while (cells.length % 7) cells.push(null);
   return cells;
@@ -61,6 +67,7 @@ function FieldLeaveScreen({ navigation }) {
   const [reason, setReason] = useState(null);
   const [isSending, setIsSending] = useState(false);
   const { scrollRef, reveal } = useRevealNext();
+  const { keyFor, forget } = useRequestKeys();
 
   const multiDay = Boolean(start && end && !sameDay(start, end));
 
@@ -95,13 +102,15 @@ function FieldLeaveScreen({ navigation }) {
   async function send() {
     setIsSending(true);
     try {
-      await requestLeave({
+      const payload = {
         startDate: toDateKey(start),
         endDate: toDateKey(end),
-        type: "paid",
+        type: "unpaid",
         isHalfDay: dayType === DAY_TYPES.HALF,
         reason,
-      });
+      };
+      await requestLeave(payload, { requestKey: keyFor(payload) });
+      forget();
       confirmDone(t("Leave request sent"), { spoken: t("Your leave request has been sent") });
       setStart(null);
       setEnd(null);
@@ -109,7 +118,7 @@ function FieldLeaveScreen({ navigation }) {
       setReason(null);
       await leaves.refetch();
     } catch (error) {
-      showProblem({ message: messageFromError(error), fix: error.response ? FIXES.ok() : FIXES.retry(send) });
+      showProblem({ message: messageFromError(error), fix: isRetryable(error) ? FIXES.retry(send) : FIXES.ok() });
     } finally {
       setIsSending(false);
     }
@@ -134,7 +143,7 @@ function FieldLeaveScreen({ navigation }) {
       </View>
 
       <View style={styles.week}>
-        {[0, 1, 2, 3, 4, 5, 6].map((index) => (
+        {[1, 2, 3, 4, 5, 6, 0].map((index) => (
           <Text key={index} style={[styles.weekday, index === 0 && styles.sunday]}>
             {weekdayShort(index)}
           </Text>

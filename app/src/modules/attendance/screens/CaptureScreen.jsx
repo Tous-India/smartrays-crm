@@ -20,6 +20,7 @@ import {
   requestPermission,
 } from "../../../utils/permissions.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
+import { useRequestKeys } from "../../../api/sendOnce";
 import { colors, radius, spacing, typography } from "../../../theme";
 import { markT, t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
@@ -56,6 +57,8 @@ const COPY = {
 const TIMEOUT_SECONDS = Math.round(LOCATION_FIX_TIMEOUT_MS / 1000);
 
 function CaptureScreen({ navigation, route }) {
+  // Safe automatic retry (sendOnce.js): one ID per distinct request.
+  const { keyFor } = useRequestKeys();
   const mode = route.params?.mode || CAPTURE_MODES.CHECK_IN;
   const copy = COPY[mode];
   const isFocused = useIsFocused();
@@ -129,9 +132,9 @@ function CaptureScreen({ navigation, route }) {
       const payload = { coords: location.coords, photoUri: photo.uri };
 
       if (mode === CAPTURE_MODES.CHECK_OUT) {
-        await checkOut(payload);
+        await checkOut(payload, { requestKey: keyFor(`${mode}:${photo.uri}`) });
       } else {
-        await checkIn(payload);
+        await checkIn(payload, { requestKey: keyFor(`${mode}:${photo.uri}`) });
       }
 
       navigation.goBack();

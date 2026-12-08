@@ -1,4 +1,5 @@
 import apiClient from "../../../api/apiClient";
+import { sendOnce } from "../../../api/sendOnce";
 import { API_PATHS } from "../../../constants/api.constants";
 
 /**
@@ -18,20 +19,23 @@ export function getVisit(visitId) {
   return apiClient.get(`${API_PATHS.VISITS}/${visitId}`);
 }
 
-export function arriveAtVisit(visitId, coords) {
-  return apiClient.post(`${API_PATHS.VISITS}/${visitId}/arrive`, { coords });
+export function arriveAtVisit(visitId, coords, { requestKey } = {}) {
+  return sendOnce((config) => apiClient.post(`${API_PATHS.VISITS}/${visitId}/arrive`, { coords }, config), requestKey);
 }
 
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
-export function addVisitPhoto(visitId, { coords, photoUri, capturedAt }) {
-  const form = new FormData();
-  form.append("photo", { uri: photoUri, name: "site.jpg", type: "image/jpeg" });
-  form.append("coords", JSON.stringify(coords));
-  form.append("capturedAt", capturedAt);
-  return apiClient.post(`${API_PATHS.VISITS}/${visitId}/photos`, form, MULTIPART);
+export function addVisitPhoto(visitId, { coords, photoUri, capturedAt }, { requestKey } = {}) {
+  const buildForm = () => {
+    const form = new FormData();
+    form.append("photo", { uri: photoUri, name: "site.jpg", type: "image/jpeg" });
+    form.append("coords", JSON.stringify(coords));
+    form.append("capturedAt", capturedAt);
+    return form;
+  };
+  return sendOnce((config) => apiClient.post(`${API_PATHS.VISITS}/${visitId}/photos`, buildForm(), { ...config, headers: { ...config.headers, ...MULTIPART.headers } }), requestKey);
 }
 
-export function completeVisit(visitId, { coords, notes }) {
-  return apiClient.post(`${API_PATHS.VISITS}/${visitId}/complete`, { coords, notes });
+export function completeVisit(visitId, { coords, notes }, { requestKey } = {}) {
+  return sendOnce((config) => apiClient.post(`${API_PATHS.VISITS}/${visitId}/complete`, { coords, notes }, config), requestKey);
 }

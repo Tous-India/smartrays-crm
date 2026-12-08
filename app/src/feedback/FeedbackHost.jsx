@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { hideFeedback, useFeedbackStore } from "./feedback";
+import { doneShown, hideFeedback, useFeedbackStore } from "./feedback";
 import { colors, radius, spacing } from "../theme";
 
 /**
@@ -29,7 +29,7 @@ function FeedbackHost() {
   }
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={hideFeedback}>
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={hideFeedback} onShow={isDone ? doneShown : undefined}>
       <Pressable
         style={styles.backdrop}
         onPress={isDone ? hideFeedback : undefined}

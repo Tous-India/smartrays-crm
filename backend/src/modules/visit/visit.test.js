@@ -287,6 +287,17 @@ describe("What the office sees", () => {
     expect(asOutsider).toHaveLength(0);
   });
 
+  it("gives the assignee the customer phone, for tap-to-call (2026-12-08)", async () => {
+    await Customer.updateOne({ _id: customer._id }, { phone: "98100 00002" });
+    try {
+      const visit = await visitAt();
+      const found = (await employeeAgent.get(`/api/v1/visits?serviceId=${visit.serviceId}`).expect(200)).body.data;
+      expect(found[0].customer).toEqual(expect.objectContaining({ companyName: "Sharma Residence", phone: "98100 00002" }));
+    } finally {
+      await Customer.updateOne({ _id: customer._id }, { $unset: { phone: 1 } });
+    }
+  });
+
   it("finds the visit behind a service, for the app", async () => {
     const visit = await visitAt();
     const found = (await employeeAgent.get(`/api/v1/visits?serviceId=${visit.serviceId}`).expect(200)).body.data;
