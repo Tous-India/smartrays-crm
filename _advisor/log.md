@@ -2,7 +2,72 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
-## MORNING SUMMARY — OVERNIGHT 2026-12-07 → 12-08 (READ THIS FIRST)
+## DEPLOY 2026-12-08 — RESULTS (your "GO DEPLOY") (READ THIS FIRST)
+
+**Live now (deployed 2026-12-08 ~09:45 IST with the Vercel CLI from a clean `git archive` of `backup/full-2026-12-03`
+at `6054292`; `main` not pushed, no Vercel setting changed, no environment variable added or changed):**
+| | New deployment | Roll back to (what was live before) |
+|---|---|---|
+| Backend `smartrays-crm-backend` | `smartrays-crm-backend-n8jhkdc3b` (`dpl_8uLCQLN69tXhvR3WscCBfGCrZWQR`) | `smartrays-crm-backend-g6d7vm0vj-smartrays.vercel.app` (`fe52e79`) |
+| Web `smartrays-crm` | `smartrays-31zjhyy0r` (`dpl_51HqbovGjRG4rYzpJTnrf8uJkJTB`) | `smartrays-gq3p1sgdy-smartrays.vercel.app` (`fe52e79`, bundle `index-DgX0HAC0.js`) |
+
+`crm.smartrayssolutions.com` serves the new bundle `index-CuZRX8Li.js`. Nothing was rolled back; nothing broke.
+One backend attempt (`nfijpgw8s`) failed at build because it was started from `backend/` while the project's Root
+Directory is `backend`. A failed build is never promoted, and live was unchanged (checked). It was redeployed from the
+export root, as with the web.
+
+**Checked before deploying:**
+- **Receipt photos are private.** They are uploaded to Cloudinary as `type: "authenticated"` in
+  `<root>/expenses` through the same `uploadPrivatePhoto` path as complaint and site-visit photos. Attendance photos
+  use the same delivery type. Only the public ID is stored, never a URL. Viewers get a signed `private_download_url`
+  that expires after 5 minutes (`signedExpenseReceiptUrl`). No public link exists.
+- **Expense permissions for existing users.** At start-up, `reconcileRoleTemplate` adds the missing template keys and
+  `reconcileUserPermissions` (§7.12c) copies the `expenses` module only to users who have no `expenses` key at all.
+  Nothing present is overwritten. Defaults by role:
+  | Role | Expense actions |
+  |---|---|
+  | Admin | everything (admin bypasses permissions) |
+  | Manager | view (own), create (claim), view_team, approve (their reports' claims) |
+  | Sales associate | view (own), create |
+  | Employee | view (own), create |
+  | Customer | none |
+  Company expenses (`record`), everyone's (`view_all`) and Money In vs Out stay admin-only.
+
+**Backend checks after deploy:** `/health` 200. All three crons still answer "configured" (401 "Invalid or missing
+token" without the secret, not 503). No authorised cron call was sent. `/api/v1/expenses/claims` exists (401 without
+a session; before the deploy it was 404).
+
+**Smoke tests on `crm.smartrayssolutions.com`:** your signed-in admin window, view only. A script blocked every
+non-GET call; none was attempted.
+| Check | Result |
+|---|---|
+| Every admin page (21) at 1280 and 390, 42 loads | PASS: no errors, no failed API calls, no sideways scroll, no "coming soon" |
+| Dashboard 1280 / 390 | PASS |
+| Leads toolbar at 1024 | PASS: New Lead right edge 969/1024, Import/Export 846 |
+| Leads toolbar at 1280 | PASS: New Lead right edge 1225/1280, Import/Export 1102 |
+| Lead detail at 390 | PASS: one item per row, no narrow value cells, no word broken mid-letter |
+| "Assign a site visit" map 1280 / 390 | PASS: 100% of the map covered by loaded tiles (was one tile + grey), then Cancel |
+| `/expenses` 1280 / 390 | PASS: opens, no sideways scroll |
+| Money In vs Out 1280 / 390 | PASS: Money In ₹33,30,052, Money Out ₹0 (no expenses on live yet), no clipped cards |
+| Employee's Payroll page | NOT RUN LIVE: no live employee login. The live bundle contains the new "My payslips" page; the employee flow passed locally overnight |
+
+Screenshots: `_advisor/screenshots/deploy-2026-12-08/` (`walk/` and `smoke/`).
+Script: `D:\Tools\verify\deploy-smoke-2026-12-08.mjs`.
+
+**APK:** no `app/` change between the overnight production build (`967dc48`) and the deployed commit, so no rebuild.
+- Live API host inside it (BuildConfig in the dex): `https://smartrays-crm-backend.vercel.app/api/v1`.
+- Same signing key as the APK already handed out: SHA-1 `6e01758e0492a186cfdf13f5c262fa733a6d454f`. It installs as an update.
+- `app/dist/Smartrays-1.0.apk` was replaced with it.
+  - Size: 109,557,614 bytes (104.5 MB).
+  - SHA-256: `b8c202b5bf5ab817b341e783209a32850fc8c8c188bdbb0afeb89b2d7b1fe68b`.
+  - Previous file: `d842b547…`.
+
+**PR #1** (`backup/full-2026-12-03` → `main`) picks up the new commits with this push. It is not merged.
+
+**Still waiting for you:** the live walkthrough as manager and employee (2FA code, employee login), the travel-km check,
+Firebase and a real-phone test, and merging PR #1.
+
+## MORNING SUMMARY — OVERNIGHT 2026-12-07 → 12-08
 
 Everything below is on the backup branch `backup/full-2026-12-03` (pushed after each item). **Nothing new was deployed,
 `main` was not pushed, and no record on the live database was created or changed.** The live check was view only:
