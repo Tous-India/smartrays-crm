@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { hideFeedback, useFeedbackStore } from "./feedback";
 import { colors, radius, spacing } from "../theme";
@@ -8,6 +8,10 @@ import { colors, radius, spacing } from "../theme";
  * itself after a moment (or on a tap); a problem stays until its one button
  * is pressed — the button runs its fix and closes the sign. A small × in the
  * corner closes it without the fix (the fix may not be possible right now).
+ *
+ * In a Modal: its own window, so it is drawn over the navigation's native
+ * screens and the camera (as a plain absolute view it sat underneath them
+ * on the phone — found on the emulator walk).
  */
 function FeedbackHost() {
   const current = useFeedbackStore((state) => state.current);
@@ -25,34 +29,36 @@ function FeedbackHost() {
   }
 
   return (
-    <Pressable
-      style={styles.backdrop}
-      onPress={isDone ? hideFeedback : undefined}
-      accessibilityLiveRegion="assertive"
-      testID={isDone ? "feedback-done" : isAsk ? "feedback-ask" : "feedback-problem"}
-    >
-      <View style={styles.panel}>
-        {!isDone ? (
-          <Pressable onPress={hideFeedback} accessibilityRole="button" accessibilityLabel="×" hitSlop={12} style={styles.close} testID="feedback-close">
-            <Ionicons name="close" size={34} color={colors.textSecondary} />
-          </Pressable>
-        ) : null}
-        <View style={[styles.circle, { backgroundColor: isDone ? colors.brandGreen : isAsk ? colors.brandNavy : colors.danger }]}>
-          <Ionicons name={isDone ? "checkmark" : isAsk ? "help" : "alert"} size={96} color={colors.textOnBrand} />
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={hideFeedback}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={isDone ? hideFeedback : undefined}
+        accessibilityLiveRegion="assertive"
+        testID={isDone ? "feedback-done" : isAsk ? "feedback-ask" : "feedback-problem"}
+      >
+        <View style={styles.panel}>
+          {!isDone ? (
+            <Pressable onPress={hideFeedback} accessibilityRole="button" accessibilityLabel="×" hitSlop={12} style={styles.close} testID="feedback-close">
+              <Ionicons name="close" size={34} color={colors.textSecondary} />
+            </Pressable>
+          ) : null}
+          <View style={[styles.circle, { backgroundColor: isDone ? colors.brandGreen : isAsk ? colors.brandNavy : colors.danger }]}>
+            <Ionicons name={isDone ? "checkmark" : isAsk ? "help" : "alert"} size={96} color={colors.textOnBrand} />
+          </View>
+          {current.message ? (
+            <Text style={styles.message} testID="feedback-message">
+              {current.message}
+            </Text>
+          ) : null}
+          {!isDone ? (
+            <Pressable onPress={handleFix} accessibilityRole="button" style={styles.fix} testID="feedback-fix">
+              <Ionicons name={current.fix?.icon || "checkmark"} size={30} color={colors.textOnBrand} />
+              <Text style={styles.fixText}>{current.fix?.label}</Text>
+            </Pressable>
+          ) : null}
         </View>
-        {current.message ? (
-          <Text style={styles.message} testID="feedback-message">
-            {current.message}
-          </Text>
-        ) : null}
-        {!isDone ? (
-          <Pressable onPress={handleFix} accessibilityRole="button" style={styles.fix} testID="feedback-fix">
-            <Ionicons name={current.fix?.icon || "checkmark"} size={30} color={colors.textOnBrand} />
-            <Text style={styles.fixText}>{current.fix?.label}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 
