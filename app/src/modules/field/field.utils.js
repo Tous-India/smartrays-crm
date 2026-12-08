@@ -84,7 +84,7 @@ function serviceJob(service) {
   };
 }
 
-/** My open jobs, the ones due soonest first. */
+/** My open jobs: customer jobs first, then office tasks; within each, due soonest first. */
 export async function loadMyJobs(userId) {
   const [complaintsResponse, servicesResponse, visitsResponse] = await Promise.all([
     listComplaints(),
@@ -105,7 +105,11 @@ export async function loadMyJobs(userId) {
     }),
   ];
 
+  // Customer jobs (complaints, site visits) before plain office tasks — on
+  // the phone those were first only because their due dates were older.
+  const kindOrder = (job) => (job.kind === JOB_KINDS.SERVICE ? 1 : 0);
   return jobs.sort((a, b) => {
+    if (kindOrder(a) !== kindOrder(b)) return kindOrder(a) - kindOrder(b);
     if (!a.sortDate) return 1;
     if (!b.sortDate) return -1;
     return new Date(a.sortDate) - new Date(b.sortDate);

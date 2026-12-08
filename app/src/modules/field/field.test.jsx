@@ -5,6 +5,7 @@ import MyWorkScreen from "./screens/MyWorkScreen";
 import FieldLeaveScreen from "./screens/FieldLeaveScreen";
 import QuickClaimScreen from "./screens/QuickClaimScreen";
 import NumberPad, { indianGrouping } from "./components/NumberPad";
+import { loadMyJobs } from "./field.utils";
 import { getMyAttendance } from "../attendance/api/attendanceApi";
 import { listNotifications } from "../notifications/api/notificationApi";
 import { changeComplaintStatus, listComplaints } from "../complaints/api/complaintApi";
@@ -159,4 +160,11 @@ test("Hindi: the tiles read in Hindi", async () => {
   } finally {
     await act(async () => setLanguageNow("en"));
   }
+});
+
+test("My Work: customer jobs come before office tasks, even when the task is older", async () => {
+  listServices.mockReturnValue(ok([{ _id: "s1", title: "Old office task", assignedToId: "u1", status: "todo", dueDate: "2026-01-01" }]));
+  listComplaints.mockReturnValue(ok([{ _id: "c1", number: "C-8", status: "assigned", customerName: "New customer", visitDate: "2026-12-08" }]));
+  const jobs = await loadMyJobs("u1");
+  expect(jobs.map((job) => job.key)).toEqual(["complaint-c1", "service-s1"]);
 });
