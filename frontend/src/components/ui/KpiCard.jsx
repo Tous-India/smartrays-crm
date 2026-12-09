@@ -17,7 +17,7 @@ const ICON_TONES = {
  * "down" for Money Out/complaints), so the change is coloured by meaning, not
  * by sign. `highlight` adds a coloured line under the value (e.g. "3 overdue").
  */
-function KpiCard({ icon, iconTone = "navy", label, value, delta, deltaSuffix = "vs last period", goodWhen = "up", highlight, highlightTone = "danger", to, isLoading, error, testId }) {
+function KpiCard({ icon, iconTone = "navy", label, value, delta, deltaSuffix = "vs last period", goodWhen = "up", highlight, highlightTone = "danger", caption, to, isLoading, error, testId }) {
   let change = null;
   if (typeof delta === "number" && Number.isFinite(delta)) {
     const up = delta > 0;
@@ -48,6 +48,7 @@ function KpiCard({ icon, iconTone = "navy", label, value, delta, deltaSuffix = "
           <div className="text-[26px] font-semibold leading-8 tracking-tight text-ink-900 tabular-nums">{value}</div>
           <div className="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1">
             {change}
+            {caption && <span className="text-xs text-ink-500">{caption}</span>}
             {highlight && (
               <span className={`text-xs font-medium ${highlightTone === "danger" ? "text-danger-fg" : highlightTone === "warning" ? "text-warning-fg" : "text-ink-600"}`}>{highlight}</span>
             )}

@@ -1,15 +1,21 @@
 import { useState } from "react";
-import { Card, Empty, Tag, Space, Button, Tooltip } from "antd";
+import { Tag, Space, Button, Tooltip } from "antd";
 import { FireFilled, FireOutlined, PhoneOutlined, CheckCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import LeadFollowUpCell from "./LeadFollowUpCell";
 import { formatDateTime } from "../../../utils/date.utils";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { statusTagColor, statusTone } from "../../../theme/status";
+import { ink, tones } from "../../../theme/tokens";
 
+// Follow-up urgency: colour from the one mapping (theme/status.js followUp).
 const URGENCY_STYLES = {
-  overdue: { color: "red", label: "Overdue", borderClass: "border-red-200" },
-  today: { color: "gold", label: "Today", borderClass: "border-yellow-200" },
-  upcoming: { color: "blue", label: "Upcoming", borderClass: "border-blue-200" },
+  overdue: { color: statusTagColor("followUp", "overdue"), label: "Overdue", accent: statusTone("followUp", "overdue").solid },
+  today: { color: statusTagColor("followUp", "today"), label: "Today", accent: statusTone("followUp", "today").solid },
+  upcoming: { color: statusTagColor("followUp", "upcoming"), label: "Upcoming", accent: statusTone("followUp", "upcoming").solid },
 };
+const HOT_COLOR = tones.orange.solid;
+
 
 /**
  * Combined Hot Leads + Upcoming Follow-ups row — supersedes the two
@@ -108,34 +114,31 @@ function PriorityLeadsSection({
   const visibleLeads = isCapped ? priorityLeads.slice(0, maxVisible) : priorityLeads;
 
   return (
-    <div className="mb-4 bg-[#E8F1FB] p-1.25 rounded-[7px]" data-testid="priority-leads">
-      <h3 className="mb-2 text-sm font-semibold text-gray-700 p-[10px] pb-0">
+    <div className="mb-5 rounded-xl border border-ink-200 bg-ink-50 p-3 sm:p-4" data-testid="priority-leads">
+      <h3 className="m-0 mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-500">
+        <FireFilled style={{ color: HOT_COLOR }} aria-hidden />
         Needs Attention{priorityLeads.length > 0 ? ` (${priorityLeads.length})` : ""}
       </h3>
 
       {priorityLeads.length === 0 ? (
-        <Card size="small">
-          <Empty
-            description="No hot leads or follow-ups due in the next 3 days"
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-          />
-        </Card>
+        <div className="rounded-lg border border-ink-200 bg-white">
+          <EmptyState compact title="All caught up" description="No hot leads or follow-ups due in the next 3 days" />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 p-[10px] sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {visibleLeads.map((lead) => {
             const urgency = lead.followUpUrgency ? URGENCY_STYLES[lead.followUpUrgency] : null;
 
             return (
-              <Card
+              <div
                 key={lead._id}
-                size="small"
-                hoverable
-                className={`cursor-pointer ${urgency ? urgency.borderClass : "border-orange-200"}`}
+                className="cursor-pointer rounded-lg border border-ink-200 border-l-[3px] bg-white p-3 shadow-card transition-shadow hover:shadow-raised"
+                style={{ borderLeftColor: urgency ? urgency.accent : HOT_COLOR }}
                 data-testid="priority-lead-card"
                 onClick={() => navigate(`/leads/${lead._id}`)}
               >
                 <div className="flex flex-col items-start justify-between gap-2">
-                  <span className="flex items-center gap-1 font-medium">
+                  <span className="flex items-center gap-1 font-semibold text-ink-900">
                     {/* `style` for color, not a Tailwind className — AntD's
                         `Card` sets its own text color that a plain utility
                         class loses to (same issue found and fixed
@@ -143,25 +146,25 @@ function PriorityLeadsSection({
                         the "Hot" tag below, not instead of it — the icon is
                         a quick glance cue in the header, the tag is the
                         explicit label. */}
-                    {lead.isHot && <FireFilled style={{ color: "#fa8c16" }} title="Hot lead" />}
+                    {lead.isHot && <FireFilled style={{ color: HOT_COLOR }} title="Hot lead" />}
                     {lead.name}
                   </span>
                   {lead.followUpDate && (
-                    <span className="whitespace-nowrap text-xs text-gray-500 mb-1">
+                    <span className="mb-1 whitespace-nowrap text-xs text-ink-500">
                       {formatDateTime(lead.followUpDate)}
                     </span>
                   )}
                 </div>
-                <div className="text-xs text-gray-500">{lead.companyName || "—"}</div>
+                <div className="text-xs text-ink-600">{lead.companyName || "—"}</div>
 
                 {(lead.isHot || urgency) && (
                   <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                    {lead.isHot && <Tag color="orange">Hot</Tag>}
+                    {lead.isHot && <Tag color={tones.orange.tag}>Hot</Tag>}
                     {urgency && <Tag color={urgency.color}>{urgency.label}</Tag>}
                   </div>
                 )}
 
-                <div className="mt-1.5 flex items-center justify-start">
+                <div className="-ml-1.5 mt-2 flex items-center justify-start border-t border-ink-100 pt-1.5">
                   <Space size={0}>
                     <Tooltip title="Log Call">
                       <Button
@@ -206,9 +209,9 @@ function PriorityLeadsSection({
                         size="small"
                         icon={
                           lead.isHot ? (
-                            <FireFilled style={{ color: "#fa8c16" }} />
+                            <FireFilled style={{ color: HOT_COLOR }} />
                           ) : (
-                            <FireOutlined style={{ color: "#bfbfbf" }} />
+                            <FireOutlined style={{ color: ink[400] }} />
                           )
                         }
                         aria-label={lead.isHot ? "Remove Hot" : "Mark as Hot"}
@@ -220,13 +223,13 @@ function PriorityLeadsSection({
                     </Tooltip>
                   </Space>
                 </div>
-              </Card>
+              </div>
             );
           })}
         </div>
       )}
       {Boolean(maxVisible) && priorityLeads.length > maxVisible && (
-        <div className="px-[10px] pb-[10px]">
+        <div className="pt-3">
           <Button block onClick={() => setShowAll((value) => !value)}>
             {showAll ? "Show fewer" : `Show all ${priorityLeads.length}`}
           </Button>

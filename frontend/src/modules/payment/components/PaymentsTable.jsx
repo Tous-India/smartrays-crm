@@ -1,7 +1,8 @@
-import { Table, Space, Tooltip, Button } from "antd";
+import { Table, Space, Tooltip, Button, Skeleton } from "antd";
 import { EditOutlined, DeleteOutlined, HistoryOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import { formatPaymentDate, formatPaymentAmount } from "../utils/paymentFormat";
+import { EmptyState } from "../../../components/ui/SectionCard";
 
 /**
  * `GET /payments` returns bare Payment documents (no populate) — `customerId`
@@ -36,8 +37,11 @@ function PaymentsTable({
     {
       title: "Customer",
       key: "customer",
-      render: (_, payment) =>
-        payment.customerId ? customerNameById.get(payment.customerId) || "—" : payment.manualClientName || "—",
+      render: (_, payment) => (
+        <span className="font-medium text-ink-900">
+          {payment.customerId ? customerNameById.get(payment.customerId) || "—" : payment.manualClientName || "—"}
+        </span>
+      ),
     },
     {
       title: "Contact",
@@ -50,7 +54,8 @@ function PaymentsTable({
     {
       title: "Amount",
       dataIndex: "amount",
-      render: formatPaymentAmount,
+      align: "right",
+      render: (value) => <span className="font-semibold tabular-nums text-ink-900">{formatPaymentAmount(value)}</span>,
     },
     {
       title: "Notes",
@@ -70,6 +75,8 @@ function PaymentsTable({
     {
       title: "Actions",
       key: "actions",
+      align: "right",
+      fixed: "right",
       render: (_, payment) => (
         <Space size={0}>
           <Tooltip title="View History">
@@ -105,7 +112,15 @@ function PaymentsTable({
     <Table
       rowKey="_id"
       className="app-data-table"
-      loading={isLoading}
+      // Skeleton rows on the first load instead of a lone spinner.
+      loading={isLoading && payments.length > 0}
+      locale={{
+        emptyText: isLoading ? (
+          <Skeleton active title={false} paragraph={{ rows: 6 }} className="px-2 py-3" />
+        ) : (
+          <EmptyState title="No payments in this period" description="Pick another date range, or record a payment." />
+        ),
+      }}
       dataSource={payments}
       columns={columns}
       pagination={{
@@ -120,7 +135,8 @@ function PaymentsTable({
       // at the table's own, and `offsetHeader` matches the fixed app
       // header's `.app-topbar-height` (48px) so the table's own sticky
       // header doesn't slide underneath it.
-      sticky={{ offsetHeader: 48 }}
+      // Header stays under the fixed 64 px top bar while scrolling a long list.
+      sticky={{ offsetHeader: 64 }}
     />
   );
 }

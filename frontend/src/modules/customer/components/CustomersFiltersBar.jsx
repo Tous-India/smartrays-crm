@@ -1,6 +1,4 @@
-import { Input, Select, Button, Space } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
-import PermissionGate from "../../../routes/PermissionGate";
+import { Input, Select } from "antd";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import { CUSTOMER_STATUS_LABELS } from "../constants/customer.constants";
 
@@ -21,8 +19,12 @@ const STATUS_OPTIONS = [
  * removed (it wasn't actually working, and duplicated what the Select
  * already covers with a finer three-way choice, including "Inactive only").
  * The Select remains the one and only way to view inactive customers.
+ *
+ * One toolbar row (UI redesign 2026-12): search on the left, then the
+ * filters; it wraps on narrow screens. "Add Customer" moved to the page
+ * header (CustomersListPage).
  */
-function CustomersFiltersBar({ filters, onFilterChange, onNewCustomer }) {
+function CustomersFiltersBar({ filters, onFilterChange }) {
   const { users } = useUserDirectory();
 
   const ownerOptions = [
@@ -31,13 +33,13 @@ function CustomersFiltersBar({ filters, onFilterChange, onNewCustomer }) {
   ];
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
+    <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="customers-filters-bar">
       <Input.Search
         allowClear
         placeholder="Search company name"
         defaultValue={filters.search}
         onSearch={(value) => onFilterChange({ search: value })}
-        style={{ width: 260 }}
+        className="w-full sm:!w-64"
       />
 
       <Select
@@ -55,16 +57,6 @@ function CustomersFiltersBar({ filters, onFilterChange, onNewCustomer }) {
         style={{ width: 140 }}
         onChange={(value) => onFilterChange({ status: value })}
       />
-
-      <div className="ml-auto">
-        <Space>
-          <PermissionGate module="customers" action="create">
-            <Button type="primary" icon={<PlusOutlined />} onClick={onNewCustomer}>
-              Add Customer
-            </Button>
-          </PermissionGate>
-        </Space>
-      </div>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { App } from "antd";
-import LeadFiltersBar from "./LeadFiltersBar";
+import LeadFiltersBar, { LeadPageActions } from "./LeadFiltersBar";
+import PageHeader from "../../../components/ui/PageHeader";
 import LeadsTable from "./LeadsTable";
 import LeadBoard from "./LeadBoard";
 import LeadFormModal from "./LeadFormModal";
@@ -191,6 +192,19 @@ function LeadsListPage({ view }) {
 
   return (
     <div>
+      <PageHeader
+        title="Leads"
+        description="Every enquiry, from first call to won or lost."
+        extra={
+          <LeadPageActions
+            onNewLead={() => setIsFormOpen(true)}
+            onImport={() => setIsImportOpen(true)}
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
+        }
+      />
+
       <PriorityLeadsSection
         priorityLeads={priorityLeads}
         maxVisible={isPhone ? PHONE_PRIORITY_LIMIT : undefined}
@@ -205,10 +219,6 @@ function LeadsListPage({ view }) {
         onFilterChange={handleFilterChange}
         view={view}
         onViewChange={handleViewChange}
-        onNewLead={() => setIsFormOpen(true)}
-        onImport={() => setIsImportOpen(true)}
-        onExport={handleExport}
-        isExporting={isExporting}
       />
 
       {view === "table" && isPhone ? (

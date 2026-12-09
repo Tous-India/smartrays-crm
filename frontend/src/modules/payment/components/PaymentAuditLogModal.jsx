@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Modal, List, Tag, Empty } from "antd";
+import { Modal, List, Tag } from "antd";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { tones } from "../../../theme/tokens";
 import dayjs from "dayjs";
 import { getPaymentAuditLog } from "../api/paymentApi";
 
@@ -39,22 +41,22 @@ function PaymentAuditLogModal({ open, payment, onCancel, userNameById }) {
       <List
         loading={isLoading}
         dataSource={entries}
-        locale={{ emptyText: <Empty description="No edits or deletions yet" /> }}
+        locale={{ emptyText: <EmptyState compact title="No edits or deletions yet" /> }}
         renderItem={(entry) => (
           <List.Item>
             <div className="w-full">
               <div className="mb-1 flex items-center justify-between">
-                <Tag color={entry.action === "deleted" ? "red" : "blue"}>
+                <Tag color={entry.action === "deleted" ? tones.danger.tag : tones.info.tag}>
                   {entry.action === "deleted" ? "Deleted" : "Edited"}
                 </Tag>
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-ink-500">
                   {dayjs(entry.createdAt).format("DD MMM YYYY, h:mm A")}
                 </span>
               </div>
               <div className="text-sm">
                 <strong>{userNameById.get(entry.changedBy) || "Unknown user"}</strong>: {entry.reason}
               </div>
-              <div className="mt-1 text-xs text-gray-500">
+              <div className="mt-1 text-xs text-ink-500">
                 Previous amount: ₹{entry.previousValues.amount?.toLocaleString()}
                 {entry.previousValues.notes ? ` · Previous notes: ${entry.previousValues.notes}` : ""}
               </div>

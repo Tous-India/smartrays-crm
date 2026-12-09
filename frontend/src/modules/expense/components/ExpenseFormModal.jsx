@@ -139,7 +139,7 @@ function ExpenseFormModal({ open, mode, onClose, onSaved }) {
         >
           {receipt ? (
             <div className="flex items-center gap-3">
-              <img src={preview} alt="Receipt" className="h-20 w-20 rounded border border-gray-200 object-cover" />
+              <img src={preview} alt="Receipt" className="h-20 w-20 rounded-lg border border-ink-200 object-cover" />
               <Button icon={<DeleteOutlined />} onClick={() => setReceipt(null)}>
                 Remove
               </Button>

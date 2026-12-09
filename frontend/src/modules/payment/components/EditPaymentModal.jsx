@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Modal, Form, InputNumber, DatePicker, Input, Select } from "antd";
+import { Modal, Form, InputNumber, DatePicker, Input, Select, Row, Col } from "antd";
 import dayjs from "dayjs";
 
 /**
@@ -64,13 +64,19 @@ function EditPaymentModal({ open, payment, onCancel, onSubmit, isSubmitting, use
       destroyOnHidden
     >
       <Form form={form} layout="vertical">
-        <Form.Item label="Amount" name="amount" rules={[{ required: true, message: "Amount is required" }]}>
-          <InputNumber min={0} style={{ width: "100%" }} prefix="₹" />
-        </Form.Item>
-
-        <Form.Item label="Date" name="date" rules={[{ required: true, message: "Date is required" }]}>
-          <DatePicker showTime={{ format: "h:mm A", use12Hours: true }} format="DD MMM YYYY, h:mm A" style={{ width: "100%" }} />
-        </Form.Item>
+        {/* Two columns from md up, one on phones (design system §6 Forms). */}
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item label="Amount" name="amount" rules={[{ required: true, message: "Amount is required" }]}>
+              <InputNumber min={0} style={{ width: "100%" }} prefix="₹" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Date" name="date" rules={[{ required: true, message: "Date is required" }]}>
+              <DatePicker showTime={{ format: "h:mm A", use12Hours: true }} format="DD MMM YYYY, h:mm A" style={{ width: "100%" }} />
+            </Form.Item>
+          </Col>
+        </Row>
 
         <Form.Item label="Notes" name="notes">
           <Input.TextArea rows={2} />

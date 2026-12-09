@@ -1,10 +1,11 @@
-import { Table, Tag, Space, Button, Popconfirm } from "antd";
+import { Table, Tag, Space, Button, Popconfirm, Skeleton } from "antd";
 import { useNavigate } from "react-router-dom";
 import PermissionGate from "../../../routes/PermissionGate";
 import CopyablePhoneCell from "../../../components/CopyablePhoneCell";
 import CustomerStatusToggleButton from "./CustomerStatusToggleButton";
+import { StatusTag } from "../../../components/ui/StatusTag";
+import { EmptyState } from "../../../components/ui/SectionCard";
 import {
-  CUSTOMER_STATUS_COLORS,
   CUSTOMER_STATUS_LABELS,
   CONTRACT_TYPE_COLORS,
   CONTRACT_TYPE_LABELS,
@@ -57,7 +58,7 @@ function CustomersTable({
       // checkbox row selection and a sortable column, and a full-row click
       // handler fights with both (checkbox clicks bubbling into navigation).
       render: (companyName, customer) => (
-        <a onClick={() => navigate(`/customers/${customer._id}`)}>{companyName}</a>
+        <a className="font-medium" onClick={() => navigate(`/customers/${customer._id}`)}>{companyName}</a>
       ),
     },
     {
@@ -70,7 +71,7 @@ function CustomersTable({
 
         return (
           <div>
-            <span className="flex items-center gap-1">{customer.primaryContact.name}</span>
+            <span className="flex items-center gap-1 text-ink-900">{customer.primaryContact.name}</span>
             <CopyablePhoneCell phone={customer.primaryContact.phone} />
           </div>
         );
@@ -107,13 +108,19 @@ function CustomersTable({
     {
       title: "Status",
       dataIndex: "customerStatus",
-      render: (status) => <Tag color={CUSTOMER_STATUS_COLORS[status]}>{CUSTOMER_STATUS_LABELS[status]}</Tag>,
+      render: (status) => (
+        <StatusTag domain="customer" status={status}>
+          {CUSTOMER_STATUS_LABELS[status]}
+        </StatusTag>
+      ),
     },
     {
       title: "Actions",
       key: "actions",
+      align: "right",
+      fixed: "right",
       render: (_, customer) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-end gap-2">
           <PermissionGate module="customers" action="edit">
             <CustomerStatusToggleButton customer={customer} onChanged={onChanged} size="small" />
           </PermissionGate>
@@ -125,8 +132,8 @@ function CustomersTable({
   return (
     <div>
       {selectedRowKeys.length > 0 && (
-        <div className="mb-3 flex items-center gap-3 rounded-md bg-brand-navy/5 px-4 py-2">
-          <span>{selectedRowKeys.length} selected</span>
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-navy-100 bg-navy-50 px-4 py-2">
+          <span className="text-sm font-medium text-navy-800">{selectedRowKeys.length} selected</span>
           <PermissionGate module="customers" action="edit">
             <Button size="small" loading={isBulkActing} onClick={() => onBulkAction("activate")}>
               Mark Active
@@ -160,7 +167,15 @@ function CustomersTable({
         // check that this table's own sticky scrollbar was still rendering
         // AntD's plain grey default, not an intentional omission.
         className="app-data-table"
-        loading={isLoading}
+        // Skeleton rows on the first load instead of a lone spinner.
+        loading={isLoading && customers.length > 0}
+        locale={{
+          emptyText: isLoading ? (
+            <Skeleton active title={false} paragraph={{ rows: 6 }} className="px-2 py-3" />
+          ) : (
+            <EmptyState title="No customers found" description="Try another search or filter, or add a customer." />
+          ),
+        }}
         dataSource={customers}
         columns={columns}
         rowSelection={{
@@ -172,9 +187,9 @@ function CustomersTable({
         // See LeadsTable.jsx's own comment — `sticky` keeps the horizontal
         // scrollbar reachable at the viewport's bottom edge instead of only
         // at the table's own, and `offsetHeader` matches the fixed app
-        // header's `.app-topbar-height` (48px) so the table's own sticky
-        // header doesn't slide underneath it.
-        sticky={{ offsetHeader: 48 }}
+        // header's `.app-topbar-height` (64 px since the 2026-12 app shell)
+        // so the table's own sticky header doesn't slide underneath it.
+        sticky={{ offsetHeader: 64 }}
       />
     </div>
   );

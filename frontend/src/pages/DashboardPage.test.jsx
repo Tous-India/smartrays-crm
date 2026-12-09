@@ -12,6 +12,9 @@ import * as amcApi from "../modules/amc/api/amcApi";
 import * as paymentApi from "../modules/payment/api/paymentApi";
 import * as payrollApi from "../modules/payroll/api/payrollApi";
 import * as userDirectoryApi from "../services/userDirectoryApi";
+import * as expenseApi from "../modules/expense/api/expenseApi";
+import * as visitApi from "../modules/visit/api/visitApi";
+import * as locationApi from "../modules/location/api/locationApi";
 
 vi.mock("../modules/lead/api/leadApi", () => ({
   listLeads: vi.fn(),
@@ -24,16 +27,43 @@ vi.mock("../modules/customer/api/customerApi", () => ({
 
 vi.mock("../modules/attendance/api/attendanceApi", () => ({
   getTeamAttendance: vi.fn(),
+  // The employee "My day" card (UI redesign 2026-12).
+  getMyAttendance: vi.fn().mockResolvedValue({ data: { data: [] } }),
 }));
 
 vi.mock("../modules/leave/api/leaveApi", () => ({
   listLeave: vi.fn(),
+  // One-click approve on the dashboard and "My leave" (UI redesign 2026-12).
+  approveLeave: vi.fn(),
+  getLeaveBalance: vi.fn(),
 }));
 
 // The "Customer complaints" widget reads the complaints list (2026-10-23).
 vi.mock("../modules/complaint/api/complaintApi", () => ({
   listComplaints: vi.fn(),
+  assignComplaint: vi.fn(),
+  listComplaintAssignees: vi.fn(),
 }));
+
+// UI redesign 2026-12: the money tiles/chart and expense claims, today's site
+// visits, and the live staff KPI/card read these. Without mocks they would
+// reach for the network from jsdom.
+vi.mock("../modules/expense/api/expenseApi", () => ({
+  getMoneySummary: vi.fn(),
+  listExpenses: vi.fn(),
+  approveExpense: vi.fn(),
+}));
+
+vi.mock("../modules/visit/api/visitApi", () => ({
+  listVisits: vi.fn(),
+}));
+
+vi.mock("../modules/location/api/locationApi", () => ({
+  fetchLiveStatus: vi.fn(),
+}));
+
+// jsdom has no canvas (see reports/analyticsCharts.test.jsx) — the chart is a stub.
+vi.mock("@ant-design/charts", () => ({ Column: () => <div data-testid="chart-stub" /> }));
 
 vi.mock("../modules/amc/api/amcApi", () => ({
   listAmc: vi.fn(),
@@ -80,6 +110,16 @@ function mockOperationalWidgetsEmpty() {
   paymentApi.listPayments.mockResolvedValue({ data: { data: [] } });
   payrollApi.listPayroll.mockResolvedValue({ data: { data: [] } });
   userDirectoryApi.fetchUserDropdown.mockResolvedValue({ data: { data: [] } });
+  mockRedesignWidgetsEmpty();
+}
+
+// The widgets added by the UI redesign (2026-12), all "nothing to report".
+function mockRedesignWidgetsEmpty() {
+  expenseApi.getMoneySummary.mockResolvedValue({ data: { data: { byMonth: [] } } });
+  expenseApi.listExpenses.mockResolvedValue({ data: { data: { items: [], totals: {} } } });
+  visitApi.listVisits.mockResolvedValue({ data: { data: [] } });
+  locationApi.fetchLiveStatus.mockResolvedValue({ data: { data: { people: [] } } });
+  leaveApi.getLeaveBalance.mockResolvedValue({ data: { data: null } });
 }
 
 describe("DashboardPage — role-based widget composition", () => {
@@ -297,6 +337,7 @@ describe("DashboardPage — one widget failing doesn't break the others", () => 
     attendanceApi.getTeamAttendance.mockResolvedValue({ data: { data: [] } });
     leaveApi.listLeave.mockResolvedValue({ data: { data: [] } });
     complaintApi.listComplaints.mockRejectedValue(new Error("tickets API down"));
+    mockRedesignWidgetsEmpty();
     amcApi.listAmc.mockResolvedValue({
       data: { data: [{ _id: "amc1", renewalDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() }] },
     });

@@ -47,8 +47,8 @@ describe("LeadBoard", () => {
   it("shows a hot indicator on hot leads only", () => {
     renderBoard();
 
-    const hotCard = screen.getByText("Hot Lead").closest(".ant-card");
-    const coldCard = screen.getByText("New Lead").closest(".ant-card");
+    const hotCard = screen.getByText("Hot Lead").closest('[data-testid="lead-board-card"]');
+    const coldCard = screen.getByText("New Lead").closest('[data-testid="lead-board-card"]');
 
     expect(hotCard.querySelector('[aria-label="fire"]')).toBeInTheDocument();
     expect(coldCard.querySelector('[aria-label="fire"]')).not.toBeInTheDocument();

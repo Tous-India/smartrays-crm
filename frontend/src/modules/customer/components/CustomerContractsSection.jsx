@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Card, List, Tag, Button, Popconfirm, Space, App } from "antd";
+import { List, Tag, Button, Popconfirm, Space, App, Tooltip } from "antd";
+import SectionCard, { EmptyState } from "../../../components/ui/SectionCard";
+import { money } from "../../../utils/currency.utils";
 import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import ContractFormModal from "./ContractFormModal";
@@ -59,9 +61,9 @@ function CustomerContractsSection({ customerId, contracts, canEdit, onChanged })
   }
 
   return (
-    <Card
+    <SectionCard
       title="Contracts"
-      className="mb-6 app-elevated-card"
+      className="mb-4 !h-auto"
       extra={
         <PermissionGate module="customers" action="edit">
           <Button
@@ -79,21 +81,24 @@ function CustomerContractsSection({ customerId, contracts, canEdit, onChanged })
     >
       <List
         dataSource={contracts}
-        locale={{ emptyText: "No contracts yet" }}
+        locale={{ emptyText: <EmptyState compact title="No contracts yet" /> }}
         renderItem={(contract) => (
           <List.Item
             actions={
               canEdit
                 ? [
                     <PermissionGate key="edit" module="customers" action="edit">
-                      <Button
-                        type="text"
-                        icon={<EditOutlined />}
-                        onClick={() => {
-                          setEditingContract(contract);
-                          setIsFormOpen(true);
-                        }}
-                      />
+                      <Tooltip title="Edit contract">
+                        <Button
+                          type="text"
+                          icon={<EditOutlined />}
+                          aria-label="Edit contract"
+                          onClick={() => {
+                            setEditingContract(contract);
+                            setIsFormOpen(true);
+                          }}
+                        />
+                      </Tooltip>
                     </PermissionGate>,
                     <PermissionGate key="delete" module="customers" action="edit">
                       <Popconfirm
@@ -103,19 +108,21 @@ function CustomerContractsSection({ customerId, contracts, canEdit, onChanged })
                         okType="danger"
                         onConfirm={() => handleRemove(contract)}
                       >
-                        <Button type="text" danger icon={<DeleteOutlined />} />
+                        <Tooltip title="Remove contract">
+                          <Button type="text" danger icon={<DeleteOutlined />} aria-label="Remove contract" />
+                        </Tooltip>
                       </Popconfirm>
                     </PermissionGate>,
                   ]
                 : []
             }
           >
-            <Space>
+            <Space wrap>
               <Tag color={CONTRACT_TYPE_COLORS[contract.type]}>{CONTRACT_TYPE_LABELS[contract.type]}</Tag>
-              <span>{contract.label || "—"}</span>
-              {contract.amount != null && <span className="text-gray-500">₹{contract.amount.toLocaleString()}</span>}
+              <span className="font-medium text-ink-900">{contract.label || "—"}</span>
+              {contract.amount != null && <span className="tabular-nums text-ink-600">{money(contract.amount)}</span>}
               {contract.renewalDate && (
-                <span className="text-gray-500">
+                <span className="text-ink-500">
                   Renews {formatDate(contract.renewalDate)}
                 </span>
               )}
@@ -135,7 +142,7 @@ function CustomerContractsSection({ customerId, contracts, canEdit, onChanged })
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
       />
-    </Card>
+    </SectionCard>
   );
 }
 

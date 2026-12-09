@@ -8,6 +8,7 @@ import { useIsPhone } from "../../../hooks/useIsPhone";
 import ExpenseList from "./ExpenseList";
 import ExpenseFormModal from "./ExpenseFormModal";
 import MoneyInOutView from "./MoneyInOutView";
+import PageHeader from "../../../components/ui/PageHeader";
 
 /**
  * `/expenses` (2026-12-07). What each person sees comes from their grants:
@@ -92,25 +93,27 @@ function ExpensesPage() {
       : undefined;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Expenses</h1>
-          <span className="text-gray-500">Money paid out, and staff claims to approve.</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canClaim && (
-            <Button type={canRecord ? "default" : "primary"} size="large" icon={<PlusOutlined />} onClick={() => setFormMode("claim")}>
-              Claim an expense
-            </Button>
-          )}
-          {canRecord && (
-            <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => setFormMode("company")}>
-              Record company expense
-            </Button>
-          )}
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        title="Expenses"
+        description="Money paid out, and staff claims to approve."
+        extra={
+          (canClaim || canRecord) && (
+            <>
+              {canClaim && (
+                <Button type={canRecord ? "default" : "primary"} size={isPhone ? "large" : "middle"} icon={<PlusOutlined />} onClick={() => setFormMode("claim")}>
+                  Claim an expense
+                </Button>
+              )}
+              {canRecord && (
+                <Button type="primary" size={isPhone ? "large" : "middle"} icon={<PlusOutlined />} onClick={() => setFormMode("company")}>
+                  Record company expense
+                </Button>
+              )}
+            </>
+          )
+        }
+      />
 
       <Tabs activeKey={activeKey} onChange={setActiveKey} items={items} destroyOnHidden renderTabBar={renderTabBar} />
 

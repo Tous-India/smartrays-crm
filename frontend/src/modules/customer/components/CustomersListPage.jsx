@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { App } from "antd";
+import { App, Button } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
+import PageHeader from "../../../components/ui/PageHeader";
+import PermissionGate from "../../../routes/PermissionGate";
 import CustomersFiltersBar from "./CustomersFiltersBar";
 import CustomersTable from "./CustomersTable";
 import CustomerFormWizard from "./CustomerFormWizard";
@@ -132,6 +135,18 @@ function CustomersListPage() {
 
   return (
     <div>
+      <PageHeader
+        title="Customers"
+        description="Everyone who has bought from you, with their contracts, AMC and payments."
+        extra={
+          <PermissionGate module="customers" action="create">
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsWizardOpen(true)}>
+              Add Customer
+            </Button>
+          </PermissionGate>
+        }
+      />
+
       {/* §7.42 — renewals due, so they are visible without opening each
           customer. Renders nothing at all when nothing is due. */}
       <ExpiringAmcPanel />
@@ -139,7 +154,6 @@ function CustomersListPage() {
       <CustomersFiltersBar
         filters={filters}
         onFilterChange={handleFilterChange}
-        onNewCustomer={() => setIsWizardOpen(true)}
       />
 
       <CustomersTable

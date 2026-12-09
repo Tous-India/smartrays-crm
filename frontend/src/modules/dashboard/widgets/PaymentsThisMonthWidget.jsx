@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Statistic } from "antd";
+import { money } from "../../../utils/currency.utils";
 import { usePermission } from "../../../hooks/usePermission";
 import { listPayments } from "../../payment/api/paymentApi";
 import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
@@ -68,12 +68,8 @@ function PaymentsThisMonthWidget() {
 
   return (
     <WidgetCard title="Payments This Month" isLoading={isLoading} error={error} isEmpty={false}>
-      <Statistic
-        title={<span className="text-xs text-gray-500">Total recorded</span>}
-        value={totalAmount}
-        prefix="₹"
-        valueStyle={{ fontSize: 20 }}
-      />
+      <div className="text-xs text-ink-500">Total recorded</div>
+      <div className="mt-1 text-xl font-semibold text-ink-900 tabular-nums">{money(totalAmount)}</div>
       <div className="mt-2 text-left text-sm">
         <Link to={ROUTE_PATHS.PAYMENTS}>View all payments →</Link>
       </div>

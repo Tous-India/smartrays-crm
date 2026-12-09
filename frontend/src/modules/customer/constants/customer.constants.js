@@ -36,11 +36,7 @@ export const CONTRACT_TYPE_LABELS = {
 
 // Ant Design Tag `color` prop values — used for the List View's "Type
 // badges" column (§ functional spec Customer List View).
-export const CONTRACT_TYPE_COLORS = {
-  monthly: "blue",
-  onetime: "purple",
-  yearly: "gold",
-};
+export const CONTRACT_TYPE_COLORS = statusTagColors("contractType");
 
 /**
  * "monthly" is deliberately hidden from every contract-type *picker* in the

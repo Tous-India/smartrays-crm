@@ -77,10 +77,10 @@ describe("CustomerAmcSection", () => {
     const expired = screen.getByTestId("amc-card-amc-old");
 
     expect(within(expiring).getByText("Expiring soon")).toBeInTheDocument();
-    expect(expiring.className).toContain("amber");
+    expect(expiring.className).toContain("warning");
 
     expect(within(expired).getByText("Expired")).toBeInTheDocument();
-    expect(expired.className).not.toContain("amber");
+    expect(expired.className).not.toContain("warning");
   });
 
   it("shows an empty state when the customer has no AMC", async () => {

@@ -65,7 +65,7 @@ describe("TeamServicesWidget", () => {
     const sunita = screen.getByTestId("team-services-emp-2");
     await within(sunita).findByText("Sunita");
     expect(within(sunita).getByText("· 2")).toBeInTheDocument();
-    expect(within(sunita).getByText("Sunita overdue")).toHaveClass("text-red-600");
+    expect(within(sunita).getByText("Sunita overdue")).toHaveClass("text-danger-fg");
     expect(within(sunita).getByText(/overdue/i, { selector: "span.shrink-0" })).toBeInTheDocument();
 
     const mine = screen.getByTestId("team-services-mgr-1");

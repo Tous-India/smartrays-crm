@@ -82,7 +82,7 @@ function CustomersOverviewWidget() {
       <Row gutter={16}>
         <Col span={12}>
           <Statistic
-            title={<span className="text-xs text-gray-500">Active Customers</span>}
+            title={<span className="text-xs text-ink-500">Active Customers</span>}
             value={activeCount}
             valueStyle={{ fontSize: 20 }}
           />

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Card, List, Typography } from "antd";
+import { List, Typography } from "antd";
+import SectionCard, { EmptyState } from "../../../components/ui/SectionCard";
 import { ACTIVITY_ACTION_LABELS } from "../constants/customer.constants";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import { formatDateTime } from "../../../utils/date.utils";
@@ -35,10 +36,10 @@ function CustomerActivityLog({ activity }) {
   const userNameById = useMemo(() => new Map(users.map((user) => [String(user._id), user.name])), [users]);
 
   return (
-    <Card title="Activity Log" className="mb-6 app-elevated-card">
+    <SectionCard title="Activity Log" className="mb-4 !h-auto">
       <List
         dataSource={activity}
-        locale={{ emptyText: "No activity recorded yet" }}
+        locale={{ emptyText: <EmptyState compact title="No activity recorded yet" /> }}
         renderItem={(entry) => {
           // `performedBy` may arrive as a raw id (today) or as a populated
           // object (if the backend read ever starts populating it) — handle
@@ -52,13 +53,13 @@ function CustomerActivityLog({ activity }) {
                 {formatDateTime(entry.createdAt)}
               </Text>
               <span className="ml-2">{ACTIVITY_ACTION_LABELS[entry.action] || entry.action}</span>
-              <span className="ml-2 text-gray-500">by {actorName}</span>
-              {entry.description && <span className="ml-2 text-gray-500">— {entry.description}</span>}
+              <span className="ml-2 text-ink-500">by {actorName}</span>
+              {entry.description && <span className="ml-2 text-ink-500">— {entry.description}</span>}
             </List.Item>
           );
         }}
       />
-    </Card>
+    </SectionCard>
   );
 }
 

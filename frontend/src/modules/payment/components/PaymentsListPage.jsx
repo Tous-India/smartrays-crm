@@ -9,6 +9,7 @@ import useCustomerDirectory from "../hooks/useCustomerDirectory";
 import { createPayment, updatePayment, deletePayment } from "../api/paymentApi";
 import { PAYMENT_DATE_FILTER_OPTIONS, computePaymentDateRange } from "../utils/paymentDateFilters";
 import PaymentsTable from "./PaymentsTable";
+import PageHeader from "../../../components/ui/PageHeader";
 import RecordPaymentModal from "./RecordPaymentModal";
 import EditPaymentModal from "./EditPaymentModal";
 import DeletePaymentModal from "./DeletePaymentModal";
@@ -101,23 +102,28 @@ function PaymentsListPage() {
 
   return (
     <div>
-      {/* Wraps below the filter's width; the Segmented scrolls in its own box
-          (index.css#app-segmented-scroll). At 390 this row used to push the page
-          sideways with Record Payment off-screen. */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="app-segmented-scroll">
+      <PageHeader
+        title="Payments"
+        description="Every payment received from customers, by date."
+        extra={
+          <PermissionGate module="payments" action="create">
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
+              Record Payment
+            </Button>
+          </PermissionGate>
+        }
+      />
+
+      {/* The date filter scrolls in its own box (index.css#app-segmented-scroll),
+          so at 390 px it never pushes the page sideways. */}
+      <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="payments-toolbar">
+        <div className="app-segmented-scroll max-w-full">
           <Segmented
             value={activeFilter}
             onChange={handleFilterChange}
             options={PAYMENT_DATE_FILTER_OPTIONS.map((option) => ({ value: option.key, label: option.label }))}
           />
         </div>
-
-        <PermissionGate module="payments" action="create">
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
-            Record Payment
-          </Button>
-        </PermissionGate>
       </div>
 
       <PaymentsTable

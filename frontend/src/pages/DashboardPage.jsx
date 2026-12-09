@@ -1,29 +1,51 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Row, Col, Typography } from "antd";
+import dayjs from "dayjs";
 import useSessionStore from "../store/sessionStore";
+import PageHeader from "../components/ui/PageHeader";
+import { EmptyState } from "../components/ui/SectionCard";
 import { getDashboardWidgetsForRole } from "../modules/dashboard/dashboardConfig";
-
-const { Title, Paragraph } = Typography;
+import { todayLine } from "../modules/dashboard/utils/dashboardPeriods";
 
 const NO_WIDGETS_MESSAGE = "No dashboard widgets are available for your role yet.";
+
+// Where each `size` sits in the main grid (1 column on phones, 2 from md, 3 from xl).
+const SPAN = {
+  wide: "md:col-span-2",
+  side: "",
+  full: "md:col-span-2 xl:col-span-3",
+};
+
+// The KPI row's columns at xl, by how many tiles actually painted: one or two
+// tiles keep a quarter each rather than stretching across the page.
+const KPI_XL_COLUMNS = { 1: "xl:grid-cols-4", 2: "xl:grid-cols-4", 3: "xl:grid-cols-3", 4: "xl:grid-cols-4" };
+
+const LEADS_BY_ROLE = {
+  admin: "Here is your business today.",
+  manager: "Here is your team today.",
+};
+
+function greeting(now) {
+  const hour = now.hour();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 /**
  * `/dashboard` — one shared shell per §7.13, composing widgets by role +
  * permission rather than branching into separate per-role dashboard pages
  * (mirrors `MainLayout`'s own nav-by-permission precedent). The role →
- * widget list itself lives in `dashboardConfig.js`; this page just looks up
- * the current user's candidate list and renders each widget in a responsive
- * grid. Every widget independently re-verifies its own permission before
- * rendering anything (see `dashboardConfig.js`'s comment) and fetches/
- * handles its own loading/error/empty state, so one widget's API failing
- * can never blank the rest of the page.
+ * widget list itself lives in `dashboardConfig.js`; this page looks up the
+ * current user's candidate list and lays it out (UI redesign 2026-12): a
+ * greeting header, a row of KPI tiles, then a dense responsive grid where
+ * each widget takes the span its config entry declares. Every widget
+ * independently re-verifies its own permission before rendering anything and
+ * fetches/handles its own loading/error/empty state, so one widget's API
+ * failing can never blank the rest of the page.
  *
  * TWO WAYS TO END UP WITH NOTHING, ONE MESSAGE (§7.72). The candidate list
  * can be empty for a role — or it can be non-empty and every candidate can
- * self-gate to `null`, which is what an employee without `services.view`
- * hit the day the first employee widget was added: the page had candidates,
- * so the old `widgets.length === 0` check never fired, and the user got a
- * blank page. The page now also measures what its grid actually painted.
+ * self-gate to `null`. The page measures what its slots actually painted.
  * Widgets keep self-gating and keep returning `null`; the page just notices.
  *
  * Measured from the DOM on purpose, not from the catalog: the catalog cannot
@@ -34,44 +56,74 @@ const NO_WIDGETS_MESSAGE = "No dashboard widgets are available for your role yet
  */
 function DashboardPage() {
   const user = useSessionStore((state) => state.user);
-  const widgets = getDashboardWidgetsForRole(user?.role);
-  const gridRef = useRef(null);
+  const entries = getDashboardWidgetsForRole(user?.role);
+  const kpis = entries.filter((entry) => entry.size === "kpi");
+  const panels = entries.filter((entry) => entry.size !== "kpi");
+  const rootRef = useRef(null);
   // null until measured, so the message is never shown on a frame the grid
   // has not been inspected yet.
   const [paintedCount, setPaintedCount] = useState(null);
+  const [kpiTiles, setKpiTiles] = useState(0);
 
   useLayoutEffect(() => {
-    if (!gridRef.current) {
+    if (!rootRef.current) {
       setPaintedCount(0);
       return;
     }
 
-    // A widget that rendered null leaves its Col with no children at all;
-    // one that rendered anything (a card, a spinner, an error) fills it.
-    const cols = gridRef.current.querySelectorAll(":scope > .ant-col");
-    const painted = [...cols].filter((col) => col.childElementCount > 0).length;
-    setPaintedCount(painted);
+    // A widget that rendered null leaves its slot with no children at all;
+    // one that rendered anything (a card, a skeleton, an error) fills it.
+    const slots = rootRef.current.querySelectorAll("[data-dashboard-slot]");
+    setPaintedCount([...slots].filter((slot) => slot.childElementCount > 0).length);
+    setKpiTiles(rootRef.current.querySelectorAll('[data-dashboard-slot="kpi"] > *').length);
   });
 
-  const nothingToShow = widgets.length === 0 || paintedCount === 0;
+  const nothingToShow = entries.length === 0 || paintedCount === 0;
+  const now = dayjs();
+  const firstName = (user?.name || "").trim().split(/\s+/)[0];
 
   return (
-    <div>
-      <Title level={3}>Dashboard</Title>
-      {nothingToShow && <Paragraph type="secondary">{NO_WIDGETS_MESSAGE}</Paragraph>}
-      {widgets.length > 0 && (
-        // Tighter gutter (was [16, 16]) per the UI/UX pass — these are
-        // glance-summary cards now, a looser grid reads as more empty
-        // padding rather than more content. Always rendered when there are
-        // candidates, even if they all paint nothing: it is what gets measured.
-        <Row gutter={[12, 12]} ref={gridRef} data-testid="dashboard-grid">
-          {widgets.map((Widget, index) => (
-            // eslint-disable-next-line react/no-array-index-key
-            <Col key={index} xs={24} md={12} xl={8}>
-              <Widget />
-            </Col>
-          ))}
-        </Row>
+    <div className="min-w-0">
+      <PageHeader
+        eyebrow={todayLine(now)}
+        title="Dashboard"
+        description={`${greeting(now)}${firstName ? `, ${firstName}` : ""}. ${LEADS_BY_ROLE[user?.role] || "Here is your day."}`}
+      />
+
+      {nothingToShow && (
+        <div className="rounded-xl border border-ink-200 bg-white shadow-card">
+          <EmptyState title={NO_WIDGETS_MESSAGE} />
+        </div>
+      )}
+
+      {entries.length > 0 && (
+        // Always rendered when there are candidates, even if they all paint
+        // nothing: it is what gets measured.
+        <div ref={rootRef} data-testid="dashboard-grid" className="flex min-w-0 flex-col gap-3 sm:gap-4">
+          {kpis.length > 0 && (
+            <div
+              data-testid="dashboard-kpis"
+              className={`grid grid-cols-1 gap-3 empty:hidden sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 ${KPI_XL_COLUMNS[kpiTiles] || "xl:grid-cols-5"} ${kpiTiles === 0 ? "hidden" : ""}`}
+            >
+              {kpis.map(({ widget: Widget }, index) => (
+                // `contents`: a KPI widget may paint several tiles, each its own grid cell.
+                <div key={index} data-dashboard-slot="kpi" className="contents">
+                  <Widget />
+                </div>
+              ))}
+            </div>
+          )}
+          {panels.length > 0 && (
+            <div className="grid min-w-0 grid-flow-row-dense grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {panels.map(({ widget: Widget, size }, index) => (
+                // `empty:hidden`: a widget that self-gated to null takes no cell.
+                <div key={index} data-dashboard-slot={size} className={`min-w-0 empty:hidden ${SPAN[size] ?? ""}`}>
+                  <Widget />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

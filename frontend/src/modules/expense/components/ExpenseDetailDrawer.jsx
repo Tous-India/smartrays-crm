@@ -94,9 +94,9 @@ function ExpenseDetailDrawer({ expense, onClose, onChanged }) {
       <div className="mt-4">
         <div className="mb-2 font-medium">Receipt</div>
         {expense.receiptUrl ? (
-          <Image src={expense.receiptUrl} alt="Receipt" className="max-h-80 rounded border border-gray-200" />
+          <Image src={expense.receiptUrl} alt="Receipt" className="max-h-80 rounded-lg border border-ink-200" />
         ) : (
-          <span className="text-gray-500">No receipt photo.</span>
+          <span className="text-ink-500">No receipt photo.</span>
         )}
       </div>
 

@@ -116,7 +116,7 @@ function MyServicesWidget() {
             >
               <div className="flex min-w-0 flex-col">
                 <span className="truncate text-sm">{service.title}</span>
-                <span className="flex flex-wrap items-center gap-x-2 text-xs text-gray-400">
+                <span className="flex flex-wrap items-center gap-x-2 text-xs text-ink-500">
                   {service.dueDate ? (
                     <Tag color={overdue ? "error" : "default"} className="!m-0 !text-xs">
                       {overdue ? "Overdue · " : "Due "}
@@ -134,7 +134,7 @@ function MyServicesWidget() {
         }}
       />
       {services.length > SHOWN && (
-        <div className="text-xs text-gray-400">and {services.length - SHOWN} more</div>
+        <div className="text-xs text-ink-500">and {services.length - SHOWN} more</div>
       )}
       <div className="mt-2 text-right text-sm">
         <Link to={ROUTE_PATHS.SERVICES}>All my services →</Link>

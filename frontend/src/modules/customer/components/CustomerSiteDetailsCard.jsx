@@ -1,4 +1,5 @@
-import { Card, Descriptions, Button } from "antd";
+import { Descriptions, Button } from "antd";
+import SectionCard from "../../../components/ui/SectionCard";
 import { EditOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import {
@@ -21,9 +22,9 @@ import { formatDate } from "../../../utils/date.utils";
  */
 function CustomerSiteDetailsCard({ customer, onEdit }) {
   return (
-    <Card
+    <SectionCard
       title="Site & Installation Details"
-      className="mb-6 app-elevated-card"
+      className="mb-4 !h-auto"
       extra={
         <PermissionGate module="customers" action="edit">
           <Button size="small" icon={<EditOutlined />} onClick={onEdit}>
@@ -90,7 +91,7 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
           {SUBSIDY_CLAIM_STATUS_LABELS[customer.subsidyClaimStatus] || "—"}
         </Descriptions.Item>
       </Descriptions>
-    </Card>
+    </SectionCard>
   );
 }
 

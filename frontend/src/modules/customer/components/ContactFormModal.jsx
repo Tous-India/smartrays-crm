@@ -50,12 +50,12 @@ function ContactFormModal({ open, mode, initialContact, onCancel, onSubmit, isSu
     >
       <Form form={form} layout="vertical">
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Name" name="name" rules={[{ required: true, message: "Name is required" }]}>
               <Input />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Designation" name="designation">
               <Input />
             </Form.Item>
@@ -63,12 +63,12 @@ function ContactFormModal({ open, mode, initialContact, onCancel, onSubmit, isSu
         </Row>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Email" name="email">
               <Input type="email" />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Phone" name="phone">
               <Input />
             </Form.Item>

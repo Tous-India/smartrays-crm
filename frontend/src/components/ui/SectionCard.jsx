@@ -50,6 +50,7 @@ function SectionCard({
   emptyDescription,
   emptyAction,
   skeletonRows = 3,
+  fill = true,
   bodyClassName = "",
   className = "",
   children,
@@ -61,7 +62,7 @@ function SectionCard({
   else if (isEmpty) body = <EmptyState compact title={emptyTitle} description={emptyDescription} action={emptyAction} />;
 
   return (
-    <section className={`app-section-card flex h-full flex-col rounded-xl border border-ink-200 bg-white shadow-card ${className}`} {...rest}>
+    <section className={`app-section-card flex ${fill ? "h-full" : ""} flex-col rounded-xl border border-ink-200 bg-white shadow-card ${className}`} {...rest}>
       {(title || extra) && (
         <header className="flex items-start justify-between gap-3 px-5 pt-4">
           <div className="flex min-w-0 items-center gap-2.5">

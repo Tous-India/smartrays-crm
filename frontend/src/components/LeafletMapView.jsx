@@ -234,7 +234,7 @@ function LeafletMapView({
 
   return (
     <div data-testid="leaflet-map-container" style={{ height, width: "100%" }}>
-      <MapContainer center={DEFAULT_CENTER} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
+      <MapContainer center={DEFAULT_CENTER} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom={scrollWheelZoom}>
         {/* Tile source: constants/mapTiles.constants.js (OpenStreetMap, 2026-10-23). */}
         <TileLayer attribution={MAP_TILES.attribution} url={MAP_TILES.url} maxZoom={MAP_TILES.maxZoom} />
         {markers.map((marker, index) => (

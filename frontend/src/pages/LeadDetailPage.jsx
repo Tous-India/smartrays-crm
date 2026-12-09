@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Drawer, Spin, App, Space, Tag } from "antd";
+import { Drawer, Skeleton, App } from "antd";
 import { FireFilled } from "@ant-design/icons";
 import useLeadDetail from "../modules/lead/hooks/useLeadDetail";
 import useLeadStatusChangeFlow from "../modules/lead/hooks/useLeadStatusChangeFlow";
@@ -13,7 +13,9 @@ import ConvertToCustomerModal from "../modules/lead/components/ConvertToCustomer
 import { logLeadCall, updateLead, deleteLead, convertLeadToCustomer, toggleHotFlag } from "../modules/lead/api/leadApi";
 import { createContract } from "../modules/customer/api/customerApi";
 import { ROUTE_PATHS } from "../constants/routePaths.constants";
-import { LEAD_STATUS_COLORS, LEAD_STATUS_LABELS } from "../modules/lead/constants/lead.constants";
+import { LEAD_STATUS_LABELS } from "../modules/lead/constants/lead.constants";
+import { StatusTag } from "../components/ui/StatusTag";
+import { tones } from "../theme/tokens";
 
 /**
  * A real route (`/leads/:id`, linkable/refreshable) that renders as a
@@ -48,8 +50,9 @@ function LeadDetailPage() {
   if (isLoading || !lead) {
     return (
       <Drawer open width={640} onClose={handleClose} title="Loading...">
-        <div className="flex justify-center py-12">
-          <Spin size="large" />
+        <div className="space-y-6" aria-busy="true">
+          <Skeleton active title={{ width: "40%" }} paragraph={{ rows: 2 }} />
+          <Skeleton active title={false} paragraph={{ rows: 6 }} />
         </div>
       </Drawer>
     );
@@ -142,15 +145,17 @@ function LeadDetailPage() {
         width="min(920px, 100vw)"
         onClose={handleClose}
         title={
-          <Space>
-            {lead.name}
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="truncate font-semibold text-ink-900">{lead.name}</span>
             {/* Inline `style`, not a Tailwind className — the Drawer's own
                 title styling sets a color on its children that a plain
                 utility class loses to (verified: stayed near-black even for
                 a genuinely hot lead until switched to inline style). */}
-            {lead.isHot && <FireFilled style={{ color: "#fa8c16" }} title="Hot lead" />}
-            <Tag color={LEAD_STATUS_COLORS[lead.status]}>{LEAD_STATUS_LABELS[lead.status]}</Tag>
-          </Space>
+            {lead.isHot && <FireFilled style={{ color: tones.orange.solid }} title="Hot lead" />}
+            <StatusTag domain="lead" status={lead.status} className="!mr-0">
+              {LEAD_STATUS_LABELS[lead.status]}
+            </StatusTag>
+          </span>
         }
       >
         <LeadDetailContent

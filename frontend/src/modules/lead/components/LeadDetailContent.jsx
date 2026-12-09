@@ -22,14 +22,23 @@ import {
   LEAD_STATUS_PASTEL_COLORS,
 } from "../constants/lead.constants";
 
-// Solid AntD "green"/"red" (the same named colors LEAD_STATUS_COLORS maps
-// won/lost to for the Status Tag/dropdown elsewhere) — used for the Won/Lost
-// buttons' icon when active, since the pastel background itself is too
-// light for the icon to read against.
-const WON_ICON_COLOR = "#52c41a";
-const LOST_ICON_COLOR = "#f5222d";
 import { buildActivityTimeline } from "../utils/buildActivityTimeline";
 import { formatDate, formatDateTime } from "../../../utils/date.utils";
+import { money } from "../../../utils/currency.utils";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { statusTone } from "../../../theme/status";
+import { ink, tones } from "../../../theme/tokens";
+
+// The Won/Lost buttons' icon when active: the stage's solid colour from the
+// one mapping (theme/status.js), since the tint behind it is too light for
+// the icon to read against.
+const WON_ICON_COLOR = statusTone("lead", "won").solid;
+const LOST_ICON_COLOR = statusTone("lead", "lost").solid;
+
+/** Small uppercase section label (design system §4 "Eyebrows and labels"). */
+function SectionLabel({ children }) {
+  return <h3 className="m-0 mb-2 text-xs font-semibold uppercase tracking-wider text-ink-500">{children}</h3>;
+}
 
 /**
  * The slide-over's body: fields, call history, the assembled activity
@@ -63,7 +72,7 @@ function LeadDetailContent({
           from here per this task's own instruction, since a Tag floating in
           its own row above the action buttons read as disconnected from
           what it was actually describing. */}
-      <div className="mb-4 flex items-center justify-end">
+      <div className="mb-5 flex items-center rounded-lg border border-ink-200 bg-ink-50 p-2">
         <Space wrap>
           <PermissionGate module="leads" action="edit">
             <Button icon={<PhoneOutlined />} onClick={onLogCall}>
@@ -76,16 +85,15 @@ function LeadDetailContent({
                 plain utility class loses to (verified: the icon stayed
                 rgba(0,0,0,0.88) black even on a genuinely hot lead until
                 switched to inline style, which always wins). Hot-state
-                background is the same pastel blue as the "Needs Attention"
-                section (#E8F1FB) for visual consistency; not-hot state is
-                left as AntD's own default button styling, untouched. */}
+                background is the orange tone's tint (the Hot tag's colour);
+                not-hot state is left as AntD's own default button styling. */}
             <Button
-              style={lead.isHot ? { backgroundColor: "#E8F1FB" } : undefined}
+              style={lead.isHot ? { backgroundColor: tones.orange.bg } : undefined}
               icon={
                 lead.isHot ? (
-                  <FireFilled style={{ color: "#fa8c16" }} />
+                  <FireFilled style={{ color: tones.orange.solid }} />
                 ) : (
-                  <FireOutlined style={{ color: "#bfbfbf" }} />
+                  <FireOutlined style={{ color: ink[400] }} />
                 )
               }
               onClick={onToggleHot}
@@ -152,6 +160,7 @@ function LeadDetailContent({
         </Space>
       </div>
 
+      <SectionLabel>Contact</SectionLabel>
       <Descriptions bordered column={columns} size="small" className="!mb-6">
         <Descriptions.Item label="Name">{lead.name}</Descriptions.Item>
         <Descriptions.Item label="Company">{lead.companyName || "—"}</Descriptions.Item>
@@ -160,7 +169,7 @@ function LeadDetailContent({
         <Descriptions.Item label="Source">{lead.source || "—"}</Descriptions.Item>
         <Descriptions.Item label="Owner">{ownerName || "—"}</Descriptions.Item>
         <Descriptions.Item label="Budget">
-          {lead.budget != null ? lead.budget.toLocaleString() : "—"}
+          {money(lead.budget)}
         </Descriptions.Item>
         <Descriptions.Item label="Follow-up">
           {lead.followUpDate ? formatDateTime(lead.followUpDate) : "—"}
@@ -177,7 +186,7 @@ function LeadDetailContent({
           fixtures / any not-yet-migrated data has `clientType` undefined. */}
       {lead.clientType && (
         <>
-          <h4 className="mb-2 font-medium">Site Details</h4>
+          <SectionLabel>Site Details</SectionLabel>
           <Descriptions bordered column={columns} size="small" className="!mb-6">
             <Descriptions.Item label="Client Type">
               {CLIENT_TYPE_LABELS[lead.clientType] || "—"}
@@ -187,10 +196,10 @@ function LeadDetailContent({
               {lead.siteAddress || "—"}
             </Descriptions.Item>
             <Descriptions.Item label="Monthly Electricity Bill">
-              {lead.monthlyElectricityBill != null ? lead.monthlyElectricityBill.toLocaleString() : "—"}
+              {money(lead.monthlyElectricityBill)}
             </Descriptions.Item>
             <Descriptions.Item label="Estimated Units Consumed">
-              {lead.estimatedUnitsConsumed != null ? lead.estimatedUnitsConsumed.toLocaleString() : "—"}
+              {lead.estimatedUnitsConsumed != null ? lead.estimatedUnitsConsumed.toLocaleString("en-IN") : "—"}
             </Descriptions.Item>
             <Descriptions.Item label="Estimated Capacity (kW)">
               {lead.estimatedCapacityKw != null ? lead.estimatedCapacityKw : "—"}
@@ -215,32 +224,32 @@ function LeadDetailContent({
         </>
       )}
 
-      <h4 className="mb-2 font-medium">Call History</h4>
+      <SectionLabel>Call History</SectionLabel>
       <List
         size="small"
         className="!mb-6"
         dataSource={callHistory}
-        locale={{ emptyText: "No calls logged yet" }}
+        locale={{ emptyText: <EmptyState compact title="No calls logged yet" /> }}
         renderItem={(call) => (
           <List.Item>
             <div>
-              <div>
+              <div className="text-ink-800">
                 {formatDateTime(call.calledAt)} —{" "}
                 {CALL_OUTCOME_LABELS[call.outcome] || call.outcome}
               </div>
-              {call.notes && <div className="text-xs text-gray-500">{call.notes}</div>}
+              {call.notes && <div className="text-xs text-ink-500">{call.notes}</div>}
             </div>
           </List.Item>
         )}
       />
 
-      <h4 className="mb-2 font-medium">Activity Timeline</h4>
+      <SectionLabel>Activity Timeline</SectionLabel>
       <List
         size="small"
         dataSource={timeline}
         renderItem={(entry) => (
           <List.Item key={entry.key}>
-            <span className="text-xs text-gray-500">{formatDateTime(entry.date)}</span>
+            <span className="shrink-0 text-xs tabular-nums text-ink-500">{formatDateTime(entry.date)}</span>
             <span className="ml-2">{entry.description}</span>
           </List.Item>
         )}

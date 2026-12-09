@@ -74,12 +74,12 @@ function ConvertToCustomerModal({ open, lead, onCancel, onConfirm, isSubmitting 
         </Form.Item>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Email" name="email">
               <Input type="email" />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Phone" name="phone">
               <Input />
             </Form.Item>
@@ -87,12 +87,12 @@ function ConvertToCustomerModal({ open, lead, onCancel, onConfirm, isSubmitting 
         </Row>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Source" name="source">
               <Input />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Billing Type" name="billingType">
               <Select placeholder="Optional" options={BILLING_TYPE_OPTIONS} allowClear />
             </Form.Item>
@@ -100,7 +100,7 @@ function ConvertToCustomerModal({ open, lead, onCancel, onConfirm, isSubmitting 
         </Row>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item
               label="Project Manager"
               name="projectManagerId"
@@ -114,13 +114,13 @@ function ConvertToCustomerModal({ open, lead, onCancel, onConfirm, isSubmitting 
               />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item
               label="Contract Amount"
               name="contractAmount"
               rules={[{ required: true, message: "Contract amount is required" }]}
             >
-              <InputNumber min={0} style={{ width: "100%" }} placeholder="e.g. 250000" />
+              <InputNumber min={0} prefix="₹" style={{ width: "100%" }} placeholder="e.g. 250000" />
             </Form.Item>
           </Col>
         </Row>

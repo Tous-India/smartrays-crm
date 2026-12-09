@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Card, Table, Button, App } from "antd";
+import { Table, Button, App } from "antd";
+import SectionCard, { EmptyState } from "../../../components/ui/SectionCard";
 import { PlusOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -69,6 +70,7 @@ function CustomerPaymentsSection({ customer, contacts }) {
     {
       title: "Amount",
       dataIndex: "amount",
+      align: "right",
       render: formatPaymentAmount,
     },
     {
@@ -84,9 +86,9 @@ function CustomerPaymentsSection({ customer, contacts }) {
   ];
 
   return (
-    <Card
+    <SectionCard
       title="Payments"
-      className="mb-6 app-elevated-card"
+      className="mb-4 !h-auto"
       data-testid="customer-payments-section"
       extra={
         <PermissionGate module="payments" action="create">
@@ -103,7 +105,7 @@ function CustomerPaymentsSection({ customer, contacts }) {
         dataSource={payments}
         columns={columns}
         pagination={false}
-        locale={{ emptyText: "No payments recorded yet" }}
+        locale={{ emptyText: <EmptyState compact title="No payments recorded yet" /> }}
         scroll={{ x: "max-content" }}
       />
 
@@ -116,7 +118,7 @@ function CustomerPaymentsSection({ customer, contacts }) {
         fixedCustomer={customer}
         fixedCustomerContacts={contacts}
       />
-    </Card>
+    </SectionCard>
   );
 }
 

@@ -1,4 +1,5 @@
-import { Card, Descriptions, Button } from "antd";
+import { Descriptions, Button } from "antd";
+import SectionCard from "../../../components/ui/SectionCard";
 import { EditOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import { BILLING_TYPE_LABELS } from "../constants/customer.constants";
@@ -11,9 +12,9 @@ import { BILLING_TYPE_LABELS } from "../constants/customer.constants";
  */
 function CustomerBillingCard({ customer, onEdit }) {
   return (
-    <Card
+    <SectionCard
       title="Billing Details"
-      className="mb-6 app-elevated-card"
+      className="mb-4 !h-auto"
       extra={
         <PermissionGate module="customers" action="edit">
           <Button size="small" icon={<EditOutlined />} onClick={onEdit}>
@@ -36,7 +37,7 @@ function CustomerBillingCard({ customer, onEdit }) {
           {customer.billingAddress || "—"}
         </Descriptions.Item>
       </Descriptions>
-    </Card>
+    </SectionCard>
   );
 }
 

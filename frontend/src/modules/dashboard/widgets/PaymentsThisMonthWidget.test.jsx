@@ -49,7 +49,7 @@ describe("PaymentsThisMonthWidget", () => {
 
     renderWidget();
 
-    expect(await screen.findByText("1,500")).toBeInTheDocument();
+    expect(await screen.findByText("₹1,500")).toBeInTheDocument();
   });
 
   it("shows an inline error instead of crashing when the fetch rejects", async () => {

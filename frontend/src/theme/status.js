@@ -74,6 +74,10 @@ export const STATUS_TONES = {
   customer: { active: "success", inactive: "neutral" },
   amc: { active: "success", expiring: "warning", expired: "danger" },
   followUp: { overdue: "danger", today: "warning", upcoming: "info" },
+  // Categories, not states: kept off warning/danger so a type never reads as a problem.
+  contractType: { monthly: "info", onetime: "accent", yearly: "teal" },
+  paymentAudit: { edited: "info", deleted: "danger" },
+  leadHeat: { hot: "orange" },
 };
 
 /** The tone object (`fg`, `bg`, `border`, `solid`, `tag`) for a status. */

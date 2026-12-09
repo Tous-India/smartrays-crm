@@ -1,5 +1,5 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Spin, Result, Button } from "antd";
+import { Skeleton, Result, Button } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import useCustomerDetail from "../modules/customer/hooks/useCustomerDetail";
 import CustomerDetailContent from "../modules/customer/components/CustomerDetailContent";
@@ -18,8 +18,10 @@ function CustomerDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-12">
-        <Spin size="large" />
+      <div className="space-y-6" aria-busy="true">
+        <Skeleton active title={{ width: "35%" }} paragraph={{ rows: 2 }} />
+        <Skeleton active title={false} paragraph={{ rows: 5 }} />
+        <Skeleton active title={false} paragraph={{ rows: 5 }} />
       </div>
     );
   }
@@ -40,7 +42,10 @@ function CustomerDetailPage() {
 
   return (
     <div>
-      <Link to={ROUTE_PATHS.CUSTOMERS} className="mb-4 inline-block">
+      <Link
+        to={ROUTE_PATHS.CUSTOMERS}
+        className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium !text-ink-600 hover:!text-navy-700"
+      >
         <ArrowLeftOutlined /> Back to Customers
       </Link>
 

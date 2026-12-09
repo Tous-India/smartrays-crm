@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { Card, Col, Row, Tag, Button, Empty, Spin, Space, Typography, Tooltip, App } from "antd";
+import { Col, Row, Button, Space, Typography, Tooltip, App } from "antd";
 import { ReloadOutlined, HistoryOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import AmcRenewModal from "./AmcRenewModal";
 import { listAmcForCustomer, renewAmc } from "../api/amcApi";
+import SectionCard from "../../../components/ui/SectionCard";
+import { StatusTag } from "../../../components/ui/StatusTag";
+import { money } from "../../../utils/currency.utils";
 
 const { Text } = Typography;
 
@@ -73,22 +76,17 @@ function CustomerAmcSection({ customerId }) {
   }
 
   return (
-    <Card title="AMC" className="mb-6 app-elevated-card">
-      {isLoading && (
-        <div className="flex justify-center py-6">
-          <Spin />
-        </div>
-      )}
-
-      {!isLoading && error && (
-        <Empty description="Could not load AMC records. Please try again." />
-      )}
-
-      {!isLoading && !error && chains.length === 0 && (
-        <Empty description="No AMC records for this customer" />
-      )}
-
-      {!isLoading && !error && chains.length > 0 && (
+    <>
+      <SectionCard
+        title="AMC"
+        subtitle="Annual maintenance contracts and their renewals"
+        className="mb-4 !h-auto"
+        isLoading={isLoading}
+        error={error ? "Could not load AMC records. Please try again." : null}
+        onRetry={refetch}
+        isEmpty={chains.length === 0}
+        emptyTitle="No AMC records for this customer"
+      >
         <Row gutter={[16, 16]}>
           {chains.map(({ current, history }) => (
             <Col key={current._id} xs={24} sm={12} lg={8} xl={6}>
@@ -104,7 +102,7 @@ function CustomerAmcSection({ customerId }) {
             </Col>
           ))}
         </Row>
-      )}
+      </SectionCard>
 
       <AmcRenewModal
         open={Boolean(renewTarget)}
@@ -113,7 +111,7 @@ function CustomerAmcSection({ customerId }) {
         onSubmit={handleRenew}
         isSubmitting={isRenewing}
       />
-    </Card>
+    </>
   );
 }
 
@@ -126,25 +124,23 @@ function AmcStatCard({ amc, history, isExpanded, onToggleHistory, onRenew }) {
   // neutral-red statement of fact about a term that already ended. Rendering
   // them alike would bury the one that needs attention.
   const accentClass = isExpiringSoon
-    ? "border-amber-400 bg-amber-50"
+    ? "border-warning-border bg-warning-bg"
     : isExpired
-      ? "border-gray-200 bg-gray-50"
-      : "border-gray-200";
+      ? "border-ink-200 bg-ink-50"
+      : "border-ink-200 bg-white";
 
   return (
-    <div className={`h-full rounded-lg border p-4 ${accentClass}`} data-testid={`amc-card-${amc._id}`}>
+    <div className={`h-full rounded-lg border p-4 shadow-xs ${accentClass}`} data-testid={`amc-card-${amc._id}`}>
       <div className="mb-2 flex items-start justify-between gap-2">
-        <Text className="text-xl font-semibold">
-          {amc.amount != null ? `₹${amc.amount.toLocaleString()}` : "—"}
-        </Text>
+        <Text className="text-xl font-semibold tabular-nums !text-ink-900">{money(amc.amount)}</Text>
         {isExpiringSoon ? (
-          <Tag color="warning">Expiring soon</Tag>
+          <StatusTag domain="amc" status="expiring">Expiring soon</StatusTag>
         ) : (
-          <Tag color={isExpired ? "default" : "green"}>{isExpired ? "Expired" : "Active"}</Tag>
+          <StatusTag domain="amc" status={isExpired ? "expired" : "active"}>{isExpired ? "Expired" : "Active"}</StatusTag>
         )}
       </div>
 
-      <div className="text-xs text-gray-500">
+      <div className="text-xs text-ink-600">
         <div>Start: {dayjs(amc.startDate).format("DD MMM YYYY")}</div>
         <div>Renews: {dayjs(amc.renewalDate).format("DD MMM YYYY")}</div>
       </div>
@@ -156,11 +152,11 @@ function AmcStatCard({ amc, history, isExpanded, onToggleHistory, onRenew }) {
           </Button>
 
           {isExpanded && (
-            <div className="mt-1 border-t pt-1" data-testid={`amc-history-${amc._id}`}>
+            <div className="mt-1 border-t border-ink-200 pt-1" data-testid={`amc-history-${amc._id}`}>
               {history.map((term) => (
-                <div key={term._id} className="text-xs text-gray-500">
+                <div key={term._id} className="text-xs text-ink-500">
                   {dayjs(term.startDate).format("MMM YYYY")} – {dayjs(term.renewalDate).format("MMM YYYY")}
-                  {term.amount != null && ` · ₹${term.amount.toLocaleString()}`}
+                  {term.amount != null && ` · ${money(term.amount)}`}
                 </div>
               ))}
             </div>

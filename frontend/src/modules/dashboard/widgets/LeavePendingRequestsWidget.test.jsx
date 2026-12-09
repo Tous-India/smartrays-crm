@@ -1,14 +1,26 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import LeavePendingRequestsWidget from "./LeavePendingRequestsWidget";
 import useSessionStore from "../../../store/sessionStore";
 import * as leaveApi from "../../leave/api/leaveApi";
 import * as userDirectoryApi from "../../../services/userDirectoryApi";
 
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal();
+  const mockMessage = { success: vi.fn(), error: vi.fn() };
+  actual.App.useApp = () => ({ message: mockMessage });
+  return { ...actual, message: mockMessage };
+});
+
 vi.mock("../../leave/api/leaveApi", () => ({
   listLeave: vi.fn(),
+  // One-click approve (UI redesign 2026-12) — the leave module's own call.
+  approveLeave: vi.fn(),
 }));
+
+vi.mock("../../notification/markForEntity", () => ({ markNotificationsForEntity: vi.fn().mockResolvedValue(0) }));
 
 vi.mock("../../../services/userDirectoryApi", () => ({
   fetchUserDropdown: vi.fn(),
@@ -110,5 +122,18 @@ describe("LeavePendingRequestsWidget", () => {
       expect(leaveApi.listLeave).not.toHaveBeenCalled();
     });
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("approves a request in one click (behind a confirm) with approveLeave, then refreshes; decline is a link to the leave screen", async () => {
+    leaveApi.listLeave.mockResolvedValue({ data: { data: [{ _id: "l1", employeeId: "emp-1", status: "pending" }] } });
+    leaveApi.approveLeave.mockResolvedValue({});
+    renderWidget();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Approve leave for Priya Employee" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
+
+    await waitFor(() => expect(leaveApi.approveLeave).toHaveBeenCalledWith("l1"));
+    await waitFor(() => expect(leaveApi.listLeave).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("link", { name: /Review or decline/ })).toHaveAttribute("href", "/attendance");
   });
 });

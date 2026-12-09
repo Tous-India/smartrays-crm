@@ -69,7 +69,7 @@ function AmcRenewalsDueWidget() {
   return (
     <WidgetCard title="AMC Renewals Due" isLoading={isLoading} error={error} isEmpty={false}>
       <Statistic
-        title={<span className="text-xs text-gray-500">Due within 30 days</span>}
+        title={<span className="text-xs text-ink-500">Due within 30 days</span>}
         value={dueCount}
         valueStyle={{ fontSize: 20 }}
       />

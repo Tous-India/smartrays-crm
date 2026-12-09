@@ -1,9 +1,10 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Card } from "antd";
 import { FireFilled } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { formatDate } from "../../../utils/date.utils";
+import { money } from "../../../utils/currency.utils";
+import { tones } from "../../../theme/tokens";
 
 function isOverdue(followUpDate) {
   return followUpDate && new Date(followUpDate) < new Date();
@@ -34,29 +35,31 @@ function LeadCard({ lead, canDrag }) {
 
   return (
     <div ref={setNodeRef} style={style} {...dragProps}>
-      <Card
-        size="small"
-        className={`mb-2 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""}`}
+      <div
+        data-testid="lead-board-card"
+        className={`mb-2 rounded-lg border border-ink-200 bg-white p-3 shadow-card transition-shadow hover:shadow-raised ${
+          canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
+        }`}
         onClick={() => navigate(`/leads/${lead._id}`)}
       >
         <div className="flex items-center justify-between">
-          <span className="font-medium">{lead.name}</span>
+          <span className="font-medium text-ink-900">{lead.name}</span>
           {/* `style` for color, not a Tailwind className — AntD's `Card`
               sets its own text color that a plain utility class loses to
               (same issue found and fixed everywhere else this icon
               appears). */}
-          {lead.isHot && <FireFilled style={{ color: "#fa8c16" }} title="Hot lead" />}
+          {lead.isHot && <FireFilled style={{ color: tones.orange.solid }} title="Hot lead" />}
         </div>
-        {lead.companyName && <div className="text-xs text-gray-500">{lead.companyName}</div>}
+        {lead.companyName && <div className="text-xs text-ink-600">{lead.companyName}</div>}
         {lead.budget != null && (
-          <div className="text-xs text-gray-500">Budget: {lead.budget.toLocaleString()}</div>
+          <div className="mt-1 text-xs text-ink-500">Budget: <span className="font-medium tabular-nums text-ink-700">{money(lead.budget)}</span></div>
         )}
         {lead.followUpDate && (
-          <div className={`text-xs ${isOverdue(lead.followUpDate) ? "font-medium text-red-600" : "text-gray-500"}`}>
+          <div className={`text-xs ${isOverdue(lead.followUpDate) ? "font-medium text-danger-fg" : "text-ink-500"}`}>
             Follow-up: {formatDate(lead.followUpDate)}
           </div>
         )}
-      </Card>
+      </div>
     </div>
   );
 }

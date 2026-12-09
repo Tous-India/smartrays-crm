@@ -168,17 +168,17 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
         */}
         <div style={{ display: currentStep === 0 ? "block" : "none" }} className="lead-form-step">
           <Row gutter={16}>
-            <Col xs={24} sm={8}>
+            <Col xs={24} md={8}>
               <Form.Item label="Name" name="name" rules={[{ required: true, message: "Name is required" }]}>
                 <Input />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={8}>
+            <Col xs={24} md={8}>
               <Form.Item label="Email" name="email">
                 <Input type="email" />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={8}>
+            <Col xs={24} md={8}>
               <Form.Item label="Phone" name="phone">
                 <Input />
               </Form.Item>
@@ -186,12 +186,12 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
           </Row>
 
           <Row gutter={16}>
-            <Col xs={24} sm={canAssignOwner ? 8 : 12}>
+            <Col xs={24} md={canAssignOwner ? 8 : 12}>
               <Form.Item label="Company Name" name="companyName">
                 <Input />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={canAssignOwner ? 8 : 12}>
+            <Col xs={24} md={canAssignOwner ? 8 : 12}>
               <Form.Item label="Source" name="source">
                 <Select
                   allowClear
@@ -201,7 +201,7 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
               </Form.Item>
             </Col>
             {canAssignOwner && (
-              <Col xs={24} sm={8}>
+              <Col xs={24} md={8}>
                 <Form.Item label="Owner" name="ownerId">
                   <Select
                     allowClear
@@ -216,12 +216,12 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
           </Row>
 
           <Row gutter={16}>
-            <Col xs={24} sm={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Budget" name="budget">
                 <InputNumber min={0} style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Follow-up Date" name="followUpDate">
                 {/* Hours:minutes only — the default `showTime` also asks for
                     seconds, precision nobody scheduling a follow-up call
@@ -242,7 +242,7 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
 
         <div style={{ display: currentStep === 1 ? "block" : "none" }} className="lead-form-step">
           <Row gutter={16}>
-            <Col xs={24} sm={12}>
+            <Col xs={24} md={12}>
               <Form.Item
                 label="Client Type"
                 name="clientType"
@@ -251,7 +251,7 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
                 <Select placeholder="Select a client type" options={CLIENT_TYPE_OPTIONS} />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Roof Type" name="roofType">
                 <Select allowClear placeholder="Optional" options={ROOF_TYPE_OPTIONS} />
               </Form.Item>
@@ -263,12 +263,12 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
           </Form.Item>
 
           <Row gutter={16}>
-            <Col xs={24} sm={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Monthly Electricity Bill" name="monthlyElectricityBill">
                 <InputNumber min={0} style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Estimated Units Consumed" name="estimatedUnitsConsumed">
                 <InputNumber min={0} style={{ width: "100%" }} />
               </Form.Item>
@@ -276,12 +276,12 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
           </Row>
 
           <Row gutter={16}>
-            <Col xs={24} sm={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Estimated Capacity (kW)" name="estimatedCapacityKw">
                 <InputNumber min={0} style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Connection Type" name="connectionType">
                 <Select allowClear placeholder="Optional" options={CONNECTION_TYPE_OPTIONS} />
               </Form.Item>
@@ -292,13 +292,13 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
             {/* Subsidy schemes only apply to residential clients — hidden
                 rather than shown-then-ignored for commercial/industrial. */}
             {clientType === "residential" && (
-              <Col xs={24} sm={12}>
+              <Col xs={24} md={12}>
                 <Form.Item label=" " name="subsidyApplicable" valuePropName="checked" className="!mb-0">
                   <Checkbox>Subsidy Applicable</Checkbox>
                 </Form.Item>
               </Col>
             )}
-            <Col xs={24} sm={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Site Survey Status" name="siteSurveyStatus">
                 <Select options={SITE_SURVEY_STATUS_OPTIONS} />
               </Form.Item>

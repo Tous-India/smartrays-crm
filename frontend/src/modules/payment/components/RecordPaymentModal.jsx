@@ -45,7 +45,7 @@ const SEARCH_DEBOUNCE_MS = 300;
  */
 
 /** The two-column rows: side by side from `sm`, stacked below it. */
-const HALF = { xs: 24, sm: 12 };
+const HALF = { xs: 24, md: 12 };
 function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fixedCustomer, fixedCustomerContacts }) {
   const [form] = Form.useForm();
   const currentUser = useSessionStore((state) => state.user);

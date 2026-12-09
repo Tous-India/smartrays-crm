@@ -12,14 +12,32 @@ import PayrollStatusWidget from "./widgets/PayrollStatusWidget";
 import MyServicesWidget from "./widgets/MyServicesWidget";
 import TeamServicesWidget from "./widgets/TeamServicesWidget";
 import LiveStaffWidget from "./widgets/LiveStaffWidget";
+// UI redesign 2026-12 — the owner's "my business today" set.
+import MoneyKpisWidget from "./widgets/MoneyKpisWidget";
+import NewLeadsKpiWidget from "./widgets/NewLeadsKpiWidget";
+import OpenComplaintsKpiWidget from "./widgets/OpenComplaintsKpiWidget";
+import StaffCheckedInKpiWidget from "./widgets/StaffCheckedInKpiWidget";
+import MoneyInOutChartWidget from "./widgets/MoneyInOutChartWidget";
+import TodayVisitsWidget from "./widgets/TodayVisitsWidget";
+import ExpenseClaimsPendingWidget from "./widgets/ExpenseClaimsPendingWidget";
+import MyDayWidget from "./widgets/MyDayWidget";
+import MyLeaveWidget from "./widgets/MyLeaveWidget";
+import MyClaimsWidget from "./widgets/MyClaimsWidget";
 
 /**
- * Declarative widget catalog — a role → ordered widget-component list, not a
- * runtime plugin/registry. There's no precedent for a registration mechanism
- * anywhere else in this codebase (the permission system itself is a static
- * constants object, `PERMISSION_REGISTRY`, not something modules register
- * into at runtime), and a full registry would be real complexity for what's
- * currently 2 modules' worth of widgets.
+ * Declarative widget catalog — a role → ordered list of `{ widget, size }`,
+ * not a runtime plugin/registry. There's no precedent for a registration
+ * mechanism anywhere else in this codebase (the permission system itself is a
+ * static constants object, `PERMISSION_REGISTRY`, not something modules
+ * register into at runtime).
+ *
+ * `size` (UI redesign 2026-12) says where the widget sits:
+ *   kpi   the top row of KPI tiles (a KPI widget may render more than one tile)
+ *   wide  two thirds of the main grid from `xl` (full width below `md`)
+ *   side  one third from `xl`, half from `md`
+ *   full  the whole width
+ * Order is reading order; the grid packs densely, so a widget that renders
+ * nothing leaves no hole.
  *
  * This list only decides which widgets are CANDIDATES for a role — each
  * widget still independently re-checks its own real permission via
@@ -31,81 +49,102 @@ import LiveStaffWidget from "./widgets/LiveStaffWidget";
  * already applied everywhere else permission-gating shows up in this app
  * (`PermissionGate`/`usePermission`, `MainLayout`'s nav filtering).
  *
- * **Adding a future module's widget (Attendance, Payroll, Leave, ...):**
+ * **Adding a widget:**
  * 1. Write the widget component under `widgets/` — self-contained, fetches
  *    its own data via that module's existing API functions (reuse the same
  *    scoped fetch its list page already calls — never a new unscoped
- *    query), renders its own loading/error/empty states, and gates itself
- *    internally with `usePermission` exactly like every widget here does.
+ *    query), renders its own loading/error/empty states (WidgetCard / KpiCard
+ *    give these), and gates itself internally with `usePermission`.
  * 2. Import it above.
- * 3. Add it to whichever role arrays below should see it as a candidate.
+ * 3. Add `{ widget, size }` to whichever role arrays below should see it.
  *
  * No other file needs to change — `DashboardPage.jsx` just renders whatever
- * `getDashboardWidgetsForRole` returns. See `frontend/README.md`'s Dashboard
- * section for the full walkthrough.
+ * `getDashboardWidgetsForRole` returns.
  */
+const kpi = (widget) => ({ widget, size: "kpi" });
+const wide = (widget) => ({ widget, size: "wide" });
+const side = (widget) => ({ widget, size: "side" });
+
 export const DASHBOARD_WIDGETS_BY_ROLE = {
   admin: [
-    // Live staff (2026-10-23) first — the live map one tap from the dashboard.
-    LiveStaffWidget,
-    LeadsPipelineWidget,
-    LeadsFollowUpWidget,
-    LeadsHotWidget,
-    CustomersOverviewWidget,
-    CustomersRecentWidget,
-    AttendancePresentTodayWidget,
-    LeavePendingRequestsWidget,
-    TicketsOpenWidget,
-    AmcRenewalsDueWidget,
-    PaymentsThisMonthWidget,
-    PayrollStatusWidget,
+    // "My business today" at a glance.
+    kpi(MoneyKpisWidget),
+    kpi(NewLeadsKpiWidget),
+    kpi(OpenComplaintsKpiWidget),
+    kpi(StaffCheckedInKpiWidget),
+    // Money and people.
+    wide(MoneyInOutChartWidget),
+    // Live staff (2026-10-23) — the live map one click from the dashboard.
+    side(LiveStaffWidget),
+    // What needs the owner's hand today.
+    wide(TicketsOpenWidget),
+    side(LeavePendingRequestsWidget),
+    wide(TodayVisitsWidget),
+    side(ExpenseClaimsPendingWidget),
+    // Sales.
+    wide(LeadsPipelineWidget),
+    side(LeadsFollowUpWidget),
+    // Everything else, lower down.
+    side(LeadsHotWidget),
+    side(AttendancePresentTodayWidget),
+    side(PaymentsThisMonthWidget),
+    side(CustomersOverviewWidget),
+    side(CustomersRecentWidget),
+    side(AmcRenewalsDueWidget),
+    side(PayrollStatusWidget),
     // Services (§7.72) — the SAME component as the manager's, at admin scope:
     // the server returns everyone's open items and the widget only groups
     // what it is given, so a third bespoke widget would add nothing.
-    TeamServicesWidget,
+    wide(TeamServicesWidget),
   ],
-  // Manager gets the 3 operational widgets that match their narrower grants
-  // (attendance.view_team, tickets.view_all, amc.view "own team") — NOT
-  // Leave/Payments/Payroll, which are deliberately admin-only per §5's
-  // matrix (only admin approves leave, and Payments/Payroll have no manager
-  // tier at all, unlike every other workforce module).
+  // Manager: the same layout, team-scoped by the server. NOT Leave/Payments/
+  // Payroll, which are deliberately admin-only per §5's matrix (Payments/
+  // Payroll have no manager tier at all, unlike every other workforce
+  // module). The money tiles and chart self-gate on expenses.view_all +
+  // payments.view, which a default manager does not hold. Expense claims are
+  // the manager's team's (expenses.view_team + approve by default).
   manager: [
-    LiveStaffWidget,
-    LeadsPipelineWidget,
-    LeadsFollowUpWidget,
-    LeadsHotWidget,
-    CustomersOverviewWidget,
-    CustomersRecentWidget,
-    AttendancePresentTodayWidget,
-    TicketsOpenWidget,
-    AmcRenewalsDueWidget,
+    kpi(MoneyKpisWidget),
+    kpi(NewLeadsKpiWidget),
+    kpi(OpenComplaintsKpiWidget),
+    kpi(StaffCheckedInKpiWidget),
+    wide(MoneyInOutChartWidget),
+    side(LiveStaffWidget),
+    wide(TicketsOpenWidget),
+    side(ExpenseClaimsPendingWidget),
+    wide(TodayVisitsWidget),
+    side(LeadsFollowUpWidget),
+    wide(LeadsPipelineWidget),
+    side(LeadsHotWidget),
+    side(AttendancePresentTodayWidget),
+    side(CustomersOverviewWidget),
+    side(CustomersRecentWidget),
+    side(AmcRenewalsDueWidget),
     // Services (§7.72) — team + own open work, grouped by assignee.
-    TeamServicesWidget,
+    wide(TeamServicesWidget),
   ],
   // Sales Associates hold full "own" CRUD on both Leads and Customers by
-  // default (§5's permission matrix) — their dashboard candidate list
-  // mirrors that, own-scoped automatically since every widget above reuses
-  // each module's own server-side-scoped fetch. All 6 operational widgets
-  // (Attendance/Leave/Tickets/AMC/Payments/Payroll) are admin/manager-only
-  // by nature, so sales_associate gets none of them as candidates.
+  // default (§5's permission matrix) — own-scoped automatically since every
+  // widget reuses each module's own server-side-scoped fetch. The
+  // operational widgets (Attendance/Leave/Tickets/AMC/Payments/Payroll) are
+  // admin/manager-only by nature; their own day, leave and claims are theirs.
   sales_associate: [
-    LeadsPipelineWidget,
-    LeadsFollowUpWidget,
-    LeadsHotWidget,
-    CustomersOverviewWidget,
-    CustomersRecentWidget,
-    // Services (§7.72) — a sales associate can be an assignee.
-    MyServicesWidget,
+    kpi(NewLeadsKpiWidget),
+    wide(LeadsPipelineWidget),
+    side(LeadsFollowUpWidget),
+    wide(MyServicesWidget),
+    side(MyDayWidget),
+    side(LeadsHotWidget),
+    side(CustomersOverviewWidget),
+    side(CustomersRecentWidget),
+    side(MyLeaveWidget),
+    side(MyClaimsWidget),
   ],
-  // Employee has no `leads`/`customers` grant at all by default (§5: "–" for
-  // both), and the 6 operational widgets above are all admin/manager-level
-  // glance metrics by design (own-attendance/own-payslip aren't what those
-  // widgets show) — no candidates for Employee yet. An own-scoped widget
-  // (e.g. "my hours this month") is a future incremental addition using the
-  // same pattern, not a gap — see `.context/final-plan.md` §7.13/§7.20/§7.21.
-  // Services (§7.72) — the employee dashboard's first widget: open work
-  // assigned to me, most urgent first, with inline completion.
-  employee: [MyServicesWidget],
+  // Employee: today's status, my work (Services §7.72 — open work assigned to
+  // me, most urgent first, with inline completion), my leave, my claims.
+  // Each self-gates; with no grants at all the page shows its "no widgets"
+  // message.
+  employee: [side(MyDayWidget), wide(MyServicesWidget), side(MyLeaveWidget), side(MyClaimsWidget)],
   // The Customer Portal role never renders this page at all (`PortalLayout`
   // + `PortalHomePage` instead, see `RootRedirect`) — kept here for
   // completeness/documentation, not because it's reachable today.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Empty, List, Select, Segmented, Spin, Table, Tag } from "antd";
+import { List, Select, Segmented, Skeleton, Spin, Table, Tag } from "antd";
 import { PaperClipOutlined } from "@ant-design/icons";
 import { useIsPhone } from "../../../hooks/useIsPhone";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
@@ -14,6 +14,8 @@ import {
   periodRange,
 } from "../constants/expense.constants";
 import ExpenseDetailDrawer from "./ExpenseDetailDrawer";
+import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
+import { tones } from "../../../theme/tokens";
 
 /**
  * A list of expenses for one scope (own / team / all), with the totals the
@@ -71,7 +73,11 @@ function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null,
   }
 
   const who = (record) => (record.kind === "claim" ? record.employeeId?.name || "—" : "Company");
-  const statusTag = (record) => <Tag color={STATUS_TAGS[record.status].color}>{STATUS_TAGS[record.status].label}</Tag>;
+  const statusTag = (record) => (
+    <Tag color={STATUS_TAGS[record.status].color} className="!mr-0">
+      {STATUS_TAGS[record.status].label}
+    </Tag>
+  );
   const columns = [
     { title: "Date", dataIndex: "date", render: formatDay, width: 120 },
     ...(scope === "own" ? [] : [{ title: "Who", key: "who", render: (_, record) => who(record) }]),
@@ -82,8 +88,8 @@ function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null,
       dataIndex: "amount",
       align: "right",
       render: (value, record) => (
-        <span>
-          {formatAmount(value)} {record.hasReceipt && <PaperClipOutlined className="text-gray-400" aria-label="Has receipt" />}
+        <span className="font-semibold tabular-nums text-ink-900">
+          {formatAmount(value)} {record.hasReceipt && <PaperClipOutlined className="text-ink-500" aria-label="Has receipt" />}
         </span>
       ),
     },
@@ -98,9 +104,10 @@ function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null,
   const totals = data.totals || {};
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="app-segmented-scroll">
+    <div className="space-y-4">
+      {/* One toolbar row: period, then filters, the export on the right. */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="expense-toolbar">
+        <div className="app-segmented-scroll max-w-full">
           <Segmented value={period} onChange={setPeriod} options={PERIODS} />
         </div>
         <Select value={status} onChange={setStatus} options={STATUS_FILTERS} style={{ width: 190 }} aria-label="Status" />
@@ -111,28 +118,42 @@ function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null,
           style={{ width: 160 }}
           aria-label="Category"
         />
+        <div className="sm:ml-auto">
+          <ReportDownloadButton module="expenses" filters={filters} filenamePrefix="expenses" />
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm" data-testid="expense-totals">
+      {/* The totals the owner asks about first, in a light ink-50 panel. */}
+      <div
+        className="flex flex-wrap gap-x-8 gap-y-2 rounded-lg border border-ink-200 bg-ink-50 px-4 py-3 text-sm text-ink-600"
+        data-testid="expense-totals"
+      >
         <span>
-          Approved: <strong>{formatAmount(totals.approved)}</strong>
+          Approved: <strong className="tabular-nums text-ink-900">{formatAmount(totals.approved)}</strong>
         </span>
         <span>
-          Waiting: <strong>{formatAmount(totals.pending)}</strong>
+          Waiting: <strong className="tabular-nums text-ink-900">{formatAmount(totals.pending)}</strong>
         </span>
         {totals.owedBack > 0 && (
           <span>
-            Still to pay back: <strong className="text-orange-600">{formatAmount(totals.owedBack)}</strong>
+            Still to pay back: <strong className="tabular-nums" style={{ color: tones.orange.fg }}>{formatAmount(totals.owedBack)}</strong>
           </span>
         )}
       </div>
 
-      {error && <Alert type="error" showIcon message="Could not load expenses" action={<Button onClick={load}>Try again</Button>} />}
+      {error && (
+        <div className="rounded-lg border border-ink-200">
+          <ErrorState compact message="Could not load expenses" onRetry={load} />
+        </div>
+      )}
 
       {isPhone ? (
+        isLoading && data.items.length === 0 ? (
+          <Skeleton active title={false} paragraph={{ rows: 5 }} />
+        ) : (
         <Spin spinning={isLoading}>
           {data.items.length === 0 && !isLoading ? (
-            <Empty description="No expenses for these filters" />
+            <EmptyState title="No expenses for these filters" description="Try another period, status or category." />
           ) : (
             <List
               dataSource={data.items}
@@ -140,14 +161,14 @@ function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null,
                 <List.Item className="cursor-pointer !px-1" onClick={() => setOpen(record)}>
                   <div className="w-full">
                     <div className="flex items-baseline justify-between gap-2">
-                      <strong>{formatAmount(record.amount)}</strong>
+                      <strong className="tabular-nums text-ink-900">{formatAmount(record.amount)}</strong>
                       {statusTag(record)}
                     </div>
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-ink-600">
                       {record.categoryLabel}
                       {record.paidTo ? ` · ${record.paidTo}` : ""}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-ink-500">
                       {formatDay(record.date)}
                       {scope !== "own" ? ` · ${who(record)}` : ""}
                       {record.hasReceipt ? " · receipt" : ""}
@@ -158,20 +179,28 @@ function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null,
             />
           )}
         </Spin>
+        )
       ) : (
         <Table
           rowKey="_id"
           size="middle"
           columns={columns}
           dataSource={data.items}
-          loading={isLoading}
+          className="app-data-table"
+          loading={isLoading && data.items.length > 0}
           pagination={{ pageSize: 20, hideOnSinglePage: true }}
-          locale={{ emptyText: <Empty description="No expenses for these filters" /> }}
+          scroll={{ x: "max-content" }}
+          sticky={{ offsetHeader: 64 }}
+          locale={{
+            emptyText: isLoading ? (
+              <Skeleton active title={false} paragraph={{ rows: 6 }} className="px-2 py-3" />
+            ) : (
+              <EmptyState title="No expenses for these filters" description="Try another period, status or category." />
+            ),
+          }}
           onRow={(record) => ({ onClick: () => setOpen(record), className: "cursor-pointer" })}
         />
       )}
-
-      <ReportDownloadButton module="expenses" filters={filters} filenamePrefix="expenses" />
 
       {open && <ExpenseDetailDrawer expense={open} onClose={() => setOpen(null)} onChanged={refreshOpen} />}
     </div>

@@ -1,18 +1,20 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Tag } from "antd";
+import { FunnelPlotOutlined, RightOutlined } from "@ant-design/icons";
 import { usePermission } from "../../../hooks/usePermission";
 import { listLeads } from "../../lead/api/leadApi";
-import { LEAD_STATUSES, LEAD_STATUS_LABELS, LEAD_STATUS_COLORS } from "../../lead/constants/lead.constants";
+import { LEAD_STATUSES, LEAD_STATUS_LABELS } from "../../lead/constants/lead.constants";
+import { statusTone } from "../../../theme/status";
 import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
+import { useWidgetData } from "../utils/useWidgetData";
 import WidgetCard from "./WidgetCard";
 
 /**
- * Leads Pipeline overview — count of leads per status (§7.13's Dashboard
- * scope). Reuses `listLeads()` with no filters, the exact same scoped fetch
- * the Leads list page itself calls (admin org-wide, manager own-team,
- * sales_associate own — enforced server-side in `lead.service.js`, no
- * scoping logic duplicated here).
+ * Leads Pipeline overview — count of leads per stage (§7.13's Dashboard
+ * scope), drawn as one horizontal bar per stage (UI redesign 2026-12) in the
+ * stage colours from theme/status.js "lead". Reuses `listLeads()` with no
+ * filters, the exact same scoped fetch the Leads list page itself calls
+ * (admin org-wide, manager own-team, sales_associate own — enforced
+ * server-side in `lead.service.js`, no scoping logic duplicated here).
  *
  * Permission-gated internally via `usePermission`, on top of whatever
  * candidate list `dashboardConfig.js` put this widget in for the user's
@@ -21,68 +23,59 @@ import WidgetCard from "./WidgetCard";
  */
 function LeadsPipelineWidget() {
   const canView = usePermission("leads", "view");
-  const [leads, setLeads] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!canView) {
-      return undefined;
-    }
-
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-
-    listLeads({})
-      .then((response) => {
-        if (!cancelled) {
-          setLeads(response.data.data);
-        }
-      })
-      .catch((fetchError) => {
-        if (!cancelled) {
-          setError(fetchError);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [canView]);
+  const { data, isLoading, error, reload } = useWidgetData(canView, async () => (await listLeads({})).data.data || []);
 
   if (!canView) {
     return null;
   }
 
+  const leads = data || [];
   const counts = LEAD_STATUSES.reduce((acc, status) => {
     acc[status] = leads.filter((lead) => lead.status === status).length;
     return acc;
   }, {});
+  const largest = Math.max(1, ...Object.values(counts));
 
   return (
     <WidgetCard
       title="Leads Pipeline"
+      subtitle={leads.length > 0 ? `${leads.length.toLocaleString("en-IN")} leads by stage` : undefined}
+      icon={<FunnelPlotOutlined />}
       isLoading={isLoading}
       error={error}
+      onRetry={reload}
+      skeletonRows={6}
       isEmpty={!isLoading && !error && leads.length === 0}
       emptyDescription="No leads yet"
+      extra={
+        <Link to={ROUTE_PATHS.LEADS} className="inline-flex items-center gap-1 text-sm font-medium">
+          View all leads <RightOutlined className="text-[10px]" />
+        </Link>
+      }
     >
-      <div className="flex flex-wrap gap-2">
-        {LEAD_STATUSES.map((status) => (
-          <Tag key={status} color={LEAD_STATUS_COLORS[status]}>
-            {LEAD_STATUS_LABELS[status]}: {counts[status]}
-          </Tag>
-        ))}
-      </div>
-      <div className="mt-2 text-left text-sm">
-        <Link to={ROUTE_PATHS.LEADS}>View all leads →</Link>
-      </div>
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {LEAD_STATUSES.map((status) => {
+          const share = counts[status] / largest;
+          return (
+            <li key={status} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 text-sm" data-testid={`pipeline-${status}`}>
+              {/* The words a screen reader (and the tests) read; the bar is decoration. */}
+              <span className="sr-only">{`${LEAD_STATUS_LABELS[status]}: ${counts[status]}`}</span>
+              <span aria-hidden="true" className="truncate text-ink-600">
+                {LEAD_STATUS_LABELS[status]}
+              </span>
+              <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-ink-100">
+                <span
+                  className="block h-full rounded-full"
+                  style={{ width: counts[status] > 0 ? `${Math.max(4, share * 100)}%` : 0, backgroundColor: statusTone("lead", status).solid }}
+                />
+              </span>
+              <span aria-hidden="true" className="text-right font-semibold tabular-nums text-ink-900">
+                {counts[status]}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </WidgetCard>
   );
 }

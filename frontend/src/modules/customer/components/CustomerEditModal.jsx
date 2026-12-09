@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { validatedValues } from "../../../utils/form.utils";
-import { Modal, Form, Input, Select, InputNumber, DatePicker, Divider, Row, Col } from "antd";
+import { Modal, Form, Input, Select, InputNumber, DatePicker, Row, Col } from "antd";
 import dayjs from "dayjs";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useSessionStore from "../../../store/sessionStore";
@@ -19,6 +19,11 @@ const BILLING_TYPE_OPTIONS = Object.entries(BILLING_TYPE_LABELS).map(([value, la
 }));
 
 const SOLAR_DATE_FIELDS = ["commissioningDate", "panelWarrantyExpiry", "inverterWarrantyExpiry", "workmanshipWarrantyExpiry"];
+
+/** Small uppercase label that groups the form (design system §6 Forms). */
+function FormSectionLabel({ children }) {
+  return <div className="mb-3 mt-1 border-b border-ink-200 pb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-500">{children}</div>;
+}
 
 /**
  * One shared edit form for both the header's "Edit" button and the Billing
@@ -73,6 +78,7 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
       width={640}
     >
       <Form form={form} layout="vertical">
+        <FormSectionLabel>Company</FormSectionLabel>
         <Form.Item
           label="Company Name"
           name="companyName"
@@ -80,66 +86,95 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
         >
           <Input />
         </Form.Item>
-        <Form.Item label="Email" name="email">
-          <Input type="email" />
-        </Form.Item>
-        <Form.Item label="Phone" name="phone">
-          <Input />
-        </Form.Item>
-        <Form.Item label="Website" name="website">
-          <Input />
-        </Form.Item>
-        <Form.Item label="Industry" name="industry">
-          <Input />
-        </Form.Item>
-        <Form.Item label="Source" name="source">
-          <Input />
-        </Form.Item>
-        {canReassignOwner && (
-          <Form.Item label="Owner" name="ownerId">
-            <Select
-              options={users.map((user) => ({ value: user._id, label: user.name }))}
-              showSearch
-              optionFilterProp="label"
-            />
-          </Form.Item>
-        )}
-        <Form.Item label="Project Manager" name="projectManagerId">
-          <Select
-            options={users.map((user) => ({ value: user._id, label: user.name }))}
-            showSearch
-            optionFilterProp="label"
-          />
-        </Form.Item>
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item label="Email" name="email">
+              <Input type="email" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Phone" name="phone">
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Website" name="website">
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Industry" name="industry">
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Source" name="source">
+              <Input />
+            </Form.Item>
+          </Col>
+          {canReassignOwner && (
+            <Col xs={24} md={12}>
+              <Form.Item label="Owner" name="ownerId">
+                <Select
+                  options={users.map((user) => ({ value: user._id, label: user.name }))}
+                  showSearch
+                  optionFilterProp="label"
+                />
+              </Form.Item>
+            </Col>
+          )}
+          <Col xs={24} md={12}>
+            <Form.Item label="Project Manager" name="projectManagerId">
+              <Select
+                options={users.map((user) => ({ value: user._id, label: user.name }))}
+                showSearch
+                optionFilterProp="label"
+              />
+            </Form.Item>
+          </Col>
+        </Row>
 
-        <Form.Item label="Billing Type" name="billingType">
-          <Select allowClear options={BILLING_TYPE_OPTIONS} />
-        </Form.Item>
-        <Form.Item label="Billing Name" name="billingName">
-          <Input />
-        </Form.Item>
+        <FormSectionLabel>Billing</FormSectionLabel>
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item label="Billing Type" name="billingType">
+              <Select allowClear options={BILLING_TYPE_OPTIONS} />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Billing Name" name="billingName">
+              <Input />
+            </Form.Item>
+          </Col>
+        </Row>
         <Form.Item label="Billing Address" name="billingAddress">
           <Input.TextArea rows={2} />
         </Form.Item>
-        <Form.Item label="Billing State" name="billingState">
-          <Input placeholder='e.g. "07 Delhi"' />
-        </Form.Item>
-        <Form.Item label="GSTIN" name="gstin">
-          <Input />
-        </Form.Item>
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item label="Billing State" name="billingState">
+              <Input placeholder='e.g. "07 Delhi"' />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="GSTIN" name="gstin">
+              <Input />
+            </Form.Item>
+          </Col>
+        </Row>
         <Form.Item label="Notes" name="notes">
           <Input.TextArea rows={2} />
         </Form.Item>
 
-        <Divider>Site & Installation Details</Divider>
+        <FormSectionLabel>Site & Installation Details</FormSectionLabel>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Client Type" name="clientType">
               <Select allowClear options={CLIENT_TYPE_OPTIONS} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Roof Type" name="roofType">
               <Select allowClear options={ROOF_TYPE_OPTIONS} />
             </Form.Item>
@@ -151,12 +186,12 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
         </Form.Item>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Connection Type" name="connectionType">
               <Select allowClear options={CONNECTION_TYPE_OPTIONS} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Estimated Capacity (kW)" name="estimatedCapacityKw">
               <InputNumber min={0} style={{ width: "100%" }} />
             </Form.Item>
@@ -164,12 +199,12 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
         </Row>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Installed Capacity (kW)" name="installedCapacityKw">
               <InputNumber min={0} style={{ width: "100%" }} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Commissioning Date" name="commissioningDate">
               <DatePicker style={{ width: "100%" }} />
             </Form.Item>
@@ -177,12 +212,12 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
         </Row>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Panel Brand" name="panelBrand">
               <Input />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Panel Model" name="panelModel">
               <Input />
             </Form.Item>
@@ -190,12 +225,12 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
         </Row>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Inverter Brand" name="inverterBrand">
               <Input />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Inverter Model" name="inverterModel">
               <Input />
             </Form.Item>
@@ -203,12 +238,12 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
         </Row>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Panel Warranty Expiry" name="panelWarrantyExpiry">
               <DatePicker style={{ width: "100%" }} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Inverter Warranty Expiry" name="inverterWarrantyExpiry">
               <DatePicker style={{ width: "100%" }} />
             </Form.Item>
@@ -220,12 +255,12 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
         </Form.Item>
 
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Net Metering Status" name="netMeteringStatus">
               <Select options={NET_METERING_STATUS_OPTIONS} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item label="Subsidy Claim Status" name="subsidyClaimStatus" className="!mb-0">
               <Select options={SUBSIDY_CLAIM_STATUS_OPTIONS} />
             </Form.Item>

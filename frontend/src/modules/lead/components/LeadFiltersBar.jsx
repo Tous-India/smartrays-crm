@@ -1,4 +1,4 @@
-import { Input, Select, Segmented, Button, Space, Dropdown } from "antd";
+import { Input, Select, Segmented, Button, Dropdown } from "antd";
 import { PlusOutlined, UploadOutlined, DownloadOutlined, DownOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import { usePermission } from "../../../hooks/usePermission";
@@ -6,35 +6,18 @@ import useUserDirectory from "../../../hooks/useUserDirectory";
 import { FOLLOW_UP_FILTER_OPTIONS, CLIENT_TYPE_OPTIONS } from "../constants/lead.constants";
 
 /**
- * The full filter set from leads-customer-functional-spec.md's "Filters"
- * section (search/owner/follow-up), plus the Table/Board view toggle and the
- * New Lead / Import / Export actions — all permission-gated per the leads
- * PERMISSION_REGISTRY entries (create/view).
+ * The page's own actions (UI redesign 2026-12): Import/Export and New Lead,
+ * now on the right of the PageHeader instead of at the end of the filter row.
  *
- * Import and Export were two separate buttons; combined here into one
- * "Import/Export" `Dropdown` menu button rather than a Modal/Popover — a
- * dropdown reads as the lighter-weight pattern for "one button, pick one of
- * two named actions" (no extra confirm step, opens/closes on the same
- * click), and this codebase already uses AntD `Dropdown` for menu-style
- * choices elsewhere. Selecting either option calls the exact same
- * `onImport`/`onExport` handlers as before — this only consolidates the
- * entry point, neither flow's own behavior changed. Each option is still
+ * Import and Export were two separate buttons; combined into one
+ * "Import/Export" `Dropdown` menu button. Selecting either option calls the
+ * exact same `onImport`/`onExport` handlers as before. Each option is still
  * independently permission-gated (`leads.view` for Export, `leads.create`
- * for Import) exactly as the two separate buttons were, so a role holding
- * only one of the two grants still sees just that one option; the button
- * itself only renders at all if at least one grant is held.
+ * for Import), so a role holding only one of the two grants still sees just
+ * that one option; the button itself only renders at all if at least one
+ * grant is held.
  */
-function LeadFiltersBar({
-  filters,
-  onFilterChange,
-  view,
-  onViewChange,
-  onNewLead,
-  onImport,
-  onExport,
-  isExporting,
-}) {
-  const { users } = useUserDirectory();
+export function LeadPageActions({ onNewLead, onImport, onExport, isExporting }) {
   const canExport = usePermission("leads", "view");
   const canImport = usePermission("leads", "create");
 
@@ -51,32 +34,53 @@ function LeadFiltersBar({
     }
   }
 
+  return (
+    <>
+      {importExportItems.length > 0 && (
+        <Dropdown menu={{ items: importExportItems, onClick: handleImportExportClick }} trigger={["click"]}>
+          <Button loading={isExporting}>
+            Import/Export <DownOutlined />
+          </Button>
+        </Dropdown>
+      )}
+      <PermissionGate module="leads" action="create">
+        <Button type="primary" icon={<PlusOutlined />} onClick={onNewLead}>
+          New Lead
+        </Button>
+      </PermissionGate>
+    </>
+  );
+}
+
+/**
+ * The full filter set from leads-customer-functional-spec.md's "Filters"
+ * section (search/owner/follow-up/client type) plus the Table/Board view
+ * toggle, as one toolbar row: search on the left, then the filters, the view
+ * toggle on the right. It wraps on narrow screens, so nothing is ever pushed
+ * past the right edge.
+ */
+function LeadFiltersBar({ filters, onFilterChange, view, onViewChange }) {
+  const { users } = useUserDirectory();
+
   const ownerOptions = [
     { value: "", label: "All owners" },
     ...users.map((user) => ({ value: user._id, label: user.name })),
   ];
 
   return (
-    // Wraps at every width (2026-12-07). It used to be forced onto one row at
-    // `lg`+ with its own sideways scroll, but the filters grew: at 1024 and
-    // 1280 the row is ~1035 px in ~965 px, so New Lead and Import/Export sat
-    // past the right edge until you scrolled the toolbar. Now they drop to a
-    // second line, still right-aligned (`ml-auto`), and only at 1440 does it
-    // all fit on one.
-    <div className="mb-4 flex flex-wrap items-center gap-2">
+    <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="lead-filters-bar">
       <Input.Search
         allowClear
         placeholder="Search name, company, email, phone"
         defaultValue={filters.search}
         onSearch={(value) => onFilterChange({ search: value })}
-        style={{ width: 185 }}
-        className="shrink-0"
+        className="w-full sm:!w-64"
       />
 
       <Select
         value={filters.owner || ""}
         options={ownerOptions}
-        style={{ width: 140 }}
+        style={{ width: 150 }}
         className="shrink-0"
         onChange={(value) => onFilterChange({ owner: value })}
       />
@@ -84,7 +88,7 @@ function LeadFiltersBar({
       <Select
         value={filters.followUp || ""}
         options={FOLLOW_UP_FILTER_OPTIONS}
-        style={{ width: 130 }}
+        style={{ width: 140 }}
         className="shrink-0"
         onChange={(value) => onFilterChange({ followUp: value })}
       />
@@ -92,7 +96,7 @@ function LeadFiltersBar({
       <Select
         value={filters.clientType || ""}
         options={[{ value: "", label: "All client types" }, ...CLIENT_TYPE_OPTIONS]}
-        style={{ width: 150 }}
+        style={{ width: 160 }}
         className="shrink-0"
         onChange={(value) => onFilterChange({ clientType: value })}
       />
@@ -100,29 +104,12 @@ function LeadFiltersBar({
       <Segmented
         value={view}
         onChange={onViewChange}
-        className="shrink-0"
+        className="shrink-0 sm:ml-auto"
         options={[
           { value: "table", label: "Table" },
           { value: "board", label: "Board" },
         ]}
       />
-
-      <div className="ml-auto shrink-0">
-        <Space size="small">
-          {importExportItems.length > 0 && (
-            <Dropdown menu={{ items: importExportItems, onClick: handleImportExportClick }} trigger={["click"]}>
-              <Button loading={isExporting}>
-                Import/Export <DownOutlined />
-              </Button>
-            </Dropdown>
-          )}
-          <PermissionGate module="leads" action="create">
-            <Button type="primary" icon={<PlusOutlined />} onClick={onNewLead}>
-              New Lead
-            </Button>
-          </PermissionGate>
-        </Space>
-      </div>
     </div>
   );
 }

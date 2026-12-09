@@ -125,12 +125,12 @@ function CustomerFormWizard({ open, onCancel, onSubmit, isSubmitting }) {
           </Form.Item>
 
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Email" name="email">
                 <Input type="email" />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Phone" name="phone">
                 <Input />
               </Form.Item>
@@ -138,12 +138,12 @@ function CustomerFormWizard({ open, onCancel, onSubmit, isSubmitting }) {
           </Row>
 
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Website" name="website">
                 <Input />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item label="Industry" name="industry">
                 <Input />
               </Form.Item>
@@ -151,13 +151,13 @@ function CustomerFormWizard({ open, onCancel, onSubmit, isSubmitting }) {
           </Row>
 
           <Row gutter={16}>
-            <Col span={canAssignOwner ? 12 : 24}>
+            <Col xs={24} md={canAssignOwner ? 12 : 24}>
               <Form.Item label="Source" name="source">
                 <Input />
               </Form.Item>
             </Col>
             {canAssignOwner && (
-              <Col span={12}>
+              <Col xs={24} md={12}>
                 <Form.Item label="Owner" name="ownerId">
                   <Select
                     allowClear

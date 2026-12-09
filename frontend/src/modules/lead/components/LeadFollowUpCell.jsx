@@ -56,7 +56,7 @@ function LeadFollowUpCell({ lead, onReschedule, iconOnly = false }) {
       // narrow for a naturally-sized picker. In icon mode this is instead
       // collapsed to an invisible 1x1px trigger — see the component docblock.
       style={iconOnly ? { position: "absolute", width: 1, height: 1, padding: 0, opacity: 0 } : { width: 180 }}
-      className={isOverdue(lead.followUpDate) ? "!text-red-600 font-medium" : ""}
+      className={isOverdue(lead.followUpDate) ? "!text-danger-fg font-medium" : ""}
       onClick={(event) => event.stopPropagation()}
       {...(iconOnly ? { open: isIconPickerOpen, onOpenChange: setIsIconPickerOpen } : {})}
     />

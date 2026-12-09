@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Empty, Spin, Tag } from "antd";
+import { Button, Skeleton } from "antd";
 import { FireFilled, PhoneOutlined } from "@ant-design/icons";
-import { LEAD_STATUS_COLORS, LEAD_STATUS_LABELS } from "../constants/lead.constants";
+import { LEAD_STATUS_LABELS } from "../constants/lead.constants";
+import { StatusTag } from "../../../components/ui/StatusTag";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { tones } from "../../../theme/tokens";
 import { formatDateTime } from "../../../utils/date.utils";
 
 const PAGE_SIZE = 20;
@@ -21,13 +24,21 @@ function LeadMobileList({ leads, isLoading, users, onLogCall }) {
 
   if (isLoading) {
     return (
-      <div className="py-10 text-center">
-        <Spin />
-      </div>
+      <ul className="space-y-2" aria-busy="true">
+        {[0, 1, 2].map((key) => (
+          <li key={key} className="rounded-xl border border-ink-200 bg-white p-3">
+            <Skeleton active title={{ width: "60%" }} paragraph={{ rows: 2 }} />
+          </li>
+        ))}
+      </ul>
     );
   }
   if (leads.length === 0) {
-    return <Empty description="No leads match these filters." className="py-8" />;
+    return (
+      <div className="rounded-xl border border-ink-200 bg-white">
+        <EmptyState title="No leads match these filters." description="Try another search or filter." />
+      </div>
+    );
   }
 
   return (
@@ -36,21 +47,21 @@ function LeadMobileList({ leads, isLoading, users, onLogCall }) {
         {leads.slice(0, visibleCount).map((lead) => {
           const overdue = lead.followUpDate && new Date(lead.followUpDate) < new Date();
           return (
-            <li key={lead._id} data-testid="lead-mobile-card" className="rounded-xl border border-gray-200 bg-white p-3">
+            <li key={lead._id} data-testid="lead-mobile-card" className="rounded-xl border border-ink-200 bg-white p-3 shadow-card">
               <button type="button" onClick={() => navigate(`/leads/${lead._id}`)} className="block w-full text-left">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1 text-base font-semibold">
-                    {lead.isHot && <FireFilled style={{ color: "#fa8c16" }} aria-label="Hot lead" />}
+                  <span className="flex min-w-0 items-center gap-1 text-base font-semibold text-ink-900">
+                    {lead.isHot && <FireFilled style={{ color: tones.orange.solid }} aria-label="Hot lead" />}
                     <span className="truncate">{lead.name}</span>
                   </span>
-                  <Tag color={LEAD_STATUS_COLORS[lead.status]} className="!mr-0 shrink-0">
+                  <StatusTag domain="lead" status={lead.status} className="!mr-0 shrink-0">
                     {LEAD_STATUS_LABELS[lead.status]}
-                  </Tag>
+                  </StatusTag>
                 </div>
-                {lead.companyName && <div className="truncate text-sm text-gray-600">{lead.companyName}</div>}
-                <div className="mt-1 text-sm text-gray-500">
+                {lead.companyName && <div className="truncate text-sm text-ink-600">{lead.companyName}</div>}
+                <div className="mt-1 text-sm text-ink-500">
                   {lead.followUpDate ? (
-                    <span style={overdue ? { color: "#cf1322", fontWeight: 600 } : undefined}>
+                    <span className={overdue ? "font-semibold text-danger-fg" : undefined}>
                       Follow-up {formatDateTime(lead.followUpDate)}
                     </span>
                   ) : (

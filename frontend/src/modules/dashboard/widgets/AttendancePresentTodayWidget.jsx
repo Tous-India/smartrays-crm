@@ -74,7 +74,7 @@ function AttendancePresentTodayWidget() {
   return (
     <WidgetCard title="Present Today" isLoading={isLoading} error={error} isEmpty={false}>
       <Statistic
-        title={<span className="text-xs text-gray-500">Employees present/half-day today</span>}
+        title={<span className="text-xs text-ink-500">Employees present/half-day today</span>}
         value={presentCount}
         valueStyle={{ fontSize: 20 }}
       />

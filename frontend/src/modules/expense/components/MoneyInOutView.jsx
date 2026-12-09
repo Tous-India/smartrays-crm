@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card, Empty, Segmented, Spin, Table } from "antd";
+import { Segmented, Spin, Table } from "antd";
+import { ArrowDownOutlined, ArrowUpOutlined, SwapOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
 import { useIsPhone } from "../../../hooks/useIsPhone";
 import { getMoneySummary } from "../api/expenseApi";
 import { PERIODS, formatAmount, periodRange } from "../constants/expense.constants";
+import KpiCard from "../../../components/ui/KpiCard";
+import SectionCard, { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 
 /**
  * The owner's Money In vs Out (2026-12-07). Money In = payments recorded;
@@ -14,7 +17,7 @@ import { PERIODS, formatAmount, periodRange } from "../constants/expense.constan
  */
 // Amounts never wrap: a wrapped "-₹4,30,430" left the minus alone on a line.
 function signed(value) {
-  return <span className={`whitespace-nowrap ${value < 0 ? "text-red-600" : "text-green-700"}`}>{formatAmount(value)}</span>;
+  return <span className={`whitespace-nowrap ${value < 0 ? "text-danger-fg" : "text-success-fg"}`}>{formatAmount(value)}</span>;
 }
 
 const money = (value) => <span className="whitespace-nowrap">{formatAmount(value)}</span>;
@@ -65,42 +68,59 @@ function MoneyInOutView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="app-segmented-scroll">
+        <div className="app-segmented-scroll max-w-full">
           <Segmented value={period} onChange={setPeriod} options={PERIODS} />
         </div>
         <ReportDownloadButton module="moneyInOut" filters={range} filenamePrefix="money-in-vs-out" />
       </div>
 
-      {error && <Alert type="error" showIcon message="Could not load Money In vs Out" action={<Button onClick={load}>Try again</Button>} />}
-
-      <Spin spinning={isLoading}>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="money-totals">
-          <Card size="small">
-            <div className="text-gray-500">Money In</div>
-            <div className="text-2xl font-semibold text-green-700">{formatAmount(totals.moneyIn)}</div>
-            <div className="text-xs text-gray-500">Payments recorded</div>
-          </Card>
-          <Card size="small">
-            <div className="text-gray-500">Money Out</div>
-            <div className="text-2xl font-semibold text-red-600">{formatAmount(totals.moneyOut)}</div>
-            <div className="text-xs text-gray-500">Approved expenses and claims</div>
-          </Card>
-          <Card size="small">
-            <div className="text-gray-500">Net</div>
-            <div className="text-2xl font-semibold">{signed(totals.net)}</div>
-            <div className="text-xs text-gray-500">In minus Out</div>
-          </Card>
+      {error && (
+        <div className="rounded-lg border border-ink-200">
+          <ErrorState compact message="Could not load Money In vs Out" onRetry={load} />
         </div>
+      )}
+
+      {/* The three totals as KPI tiles; skeletons on the first load only. */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="money-totals">
+        <KpiCard
+          icon={<ArrowDownOutlined />}
+          iconTone="green"
+          label="Money In"
+          value={<span className="text-success-fg">{formatAmount(totals.moneyIn)}</span>}
+          highlight="Payments recorded"
+          highlightTone="neutral"
+          isLoading={isLoading && !data}
+        />
+        <KpiCard
+          icon={<ArrowUpOutlined />}
+          iconTone="danger"
+          label="Money Out"
+          value={<span className="text-danger-fg">{formatAmount(totals.moneyOut)}</span>}
+          highlight="Approved expenses and claims"
+          highlightTone="neutral"
+          isLoading={isLoading && !data}
+        />
+        <KpiCard
+          icon={<SwapOutlined />}
+          label="Net"
+          value={signed(totals.net)}
+          highlight="In minus Out"
+          highlightTone="neutral"
+          isLoading={isLoading && !data}
+        />
+      </div>
+
+      <Spin spinning={isLoading && Boolean(data)}>
 
         {data && (
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Card size="small" title="By month">
+            <SectionCard title="By month">
               <Table
                 rowKey="month"
                 size="small"
                 pagination={false}
                 dataSource={data.byMonth}
-                locale={{ emptyText: <Empty description="Nothing in this period" /> }}
+                locale={{ emptyText: <EmptyState compact title="Nothing in this period" /> }}
                 columns={[
                   { title: "Month", dataIndex: "month", render: withNet((value) => dayjs(`${value}-01`).format("MMM YYYY"), isPhone) },
                   { title: "In", dataIndex: "moneyIn", align: "right", render: money },
@@ -108,9 +128,9 @@ function MoneyInOutView() {
                   ...(isPhone ? [] : [{ title: "Net", dataIndex: "net", align: "right", render: signed }]),
                 ]}
               />
-            </Card>
+            </SectionCard>
 
-            <Card size="small" title="Money Out by category">
+            <SectionCard title="Money Out by category">
               <Table
                 rowKey="category"
                 size="small"
@@ -122,15 +142,15 @@ function MoneyInOutView() {
                   { title: "Total", dataIndex: "total", align: "right", render: money },
                 ]}
               />
-            </Card>
+            </SectionCard>
 
-            <Card size="small" title="By customer">
+            <SectionCard title="By customer">
               <Table
                 rowKey={(row) => row.customerId || row.name}
                 size="small"
                 pagination={{ pageSize: 10, hideOnSinglePage: true }}
                 dataSource={data.byCustomer}
-                locale={{ emptyText: <Empty description="No customer money in this period" /> }}
+                locale={{ emptyText: <EmptyState compact title="No customer money in this period" /> }}
                 columns={[
                   { title: "Customer", dataIndex: "name", render: withNet((value) => value, isPhone) },
                   { title: "In", dataIndex: "moneyIn", align: "right", render: money },
@@ -138,15 +158,15 @@ function MoneyInOutView() {
                   ...(isPhone ? [] : [{ title: "Net", dataIndex: "net", align: "right", render: signed }]),
                 ]}
               />
-            </Card>
+            </SectionCard>
 
-            <Card size="small" title="Money Out by project">
+            <SectionCard title="Money Out by project">
               <Table
                 rowKey="projectId"
                 size="small"
                 pagination={{ pageSize: 10, hideOnSinglePage: true }}
                 dataSource={data.byProject}
-                locale={{ emptyText: <Empty description="No expenses linked to a project" /> }}
+                locale={{ emptyText: <EmptyState compact title="No expenses linked to a project" /> }}
                 columns={[
                   {
                     title: "Project",
@@ -154,14 +174,14 @@ function MoneyInOutView() {
                     render: (value, row) => (
                       <span>
                         {value}
-                        {row.customerName && <div className="text-xs text-gray-500">{row.customerName}</div>}
+                        {row.customerName && <div className="text-xs text-ink-500">{row.customerName}</div>}
                       </span>
                     ),
                   },
                   { title: "Out", dataIndex: "moneyOut", align: "right", render: money },
                 ]}
               />
-            </Card>
+            </SectionCard>
           </div>
         )}
       </Spin>

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, List, Tag, Button, Popconfirm, Space, App } from "antd";
+import { List, Tag, Button, Popconfirm, Space, App, Tooltip } from "antd";
+import SectionCard, { EmptyState } from "../../../components/ui/SectionCard";
 import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import ContactFormModal from "./ContactFormModal";
@@ -42,9 +43,9 @@ function CustomerContactsSection({ customerId, contacts, onChanged }) {
   }
 
   return (
-    <Card
+    <SectionCard
       title="Contacts"
-      className="mb-6 app-elevated-card"
+      className="mb-4 !h-auto"
       extra={
         <PermissionGate module="customers" action="edit">
           <Button
@@ -62,33 +63,38 @@ function CustomerContactsSection({ customerId, contacts, onChanged }) {
     >
       <List
         dataSource={contacts}
-        locale={{ emptyText: "No contacts yet" }}
+        locale={{ emptyText: <EmptyState compact title="No contacts yet" /> }}
         renderItem={(contact) => (
           <List.Item
             actions={[
               <PermissionGate key="edit" module="customers" action="edit">
-                <Button
-                  type="text"
-                  icon={<EditOutlined />}
-                  onClick={() => {
-                    setEditingContact(contact);
-                    setIsFormOpen(true);
-                  }}
-                />
+                <Tooltip title="Edit contact">
+                  <Button
+                    type="text"
+                    icon={<EditOutlined />}
+                    aria-label="Edit contact"
+                    onClick={() => {
+                      setEditingContact(contact);
+                      setIsFormOpen(true);
+                    }}
+                  />
+                </Tooltip>
               </PermissionGate>,
               <PermissionGate key="delete" module="customers" action="edit">
                 <Popconfirm title="Remove this contact?" okText="Remove" okType="danger" onConfirm={() => handleRemove(contact)}>
-                  <Button type="text" danger icon={<DeleteOutlined />} />
+                  <Tooltip title="Remove contact">
+                    <Button type="text" danger icon={<DeleteOutlined />} aria-label="Remove contact" />
+                  </Tooltip>
                 </Popconfirm>
               </PermissionGate>,
             ]}
           >
             <Space direction="vertical" size={0}>
               <Space>
-                <span className="font-medium">{contact.name}</span>
+                <span className="font-medium text-ink-900">{contact.name}</span>
                 {contact.isPrimary && <Tag color="blue">Primary</Tag>}
               </Space>
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-ink-500">
                 {[contact.designation, contact.email, contact.phone].filter(Boolean).join(" · ") || "—"}
               </span>
             </Space>
@@ -107,7 +113,7 @@ function CustomerContactsSection({ customerId, contacts, onChanged }) {
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
       />
-    </Card>
+    </SectionCard>
   );
 }
 

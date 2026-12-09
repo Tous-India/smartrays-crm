@@ -104,7 +104,7 @@ function TeamServicesWidget() {
           <div key={assigneeId} data-testid={`team-services-${assigneeId}`}>
             <div className="text-xs font-medium">
               {assigneeId === currentUser?._id ? "You" : nameById.get(assigneeId) || "—"}
-              <span className="ml-1 font-normal text-gray-400">· {items.length}</span>
+              <span className="ml-1 font-normal text-ink-500">· {items.length}</span>
             </div>
             <ul className="m-0 list-none p-0">
               {items.slice(0, PER_ASSIGNEE_SHOWN).map((service) => {
@@ -112,9 +112,9 @@ function TeamServicesWidget() {
 
                 return (
                   <li key={service._id} className="flex min-w-0 items-center gap-2 text-sm">
-                    <span className={`min-w-0 truncate ${overdue ? "text-red-600" : ""}`}>{service.title}</span>
+                    <span className={`min-w-0 truncate ${overdue ? "text-danger-fg" : ""}`}>{service.title}</span>
                     {service.dueDate && (
-                      <span className={`shrink-0 text-xs ${overdue ? "font-medium text-red-600" : "text-gray-400"}`}>
+                      <span className={`shrink-0 text-xs ${overdue ? "font-medium text-danger-fg" : "text-ink-500"}`}>
                         {overdue ? "overdue " : ""}
                         {dayjs(service.dueDate).format("DD MMM")}
                       </span>
@@ -123,13 +123,13 @@ function TeamServicesWidget() {
                 );
               })}
               {items.length > PER_ASSIGNEE_SHOWN && (
-                <li className="text-xs text-gray-400">and {items.length - PER_ASSIGNEE_SHOWN} more</li>
+                <li className="text-xs text-ink-500">and {items.length - PER_ASSIGNEE_SHOWN} more</li>
               )}
             </ul>
           </div>
         ))}
         {groups.length > ASSIGNEES_SHOWN && (
-          <div className="text-xs text-gray-400">and {groups.length - ASSIGNEES_SHOWN} more people</div>
+          <div className="text-xs text-ink-500">and {groups.length - ASSIGNEES_SHOWN} more people</div>
         )}
       </div>
       <div className="mt-2 text-right text-sm">

@@ -1,13 +1,13 @@
-import { Tag, Button, Space, Popconfirm, Typography } from "antd";
+import { Button, Popconfirm } from "antd";
 import { EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import CustomerStatusToggleButton from "./CustomerStatusToggleButton";
 import ShareComplaintLinkButton from "../../complaint/components/ShareComplaintLinkButton";
-import { CUSTOMER_STATUS_COLORS, CUSTOMER_STATUS_LABELS } from "../constants/customer.constants";
+import { CUSTOMER_STATUS_LABELS } from "../constants/customer.constants";
 import { formatDate } from "../../../utils/date.utils";
-
-const { Title, Text } = Typography;
+import PageHeader from "../../../components/ui/PageHeader";
+import { StatusTag } from "../../../components/ui/StatusTag";
 
 /**
  * Header Section per leads-customer-functional-spec.md: company name,
@@ -28,54 +28,53 @@ function CustomerHeaderSection({ customer, onEdit, onDelete, onChanged }) {
   const { users } = useUserDirectory();
   const ownerName = users.find((user) => user._id === customer.ownerId)?.name;
 
+  // The one PageHeader pattern (UI redesign 2026-12): the company name is
+  // the page's <h1>; status, source/owner/sign-up and contact details sit
+  // in the description line; the actions wrap below the title on phones, so
+  // nothing pushes the page sideways at 390 px.
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-      {/* Wraps below `sm` so the name and subtitle sit above the actions, full
-          width — beside three buttons in a non-wrapping row the heading
-          squeezed to a few characters a line at 390 (2026-09-19). */}
-      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-        <div className="flex flex-wrap items-center gap-3">
-          <Title level={3} className="!mb-0">
-            {customer.companyName}
-          </Title>
-          <Tag color={CUSTOMER_STATUS_COLORS[customer.customerStatus]}>
-            {CUSTOMER_STATUS_LABELS[customer.customerStatus]}
-          </Tag>
-        </div>
-        <Text type="secondary">
-          Source: {customer.source || "—"} · Owner: {ownerName || "—"} · Signed up:{" "}
-          {customer.signedUpAt ? formatDate(customer.signedUpAt) : "—"}
-        </Text>
-        {(customer.email || customer.phone) && (
-          <div>
-            <Text type="secondary">
+    <PageHeader
+      title={customer.companyName}
+      description={
+        <>
+          <span className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <StatusTag domain="customer" status={customer.customerStatus} className="!mr-0">
+              {CUSTOMER_STATUS_LABELS[customer.customerStatus]}
+            </StatusTag>
+            <span>
+              Source: {customer.source || "—"} · Owner: {ownerName || "—"} · Signed up:{" "}
+              {customer.signedUpAt ? formatDate(customer.signedUpAt) : "—"}
+            </span>
+          </span>
+          {(customer.email || customer.phone) && (
+            <span className="block break-words text-ink-500">
               {[customer.email, customer.phone].filter(Boolean).join(" · ")}
-            </Text>
-          </div>
-        )}
-      </div>
-
-      {/* `wrap`: Edit / Deactivate / Delete pushed the page +48px at 390. */}
-      <Space wrap>
-        {/* This customer's own complaint link — the form opens prefilled (2026-10-23). */}
-        <ShareComplaintLinkButton customerId={customer._id} phone={customer.phone} customerName={customer.companyName} />
-        <PermissionGate module="customers" action="edit">
-          <Button icon={<EditOutlined />} onClick={onEdit}>
-            Edit
-          </Button>
-        </PermissionGate>
-        <PermissionGate module="customers" action="edit">
-          <CustomerStatusToggleButton customer={customer} onChanged={onChanged} iconOnly={false} />
-        </PermissionGate>
-        <PermissionGate module="customers" action="delete">
-          <Popconfirm title="Delete this customer?" okText="Delete" okType="danger" onConfirm={onDelete}>
-            <Button danger icon={<DeleteOutlined />}>
-              Delete
+            </span>
+          )}
+        </>
+      }
+      extra={
+        <>
+          {/* This customer's own complaint link — the form opens prefilled (2026-10-23). */}
+          <ShareComplaintLinkButton customerId={customer._id} phone={customer.phone} customerName={customer.companyName} />
+          <PermissionGate module="customers" action="edit">
+            <Button icon={<EditOutlined />} onClick={onEdit}>
+              Edit
             </Button>
-          </Popconfirm>
-        </PermissionGate>
-      </Space>
-    </div>
+          </PermissionGate>
+          <PermissionGate module="customers" action="edit">
+            <CustomerStatusToggleButton customer={customer} onChanged={onChanged} iconOnly={false} />
+          </PermissionGate>
+          <PermissionGate module="customers" action="delete">
+            <Popconfirm title="Delete this customer?" okText="Delete" okType="danger" onConfirm={onDelete}>
+              <Button danger icon={<DeleteOutlined />}>
+                Delete
+              </Button>
+            </Popconfirm>
+          </PermissionGate>
+        </>
+      }
+    />
   );
 }
 

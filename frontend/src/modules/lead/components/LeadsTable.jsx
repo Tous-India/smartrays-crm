@@ -1,12 +1,16 @@
-import { Table, Tag, Select, Button, Tooltip, Space, Popconfirm } from "antd";
+import { Table, Select, Button, Tooltip, Space, Popconfirm, Skeleton } from "antd";
 import { FireOutlined, FireFilled, PhoneOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import LeadStatusSelect from "./LeadStatusSelect";
 import LeadFollowUpCell from "./LeadFollowUpCell";
 import PermissionGate from "../../../routes/PermissionGate";
 import CopyablePhoneCell from "../../../components/CopyablePhoneCell";
-import { LEAD_STATUS_COLORS, LEAD_STATUS_LABELS, CLIENT_TYPE_LABELS } from "../constants/lead.constants";
+import { LEAD_STATUS_LABELS, CLIENT_TYPE_LABELS } from "../constants/lead.constants";
 import { formatDate } from "../../../utils/date.utils";
+import { money } from "../../../utils/currency.utils";
+import { StatusTag } from "../../../components/ui/StatusTag";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { ink, tones } from "../../../theme/tokens";
 
 function isOverdue(followUpDate) {
   return followUpDate && new Date(followUpDate) < new Date();
@@ -54,7 +58,7 @@ function LeadsTable({
               shows it (orange when hot, grey outline when not); showing it
               a second time next to the name was a duplicate, per this
               task's own instruction. */}
-          <span className="flex items-center gap-1">{name}</span>
+          <span className="flex items-center gap-1 font-medium text-ink-900">{name}</span>
           <CopyablePhoneCell phone={lead.phone} />
         </div>
       ),
@@ -72,7 +76,7 @@ function LeadsTable({
         canEdit ? (
           <LeadStatusSelect lead={lead} onRequestChange={onRequestStatusChange} />
         ) : (
-          <Tag color={LEAD_STATUS_COLORS[lead.status]}>{LEAD_STATUS_LABELS[lead.status]}</Tag>
+          <StatusTag domain="lead" status={lead.status}>{LEAD_STATUS_LABELS[lead.status]}</StatusTag>
         ),
     },
     { title: "Source", dataIndex: "source", render: (value) => value || "—" },
@@ -109,7 +113,7 @@ function LeadsTable({
         // loading placeholder avoids ever rendering the Select (and its
         // raw-value fallback) before there's real data to resolve against.
         if (users.length === 0) {
-          return <span className="text-gray-400">Loading…</span>;
+          return <span className="text-ink-500">Loading…</span>;
         }
 
         return (
@@ -137,7 +141,7 @@ function LeadsTable({
         canEdit ? (
           <LeadFollowUpCell lead={lead} onReschedule={onRescheduleFollowUp} />
         ) : value ? (
-          <span className={isOverdue(value) ? "font-medium text-red-600" : ""}>
+          <span className={isOverdue(value) ? "font-medium text-danger-fg" : ""}>
             {formatDate(value)}
           </span>
         ) : (
@@ -148,7 +152,9 @@ function LeadsTable({
       title: "Budget",
       dataIndex: "budget",
       className: "leads-budget-cell",
-      render: (value) => (value != null ? value.toLocaleString() : "—"),
+      align: "right",
+      // Indian grouping (₹1,50,000) from the shared formatter, right-aligned.
+      render: (value) => money(value),
     },
     {
       title: "Created",
@@ -158,6 +164,8 @@ function LeadsTable({
     {
       title: "Actions",
       key: "actions",
+      align: "right",
+      fixed: "right",
       render: (_, lead) => (
         <PermissionGate module="leads" action="edit">
           <Space size={0}>
@@ -165,6 +173,7 @@ function LeadsTable({
               <Button
                 type="text"
                 icon={<PhoneOutlined />}
+                aria-label="Log Call"
                 onClick={(event) => {
                   event.stopPropagation();
                   onLogCall(lead);
@@ -180,11 +189,12 @@ function LeadsTable({
                 type="text"
                 icon={
                   lead.isHot ? (
-                    <FireFilled style={{ color: "#fa8c16" }} />
+                    <FireFilled style={{ color: tones.orange.solid }} />
                   ) : (
-                    <FireOutlined style={{ color: "#bfbfbf" }} />
+                    <FireOutlined style={{ color: ink[400] }} />
                   )
                 }
+                aria-label={lead.isHot ? "Remove Hot" : "Mark as Hot"}
                 onClick={(event) => {
                   event.stopPropagation();
                   onToggleHot(lead);
@@ -200,8 +210,8 @@ function LeadsTable({
   return (
     <div>
       {selectedRowKeys.length > 0 && (
-        <div className="mb-3 flex items-center gap-3 rounded-md bg-brand-navy/5 px-4 py-2  ">
-          <span>{selectedRowKeys.length} selected</span>
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-navy-100 bg-navy-50 px-4 py-2">
+          <span className="text-sm font-medium text-navy-800">{selectedRowKeys.length} selected</span>
           {canReassignOwner && (
             <Select
               size="small"
@@ -230,7 +240,16 @@ function LeadsTable({
       <Table
         rowKey="_id"
         className="app-data-table"
-        loading={isLoading}
+        // Skeleton rows on the first load instead of a lone spinner; a refetch
+        // over rows already shown keeps the light overlay.
+        loading={isLoading && leads.length > 0}
+        locale={{
+          emptyText: isLoading ? (
+            <Skeleton active title={false} paragraph={{ rows: 6 }} className="px-2 py-3" />
+          ) : (
+            <EmptyState title="No leads found" description="Try another search or filter, or add a new lead." />
+          ),
+        }}
         dataSource={leads}
         columns={columns}
         rowSelection={{
@@ -261,8 +280,9 @@ function LeadsTable({
         // whole page down just to reach it. `sticky` keeps both the header
         // and the x-scrollbar pinned to the viewport while the table is in
         // view; `offsetHeader` matches `.app-topbar-height`'s fixed 48px so
-        // the sticky table header doesn't slide under the fixed app header.
-        sticky={{ offsetHeader: 48 }}
+        // the sticky table header doesn't slide under the fixed app header
+        // (64 px since the 2026-12 app shell).
+        sticky={{ offsetHeader: 64 }}
       />
     </div>
   );
