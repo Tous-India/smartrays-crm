@@ -2,15 +2,124 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
-## UI REDESIGN 2026-12-09 — IN PROGRESS (branch ui-redesign-2026-12, NOT deployed)
+## MORNING SUMMARY — UI REDESIGN OVERNIGHT 2026-12-09 (branch `ui-redesign-2026-12`, NOT deployed) (READ THIS FIRST)
 
-Progress so far (this section becomes the morning summary when the work is finished):
-- 4295bb2: design system (tokens, Ant theme, one status mapping, self-hosted Inter), shared UI blocks, new app shell.
-- 7517fc0: owner/manager/employee dashboards; Leads, Customers, Payments and Expenses restyled; Payments This Month now
-  uses Indian grouping (₹6,08,484); new tone colours (progress/teal/orange/neutral) in Tailwind; contract-type colours
-  come from the mapping (yearly is now teal, it was gold).
-- Still running: Attendance, Live Map, Leave, Payroll, Reports, Settings, Complaints, Team. After that: the after
-  screenshots, the contrast check and the compare page.
+**Nothing is live.** The live site is unchanged. The work is on the branch `ui-redesign-2026-12` (from `backup/full-2026-12-03`),
+pushed as a backup branch. main was not pushed, nothing was deployed, no Vercel setting changed, no live data was touched,
+and no paid font or library was added. Inter is the free OFL font, self-hosted (one woff2 file, no CDN).
+
+**See it:** open `_advisor/ui-redesign-compare.html`. It shows before | after for every page, all 3 roles, at 1440 / 1280 / 390.
+After-only shots are at 1024 and 768 (the brief's before set was 1440/1280/390).
+Screenshots: `_advisor/screenshots/ui-redesign/before/` and `after/`.
+
+Commits: 4295bb2 (design system + shell) → 7517fc0 (dashboards, Leads, Customers, Payments, Expenses) → 243ad17 (Attendance,
+Live Map, Leave, Payroll, Reports, Settings, Complaints, Services, Visits, Team, Profile) → 6bc2bdf (check fixes) → final commit
+(phone top bar, screenshots, compare page, this summary).
+
+### What changed, page by page
+- **Everywhere (design system).**
+  - One token set: navy (#163b78 = navy-700), the logo green, neutral greys, success/warning/danger/info, spacing, radius,
+    shadows and a type scale. It's applied through Ant's ConfigProvider theme plus the Tailwind `@theme`, so Ant components
+    inherit it.
+  - One status-colour file, `frontend/src/theme/status.js`, covers lead stages, attendance, live staff, complaints, priority,
+    leave, expenses, visits, payroll, customers, AMC, follow-ups and contract types.
+  - Body font is Inter; page titles keep Montserrat, like the login page.
+  - Documented in `.context/design-system.md`.
+- **App shell.**
+  - Dark navy sidebar grouped as Sales / Customers / Money / Team / Admin (employees get "More"). Clear active bar, icons,
+    badges kept. Collapses to icons on desktop, and the choice is remembered.
+  - White top bar: section + page title, clock, notifications, settings, profile, sign out.
+  - On phones: a proper slide-in drawer with a backdrop.
+  - Every page has the same header: title, one-line description, main action on the right.
+- **Owner dashboard (admin).**
+  - KPI row: Money In this month, Money Out this month (both with % vs last month), New leads this week, Open complaints
+    (unassigned called out in red), Staff checked in now / total.
+  - Money In vs Out chart for the last 6 months.
+  - Live staff counts by status, with a small map → Open live map.
+  - Customer complaints: unassigned + visit-date-passed, with one-click **Assign**.
+  - Pending leave with one-click **Approve**.
+  - Today's site visits with Verified / Not at site.
+  - Expense claims to approve, with one-click **Approve**.
+  - Leads pipeline bars; follow-ups due (overdue / today).
+  - Every card has a loading skeleton, an empty state and an error state with "Try again".
+- **Manager dashboard:** the same style, scoped by the server to their team, with team expense claims.
+- **Employee dashboard:** My day (checked in since…), My services, My leave (balance + recent requests), My claims.
+- **Leads:** header, needs-attention cards, filter bar, table/board in the new style, board cards, detail page header.
+- **Customers:** list header and table (status tags from the mapping), the detail page's cards, contacts, contracts, AMC,
+  payments and activity.
+- **Payments / Expenses:** header with the main action, period filters in one toolbar, totals panel, tables.
+  Long "Paid to" and "Customer / project" texts are cut with "…" (full text on hover) so the table fits at 1440 and 1280.
+- **Complaints:** list and detail headers; unassigned shown in the danger tone; new loading/empty/error states.
+- **Attendance + Live Map:** headers per role; stat tiles; roster/timeline/connectivity colours from the mapping; one filter
+  toolbar. Live map and status panel colours come from the mapping (Moving is now the info blue #2e90fa, not the server's
+  #1971c2).
+- **Leave:** header, stat tiles, approval cards, table.
+- **Payroll / Payslip:** headers, pay-run stat tiles (Total net in ₹ lakh format), status from the mapping.
+  "Generated" and "Approved / Paid" now show date over time on two lines so the table fits at 1280.
+- **Reports:** header, section labels, chart cards; the export button sits bottom-right.
+- **Settings:** header with tabs; Users / Teams / Permissions each have a short description and a toolbar;
+  user detail page header.
+- **Lighter touch:** Services (count pills), Site visits, My team, My profile (two-column form), employee Settings.
+- **Fixed on the way:** Payments This Month showed "₹ 608,484" (Western grouping). It is now ₹6,08,484.
+
+### Checks (real Chrome, local server, local demo data)
+- **215 pages** (3 roles × 5 widths): sideways page scroll **0**.
+  - The only console error: "Location ping failed: GeolocationPositionError". That's headless Chrome having no GPS, the same
+    in the before set.
+- **Text contrast, measured from painted pixels:** 806 samples, 3 below 4.5:1. All three are single-character cells, where
+  the method can't isolate the glyph (payroll "8" in ink-900, service count pills).
+  - Fixed along the way: tag text weight 500→600 (12 px tags painted 4.3:1); darker role caption and eyebrow; no faded
+    "View" links.
+- **Tables:** none scrolls sideways inside its card at 1440 except Leads, which already scrolled before (it is a wide table,
+  now about 90 px wider).
+  - At 1280, Customers and employee Leave scroll inside the card, as they did before. Actions stay pinned on the right.
+- **Tests:** frontend 136 files / 1116 tests pass (final run, 4 workers). Vitest also reports 2 unhandled errors: "message.error is not a function" from AdminAttendanceView.test (already on bda54a5, checked) and a /users/dropdown "Network Error" from a test that reaches for the real server (also in the earlier run; not traced to its test file yet). Lint: no new errors; the setState-in-effect rule hits were there before.
+  - Test selectors changed only where markup changed: AttendanceSummaryStats, AttendanceTimeline, AttendanceTimelineBar
+    tooltip, ConnectivityGapBar (colour classes), LiveStatusPanel (Moving colour), LeadBoard (card test id),
+    CustomerAmcSection (warning instead of amber), PaymentsThisMonth (₹1,500), MainLayout (profile scope), AuthLayout
+    (2 font faces).
+
+### No business logic changed — confirmation
+- **No backend file changed.** No API call, endpoint, permission check, route guard, store or calculation in an existing
+  feature changed. I checked the diff against bda54a5: no `api/`, `hooks/`, store or backend files.
+  The domain `constants` files changed only their colour values, which now come from `status.js`.
+- **The new dashboard widgets read existing endpoints only.** They add display sums and "% vs last period" in the browser
+  (leads, payments, expenses, live-status, leave, visits, complaints).
+- **Their one-click Approve / Assign** use the same API calls and the same permission gates as the pages they came from.
+
+### Decisions for you
+1. **Colours.** Dark navy sidebar + white top bar (before: navy sidebar under a white logo block + navy top bar). Navy #163b78 is the main colour,
+   with the logo green used for "good" states and the sidebar's active bar.
+2. **Status colours that changed meaning:**
+   - "On leave" is purple everywhere.
+   - AMC "expired" is red (was grey).
+   - Contract type "Yearly" is teal (was gold; gold now always means "waiting / warning").
+   - Live map "Moving" is the design blue (#2e90fa), not the server's colour.
+3. **Dashboard contents.** "My day" shows to anyone with `location.view`. Managers get a team expense-claims card. The admin
+   dashboard is long (about 17 cards below the KPI row): tell me which to drop or move.
+4. **Leave request cards** keep their orange "pending" tint. With 6 waiting it looks heavy on a phone (Attendance, 390 px).
+   I can switch them to white cards with an orange left edge.
+5. **On phones, staff (not admin) don't see the page title in the top bar.** The attendance pill needs the room, and the
+   page header right below repeats it.
+
+### Not finished / known gaps
+- Two primary actions stay inside their sections instead of the page header, because their state lives there:
+  "Run payroll" and "Request Leave".
+- Sticky table headers are on Users, Teams, pay-run and monthly report tables. They are off on the attendance timeline and
+  leave table: Ant draws a second `<table>` for them, which breaks the tests' table lookups.
+- `components/ui` has no list-safe skeleton yet. Ant's skeleton lines are `<li>`, so list pages use plain grey blocks
+  while loading.
+- Not checked on a real phone (only Chrome at 390 px). Not checked as a sales associate. Not checked at 1024 px
+  side by side with before, because there are no before shots at that width.
+- The /users/dropdown unhandled "Network Error" in the test run is not traced to its file yet.
+- Already there before the redesign, not fixed: AdminAttendanceView's test logs "message.error is not a function" (the same
+  on bda54a5).
+
+### WAITING FOR OWNER
+- Your go to merge `ui-redesign-2026-12` and deploy (the web app only; no backend change is needed).
+- The decisions above.
+- From the tap-only work (section below): the tick still isn't seen after the camera screens; expense / Me screens /
+  check-out were not walked on a device; the tap-only backend changes still need your deploy go.
 
 ## TAP-ONLY APP FIXES 2026-12-08/09 — RESULTS (NOT deployed)
 

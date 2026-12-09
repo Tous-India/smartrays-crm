@@ -1,0 +1,2057 @@
+[
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-dashboard-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-customers-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-services-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-visits-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-complaints-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/payments",
+    "landed": "/payments",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payments-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-expenses-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payroll-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-reports-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-users-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-board-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/attendance?tab=leave-requests",
+    "landed": "/attendance?tab=leave-requests",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-leave-requests-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-live-map-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/settings/permissions",
+    "landed": "/settings/permissions",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-permissions-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1440,
+    "path": "/settings/teams",
+    "landed": "/settings/teams",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-teams-1440.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-dashboard-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-customers-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-services-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-visits-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-complaints-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/payments",
+    "landed": "/payments",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payments-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-expenses-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payroll-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-reports-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-users-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-board-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/attendance?tab=leave-requests",
+    "landed": "/attendance?tab=leave-requests",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-leave-requests-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-live-map-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/settings/permissions",
+    "landed": "/settings/permissions",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-permissions-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1280,
+    "path": "/settings/teams",
+    "landed": "/settings/teams",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-teams-1280.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-dashboard-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-customers-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-services-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-visits-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-complaints-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/payments",
+    "landed": "/payments",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payments-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-expenses-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payroll-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-reports-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-users-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-board-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/attendance?tab=leave-requests",
+    "landed": "/attendance?tab=leave-requests",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-leave-requests-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-live-map-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/settings/permissions",
+    "landed": "/settings/permissions",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-permissions-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 1024,
+    "path": "/settings/teams",
+    "landed": "/settings/teams",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-teams-1024.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-dashboard-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-customers-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-services-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-visits-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-complaints-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/payments",
+    "landed": "/payments",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payments-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-expenses-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payroll-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-reports-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-users-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-board-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/attendance?tab=leave-requests",
+    "landed": "/attendance?tab=leave-requests",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-leave-requests-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-live-map-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/settings/permissions",
+    "landed": "/settings/permissions",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-permissions-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 768,
+    "path": "/settings/teams",
+    "landed": "/settings/teams",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-teams-768.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-dashboard-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-customers-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-services-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-visits-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-complaints-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/payments",
+    "landed": "/payments",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payments-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-expenses-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-payroll-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-reports-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-users-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-leads-board-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/attendance?tab=leave-requests",
+    "landed": "/attendance?tab=leave-requests",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-leave-requests-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-attendance-tab-live-map-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/settings/permissions",
+    "landed": "/settings/permissions",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-permissions-390.png"
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "path": "/settings/teams",
+    "landed": "/settings/teams",
+    "sideways": 0,
+    "errors": [],
+    "file": "admin-settings-teams-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-dashboard-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-customers-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-services-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-visits-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-complaints-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-expenses-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-reports-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-settings-users-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-board-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/attendance?tab=team-attendance",
+    "landed": "/attendance?tab=team-attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-team-attendance-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/attendance?tab=leave",
+    "landed": "/attendance?tab=leave",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-leave-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1440,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-live-map-1440.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-dashboard-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-customers-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-services-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-visits-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-complaints-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-expenses-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-reports-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-settings-users-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-board-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/attendance?tab=team-attendance",
+    "landed": "/attendance?tab=team-attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-team-attendance-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/attendance?tab=leave",
+    "landed": "/attendance?tab=leave",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-leave-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1280,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-live-map-1280.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-dashboard-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-customers-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-services-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-visits-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-complaints-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-expenses-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-reports-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-settings-users-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-board-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/attendance?tab=team-attendance",
+    "landed": "/attendance?tab=team-attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-team-attendance-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/attendance?tab=leave",
+    "landed": "/attendance?tab=leave",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-leave-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 1024,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-live-map-1024.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-dashboard-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-customers-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-services-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-visits-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-complaints-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-expenses-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-reports-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-settings-users-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-board-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/attendance?tab=team-attendance",
+    "landed": "/attendance?tab=team-attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-team-attendance-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/attendance?tab=leave",
+    "landed": "/attendance?tab=leave",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-leave-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 768,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-live-map-768.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-dashboard-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/leads",
+    "landed": "/leads",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/customers",
+    "landed": "/customers",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-customers-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-services-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-visits-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-complaints-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-expenses-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-reports-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/settings/users",
+    "landed": "/settings/users",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-settings-users-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/leads/board",
+    "landed": "/leads/board",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-leads-board-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/attendance?tab=team-attendance",
+    "landed": "/attendance?tab=team-attendance",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-team-attendance-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/attendance?tab=leave",
+    "landed": "/attendance?tab=leave",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-leave-390.png"
+  },
+  {
+    "role": "manager",
+    "width": 390,
+    "path": "/attendance?tab=live-map",
+    "landed": "/attendance?tab=live-map",
+    "sideways": 0,
+    "errors": [],
+    "file": "manager-attendance-tab-live-map-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-dashboard-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-services-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-visits-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-complaints-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-expenses-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-payroll-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-attendance-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/leave",
+    "landed": "/leave",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-leave-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/team",
+    "landed": "/team",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-team-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/profile",
+    "landed": "/profile",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-profile-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-reports-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1440,
+    "path": "/settings/account",
+    "landed": "/settings/account",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-settings-account-1440.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-dashboard-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-services-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-visits-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-complaints-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-expenses-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-payroll-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-attendance-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/leave",
+    "landed": "/leave",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-leave-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/team",
+    "landed": "/team",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-team-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/profile",
+    "landed": "/profile",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-profile-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-reports-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1280,
+    "path": "/settings/account",
+    "landed": "/settings/account",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-settings-account-1280.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-dashboard-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-services-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-visits-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-complaints-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-expenses-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-payroll-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-attendance-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/leave",
+    "landed": "/leave",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-leave-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/team",
+    "landed": "/team",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-team-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/profile",
+    "landed": "/profile",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-profile-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-reports-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 1024,
+    "path": "/settings/account",
+    "landed": "/settings/account",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-settings-account-1024.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-dashboard-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-services-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-visits-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-complaints-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-expenses-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-payroll-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-attendance-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/leave",
+    "landed": "/leave",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-leave-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/team",
+    "landed": "/team",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-team-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/profile",
+    "landed": "/profile",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-profile-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-reports-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 768,
+    "path": "/settings/account",
+    "landed": "/settings/account",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-settings-account-768.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/dashboard",
+    "landed": "/dashboard",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-dashboard-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/services",
+    "landed": "/services",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-services-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/visits",
+    "landed": "/visits",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-visits-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/complaints",
+    "landed": "/complaints",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-complaints-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/expenses",
+    "landed": "/expenses",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-expenses-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/payroll",
+    "landed": "/payroll",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-payroll-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/attendance",
+    "landed": "/attendance",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-attendance-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/leave",
+    "landed": "/leave",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-leave-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/team",
+    "landed": "/team",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-team-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/profile",
+    "landed": "/profile",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-profile-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/reports",
+    "landed": "/reports",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-reports-390.png"
+  },
+  {
+    "role": "employee",
+    "width": 390,
+    "path": "/settings/account",
+    "landed": "/settings/account",
+    "sideways": 0,
+    "errors": [
+      "Location ping failed: GeolocationPositionError"
+    ],
+    "file": "employee-settings-account-390.png"
+  }
+]
