@@ -2,6 +2,60 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+## TAP-ONLY APP FIXES 2026-12-08/09 — RESULTS (NOT deployed)
+
+Code: `8c5e963` on `backup/full-2026-12-03`. App tests 272/272, lint clean. Backend: the new idempotency tests failed
+first (15 of 20 before the middleware existed) and now pass 20/20. Full backend run 1343/1344: one twoFactor test
+timed out under load and passes alone (35/35).
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Leave type | The app sends **unpaid**. Checked on the LOCAL server with the web's approve endpoint: the 1-day request (3 Feb 2027, sent unpaid) became **paid** on approval (the free monthly day); the 3-day request (9–11 Feb, sent unpaid) stayed **unpaid**. The server rule is unchanged. The managers' Apply Leave screen also defaults to Unpaid now. |
+| 2 | Safe automatic retry | The app sends an `Idempotency-Key` on every expense claim, leave request, check-in/out, job photo, job status and visit arrive/complete. It retries itself after 1.5 s and 4 s (3 tries) on a network error, a 5xx, or "still being processed", then shows "Try again". **Real-server test** (local): a test proxy let the first 3-day leave reach the server (201 Created) and threw the answer away. The retry with the same key got 201 with `Idempotent-Replayed: true`, the **same record id**, and **1 record** in the DB. On the emulator walk every send made exactly one idempotency record. |
+| 3 | Green tick after screens that close themselves | **Leave: fixed, seen** (`burst/leave-sent-03.png`). **Check-in, complaint photo, visit photo: still not seen.** The frames right after the server answered show Home / My Work with no tick (`burst/check-in-06…14`, `complaint-done-06…20`, `visit-done-08…24`). Expense and check-out were not walked (see below). Sound, vibration and the spoken line still play. → WAITING FOR OWNER. |
+| 4 | Calendars start on Monday | Done for the field Leave calendar (`25-leave-calendar-monday-first.png`) and the managers' calendar; tested. |
+| 5 | Expense payment mode | **Cash** is pre-selected; the "paid by" chip on the amount step changes it. Tested in Jest. The expense is now 8 taps (Me → Expense → shutter → category → 3 digits → tick), down from 9, counted from the code. **Not walked on the device.** |
+| 6 | Site visit phone | The visit card shows **Phone** (tap to call) when the customer has a number (`21-visit-card-with-call.png`). The server now sends `customer.phone` with a visit. |
+
+**Tap counts** (emulator, 360 dp, font 1.3, Hindi; `_advisor/screenshots/2026-12-08-tap-only-v2/`): setup 15 (unchanged),
+check-in 2, complaint with photo 5, site visit with photo 3, leave 5 (1 day: date → Full → reason → tick from the Leave
+tile; February needs 2 extra "next month" taps), 3-day leave 5.
+Not walked: expense, the Me screens and check-out. The previous session ended mid-walk. On restart, the C: drive was
+full (111 MB free), so the emulator crawled and then shut down twice. I freed 3 GB by clearing the npm download
+cache (re-downloadable). The emulator still would not stay up.
+
+**Found during the walk:** the leave Send button is disabled while the phone is offline, by design. So a network cut
+before the tap cannot cause a lost answer. The retry covers the real case: the phone thinks it is online and the
+answer never arrives.
+
+**BACKEND CHANGES THAT NEED A DEPLOY before the new APK's retry is safe (all additive):**
+1. New `backend/src/middlewares/idempotency.middleware.js` and `backend/src/modules/idempotency/idempotencyRecord.model.js`.
+   New collection `idempotencyrecords`, unique on (user, key), deleted automatically after 7 days.
+2. The middleware is added to 9 routes: attendance check-in and check-out, `POST /leave/request`, `POST /expenses/claims`,
+   complaint status and photos, visit arrive, photos and complete. Without the `Idempotency-Key` header they behave
+   exactly as before.
+3. `visit.service.js` `present()` also returns `customer.phone`.
+With the OLD server the new APK still works. The header is ignored, so a retry after a lost answer could make a
+duplicate, the same risk as today's manual Retry. The phone button stays hidden.
+
+**APKs** (built from `8c5e963`; `Smartrays-1.0.apk` NOT replaced):
+| File | Bytes | SHA-256 | API |
+|---|---|---|---|
+| `app/dist/smartrays-localtest-signed-1.0.apk` | 109775594 | `14d1619a70471ffc4289cb69be2b54ffd683d9c6ef1628b7863a22a494df2395` | 192.168.1.11 (the PC's LAN address changed from .15) |
+| `app/dist/smartrays-production-signed-1.0.apk` | 109775622 | `ab538b68fa137a61f3f4a06b56deedabc0f0d28a0b9686ff8b5a868c9c7ffba1` | smartrays-crm-backend.vercel.app |
+
+**Not covered:** the My Work "On the way" and "Working" taps carry no key (not in the brief's list); a repeat of
+those only re-sets the same status.
+
+### WAITING FOR OWNER (tap-only)
+- The green tick still does not show after the **camera** screens (check-in/out, job photos). The fix (timer started
+  when the tick is drawn, camera paused while sending) works on leave but not after the camera closes. Needs a real
+  phone, or an emulator on a machine with free C: space, to look into.
+- Walk the expense (Cash default), the Me screens and check-out on a phone.
+- Your go to deploy the backend changes above, then hand out the production APK.
+
+Nothing deployed, `main` not pushed, live data untouched. All checks ran against the LOCAL server and database only.
+
 ## TAP-ONLY APP 2026-12-08 — RESULTS (NOT deployed)
 
 **Tested** on the emulator at 360 px width with the LARGE font, in Hindi, against the LOCAL backend. Every flow
