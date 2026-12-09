@@ -86,6 +86,7 @@ const antdTheme = {
       borderColor: ink[200],
       cellPaddingBlock: 12,
       cellPaddingBlockSM: 8,
+      cellPaddingInline: 12, // 16 by default; 12 lets the 9-column Customers table fit at 1440 beside the 248 px sidebar
       rowSelectedBg: "#e6f4ff",
       rowSelectedHoverBg: "#bae0ff",
     },

@@ -104,7 +104,7 @@ function ServicesPage() {
             theme/status.js: to do = info, completed = success). */}
         <span
           className={`inline-flex min-w-6 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums ${
-            title === "To Do" ? "bg-info-bg text-info-fg" : "bg-success-bg text-success-fg"
+            title === "To Do" ? "bg-info-bg text-navy-800" : "bg-success-bg text-success-fg"
           }`}
         >
           {items.length}

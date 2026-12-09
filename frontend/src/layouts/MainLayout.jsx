@@ -333,7 +333,7 @@ function MainLayout() {
           </div>
         </Header>
 
-        <Content className="px-3 pb-6 pt-[80px] sm:px-6 lg:px-8">
+        <Content className="px-3 pb-6 pt-[80px] sm:px-6">
           <div className={`mx-auto w-full max-w-[1600px] ${isDashboard ? "" : "app-page-surface min-h-[calc(100vh-7rem)] rounded-xl border border-ink-200 bg-white p-4 shadow-card sm:p-6"}`}>
             <Outlet />
           </div>

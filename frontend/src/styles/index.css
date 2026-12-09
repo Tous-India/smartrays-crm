@@ -152,7 +152,7 @@
  * keep working. Values here = `tones` in tokens.js.
  */
 .ant-tag {
-  font-weight: 500;
+  font-weight: 600; /* 500 painted 4.3:1 at 12 px (thin strokes never reach the full colour); 600 clears 4.5 */
   border-radius: 999px;
   padding-inline: 8px;
 }

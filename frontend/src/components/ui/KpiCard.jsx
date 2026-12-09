@@ -56,7 +56,7 @@ function KpiCard({ icon, iconTone = "navy", label, value, delta, deltaSuffix = "
         </div>
       )}
       {to && (
-        <span className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-navy-700 opacity-80 group-hover:opacity-100">
+        <span className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-navy-700 group-hover:underline">
           View <RightOutlined className="text-[10px]" />
         </span>
       )}

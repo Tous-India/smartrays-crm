@@ -85,6 +85,9 @@ function CustomersTable({
     {
       title: "Type",
       dataIndex: "contractTypes",
+      // Fixed width so a second type tag wraps under the first instead of
+      // widening the table past 1440 px (Status then hid under fixed Actions).
+      width: 120,
       render: (contractTypes) =>
         contractTypes && contractTypes.length > 0 ? (
           <Space size={4} wrap>

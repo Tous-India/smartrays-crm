@@ -25,7 +25,7 @@ function HeaderUserControls({ user, canViewSettings, onSignOut, onEditProfile })
   const collapsedMenu = {
     items: [
       { key: "who", label: <span className="font-medium">{user?.name}</span>, disabled: true },
-      { key: "role", label: <span className="text-xs text-gray-500">{roleLabel}</span>, disabled: true },
+      { key: "role", label: <span className="text-xs text-ink-600">{roleLabel}</span>, disabled: true },
       { type: "divider" },
       { key: "profile", label: "Edit profile", onClick: onEditProfile },
       ...(canViewSettings
@@ -64,7 +64,7 @@ function HeaderUserControls({ user, canViewSettings, onSignOut, onEditProfile })
           <Avatar size={32} className="!bg-navy-700 !text-xs !font-semibold">{initials}</Avatar>
           <span className="flex flex-col leading-tight">
             <span className="text-sm font-semibold text-ink-900">{user?.name}</span>
-            <span className="text-xs text-ink-500">{roleLabel}</span>
+            <span className="text-xs text-ink-600">{roleLabel}</span>
           </span>
         </button>
       </Tooltip>

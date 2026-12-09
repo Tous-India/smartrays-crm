@@ -22,6 +22,15 @@ import { tones } from "../../../theme/tokens";
  * owner asks about first and the same filters on the export (2026-12-07).
  * `refreshKey` lets the page reload it after a new claim.
  */
+/** One-line text capped at `max` px with an ellipsis; the full text is the hover title. */
+function Clipped({ text, max }) {
+  return (
+    <span className="block truncate" style={{ maxWidth: max }} title={text}>
+      {text}
+    </span>
+  );
+}
+
 function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null, onOpenHandled }) {
   const isPhone = useIsPhone();
   const [period, setPeriod] = useState("this_month");
@@ -82,7 +91,7 @@ function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null,
     { title: "Date", dataIndex: "date", render: formatDay, width: 120 },
     ...(scope === "own" ? [] : [{ title: "Who", key: "who", render: (_, record) => who(record) }]),
     { title: "Category", dataIndex: "categoryLabel" },
-    { title: "Paid to", dataIndex: "paidTo", render: (value) => value || "—" },
+    { title: "Paid to", dataIndex: "paidTo", render: (value) => <Clipped text={value || "—"} max={160} /> },
     {
       title: "Amount",
       dataIndex: "amount",
@@ -97,7 +106,8 @@ function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null,
     {
       title: "Customer / project",
       key: "link",
-      render: (_, record) => [record.customerId?.companyName, record.projectId?.name].filter(Boolean).join(" · ") || "—",
+      // Capped with an ellipsis (full text on hover): the free-text name made the table scroll sideways at 1440.
+      render: (_, record) => <Clipped text={[record.customerId?.companyName, record.projectId?.name].filter(Boolean).join(" · ") || "—"} max={170} />,
     },
   ];
 
