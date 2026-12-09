@@ -1,3 +1,4 @@
+import { statusTagColors } from "../../../theme/status";
 /**
  * Mirrors backend/src/modules/attendance/attendance.model.js's `status` enum
  * exactly.
@@ -12,12 +13,7 @@ export const ATTENDANCE_STATUS_LABELS = {
 };
 
 // Ant Design Tag `color` prop values.
-export const ATTENDANCE_STATUS_COLORS = {
-  present: "green",
-  absent: "red",
-  half_day: "orange",
-  on_leave: "blue",
-};
+export const ATTENDANCE_STATUS_COLORS = statusTagColors("attendance"); // one mapping: theme/status.js
 
 /**
  * Team Attendance's Status filter (§7.4c) — a DERIVED shift-lifecycle state,

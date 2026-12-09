@@ -98,7 +98,7 @@ function NotificationBell() {
         <Button
           type="text"
           shape="circle"
-          icon={<BellOutlined className="!text-white/80" />}
+          icon={<BellOutlined className="!text-ink-600 text-base" />}
           aria-label="Notifications"
         />
       </Badge>

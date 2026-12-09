@@ -103,15 +103,15 @@ function HeaderAttendanceControl() {
       <Space size={4} data-testid="header-attendance-control">
         {isCheckedIn && (
           <span
-            className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-sm font-medium ${
-              isOnBreak ? "border-amber-300 bg-amber-400/20 text-amber-100" : "border-white/20 bg-white/10 text-white"
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium ${
+              isOnBreak ? "border-warning-border bg-warning-bg text-warning-fg" : "border-success-border bg-success-bg text-success-fg"
             }`}
             data-testid="header-elapsed-timer"
           >
             {isOnBreak ? (
               <CoffeeOutlined data-testid="header-on-break-icon" />
             ) : (
-              <span className="h-2 w-2 animate-pulse rounded-full bg-green-400" />
+              <span className="h-2 w-2 animate-pulse rounded-full bg-success-solid" />
             )}
             <ClockCircleOutlined />
             {formatElapsed(openRecord.checkIn?.time, now)}

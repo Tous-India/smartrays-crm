@@ -1,3 +1,4 @@
+import { statusTagColor } from "../../../theme/status";
 import dayjs from "dayjs";
 
 /** Same lists as backend/src/modules/expense/expense.constants.js. */
@@ -21,9 +22,9 @@ export const PAYMENT_MODES = [
 ];
 
 export const STATUS_TAGS = {
-  pending: { color: "gold", label: "Waiting for approval" },
-  approved: { color: "green", label: "Approved" },
-  rejected: { color: "red", label: "Rejected" },
+  pending: { color: statusTagColor("expense", "pending"), label: "Waiting for approval" },
+  approved: { color: statusTagColor("expense", "approved"), label: "Approved" },
+  rejected: { color: statusTagColor("expense", "rejected"), label: "Rejected" },
 };
 
 export const STATUS_FILTERS = [

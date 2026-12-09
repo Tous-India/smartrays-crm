@@ -1,3 +1,4 @@
+import { statusTagColor } from "../../../theme/status";
 // Customer complaints (2026-10-23). Plain words, with a short Hindi line
 // under the customer-facing ones — the customers are homeowners and small
 // businesses across Delhi NCR, many more at ease reading Hindi.
@@ -40,12 +41,12 @@ export const PUBLIC_STEPS = [
 
 // What STAFF see. "open" is Received — nobody assigned yet.
 export const STAFF_STATUS = {
-  open: { label: "Not assigned", color: "red" },
-  assigned: { label: "Assigned", color: "blue" },
-  on_the_way: { label: "On the way", color: "geekblue" },
-  working: { label: "Working", color: "gold" },
-  resolved: { label: "Resolved", color: "green" },
-  closed: { label: "Resolved", color: "green" },
+  open: { label: "Not assigned", color: statusTagColor("complaint", "open") },
+  assigned: { label: "Assigned", color: statusTagColor("complaint", "assigned") },
+  on_the_way: { label: "On the way", color: statusTagColor("complaint", "on_the_way") },
+  working: { label: "Working", color: statusTagColor("complaint", "working") },
+  resolved: { label: "Resolved", color: statusTagColor("complaint", "resolved") },
+  closed: { label: "Resolved", color: statusTagColor("complaint", "closed") },
 };
 
 // The technician's steps after Assigned, in order.
@@ -56,10 +57,10 @@ export const WORK_STEPS = [
 ];
 
 export const PRIORITIES = [
-  { value: "low", label: "Low", color: "default" },
-  { value: "medium", label: "Medium", color: "blue" },
-  { value: "high", label: "High", color: "orange" },
-  { value: "urgent", label: "Urgent", color: "red" },
+  { value: "low", label: "Low", color: statusTagColor("priority", "low") },
+  { value: "medium", label: "Medium", color: statusTagColor("priority", "medium") },
+  { value: "high", label: "High", color: statusTagColor("priority", "high") },
+  { value: "urgent", label: "Urgent", color: statusTagColor("priority", "urgent") },
 ];
 
 export const PRIORITY = Object.fromEntries(PRIORITIES.map((p) => [p.value, p]));

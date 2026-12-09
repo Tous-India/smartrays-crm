@@ -1,14 +1,15 @@
+import { statusTagColor } from "../../../theme/status";
 import { formatDate, formatTime } from "../../../utils/date.utils";
 // Verified site visits (2026-10-22): the five words the office sees, and one
 // plain sentence explaining each — computed by the server from where the
 // phone actually was (visit.status.js).
 
 export const VISIT_STATUS = {
-  verified: { label: "Verified", color: "green" },
-  left_early: { label: "Left early", color: "red" },
-  not_at_site: { label: "Not at site", color: "red" },
-  at_site: { label: "At site now", color: "blue" },
-  not_started: { label: "Not started", color: "default" },
+  verified: { label: "Verified", color: statusTagColor("visit", "verified") },
+  left_early: { label: "Left early", color: statusTagColor("visit", "left_early") },
+  not_at_site: { label: "Not at site", color: statusTagColor("visit", "not_at_site") },
+  at_site: { label: "At site now", color: statusTagColor("visit", "at_site") },
+  not_started: { label: "Not started", color: statusTagColor("visit", "not_started") },
 };
 
 export const VISIT_PURPOSES = ["Site survey", "Installation", "Service visit", "Inspection", "Net-meter work"];

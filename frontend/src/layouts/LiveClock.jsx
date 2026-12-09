@@ -28,7 +28,7 @@ function LiveClock() {
   // date wrapped onto three lines there and was cut off, so a phone shows the
   // time alone, and nothing here ever wraps.
   return (
-    <span className="whitespace-nowrap text-sm text-white/80" data-testid="live-clock">
+    <span className="whitespace-nowrap text-sm text-ink-500 tabular-nums" data-testid="live-clock">
       <span className="hidden sm:inline" data-testid="live-clock-date">
         {datePart} ·{" "}
       </span>

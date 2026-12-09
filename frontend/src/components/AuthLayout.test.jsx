@@ -80,12 +80,19 @@ describe("AuthLayout", () => {
     // would match the prose rather than the rules.
     const css = raw.replace(/\/\*[\s\S]*?\*\//g, "");
 
+    // Two self-hosted faces since the 2026-12 redesign: Montserrat (one weight,
+    // headings) and Inter (the body face, one variable file). Both `swap`.
     const faces = css.match(/@font-face\s*\{[^}]*\}/g) || [];
-    expect(faces).toHaveLength(1);
-    expect(faces[0]).toMatch(/font-family:\s*"Montserrat"/);
-    expect(faces[0]).toMatch(/font-weight:\s*700/);
-    expect(faces[0]).toMatch(/font-display:\s*swap/);
-    expect(faces[0]).toMatch(/url\("\.\.\/assets\/fonts\/montserrat-700-latin\.woff2"\)/);
+    expect(faces).toHaveLength(2);
+    const montserrat = faces.filter((face) => /font-family:\s*"Montserrat"/.test(face));
+    expect(montserrat).toHaveLength(1);
+    expect(montserrat[0]).toMatch(/font-weight:\s*700/);
+    expect(montserrat[0]).toMatch(/font-display:\s*swap/);
+    expect(montserrat[0]).toMatch(/url\("\.\.\/assets\/fonts\/montserrat-700-latin\.woff2"\)/);
+    const inter = faces.filter((face) => /font-family:\s*"Inter"/.test(face));
+    expect(inter).toHaveLength(1);
+    expect(inter[0]).toMatch(/font-display:\s*swap/);
+    expect(inter[0]).toMatch(/url\("\.\.\/assets\/fonts\/inter-latin-wght-normal\.woff2"\)/);
 
     // No render-blocking third-party pull. The only @import in this sheet is
     // Tailwind's own, which is required and is not a network font fetch.

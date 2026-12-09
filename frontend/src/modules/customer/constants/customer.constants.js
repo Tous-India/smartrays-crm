@@ -1,3 +1,4 @@
+import { statusTagColors } from "../../../theme/status";
 /**
  * Mirrors backend/src/modules/customer/customer.model.js#BILLING_TYPES /
  * #CUSTOMER_STATUSES exactly.
@@ -18,10 +19,7 @@ export const CUSTOMER_STATUS_LABELS = {
 };
 
 // Ant Design Tag `color` prop values.
-export const CUSTOMER_STATUS_COLORS = {
-  active: "green",
-  inactive: "default",
-};
+export const CUSTOMER_STATUS_COLORS = statusTagColors("customer"); // one mapping: theme/status.js
 
 /**
  * Mirrors backend/src/modules/customer/contract.model.js#CONTRACT_TYPES.

@@ -262,7 +262,9 @@ describe("MainLayout — sidebar footer profile menu", () => {
     renderLayout();
 
     expect(await screen.findByText("Priya Admin")).toBeInTheDocument();
-    expect(screen.getByText("Admin")).toBeInTheDocument();
+    // The role sits in the top bar profile button; "Admin" is also a sidebar
+    // section label since the 2026-12 redesign, so look inside the button.
+    expect(within(screen.getByRole("button", { name: "Edit profile" })).getByText("Admin")).toBeInTheDocument();
   });
 
   it("opens the Edit Profile modal directly from clicking the sidebar footer's name/avatar and submits via PATCH /users/:id", async () => {

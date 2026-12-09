@@ -1,3 +1,4 @@
+import { statusTagColors } from "../../../theme/status";
 /**
  * Mirrors backend/src/modules/lead/lead.model.js#LEAD_STATUSES exactly — the
  * pipeline order matters here (both the Board columns and the functional
@@ -25,15 +26,7 @@ export const LEAD_STATUS_LABELS = {
 
 // Ant Design Tag `color` prop values — the shared STATUS_COLOR_MAP used by
 // both the Leads table and the Lead Detail page's status badge.
-export const LEAD_STATUS_COLORS = {
-  new: "default",
-  contacted: "cyan",
-  qualified: "purple",
-  proposal_sent: "orange",
-  negotiation: "gold",
-  won: "green",
-  lost: "red",
-};
+export const LEAD_STATUS_COLORS = statusTagColors("lead"); // one mapping: theme/status.js
 
 // Ant Design's own "1" palette shade for each named color token — the same
 // hue at low saturation/high lightness, i.e. the soft pastel tint of that

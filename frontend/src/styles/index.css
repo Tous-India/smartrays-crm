@@ -10,9 +10,147 @@
  * reach (buttons, focus rings, selected menu items, links).
  */
 @theme {
+  /* Brand (kept names: bg-brand-navy, text-brand-green are used across the app) */
   --color-brand-navy: #163b78;
   --color-brand-green: #1d8343;
+
+  /* Full scales — values mirror src/theme/tokens.js (a test checks they agree) */
+  --color-navy-50: #eef3fb;
+  --color-navy-100: #dbe5f5;
+  --color-navy-200: #b8cbeb;
+  --color-navy-300: #8ea9da;
+  --color-navy-400: #5d80c2;
+  --color-navy-500: #3a61a8;
+  --color-navy-600: #24498f;
+  --color-navy-700: #163b78;
+  --color-navy-800: #112f61;
+  --color-navy-900: #0c234a;
+  --color-navy-950: #081833;
+
+  --color-leaf-50: #ecf8f0;
+  --color-leaf-100: #d3efdd;
+  --color-leaf-200: #a8dfbb;
+  --color-leaf-300: #73c793;
+  --color-leaf-400: #41a96a;
+  --color-leaf-500: #26924f;
+  --color-leaf-600: #1d8343;
+  --color-leaf-700: #176a37;
+  --color-leaf-800: #13532c;
+  --color-leaf-900: #0e4023;
+
+  --color-ink-0: #ffffff;
+  --color-ink-25: #fcfcfd;
+  --color-ink-50: #f8fafc;
+  --color-ink-100: #f1f4f8;
+  --color-ink-200: #e4e9f0;
+  --color-ink-300: #cfd6e0;
+  --color-ink-400: #98a2b3;
+  --color-ink-500: #667085;
+  --color-ink-600: #475467;
+  --color-ink-700: #344054;
+  --color-ink-800: #1d2939;
+  --color-ink-900: #101828;
+  --color-canvas: #f4f6fa;
+
+  /* Semantic tones: -fg text, -bg tint, -border outline, -solid dots/bars */
+  --color-success-fg: #067647;
+  --color-success-bg: #ecfdf3;
+  --color-success-border: #abefc6;
+  --color-success-solid: #17b26a;
+  --color-warning-fg: #b54708;
+  --color-warning-bg: #fffaeb;
+  --color-warning-border: #fedf89;
+  --color-warning-solid: #f79009;
+  --color-danger-fg: #b42318;
+  --color-danger-bg: #fef3f2;
+  --color-danger-border: #fecdca;
+  --color-danger-solid: #f04438;
+  --color-info-fg: #175cd3;
+  --color-info-bg: #eff8ff;
+  --color-info-border: #b2ddff;
+  --color-info-solid: #2e90fa;
+  --color-accent-fg: #6927da;
+  --color-accent-bg: #f4f3ff;
+  --color-accent-solid: #875bf7;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Montserrat", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-raised: 0 4px 8px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
+  --shadow-overlay: 0 12px 24px -4px rgba(16, 24, 40, 0.12), 0 4px 8px -2px rgba(16, 24, 40, 0.05);
 }
+
+/*
+ * Inter — the body face (UI redesign 2026-12). Self-hosted variable font
+ * (weights 100–900 in one 48 KB latin file, SIL OFL, licence beside it in
+ * assets/fonts). `swap`, like Montserrat below: text paints at once in the
+ * system face and swaps when Inter arrives — never blocks rendering, no CDN.
+ * ₹ (U+20B9) and Devanagari are outside this file's range and fall back to
+ * the system face, which already renders them well.
+ */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin-wght-normal.woff2") format("woff2-variations"),
+    url("../assets/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink-900);
+    background: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+  }
+}
+
+/* Numbers that line up in columns and KPI cards. */
+.tabular-nums,
+.ant-statistic-content,
+.ant-table-cell {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Status Tags — ONE repaint of Ant's preset colours (UI redesign 2026-12).
+ * Every status in the product maps to a preset through src/theme/status.js;
+ * Ant's own preset text (e.g. gold-7 on gold-1, ≈2.9:1) fails the 4.5:1 rule,
+ * so each preset gets the tone pair from tokens.js instead. Kept as presets
+ * (not inline colours) so every existing `<Tag color="green">` and its tests
+ * keep working. Values here = `tones` in tokens.js.
+ */
+.ant-tag {
+  font-weight: 500;
+  border-radius: 999px;
+  padding-inline: 8px;
+}
+.ant-tag.ant-tag-green, .ant-tag.ant-tag-success { color: #067647; background: #ecfdf3; border-color: #abefc6; }
+.ant-tag.ant-tag-gold, .ant-tag.ant-tag-yellow, .ant-tag.ant-tag-warning { color: #b54708; background: #fffaeb; border-color: #fedf89; }
+.ant-tag.ant-tag-red, .ant-tag.ant-tag-volcano, .ant-tag.ant-tag-error { color: #b42318; background: #fef3f2; border-color: #fecdca; }
+.ant-tag.ant-tag-blue, .ant-tag.ant-tag-processing { color: #175cd3; background: #eff8ff; border-color: #b2ddff; }
+.ant-tag.ant-tag-geekblue { color: #3538cd; background: #eef4ff; border-color: #c7d7fe; }
+.ant-tag.ant-tag-purple { color: #6927da; background: #f4f3ff; border-color: #d9d6fe; }
+.ant-tag.ant-tag-cyan { color: #0e7090; background: #ecfdff; border-color: #a5f0fc; }
+.ant-tag.ant-tag-orange { color: #b93815; background: #fef6ee; border-color: #f9dbaf; }
+.ant-tag.ant-tag-magenta { color: #c11574; background: #fdf2fa; border-color: #fcceee; }
+.ant-tag.ant-tag-lime { color: #3b7c0f; background: #f3fee7; border-color: #d0f8ab; }
+.ant-tag:not([class*="ant-tag-"]):not([style*="background"]),
+.ant-tag.ant-tag-default { color: #344054; background: #f2f4f7; border-color: #e4e7ec; }
 
 /*
  * Compact form density (`app-compact-form`) — halves AntD's default 24px
@@ -259,7 +397,8 @@
  * pick it up identically.
  */
 .app-dashboard-widget-card {
-  box-shadow: rgba(17, 12, 46, 0.15) 0px 12px 32px 0px;
+  /* 2026-12 redesign: the soft token shadow (var(--shadow-card)), set by SectionCard */
+  box-shadow: var(--shadow-card);
 }
 
 main {
@@ -422,7 +561,7 @@ main {
  * already relies on.
  */
 .app-topbar-height {
-  height: 48px !important;
+  height: 64px !important; /* 2026-12 redesign: 64 px white top bar */
 }
 
 /*
@@ -610,114 +749,75 @@ input:-webkit-autofill:focus {
 }
 
 /*
- * MainLayout's sidebar — darker navy nav + footer (`.app-sidebar-dark`,
- * name kept even though the color is no longer literally black — it still
- * means "the dark region," as opposed to the white logo header), with the
- * logo header staying WHITE as the one deliberate exception — see
- * `MainLayout.jsx`'s own comment for the full rationale. History: near-black
- * (`#14171f`, matching a reference CRM's sidebar) → `var(--color-brand-navy)`
- * (`#163b78`, the same token as the top bar/AntD `colorPrimary`) → this
- * darker `#072049`, HARDCODED here rather than pushed into the
- * `--color-brand-navy` token itself — this task's own scope is explicitly
- * the nav section only, same as the previous navy change, and the token is
- * shared with the top bar, buttons, and every other `colorPrimary`-driven
- * AntD element app-wide; changing the token would have darkened all of
- * those too, well outside what was asked. Nav text/icon opacities and the
- * active-item gradient below were re-checked against this darker shade
- * (see each rule's own note on what changed), not just carried over
- * assuming the `#163b78` contrast math still held at `#072049`.
+ * App shell — sidebar (UI redesign 2026-12). Deep navy column (navy-950) with
+ * the white logo; colours for items come from the Menu tokens in
+ * theme/antdTheme.js. This block only adds what tokens can't: the grouped
+ * section labels, the green active bar, and the mobile drawer trigger.
+ * Text on navy-950: items rgba(255,255,255,.78) ≈ 11:1, group labels .55 ≈ 6:1.
  */
-.app-sidebar-dark {
-  background: #072049;
+.app-sider.ant-layout-sider {
+  background: linear-gradient(180deg, #0c234a 0%, #081833 100%);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.04);
 }
-
-.app-sidebar-menu.ant-menu-dark {
-  background: transparent;
+.app-sidebar-menu .ant-menu-item-group-title {
+  padding: 18px 24px 6px !important;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-
-.app-sidebar-menu .ant-menu-item,
-.app-sidebar-menu .ant-menu-submenu-title {
-  color: rgba(255, 255, 255, 0.65);
-  /* Tightened twice now: 40px (AntD default) → 32px (first pass) → 28px
-     (this pass, after the first pass's scrollbar turned out to still show
-     up in some environments — see the scrollbar-investigation task's
-     findings). */
-  height: 28px !important;
-  line-height: 28px !important;
-  border-radius: 8px;
-  /* Small horizontal inset so every item (active or not) reads as a
-     rounded "pill" sitting within the panel rather than a bar spanning
-     edge-to-edge — applied to all items, not just the active one, so the
-     shape is consistent regardless of state. */
-  margin-inline: 6px !important;
+.app-sidebar-menu .ant-menu-item {
+  font-weight: 500;
 }
-
-.app-sidebar-menu .ant-menu-item,
-.app-sidebar-menu .ant-menu-submenu {
-  /* AntD's own inline-menu default puts ~4px vertical margin between
-     items — halved here, the same "every pixel counts" reasoning as the
-     item height reduction above. */
-  margin-block: 10px !important;
-}
-
-.app-sidebar-menu.ant-menu-root.ant-menu-inline {
-  padding-block: 4px !important;
-}
-
-.app-sidebar-menu .ant-menu-item .anticon,
-.app-sidebar-menu .ant-menu-submenu-title .anticon {
-  color: rgba(255, 255, 255, 0.45);
-}
-
-.app-sidebar-menu .ant-menu-item:hover,
-.app-sidebar-menu .ant-menu-submenu-title:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.06) !important;
-}
-
-.app-sidebar-menu .ant-menu-item:hover .anticon {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-/*
- * Active item — background-only treatment now, NO left border/accent bar
- * (that approach, tried in two earlier passes — first a flat tint + solid
- * bar, then a gradient bar — is retired here in favor of a background-only
- * highlight against the navy panel). A diagonal gradient (a faint white
- * sheen blending into brand-green, not a flat single color) + a soft
- * shadow for depth + bolder text/icon reads as a deliberately-designed
- * "premium" highlight rather than a minimal color swap — the rounded-pill
- * shape/inset margin is shared with every item (see the rule above), so
- * only the fill, weight, and shadow change here.
- */
 .app-sidebar-menu .ant-menu-item-selected {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(29, 131, 67, 0.32) 100%
-  ) !important;
-  color: #ffffff !important;
-  font-weight: 700;
-  border-inline-start: none !important;
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.28),
-    0 0 0 1px rgba(29, 131, 67, 0.35);
+  position: relative;
+  font-weight: 600;
+}
+.app-sidebar-menu .ant-menu-item-selected::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #41a96a; /* leaf-400 — the logo green, lifted for the dark ground */
+}
+.app-sidebar-menu .ant-menu-item a,
+.app-sidebar-menu .ant-menu-item a:hover {
+  color: inherit;
+}
+.app-sidebar-menu .app-nav-badge .ant-badge-count {
+  box-shadow: none;
 }
 
-.app-sidebar-menu .ant-menu-item-selected .anticon {
+/* Mobile: Ant's zero-width trigger becomes the top bar's menu button
+   (closed), and the drawer's close button (open). */
+.app-sider .ant-layout-sider-zero-width-trigger {
+  position: fixed;
+  top: 12px;
+  inset-inline-start: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: transparent;
+  color: #344054;
+  font-size: 18px;
+  line-height: 40px;
+  z-index: 50;
+}
+.app-sider .ant-layout-sider-zero-width-trigger:hover {
+  background: #f1f4f8;
+}
+.app-sider.app-sider-open .ant-layout-sider-zero-width-trigger {
+  inset-inline-start: 196px;
   color: #ffffff;
 }
-
-.app-sidebar-menu .ant-menu-item-selected::after {
-  border-inline-end: none !important;
+.app-sider.app-sider-open .ant-layout-sider-zero-width-trigger:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
-
-.app-sidebar-menu .ant-menu-item-selected:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(29, 131, 67, 0.4) 100%
-  ) !important;
+.app-sider.app-sider-open {
+  box-shadow: 0 12px 24px -4px rgba(16, 24, 40, 0.3);
 }
 
 /*

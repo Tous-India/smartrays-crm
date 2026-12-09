@@ -1,3 +1,4 @@
+import { statusTagColors } from "../../../theme/status";
 /**
  * Mirrors backend/src/modules/leave/leave.model.js's `LEAVE_TYPES`/
  * `LEAVE_STATUSES` exactly. `unapproved_absence` is deliberately excluded
@@ -25,8 +26,4 @@ export const LEAVE_STATUS_LABELS = {
 };
 
 // Ant Design Tag `color` prop values.
-export const LEAVE_STATUS_COLORS = {
-  pending: "gold",
-  approved: "green",
-  rejected: "red",
-};
+export const LEAVE_STATUS_COLORS = statusTagColors("leave"); // one mapping: theme/status.js

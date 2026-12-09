@@ -36,54 +36,50 @@ function HeaderUserControls({ user, canViewSettings, onSignOut, onEditProfile })
     ],
   };
 
-  return (
-    <div className="flex items-center gap-2">
-      <NotificationBell />
+  const initials = (user?.name || "?").split(/s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
 
+  return (
+    <div className="flex items-center gap-1 sm:gap-2">
+      <NotificationBell />
       {canViewSettings && (
         <Tooltip title="Settings">
-          {/* `!text-white/70` — AntD's global reset styles a bare <a> with
-              colorLink (brand navy), which beats a plain utility class and
-              would render this navy-on-navy. Same gotcha the sidebar's own
-              gear icon already worked around. */}
           <Link
             to={ROUTE_PATHS.SETTINGS_USERS}
             aria-label="Settings"
-            className="hidden items-center justify-center rounded-md p-1.5 !text-white/70 hover:bg-white/10 hover:!text-white sm:flex"
+            className="hidden h-9 w-9 items-center justify-center rounded-lg !text-ink-600 hover:bg-ink-100 hover:!text-ink-900 sm:flex"
           >
-            <SettingOutlined />
+            <SettingOutlined className="text-base" />
           </Link>
         </Tooltip>
       )}
-
-      {/* Full name + role, from `sm` up. Clicking it opens Edit Profile —
-          the sidebar avatar used to be that entry point, and removing the
-          footer would otherwise have stranded the modal with no way in. */}
+      <span aria-hidden className="mx-1 hidden h-6 w-px bg-ink-200 sm:block" />
+      {/* Name + role, from `sm` up. Clicking it opens Edit Profile. */}
       <Tooltip title="Edit profile">
         <button
           type="button"
           onClick={onEditProfile}
           aria-label="Edit profile"
-          className="hidden cursor-pointer flex-col items-start rounded-md px-2 py-1 leading-tight hover:bg-white/10 sm:flex"
+          className="hidden cursor-pointer items-center gap-2.5 rounded-lg py-1 pe-2 ps-1 text-start hover:bg-ink-100 sm:flex"
         >
-          <span className="text-sm font-medium text-white">{user?.name}</span>
-          <span className="text-xs text-white/50">{roleLabel}</span>
+          <Avatar size={32} className="!bg-navy-700 !text-xs !font-semibold">{initials}</Avatar>
+          <span className="flex flex-col leading-tight">
+            <span className="text-sm font-semibold text-ink-900">{user?.name}</span>
+            <span className="text-xs text-ink-500">{roleLabel}</span>
+          </span>
         </button>
       </Tooltip>
-
       <Button
-        size="small"
+        type="text"
         icon={<LogoutOutlined />}
         onClick={onSignOut}
-        className="!hidden !border-white/20 !bg-transparent !text-white hover:!border-white/40 hover:!bg-white/10 hover:!text-white sm:!inline-flex"
+        className="!hidden !text-ink-600 hover:!text-ink-900 sm:!inline-flex"
       >
         Sign out
       </Button>
-
       {/* Collapsed equivalent, below `sm` only. */}
       <Dropdown menu={collapsedMenu} trigger={["click"]} placement="bottomRight">
         <button type="button" aria-label="Account menu" className="flex sm:hidden">
-          <Avatar size="small" icon={<UserOutlined />} className="!bg-brand-green" />
+          <Avatar size={32} icon={<UserOutlined />} className="!bg-navy-700" />
         </button>
       </Dropdown>
     </div>
