@@ -33,8 +33,8 @@ import { computeTimelineSegments } from "../utils/attendanceTimeline";
  */
 
 const SEGMENT_CLASS = {
-  green: "bg-green-400",
-  red: "bg-red-500",
+  green: "bg-success-solid",
+  red: "bg-danger-solid",
 };
 
 const SEGMENT_LABEL = {
@@ -64,7 +64,7 @@ function ConnectivityGapBar({ record }) {
   return (
     <Tooltip title={title}>
       <div
-        className="relative h-3 w-full overflow-hidden rounded bg-gray-200"
+        className="relative h-2.5 w-full overflow-hidden rounded-full bg-ink-200"
         data-testid="connectivity-gap-bar"
         onMouseLeave={() => setActiveIndex(null)}
       >

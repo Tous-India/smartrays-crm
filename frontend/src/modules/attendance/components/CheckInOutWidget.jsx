@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
-import { Button, Card, Space, Spin, Tag, Tooltip, App } from "antd";
+import { Button, Space, Tag, Tooltip, App } from "antd";
+import SectionCard from "../../../components/ui/SectionCard";
+import { statusTagColor } from "../../../theme/status";
+import { tones } from "../../../theme/tokens";
 import useMyAttendance from "../hooks/useMyAttendance";
 import { requestGeolocationOnce } from "../hooks/useGeolocation";
 import AttendanceCaptureFlow from "./AttendanceCaptureFlow";
@@ -96,36 +99,34 @@ function CheckInOutWidget() {
 
   if (isLoading) {
     return (
-      <Card>
-        <div className="flex justify-center py-6">
-          <Spin />
-        </div>
-      </Card>
+      <SectionCard title="Attendance" isLoading skeletonRows={2} />
     );
   }
 
   return (
-    <Card title="Attendance">
+    <SectionCard title="Attendance" className="!h-auto">
       {!isCapturing && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {isCheckedIn ? (
             <div>
-              <Tag color="green">Checked In</Tag>
+              <Tag color={statusTagColor("attendance", "present")}>Checked In</Tag>
               {isOnBreak && (
-                <Tag color="orange" data-testid="on-break-tag">
+                // No "on break" status in theme/status.js: the warning tone,
+                // the same amber as the timeline's break band.
+                <Tag color={tones.warning.tag} data-testid="on-break-tag">
                   On Break since {dayjs(openRecord.breakIn.time).format("h:mm A")}
                 </Tag>
               )}
               <Tooltip title="Sending periodic heartbeat + location pings while you're checked in">
                 <span
-                  className="ml-1 inline-flex items-center gap-1 text-xs text-gray-400"
+                  className="ml-1 inline-flex items-center gap-1 text-xs text-ink-500"
                   data-testid="tracking-indicator"
                 >
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-green-500" />
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-success-solid" />
                   Tracking active
                 </span>
               </Tooltip>
-              <div className="mt-2 text-lg" data-testid="elapsed-time">
+              <div className="mt-2 text-lg font-semibold text-ink-900 tabular-nums" data-testid="elapsed-time">
                 Elapsed: {formatElapsed(openRecord.checkIn.time, now)}
               </div>
             </div>
@@ -164,7 +165,7 @@ function CheckInOutWidget() {
           onDone={() => setIsCapturing(false)}
         />
       )}
-    </Card>
+    </SectionCard>
   );
 }
 

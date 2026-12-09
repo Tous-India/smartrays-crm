@@ -48,7 +48,7 @@ function AssignComplaintModal({ complaint, onCancel, onAssign }) {
     >
       <div className="space-y-4">
         <div>
-          <p className="mb-1 font-medium">Who should go?</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-ink-500">Who should go?</p>
           <Select
             showSearch
             className="w-full"
@@ -61,11 +61,11 @@ function AssignComplaintModal({ complaint, onCancel, onAssign }) {
           />
         </div>
         <div>
-          <p className="mb-1 font-medium">Priority</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-ink-500">Priority</p>
           <Segmented block size="large" value={priority} onChange={setPriority} options={PRIORITIES.map((p) => ({ value: p.value, label: p.label }))} />
         </div>
         <div>
-          <p className="mb-1 font-medium">Visit date</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-ink-500">Visit date</p>
           <DatePicker
             className="w-full"
             size="large"
@@ -78,7 +78,7 @@ function AssignComplaintModal({ complaint, onCancel, onAssign }) {
           />
         </div>
         {problem && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-danger-fg">
             {problem}
           </p>
         )}

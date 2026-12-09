@@ -1,4 +1,5 @@
 import { Segmented, Tag, Tooltip, Typography } from "antd";
+import { tones } from "../../../theme/tokens";
 import { InfoCircleOutlined } from "@ant-design/icons";
 import {
   LEVEL_LABELS,
@@ -63,12 +64,12 @@ function PermissionModuleRow({
 
           <div className="permission-row__meta">
             {isChanged && (
-              <Tag color="gold" data-testid={`row-changed-${descriptor.module}`}>
+              <Tag color={tones.warning.tag} data-testid={`row-changed-${descriptor.module}`}>
                 was {previousDescription}
               </Tag>
             )}
             {divergesFromTemplate && (
-              <Tag color="purple" data-testid={`row-diverges-${descriptor.module}`}>
+              <Tag color={tones.teal.tag} data-testid={`row-diverges-${descriptor.module}`}>
                 differs from role template
               </Tag>
             )}

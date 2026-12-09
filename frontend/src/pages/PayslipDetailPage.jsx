@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
-import { Card } from "antd";
 import { PayslipDownloadButton } from "../modules/payroll/components/MyPayslips";
+import PageHeader from "../components/ui/PageHeader";
 
 /**
  * `/payroll/:id/payslip` (2026-12-07) — where an employee record's Payroll
@@ -12,9 +12,11 @@ function PayslipDetailPage() {
   const { id } = useParams();
 
   return (
-    <Card title="Payslip">
-      <PayslipDownloadButton payrollId={id} filename="payslip.pdf" type="primary" />
-    </Card>
+    <PageHeader
+      title="Payslip"
+      description="Download this month's payslip as a PDF."
+      extra={<PayslipDownloadButton payrollId={id} filename="payslip.pdf" type="primary" />}
+    />
   );
 }
 

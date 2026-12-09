@@ -1,5 +1,6 @@
 import { Result } from "antd";
 import TeamAttendanceView from "../modules/attendance/components/TeamAttendanceView";
+import PageHeader from "../components/ui/PageHeader";
 import useSessionStore from "../store/sessionStore";
 import { can } from "../utils/permission.utils";
 
@@ -24,7 +25,12 @@ function AttendanceTeamPage() {
     );
   }
 
-  return <TeamAttendanceView />;
+  return (
+    <>
+      <PageHeader title="Team attendance" description="Your team's check-ins for the month, with photos and locations where you may see them." />
+      <TeamAttendanceView />
+    </>
+  );
 }
 
 export default AttendanceTeamPage;

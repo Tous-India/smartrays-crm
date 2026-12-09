@@ -27,7 +27,7 @@ function SubtaskProgress({ service, canToggle, onToggle, busySubtaskId = null })
     <div className="min-w-0">
       <button
         type="button"
-        className="inline-flex items-center gap-1 rounded px-1 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+        className="inline-flex items-center gap-1 rounded px-1 text-xs text-ink-500 hover:bg-ink-100 hover:text-ink-700"
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={() => setIsOpen((open) => !open)}
@@ -46,7 +46,7 @@ function SubtaskProgress({ service, canToggle, onToggle, busySubtaskId = null })
                 aria-label={subtask.title}
                 onChange={(event) => onToggle(service, subtask, event.target.checked)}
               />
-              <span className={`min-w-0 break-words text-sm ${subtask.isDone ? "text-gray-400 line-through" : ""}`}>
+              <span className={`min-w-0 break-words text-sm ${subtask.isDone ? "text-ink-500 line-through" : ""}`}>
                 {subtask.title}
               </span>
             </li>

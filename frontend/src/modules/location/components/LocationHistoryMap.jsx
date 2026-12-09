@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { Alert, Empty, Segmented, Select, Spin, Tag, Typography } from "antd";
+import { Alert, Segmented, Select, Tag, Typography } from "antd";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { ink, tones } from "../../../theme/tokens";
 import LeafletMapView from "../../../components/LeafletMapView";
 import useLocationHistoryRange from "../hooks/useLocationHistoryRange";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -156,7 +158,7 @@ function LocationHistoryMap() {
     const when = point.time ? formatDateTime(point.time) : "Time not recorded";
     const coords = `${point.coords.lat.toFixed(5)}, ${point.coords.lng.toFixed(5)}`;
     const breach = point.geofenceBreachMeters
-      ? `<div style="color:#b45309;font-weight:600;margin-bottom:4px">Outside geofence (max ${point.geofenceBreachMeters}m)</div>`
+      ? `<div style="color:${tones.warning.fg};font-weight:600;margin-bottom:4px">Outside geofence (max ${point.geofenceBreachMeters}m)</div>`
       : "";
     const photo = point.photoUrl
       ? `<img src="${point.photoUrl}" alt="" style="width:150px;border-radius:6px;margin-top:6px" />`
@@ -165,9 +167,9 @@ function LocationHistoryMap() {
     return `<div style="font-size:12px">
       <div style="font-weight:600;margin-bottom:2px">${name}</div>
       <div style="margin-bottom:2px">${label}</div>
-      <div style="color:#4b5563;margin-bottom:2px">${when}</div>
+      <div style="color:${ink[600]};margin-bottom:2px">${when}</div>
       ${breach}
-      <div style="color:#6b7280">${coords}</div>
+      <div style="color:${ink[500]}">${coords}</div>
       ${photo}
     </div>`;
   };
@@ -192,7 +194,7 @@ function LocationHistoryMap() {
       {/* A plain flex-wrap row, not an AntD `Space`: a Space item is sized to
           its content, so the Segmented's scroll wrapper could never shrink
           inside one (measured 356px in a 310px column at 390). */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
         <Select
           value={selectedEmployee}
           options={employeeOptions}
@@ -225,11 +227,11 @@ function LocationHistoryMap() {
           description={error.response?.status === 404 ? "That employee isn't visible to you." : "Please try again."}
         />
       ) : isLoading ? (
-        <div className="flex h-[480px] items-center justify-center">
-          <Spin />
-        </div>
+        <div className="h-[480px] w-full animate-pulse rounded-xl bg-ink-100" aria-busy="true" />
       ) : !hasAnything ? (
-        <Empty description="No location history in this range" />
+        <div className="rounded-xl border border-ink-200">
+          <EmptyState title="No location history in this range" />
+        </div>
       ) : (
         <>
           <LeafletMapView
@@ -241,14 +243,14 @@ function LocationHistoryMap() {
 
           {isEveryone && legend.length > 0 && (
             <div
-              className="flex flex-wrap gap-x-4 gap-y-2 rounded border border-gray-200 p-3"
+              className="flex flex-wrap gap-x-4 gap-y-2 rounded-xl border border-ink-200 p-3"
               data-testid="employee-color-legend"
             >
               {legend.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
-                  className="flex items-center gap-2 text-xs"
+                  className="flex items-center gap-2 rounded-md px-1 text-xs text-ink-700 hover:bg-ink-50"
                   onClick={() => setSelectedEmployee(entry.id)}
                 >
                   <span

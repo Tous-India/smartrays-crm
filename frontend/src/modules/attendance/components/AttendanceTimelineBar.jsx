@@ -6,9 +6,11 @@ import { computeTimelineSegments, computeAttendanceDurations, formatDuration } f
 const { Text } = Typography;
 
 const SEGMENT_COLOR_CLASS = {
-  green: "bg-green-400",
-  red: "bg-red-500",
-  amber: "bg-amber-400",
+  // Tone solids from the design system (theme/tokens.js): connected = success,
+  // no signal = danger, break = warning.
+  green: "bg-success-solid",
+  red: "bg-danger-solid",
+  amber: "bg-warning-solid",
 };
 
 // What each colour actually means (2026-08-05) — the bar was legible only
@@ -75,7 +77,7 @@ function AttendanceTimelineBar({ record }) {
       */}
       <Tooltip title={title}>
         <div
-          className="relative h-3 w-full overflow-hidden rounded bg-gray-200"
+          className="relative h-2.5 w-full overflow-hidden rounded-full bg-ink-200"
           data-testid="attendance-timeline-bar"
           // Leaving the bar entirely resets to the base band. Moving from a
           // segment onto the base fires that segment's own mouseleave below.
@@ -112,19 +114,19 @@ function AttendanceTimelineBar({ record }) {
                 : "Total Shift Time"
           }
         >
-          <Text className="text-xs text-gray-500">
+          <Text className="text-xs text-ink-500">
             Shift: {formatDuration(shiftMs)}
             {isOpen && shiftMs != null && " so far"}
           </Text>
         </Tooltip>
         <Tooltip title="Total Connected/Normal Time">
-          <Text className="text-xs text-gray-500">Connected: {formatDuration(connectedMs)}</Text>
+          <Text className="text-xs text-ink-500">Connected: {formatDuration(connectedMs)}</Text>
         </Tooltip>
         {/* Renamed from "Issues"/"Total Connectivity Issue Time"
             (2026-08-05) — "Not Tracked" describes what the number actually
             measures (time with no signal) without implying fault. */}
         <Tooltip title="Total time with no tracking signal during the shift">
-          <Text className="text-xs text-gray-500">Not Tracked: {formatDuration(issueMs)}</Text>
+          <Text className="text-xs text-ink-500">Not Tracked: {formatDuration(issueMs)}</Text>
         </Tooltip>
       </Space>
     </div>

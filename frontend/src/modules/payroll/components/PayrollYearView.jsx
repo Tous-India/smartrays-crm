@@ -3,9 +3,7 @@ import dayjs from "dayjs";
 import {
   Alert,
   Button,
-  Card,
   DatePicker,
-  Empty,
   Modal,
   Select,
   Table,
@@ -16,6 +14,8 @@ import {
 import { money } from "../../../utils/currency.utils";
 import { getPayrollPeriods, runPayrollDraft } from "../api/payrollApi";
 import PayrollRunReview from "./PayrollRunReview";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { statusTagColor } from "../../../theme/status";
 
 const { Text } = Typography;
 
@@ -41,10 +41,11 @@ const MONTH_NAMES = [
 ];
 
 const STATUS_TONE = {
-  draft: { color: "default", help: "Regenerates freely. Not payable." },
-  review: { color: "processing", help: "Being checked. Not frozen." },
-  approved: { color: "success", help: "Frozen — figures cannot change." },
-  paid: { color: "green", help: "Recorded as paid." },
+  // Colours from the one mapping: theme/status.js "payroll".
+  draft: { color: statusTagColor("payroll", "draft"), help: "Regenerates freely. Not payable." },
+  review: { color: statusTagColor("payroll", "review"), help: "Being checked. Not frozen." },
+  approved: { color: statusTagColor("payroll", "approved"), help: "Frozen — figures cannot change." },
+  paid: { color: statusTagColor("payroll", "paid"), help: "Recorded as paid." },
 };
 
 
@@ -131,7 +132,7 @@ function PayrollYearView() {
       dataIndex: "month",
       key: "month",
       render: (month, row) => (
-        <span className={row.status ? "font-medium" : "text-gray-400"}>{MONTH_NAMES[month - 1]}</span>
+        <span className={row.status ? "font-medium" : "text-ink-500"}>{MONTH_NAMES[month - 1]}</span>
       ),
     },
     {
@@ -221,7 +222,7 @@ function PayrollYearView() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => setOpenRun(null)}>← All pay runs</Button>
-          <span className="font-semibold">
+          <span className="text-[15px] font-semibold text-ink-900">
             {MONTH_NAMES[openRun.month - 1]} {openRun.year}
           </span>
         </div>
@@ -233,7 +234,7 @@ function PayrollYearView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card size="small">
+      <div className="rounded-xl border border-ink-200 bg-ink-50 p-3 sm:px-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           {/* `w-full` below `sm`, `flex-1` above (2026-09-19). `min-w-0 flex-1`
               alone collapsed this block to a character a line at 390: flex-1
@@ -242,7 +243,7 @@ function PayrollYearView() {
               Select and button kept their widths and the text got ~48px. A
               full-width basis makes it take its own row instead. */}
           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-            <div className="font-semibold">Pay runs</div>
+            <div className="text-[15px] font-semibold text-ink-900">Pay runs</div>
             <Text type="secondary" className="text-xs">
               One row per month. A month with no run is still listed, so a missed period is visible.
             </Text>
@@ -260,7 +261,7 @@ function PayrollYearView() {
             Run payroll
           </Button>
         </div>
-      </Card>
+      </div>
 
       {error && <Alert type="error" showIcon message={error} />}
 
@@ -278,7 +279,7 @@ function PayrollYearView() {
           onClick: () => row.status && setOpenRun({ month: row.month, year: row.year }),
           className: row.status ? "cursor-pointer" : undefined,
         })}
-        locale={{ emptyText: <Empty description={`No pay runs in ${year} yet.`} /> }}
+        locale={{ emptyText: <EmptyState compact title={`No pay runs in ${year} yet.`} /> }}
       />
 
       <Modal

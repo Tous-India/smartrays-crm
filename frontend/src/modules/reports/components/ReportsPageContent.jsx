@@ -14,6 +14,9 @@ import AmcRenewalsUpcomingList from "./AmcRenewalsUpcomingList";
 import AttendanceTrendChart from "./AttendanceTrendChart";
 import PayrollCostTrendChart from "./PayrollCostTrendChart";
 import ExportForm from "./ExportForm";
+import PageHeader from "../../../components/ui/PageHeader";
+
+const SECTION_LABEL = "mb-3 text-xs font-semibold uppercase tracking-wider text-ink-500";
 
 /**
  * `/reports` — Reports & Analytics. Sections mirror this task's own
@@ -49,18 +52,24 @@ function ReportsPageContent() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h2 className="mb-3 text-lg font-semibold">Reports &amp; Analytics</h2>
-        <DateRangeFilter
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-          customRange={customRange}
-          onCustomRangeChange={setCustomRange}
+        <PageHeader
+          className="!mb-4"
+          title="Reports & Analytics"
+          description="How sales, customers, money and the team are trending, and every report to download."
         />
+        <div className="rounded-xl border border-ink-200 bg-ink-50 p-3">
+          <DateRangeFilter
+            activeFilter={activeFilter}
+            onFilterChange={setActiveFilter}
+            customRange={customRange}
+            onCustomRangeChange={setCustomRange}
+          />
+        </div>
       </div>
 
       <PermissionGate module="leads" action="view">
         <section>
-          <h3 className="mb-3 text-base font-semibold">Leads</h3>
+          <h2 className={SECTION_LABEL}>Leads</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <LeadsPipelineChart />
             <LeadsConversionChart dateRange={dateRange} />
@@ -72,7 +81,7 @@ function ReportsPageContent() {
 
       <PermissionGate module="customers" action="view">
         <section>
-          <h3 className="mb-3 text-base font-semibold">Customers</h3>
+          <h2 className={SECTION_LABEL}>Customers</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <CustomersGrowthChart dateRange={dateRange} />
             <CustomersStatusSplitChart />
@@ -83,7 +92,7 @@ function ReportsPageContent() {
 
       {canViewFinancial && (
         <section>
-          <h3 className="mb-3 text-base font-semibold">Financial</h3>
+          <h2 className={SECTION_LABEL}>Financial</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {canViewPayments && <PaymentsTrendChart dateRange={dateRange} />}
             {canViewAmc && <AmcRenewalsUpcomingList />}
@@ -93,7 +102,7 @@ function ReportsPageContent() {
 
       {canViewWorkforce && (
         <section>
-          <h3 className="mb-3 text-base font-semibold">Workforce</h3>
+          <h2 className={SECTION_LABEL}>Workforce</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {canViewAttendance && <AttendanceTrendChart dateRange={dateRange} />}
             {canRunPayroll && <PayrollCostTrendChart dateRange={dateRange} />}
@@ -102,7 +111,7 @@ function ReportsPageContent() {
       )}
 
       <section>
-        <h3 className="mb-3 text-base font-semibold">Export</h3>
+        <h2 className={SECTION_LABEL}>Export</h2>
         <ExportForm />
       </section>
     </div>

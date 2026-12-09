@@ -19,13 +19,15 @@ const RECORDS = [
  * would never have caught this.
  */
 describe("AttendanceSummaryStats", () => {
-  it("applies the shared app-elevated-card shadow class to every stat card", () => {
+  // UI redesign (2026-12): the stat cards are design-system KpiCard tiles; the
+  // intent (every one carries the shared card shadow) is unchanged.
+  it("applies the shared card shadow to every stat tile", () => {
     render(<AttendanceSummaryStats records={RECORDS} month={dayjs("2026-06-01")} />);
 
-    const cards = document.querySelectorAll(".ant-card");
+    const cards = screen.getAllByTestId("attendance-stat-tile");
     expect(cards.length).toBe(5);
     cards.forEach((card) => {
-      expect(card).toHaveClass("app-elevated-card");
+      expect(card).toHaveClass("shadow-card");
     });
   });
 

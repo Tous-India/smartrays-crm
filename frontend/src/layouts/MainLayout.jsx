@@ -240,7 +240,7 @@ function MainLayout() {
         );
 
     return { menuItems: items, flatItems: flat };
-  }, [user, canViewLeads, canViewComplaints, isComplaintAssigner, isEmployee, newLeadsCount, pendingLeaveCount, newComplaintsCount, isIconsOnly]);
+  }, [user, canViewLeads, canViewComplaints, canViewSettings, isComplaintAssigner, isEmployee, newLeadsCount, pendingLeaveCount, newComplaintsCount, isIconsOnly]);
 
   const selectedKey = resolveSelectedKey(
     location.pathname,

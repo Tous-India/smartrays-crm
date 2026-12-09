@@ -330,7 +330,7 @@ function AdminAttendanceView() {
         correct behaviour, and it is what keeps this from ever overflowing
         horizontally.
       */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
         <Select
           aria-label="Date range"
           value={datePreset}

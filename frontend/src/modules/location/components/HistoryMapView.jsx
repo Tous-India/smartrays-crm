@@ -1,6 +1,7 @@
 import { useState } from "react";
 import dayjs from "dayjs";
-import { DatePicker, Select, Space, Empty, Alert } from "antd";
+import { DatePicker, Select, Alert } from "antd";
+import { EmptyState } from "../../../components/ui/SectionCard";
 import LeafletMapView from "../../../components/LeafletMapView";
 import useLocationHistory from "../hooks/useLocationHistory";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -39,7 +40,7 @@ function HistoryMapView({ initialEmployeeId, initialDate, showControls = true, d
   return (
     <div className="flex flex-col gap-4">
       {showControls && (
-        <Space>
+        <div className="flex flex-wrap items-center gap-2">
           <Select
             value={employeeId}
             options={employeeOptions}
@@ -50,7 +51,7 @@ function HistoryMapView({ initialEmployeeId, initialDate, showControls = true, d
             onChange={setEmployeeId}
           />
           <DatePicker value={date} allowClear={false} onChange={(value) => setDate(value || dayjs())} />
-        </Space>
+        </div>
       )}
 
       {error ? (
@@ -68,7 +69,7 @@ function HistoryMapView({ initialEmployeeId, initialDate, showControls = true, d
          * (§7.66) — and a day with those but no trail is exactly the case
          * worth showing a map for, not an empty state.
          */
-        <Empty description="No location pings recorded for this day" />
+        <EmptyState compact title="No location pings recorded for this day" />
       ) : (
         <LeafletMapView path={path} markers={extraMarkers} />
       )}

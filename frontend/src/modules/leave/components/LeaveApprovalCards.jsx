@@ -1,5 +1,7 @@
 import dayjs from "dayjs";
-import { Tag, Button, Popconfirm, Space, Tooltip, Empty, Typography } from "antd";
+import { Tag, Button, Popconfirm, Space, Tooltip, Typography } from "antd";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { tones } from "../../../theme/tokens";
 import { CheckOutlined, CloseOutlined, ExclamationCircleOutlined, DeleteOutlined } from "@ant-design/icons";
 import { LEAVE_TYPE_LABELS } from "../constants/leave.constants";
 
@@ -37,7 +39,7 @@ function LeaveApprovalCards({
   onDelete,
 }) {
   if (requests.length === 0) {
-    return <Empty description="No pending leave requests" />;
+    return <EmptyState compact title="No pending leave requests" />;
   }
 
   return (
@@ -70,11 +72,11 @@ function LeaveApprovalCards({
               </Text>
             )}
 
-            <Tag className="shrink-0 !me-0" color={leave.type === "paid" ? "blue" : "default"}>
+            <Tag className="shrink-0 !me-0" color={leave.type === "paid" ? tones.info.tag : tones.neutral.tag}>
               {LEAVE_TYPE_LABELS[leave.type]}
             </Tag>
 
-            <Tag className="shrink-0 !me-0" color={leave.isHalfDay ? "cyan" : "default"}>
+            <Tag className="shrink-0 !me-0" color={leave.isHalfDay ? tones.teal.tag : tones.neutral.tag}>
               {leave.isHalfDay ? "Half Day" : "Full Day"}
             </Tag>
 

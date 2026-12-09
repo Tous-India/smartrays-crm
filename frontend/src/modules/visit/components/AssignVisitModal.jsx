@@ -124,7 +124,7 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
             <Button size="large" icon={<SearchOutlined />} loading={isFinding} onClick={find}>Find</Button>
           </div>
           <VisitMap site={site} onPick={setSite} height={260} />
-          <div className="mt-1 text-xs text-gray-500">
+          <div className="mt-1 text-xs text-ink-500">
             {site ? "Tap the map to move the site. Arrived and Done work only within 200 m of it." : "Find the address, or tap the map to place the site."}
           </div>
           {customer && (
@@ -135,7 +135,7 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
         </div>
 
         <div>
-          <div className="mb-1 font-semibold">Instructions <span className="font-normal text-gray-500">(optional)</span></div>
+          <div className="mb-1 font-semibold">Instructions <span className="font-normal text-ink-500">(optional)</span></div>
           <Input.TextArea rows={2} maxLength={500} value={instructions} onChange={(event) => setInstructions(event.target.value)} placeholder="For example: check the inverter error and photograph the meter." />
         </div>
       </div>

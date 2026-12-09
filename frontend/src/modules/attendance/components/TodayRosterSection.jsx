@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { Alert, Button, Card, Input, Modal, Radio, Table, Tag, Tooltip, Typography } from "antd";
+import { Alert, Button, Input, Modal, Radio, Table, Tag, Tooltip, Typography } from "antd";
 import { toLocalDateKey } from "../../../utils/date.utils";
+import SectionCard from "../../../components/ui/SectionCard";
+import { statusTagColor } from "../../../theme/status";
 
 const { Text } = Typography;
 
@@ -154,7 +156,7 @@ function TodayRosterSection({ employees, recordsByEmployeeId, isSaving, onSetSta
           return (
             <Tooltip title="Checked in from their device — a manual mark would overwrite the photo and location captured with it.">
               <span data-testid={`roster-locked-${row.employeeId}`}>
-                <Tag color="green">{STATUS_LABELS[record.status] || record.status}</Tag>
+                <Tag color={statusTagColor("attendance", record.status)}>{STATUS_LABELS[record.status] || record.status}</Tag>
                 <Text type="secondary" className="text-xs">
                   checked in
                 </Text>
@@ -168,7 +170,7 @@ function TodayRosterSection({ employees, recordsByEmployeeId, isSaving, onSetSta
           return (
             <Tooltip title="On approved leave. This comes from the leave request and can only be changed there.">
               <span data-testid={`roster-onleave-${row.employeeId}`}>
-                <Tag color="purple">On Leave</Tag>
+                <Tag color={statusTagColor("attendance", "on_leave")}>On Leave</Tag>
               </span>
             </Tooltip>
           );
@@ -233,18 +235,10 @@ function TodayRosterSection({ employees, recordsByEmployeeId, isSaving, onSetSta
   ];
 
   return (
-    <Card
-      size="small"
-      className="app-elevated-card"
+    <SectionCard
       data-testid="today-roster"
-      title={
-        <div className="flex items-baseline gap-2">
-          <span>Today&apos;s roster</span>
-          <Text type="secondary" className="text-xs font-normal">
-            {today.format("ddd, DD MMM YYYY")} — mark anyone who couldn&apos;t check in
-          </Text>
-        </div>
-      }
+      title="Today's roster"
+      subtitle={`${today.format("ddd, DD MMM YYYY")} — mark anyone who couldn't check in`}
     >
       <Table
         rowKey="key"
@@ -280,7 +274,7 @@ function TodayRosterSection({ employees, recordsByEmployeeId, isSaving, onSetSta
         okButtonProps={{ disabled: !reason.trim(), "data-testid": "roster-reason-submit" }}
         destroyOnHidden
       >
-        <p className="mb-2 text-xs text-gray-500">
+        <p className="mb-2 text-xs text-ink-500">
           This mark carries no photo, location or heartbeat — the reason is the only record of what
           happened.
         </p>
@@ -296,7 +290,7 @@ function TodayRosterSection({ employees, recordsByEmployeeId, isSaving, onSetSta
           onChange={(event) => setReason(event.target.value)}
         />
       </Modal>
-    </Card>
+    </SectionCard>
   );
 }
 

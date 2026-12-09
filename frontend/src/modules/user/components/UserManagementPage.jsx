@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Table, Tag, Button, Space, Typography, Select } from "antd";
+import { Table, Tag, Button, Space, Select } from "antd";
+import { statusTagColor } from "../../../theme/status";
 import useUsers from "../hooks/useUsers";
 import useTeams from "../../team/hooks/useTeams";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -10,8 +11,6 @@ import { USER_ROLES, USER_ROLE_LABELS } from "../constants/user.constants";
 import useUserLifecycleActions from "../hooks/useUserLifecycleActions";
 import UserLifecycleModals from "./UserLifecycleModals";
 import UserActionButtons from "./UserActionButtons";
-
-const { Title } = Typography;
 
 /**
  * The User Management admin screen (§7.17) — closes a gap that existed
@@ -64,7 +63,7 @@ function UserManagementPage() {
       title: "Status",
       dataIndex: "isActive",
       render: (isActive) => (
-        <Tag color={isActive ? "green" : "red"}>{isActive ? "Active" : "Inactive"}</Tag>
+        <Tag color={statusTagColor("customer", isActive ? "active" : "inactive")}>{isActive ? "Active" : "Inactive"}</Tag>
       ),
     },
     {
@@ -100,10 +99,11 @@ function UserManagementPage() {
     <div>
       {/* Wraps below the heading's width (2026-09-19) — beside two controls
           in a non-wrapping row the title broke across lines at 390. */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Title level={4} className="!mb-0">
-          User Management
-        </Title>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="m-0 text-lg font-semibold text-ink-900">User Management</h2>
+          <p className="mb-0 mt-0.5 text-sm text-ink-600">Everyone who can sign in, their role, manager and status.</p>
+        </div>
         <Space wrap>
           <Link to={ROUTE_PATHS.SETTINGS_PERMISSIONS}>Permissions</Link>
           {isAdmin && (
@@ -114,7 +114,7 @@ function UserManagementPage() {
         </Space>
       </div>
 
-      <Space className="mb-4" wrap>
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
         <Select
           allowClear
           placeholder="All Roles"
@@ -142,7 +142,7 @@ function UserManagementPage() {
             { value: "false", label: "Inactive" },
           ]}
         />
-      </Space>
+      </div>
 
       <Table
         rowKey="_id"
@@ -156,6 +156,7 @@ function UserManagementPage() {
         // (`LeadsTable`, `PaymentsTable`, `CustomersTable`): the table that is
         // too wide scrolls inside its own container; the page does not.
         scroll={{ x: "max-content" }}
+        sticky={{ offsetHeader: 64 }}
         onRow={(user) => ({
           onClick: (event) => {
             // AntD portals dropdown/picker popups to <body>, outside the

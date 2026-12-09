@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Card, Select, DatePicker, Space, Empty } from "antd";
+import { Select, DatePicker } from "antd";
+import SectionCard from "../../../components/ui/SectionCard";
 import dayjs from "dayjs";
 import { usePermission } from "../../../hooks/usePermission";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
@@ -126,16 +127,14 @@ function ExportForm() {
 
   if (moduleOptions.length === 0) {
     return (
-      <Card title={<span className="text-sm font-medium">Export Report</span>}>
-        <Empty description="No reports available for your role" />
-      </Card>
+      <SectionCard title="Export Report" isEmpty emptyTitle="No reports available for your role" className="!h-auto" />
     );
   }
 
   return (
-    <Card title={<span className="text-sm font-medium">Export Report</span>}>
-      <Space direction="vertical" size="middle" className="w-full">
-        <Space wrap>
+    <SectionCard title="Export Report" subtitle="Pick a report and its filters, then download it." className="!h-auto">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
           <Select
             value={selectedModule}
             onChange={handleModuleChange}
@@ -180,15 +179,17 @@ function ExportForm() {
               style={{ width: 180 }}
             />
           )}
-        </Space>
+        </div>
 
-        <ReportDownloadButton
-          module={selectedModule}
-          filters={buildFilters()}
-          filenamePrefix={selectedModule === "moneyInOut" ? "money-in-vs-out" : selectedModule}
-        />
-      </Space>
-    </Card>
+        <div className="flex justify-end">
+          <ReportDownloadButton
+            module={selectedModule}
+            filters={buildFilters()}
+            filenamePrefix={selectedModule === "moneyInOut" ? "money-in-vs-out" : selectedModule}
+          />
+        </div>
+      </div>
+    </SectionCard>
   );
 }
 

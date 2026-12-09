@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Card, Form, Input, Button, Alert, Typography, Avatar, App } from "antd";
+import { Form, Input, Button, Alert, Typography, Avatar, App } from "antd";
+import PageHeader from "../components/ui/PageHeader";
+import SectionCard from "../components/ui/SectionCard";
 import { UserOutlined } from "@ant-design/icons";
 import useSessionStore from "../store/sessionStore";
 import { updateMyProfile } from "../modules/user/api/selfApi";
@@ -52,7 +54,9 @@ function EmployeeProfilePage() {
   }
 
   return (
-    <Card title="My profile" className="app-elevated-card">
+    <>
+    <PageHeader title="My profile" description="Your photo and contact details as the team sees them." />
+    <SectionCard title="Your details" className="!h-auto max-w-3xl">
       {error && <Alert type="error" showIcon className="!mb-4" message={error} />}
 
       {!canEdit && (
@@ -68,7 +72,7 @@ function EmployeeProfilePage() {
       <div className="mb-4 flex items-center gap-3">
         <Avatar size={64} src={user?.photo || undefined} icon={<UserOutlined />} />
         <div>
-          <div className="font-medium">{user?.name}</div>
+          <div className="font-medium text-ink-900">{user?.name}</div>
           <Text type="secondary" className="text-xs">
             {user?.role}
           </Text>
@@ -77,7 +81,6 @@ function EmployeeProfilePage() {
 
       <Form
         layout="vertical"
-        className="max-w-md"
         initialValues={{ name: user?.name, phone: user?.phone, photo: user?.photo }}
         onFinish={handleSubmit}
       >
@@ -85,37 +88,43 @@ function EmployeeProfilePage() {
           <Input placeholder="https://..." />
         </Form.Item>
 
-        {canEdit ? (
-          <>
-            <Form.Item label="Name" name="name" rules={[{ required: true, message: "Name is required" }]}>
-              <Input />
-            </Form.Item>
-            <Form.Item label="Phone" name="phone">
-              <Input />
-            </Form.Item>
-          </>
-        ) : (
-          <>
-            <Form.Item label="Name">
-              <Text data-testid="readonly-name">{user?.name || "—"}</Text>
-            </Form.Item>
-            <Form.Item label="Phone">
-              <Text data-testid="readonly-phone">{user?.phone || "—"}</Text>
-            </Form.Item>
-          </>
-        )}
+        {/* Two columns from md up, one on phones (UI redesign 2026-12). */}
+        <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
+          {canEdit ? (
+            <>
+              <Form.Item label="Name" name="name" rules={[{ required: true, message: "Name is required" }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item label="Phone" name="phone">
+                <Input />
+              </Form.Item>
+            </>
+          ) : (
+            <>
+              <Form.Item label="Name">
+                <Text data-testid="readonly-name">{user?.name || "—"}</Text>
+              </Form.Item>
+              <Form.Item label="Phone">
+                <Text data-testid="readonly-phone">{user?.phone || "—"}</Text>
+              </Form.Item>
+            </>
+          )}
 
-        {/* Email identifies the account; the server refuses to change it here
-            under any condition, so it is never rendered as an input. */}
-        <Form.Item label="Email">
-          <Text data-testid="readonly-email">{user?.email}</Text>
-        </Form.Item>
+          {/* Email identifies the account; the server refuses to change it here
+              under any condition, so it is never rendered as an input. */}
+          <Form.Item label="Email">
+            <Text data-testid="readonly-email">{user?.email}</Text>
+          </Form.Item>
+        </div>
 
-        <Button type="primary" htmlType="submit" loading={isSaving}>
-          Save changes
-        </Button>
+        <div className="flex justify-end border-t border-ink-200 pt-4">
+          <Button type="primary" htmlType="submit" loading={isSaving}>
+            Save changes
+          </Button>
+        </div>
       </Form>
-    </Card>
+    </SectionCard>
+    </>
   );
 }
 

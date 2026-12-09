@@ -1,4 +1,5 @@
 import { Button, Space, Tag, Tooltip, Typography, Popconfirm } from "antd";
+import { tones } from "../../../theme/tokens";
 import { CheckOutlined, UndoOutlined, EditOutlined, DeleteOutlined, CalendarOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import PermissionGate from "../../../routes/PermissionGate";
@@ -23,12 +24,12 @@ function ServiceCard({ service, nameById, canComplete, onToggleStatus, onToggleS
 
   return (
     <div
-      className="rounded border border-gray-200 bg-white p-3 shadow-sm"
+      className="rounded-lg border border-ink-200 bg-white p-3 shadow-card"
       data-testid={`service-card-${service._id}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className={`font-medium ${isDone ? "text-gray-500 line-through" : ""}`}>{service.title}</div>
+          <div className={`font-medium ${isDone ? "text-ink-500 line-through" : ""}`}>{service.title}</div>
           {service.description && (
             <Text type="secondary" className="block text-xs !mt-1">
               {service.description}
@@ -59,15 +60,15 @@ function ServiceCard({ service, nameById, canComplete, onToggleStatus, onToggleS
         </Space>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-600">
         <span>
-          <span className="text-gray-400">Assigned to</span> <span className="font-medium">{assignee}</span>
+          <span className="text-ink-500">Assigned to</span> <span className="font-medium">{assignee}</span>
         </span>
         <span>
-          <span className="text-gray-400">by</span> {creator}
+          <span className="text-ink-500">by</span> {creator}
         </span>
         {service.dueDate && (
-          <Tag color={isOverdue ? "error" : "default"} icon={<CalendarOutlined />} className="!m-0">
+          <Tag color={isOverdue ? tones.danger.tag : tones.neutral.tag} icon={<CalendarOutlined />} className="!m-0">
             {dayjs(service.dueDate).format("DD MMM")}
           </Tag>
         )}
@@ -75,7 +76,7 @@ function ServiceCard({ service, nameById, canComplete, onToggleStatus, onToggleS
             rule as Mark complete. Renders nothing when there are none. */}
         <SubtaskProgress service={service} canToggle={canComplete} onToggle={onToggleSubtask} />
         {isDone && service.completedAt && (
-          <span className="text-gray-400">
+          <span className="text-ink-500">
             done {dayjs(service.completedAt).format("DD MMM, h:mm A")}
             {service.completedById && nameById.get(service.completedById) ? ` by ${nameById.get(service.completedById)}` : ""}
           </span>

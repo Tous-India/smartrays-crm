@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Card, Tag, Spin, Empty, Typography, Descriptions } from "antd";
+import { Tag, Typography, Descriptions } from "antd";
+import PageHeader from "../components/ui/PageHeader";
+import SectionCard, { EmptyState } from "../components/ui/SectionCard";
 import { fetchMyPermissions } from "../modules/user/api/selfApi";
 import AccountSecurityPage from "../modules/auth/components/AccountSecurityPage";
 import { USER_ROLE_LABELS } from "../modules/user/constants/user.constants";
@@ -43,12 +45,9 @@ function EmployeeSettingsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Your access" className="app-elevated-card">
-        {isLoading ? (
-          <div className="flex justify-center py-6">
-            <Spin />
-          </div>
-        ) : (
+      <PageHeader title="Settings" description="What you can do in the CRM, and your password and sign-in." className="!mb-2" />
+      <SectionCard title="Your access" isLoading={isLoading} className="!h-auto">
+        {!isLoading && (
           <>
             <Descriptions column={1} size="small" className="!mb-4">
               <Descriptions.Item label="Role">
@@ -61,12 +60,12 @@ function EmployeeSettingsPage() {
             </Text>
 
             {grants.length === 0 ? (
-              <Empty description="No module permissions granted" />
+              <EmptyState compact title="No module permissions granted" />
             ) : (
               <div className="flex flex-col gap-2" data-testid="own-permissions">
                 {grants.map(([moduleName, actions]) => (
                   <div key={moduleName}>
-                    <Text strong className="capitalize">
+                    <Text strong className="capitalize text-ink-900">
                       {moduleName}
                     </Text>
                     <div className="mt-1 flex flex-wrap gap-1">
@@ -82,7 +81,7 @@ function EmployeeSettingsPage() {
             )}
           </>
         )}
-      </Card>
+      </SectionCard>
 
       <AccountSecurityPage />
     </div>

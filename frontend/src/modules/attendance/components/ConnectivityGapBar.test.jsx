@@ -96,8 +96,8 @@ describe("ConnectivityGapBar — shared axis", () => {
 
     // A green base covered the full width, asserting "connected" for hours
     // nobody was working — the same false claim the Location bar made.
-    expect(bar()).toHaveClass("bg-gray-200");
-    expect(bar().className).not.toMatch(/bg-green/);
+    expect(bar()).toHaveClass("bg-ink-200");
+    expect(bar().className).not.toMatch(/bg-success/);
 
     const connected = screen.getByTestId("connectivity-connected-segment");
     expect(parseFloat(connected.style.left)).toBeGreaterThan(0);
@@ -117,13 +117,13 @@ describe("ConnectivityGapBar — shared axis", () => {
     render(<ConnectivityGapBar record={NO_CHECK_IN} />);
 
     expect(bar().children).toHaveLength(0);
-    expect(bar()).toHaveClass("bg-gray-200");
+    expect(bar()).toHaveClass("bg-ink-200");
   });
 
   it("omits the break band — this section is about connectivity", () => {
     render(<ConnectivityGapBar record={RECORD} />);
 
-    expect(bar().querySelectorAll(".bg-amber-400")).toHaveLength(0);
+    expect(bar().querySelectorAll(".bg-warning-solid")).toHaveLength(0);
   });
 });
 
@@ -131,7 +131,7 @@ describe("ConnectivityGapBar — palette", () => {
   it("uses the Timeline's own gap colour, so a gap looks the same everywhere", () => {
     render(<ConnectivityGapBar record={RECORD} />);
 
-    expect(screen.getByTestId("connectivity-gap-segment")).toHaveClass("bg-red-500");
+    expect(screen.getByTestId("connectivity-gap-segment")).toHaveClass("bg-danger-solid"); // design-system tone (was bg-red-500)
   });
 
   it("stays out of the sky/violet geofence family entirely", () => {

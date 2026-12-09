@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Alert, App, Button, Card, Empty, List, Spin, Tag } from "antd";
+import { Alert, App, Button, List, Tag } from "antd";
+import SectionCard, { EmptyState } from "../../../components/ui/SectionCard";
+import { statusTagColor } from "../../../theme/status";
 import { DownloadOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { downloadPayslip, listPayroll } from "../api/payrollApi";
@@ -78,12 +80,12 @@ function MyPayslips() {
   }, []);
 
   return (
-    <Card title="My payslips">
+    <SectionCard title="My payslips" subtitle="Approved and paid months, newest first" isLoading={isLoading} className="!h-auto">
       {error && <Alert type="error" showIcon message="Could not load your payslips" className="!mb-4" />}
-      <Spin spinning={isLoading}>
+      <div>
         <List
           dataSource={records}
-          locale={{ emptyText: <Empty description="No approved payslips yet" /> }}
+          locale={{ emptyText: <EmptyState compact title="No approved payslips yet" /> }}
           renderItem={(record) => (
             <List.Item
               actions={[
@@ -99,16 +101,16 @@ function MyPayslips() {
                 title={monthLabel(record)}
                 description={
                   <span>
-                    Net {rupees(record.netAmount)}{" "}
-                    <Tag color={record.status === "paid" ? "green" : "blue"}>{record.status === "paid" ? "Paid" : "Approved"}</Tag>
+                    <span className="tabular-nums">Net {rupees(record.netAmount)}</span>{" "}
+                    <Tag color={statusTagColor("payroll", record.status === "paid" ? "paid" : "approved")}>{record.status === "paid" ? "Paid" : "Approved"}</Tag>
                   </span>
                 }
               />
             </List.Item>
           )}
         />
-      </Spin>
-    </Card>
+      </div>
+    </SectionCard>
   );
 }
 

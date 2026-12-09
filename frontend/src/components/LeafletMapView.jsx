@@ -224,6 +224,7 @@ function LeafletMapView({
   clusteredMarkers = null,
   renderClusterPopup,
   onClusterMarkerClick,
+  scrollWheelZoom = true,
 }) {
   const allPoints = [
     ...markers,

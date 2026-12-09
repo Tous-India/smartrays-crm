@@ -39,7 +39,7 @@ function UserExpenseClaimsCard({ userId, scope }) {
         </span>
         {owedBack > 0 && (
           <span>
-            To pay back <strong className="text-orange-600">{formatAmount(owedBack)}</strong>
+            To pay back <strong className="text-warning-fg">{formatAmount(owedBack)}</strong>
           </span>
         )}
         {pending > 0 && (

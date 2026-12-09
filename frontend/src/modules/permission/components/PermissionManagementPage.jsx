@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Tabs, Spin } from "antd";
+import { Tabs, Skeleton } from "antd";
 import { getPermissionRegistry } from "../api/permissionApi";
 import RoleDefaultsTab from "./RoleDefaultsTab";
 import UserOverridesTab from "./UserOverridesTab";
@@ -38,11 +38,25 @@ function PermissionManagementPage() {
     };
   }, []);
 
+  const header = (
+    <div className="mb-2">
+      <h2 className="m-0 text-lg font-semibold text-ink-900">Permissions</h2>
+      <p className="mb-0 mt-0.5 text-sm text-ink-600">What each role can do by default, and the exceptions for individual people.</p>
+    </div>
+  );
+
   if (!registry) {
-    return <Spin />;
+    return (
+      <div>
+        {header}
+        <Skeleton active paragraph={{ rows: 6 }} />
+      </div>
+    );
   }
 
   return (
+    <div>
+    {header}
     <Tabs
       activeKey={activeKey}
       onChange={setActiveKey}
@@ -55,6 +69,7 @@ function PermissionManagementPage() {
         },
       ]}
     />
+    </div>
   );
 }
 

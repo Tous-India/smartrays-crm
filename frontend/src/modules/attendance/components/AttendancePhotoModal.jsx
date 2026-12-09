@@ -6,6 +6,7 @@ import GeofenceViolationBar from "./GeofenceViolationBar";
 import AttendanceLocationMapModal from "./AttendanceLocationMapModal";
 import { ATTENDANCE_STATUS_COLORS, ATTENDANCE_STATUS_LABELS } from "../constants/attendance.constants";
 import { formatDate, formatDateTime } from "../../../utils/date.utils";
+import { tones } from "../../../theme/tokens";
 
 const { Text } = Typography;
 
@@ -42,11 +43,11 @@ function PhotoSlot({ title, photoUrl, time, coords, showPhoto, showLocation }) {
         (photoUrl ? (
           <Image src={photoUrl} alt={`${title} photo`} width="100%" style={{ maxHeight: 220, objectFit: "cover" }} />
         ) : (
-          <div className="flex h-[140px] items-center justify-center rounded border border-dashed border-gray-300 bg-gray-50">
+          <div className="flex h-[140px] items-center justify-center rounded-lg border border-dashed border-ink-300 bg-ink-50">
             <Empty description="No photo" image={Empty.PRESENTED_IMAGE_SIMPLE} />
           </div>
         ))}
-      <div className="mt-1 text-xs text-gray-500">{time ? formatDateTime(time) : "Not recorded"}</div>
+      <div className="mt-1 text-xs text-ink-500">{time ? formatDateTime(time) : "Not recorded"}</div>
       {showLocation && <CoordsDisplay coords={coords} />}
     </div>
   );
@@ -102,7 +103,7 @@ function AttendancePhotoModal({ open, record, onCancel, showPhotos, showLocation
         <Space wrap>
           <Tag color={ATTENDANCE_STATUS_COLORS[record.status]}>{ATTENDANCE_STATUS_LABELS[record.status]}</Tag>
           {record.isManuallyAdjusted && (
-            <Tag color="gold">Manually adjusted by admin — not a verified self-check-in</Tag>
+            <Tag color={tones.warning.tag}>Manually adjusted by admin — not a verified self-check-in</Tag>
           )}
         </Space>
 

@@ -19,12 +19,12 @@ function UserLeaveCard({ user }) {
       {balance && (
         <>
           <Statistic
-            title={<span className="text-xs text-gray-500">Paid Leave Remaining</span>}
+            title={<span className="text-xs text-ink-500">Paid Leave Remaining</span>}
             value={balance.paidLeaveRemaining}
             suffix={`/ ${balance.paidLeaveLimit}`}
             valueStyle={{ fontSize: 20 }}
           />
-          <div className="mt-1 text-xs text-gray-500">{balance.paidLeaveUsed} used this year</div>
+          <div className="mt-1 text-xs text-ink-500">{balance.paidLeaveUsed} used this year</div>
         </>
       )}
       <div className="mt-2 text-right text-sm">

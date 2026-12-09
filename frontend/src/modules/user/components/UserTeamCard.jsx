@@ -30,7 +30,7 @@ function UserTeamCard({ user, teams, isLoading }) {
           <div className="text-sm">
             <strong>{ledTeam.name}</strong> {ledTeam.type && <Tag>{ledTeam.type}</Tag>}
           </div>
-          <div className="mt-1 text-xs text-gray-500">
+          <div className="mt-1 text-xs text-ink-500">
             Leads this team · {ledTeam.memberCount ?? 0} member(s)
           </div>
           <div className="mt-2 text-right text-sm">
@@ -43,7 +43,7 @@ function UserTeamCard({ user, teams, isLoading }) {
           <div className="text-sm">
             <strong>{memberOfTeam.name}</strong> {memberOfTeam.type && <Tag>{memberOfTeam.type}</Tag>}
           </div>
-          <div className="mt-1 text-xs text-gray-500">
+          <div className="mt-1 text-xs text-ink-500">
             Member · {memberOfTeam.memberCount ?? 0} member(s) total
           </div>
           <div className="mt-2 text-right text-sm">

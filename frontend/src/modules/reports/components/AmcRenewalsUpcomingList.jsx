@@ -4,6 +4,7 @@ import { useAnalyticsQuery } from "../hooks/useAnalyticsQuery";
 import { getAmcRenewalsUpcoming } from "../api/analyticsApi";
 import ChartSectionCard from "./ChartSectionCard";
 import { formatDate } from "../../../utils/date.utils";
+import { statusTagColor } from "../../../theme/status";
 
 const DAY_WINDOW_OPTIONS = [
   { value: 7, label: "Next 7 days" },
@@ -42,8 +43,8 @@ function AmcRenewalsUpcomingList() {
             <div className="flex w-full items-center justify-between">
               <span>{renewal.customerName}</span>
               <span className="flex items-center gap-2">
-                <Tag color="blue">{formatDate(renewal.renewalDate)}</Tag>
-                <span className="text-gray-500">
+                <Tag color={statusTagColor("followUp", "upcoming")}>{formatDate(renewal.renewalDate)}</Tag>
+                <span className="text-ink-500">
                   {renewal.amount != null ? renewal.amount.toLocaleString() : "—"}
                 </span>
               </span>

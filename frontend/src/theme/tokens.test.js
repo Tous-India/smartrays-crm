@@ -1,3 +1,5 @@
+import process from "node:process";
+import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { navy, green, ink, tones } from "./tokens";

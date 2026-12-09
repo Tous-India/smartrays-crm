@@ -3,6 +3,7 @@ import { Circle, CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMa
 import "leaflet/dist/leaflet.css";
 import { MAP_TILES } from "../../../constants/mapTiles.constants";
 import KeepMapSized from "../../../components/KeepMapSized";
+import { VISIT_MAP_COLORS as COLORS } from "../constants/visit.constants";
 
 /**
  * A site visit on the map (2026-10-22): the site and its geofence circle,
@@ -10,7 +11,6 @@ import KeepMapSized from "../../../components/KeepMapSized";
  * photo happened. With `onPick`, a click places the site instead (assigning a
  * visit). Free OpenStreetMap tiles, the same provider as the Live Map (§11.11).
  */
-const COLORS = { site: "#163b78", route: "#64748b", arrived: "#1971c2", done: "#2f9e44", photo: "#9c36b5" };
 
 function FitTo({ points }) {
   const map = useMap();

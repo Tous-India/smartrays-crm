@@ -24,7 +24,7 @@ function LeaveBalanceCard({ employeeId, title = "Your Paid Leave Balance This Mo
         value={balance?.paidLeaveUsed ?? 0}
         suffix={`/ ${balance?.paidLeaveLimit ?? 1} used`}
       />
-      <div className="mt-1 text-sm text-gray-500">
+      <div className="mt-1 text-sm text-ink-500">
         {balance?.paidLeaveRemaining ?? 1} remaining this month
       </div>
     </Card>

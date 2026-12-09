@@ -120,7 +120,7 @@ function AttendanceTimeline({
             <Tag color={ATTENDANCE_STATUS_COLORS[status]}>{ATTENDANCE_STATUS_LABELS[status]}</Tag>
             {record.isManuallyAdjusted && (
               <Tooltip title="Manually adjusted by admin — not a verified self-check-in">
-                <ExclamationCircleFilled data-testid={`manual-marker-${record._id}`} className="text-amber-600" />
+                <ExclamationCircleFilled data-testid={`manual-marker-${record._id}`} className="text-warning-fg" />
               </Tooltip>
             )}
           </Space>

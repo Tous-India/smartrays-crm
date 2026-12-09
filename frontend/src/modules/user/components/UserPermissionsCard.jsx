@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Button, Tag } from "antd";
 import { getPermissionRegistry, getUserPermissions, getRoleTemplate } from "../../permission/api/permissionApi";
 import WidgetCard from "../../dashboard/widgets/WidgetCard";
+import { tones } from "../../../theme/tokens";
 
 /**
  * A compact "what's different from the role default" summary, not the full
@@ -74,7 +75,7 @@ function UserPermissionsCard({ user }) {
   if (user.role === "admin") {
     return (
       <WidgetCard title="Permissions" isLoading={false} error={null} isEmpty={false}>
-        <div className="text-sm text-gray-500">Admin bypasses every permission check — nothing to override.</div>
+        <div className="text-sm text-ink-500">Admin bypasses every permission check — nothing to override.</div>
       </WidgetCard>
     );
   }
@@ -89,7 +90,7 @@ function UserPermissionsCard({ user }) {
     >
       <div className="flex flex-wrap gap-2">
         {overrides.map(({ moduleName, action, granted }) => (
-          <Tag key={`${moduleName}.${action}`} color={granted ? "green" : "red"}>
+          <Tag key={`${moduleName}.${action}`} color={granted ? tones.success.tag : tones.danger.tag}>
             {moduleName}.{action}: {granted ? "Granted" : "Revoked"}
           </Tag>
         ))}

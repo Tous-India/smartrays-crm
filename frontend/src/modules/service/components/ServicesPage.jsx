@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { Alert, Badge, Button, Empty, Result, Spin, App } from "antd";
+import { Button, Result, Skeleton, App } from "antd";
+import PageHeader from "../../../components/ui/PageHeader";
+import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { PlusOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import { usePermission } from "../../../hooks/usePermission";
@@ -95,13 +97,21 @@ function ServicesPage() {
   }
 
   const renderColumn = (title, items, testId) => (
-    <section className="min-w-0 rounded border border-gray-200 bg-gray-50 p-3" data-testid={testId}>
-      <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
+    <section className="min-w-0 rounded-xl border border-ink-200 bg-ink-50 p-3 sm:p-4" data-testid={testId}>
+      <h2 className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-ink-900">
         {title}
-        <Badge count={items.length} showZero color={title === "To Do" ? "#1677ff" : "#52c41a"} />
+        {/* Count pill in the design-system tones (no "service" domain in
+            theme/status.js: to do = info, completed = success). */}
+        <span
+          className={`inline-flex min-w-6 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums ${
+            title === "To Do" ? "bg-info-bg text-info-fg" : "bg-success-bg text-success-fg"
+          }`}
+        >
+          {items.length}
+        </span>
       </h2>
       {items.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={title === "To Do" ? "Nothing to do" : "Nothing completed yet"} />
+        <EmptyState compact title={title === "To Do" ? "Nothing to do" : "Nothing completed yet"} />
       ) : (
         <div className="flex flex-col gap-2">
           {items.map((service) => (
@@ -123,20 +133,27 @@ function ServicesPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="m-0 text-lg font-semibold">Services</h1>
-        <PermissionGate module="services" action="create">
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setModal({ mode: "create" })}>
-            New Service
-          </Button>
-        </PermissionGate>
-      </div>
+      <PageHeader
+        title="Services"
+        description="Service jobs to do and done, who has each one, and their checklists."
+        extra={
+          <PermissionGate module="services" action="create">
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setModal({ mode: "create" })}>
+              New Service
+            </Button>
+          </PermissionGate>
+        }
+      />
 
       {error ? (
-        <Alert type="error" showIcon message="Could not load services" description="Please try again." />
+        <ErrorState message="Could not load services. Please try again." />
       ) : isLoading ? (
-        <div className="flex h-48 items-center justify-center">
-          <Spin />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy="true">
+          {[0, 1].map((i) => (
+            <div key={i} className="rounded-xl border border-ink-200 bg-ink-50 p-4">
+              <Skeleton active paragraph={{ rows: 4 }} />
+            </div>
+          ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

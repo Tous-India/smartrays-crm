@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Alert, Button, Empty, Segmented, Spin, Tag } from "antd";
+import { Segmented, Tag } from "antd";
+import PageHeader from "../../../components/ui/PageHeader";
+import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { usePermission } from "../../../hooks/usePermission";
 import { useIsPhone } from "../../../hooks/useIsPhone";
 import { listComplaints } from "../api/complaintApi";
@@ -43,23 +45,23 @@ function ComplaintRow({ row, onOpen }) {
         data-number={row.number}
         data-unassigned={unassigned ? "true" : "false"}
         onClick={() => onOpen(row._id)}
-        className={`flex w-full items-start justify-between gap-3 rounded-xl border bg-white p-4 text-left hover:border-brand-navy ${
-          unassigned ? "border-l-4 border-red-300 border-l-red-600 bg-red-50/40" : "border-gray-200"
+        className={`flex w-full items-start justify-between gap-3 rounded-xl border p-4 text-left shadow-card transition-shadow hover:border-navy-300 hover:shadow-raised ${
+          unassigned ? "border-l-4 border-danger-border border-l-danger-solid bg-danger-bg" : "border-ink-200 bg-white"
         }`}
       >
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-x-2 font-semibold">
-            <span>{row.number}</span>
+          <p className="mb-0.5 flex flex-wrap items-center gap-x-2 font-semibold text-ink-900">
+            <span className="text-ink-500 tabular-nums">{row.number}</span>
             <span>{row.customerName || row.companyName || row.contactName || "Customer"}</span>
           </p>
-          <p className="text-sm text-gray-600">{row.contactPhone}</p>
-          <p className="truncate text-gray-700">{row.description}</p>
-          <p className="text-sm text-gray-500">
+          <p className="mb-1 text-sm text-ink-600 tabular-nums">{row.contactPhone}</p>
+          <p className="mb-1 truncate text-ink-700">{row.description}</p>
+          <p className="mb-0 text-xs text-ink-500">
             {timeAgo(row.createdAt)}
             {row.assigneeName && ` · ${row.assigneeName}`}
             {row.visitDate && ` · visit ${formatDate(row.visitDate)}`}
           </p>
-          {overdue && <p className="text-sm font-semibold text-red-700">Visit date has passed</p>}
+          {overdue && <p className="mb-0 mt-1 text-sm font-semibold text-danger-fg">Visit date has passed</p>}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Tag color={STAFF_STATUS[row.status]?.color} className="!mr-0">
@@ -108,19 +110,17 @@ function ComplaintsPage() {
   const shown = useMemo(() => rows.filter(filters.find((f) => f.value === filter)?.match || (() => true)), [rows, filter, filters]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{canSeeAll ? "Complaints" : "My complaints"}</h1>
-          <p className="text-gray-500">
-            {canSeeAll
-              ? "From the public complaint form. Assign each one to a technician."
-              : "Complaints assigned to you. Tap one to call the customer and update it."}
-          </p>
-        </div>
-        {canAssign && <ShareComplaintLinkButton />}
-      </div>
-
+    <div>
+      <PageHeader
+        title={canSeeAll ? "Complaints" : "My complaints"}
+        description={
+          canSeeAll
+            ? "From the public complaint form. Assign each one to a technician."
+            : "Complaints assigned to you. Tap one to call the customer and update it."
+        }
+        extra={canAssign ? <ShareComplaintLinkButton /> : null}
+      />
+      <div className="space-y-4">
       {/* Four full labels do not fit across a phone: there they scroll sideways
           instead of being cut to "Unass…". */}
       <div className={isPhone ? "-mx-1 overflow-x-auto px-1 pb-1" : ""}>
@@ -133,21 +133,29 @@ function ComplaintsPage() {
         />
       </div>
 
-      {error && <Alert type="error" showIcon message="Could not load complaints" action={<Button onClick={load}>Try again</Button>} />}
+      {error && <ErrorState message="Could not load complaints" onRetry={load} />}
 
       {isLoading ? (
-        <div className="py-16 text-center">
-          <Spin />
+        <div className="space-y-2" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            // Plain blocks, not Ant Skeleton: its paragraph is a <ul>/<li>.
+            <div key={i} className="space-y-2 rounded-xl border border-ink-200 p-4">
+              <div className="h-4 w-2/5 animate-pulse rounded bg-ink-100" />
+              <div className="h-3 w-3/4 animate-pulse rounded bg-ink-100" />
+              <div className="h-3 w-1/2 animate-pulse rounded bg-ink-100" />
+            </div>
+          ))}
         </div>
-      ) : shown.length === 0 ? (
-        <Empty description={filter === "unassigned" ? "Nothing waiting — everything is assigned." : "Nothing here."} className="py-10" />
+      ) : error ? null : shown.length === 0 ? (
+        <EmptyState title={filter === "unassigned" ? "Nothing waiting — everything is assigned." : "Nothing here."} />
       ) : (
-        <ul className="space-y-2">
+        <ul className="m-0 list-none space-y-2 p-0">
           {shown.map((row) => (
             <ComplaintRow key={row._id} row={row} onOpen={(id) => navigate(`/complaints/${id}`)} />
           ))}
         </ul>
       )}
+      </div>
     </div>
   );
 }

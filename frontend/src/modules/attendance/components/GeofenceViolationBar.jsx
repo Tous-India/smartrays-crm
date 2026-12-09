@@ -41,7 +41,7 @@ const CHIP = {
   [GEOFENCE_STATE.NO_DATA]: {
     color: "default",
     icon: <QuestionCircleOutlined />,
-    className: "!border-dashed !text-gray-500",
+    className: "!border-dashed !text-ink-500",
   },
   [GEOFENCE_STATE.IN_PROGRESS]: { color: "processing", icon: <SyncOutlined />, className: "" },
   [GEOFENCE_STATE.WITHIN_RANGE]: { color: "success", icon: <CheckCircleOutlined />, className: "" },

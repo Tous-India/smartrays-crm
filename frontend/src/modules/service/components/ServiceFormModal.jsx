@@ -96,6 +96,7 @@ function ServiceFormModal({ open, mode, initialService, onCancel, onSubmit, isSu
           <Input.TextArea rows={3} maxLength={2000} />
         </Form.Item>
 
+        <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
         <Form.Item label="Assign to" name="assignedToId" rules={[{ required: true, message: "Choose who does this" }]}>
           <Select
             showSearch
@@ -110,11 +111,12 @@ function ServiceFormModal({ open, mode, initialService, onCancel, onSubmit, isSu
         <Form.Item label="Due date" name="dueDate">
           <DatePicker style={{ width: "100%" }} format="YYYY-MM-DD" />
         </Form.Item>
+        </div>
 
         <Form.List name="subtasks">
           {(fields, { add, remove }) => (
             <div className="mb-4">
-              <div className="mb-2 text-sm">Subtasks</div>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-500">Subtasks</div>
               {fields.map((field) => (
                 <div key={field.key} className="mb-2 flex items-center gap-2">
                   <Form.Item name={[field.name, "isDone"]} valuePropName="checked" noStyle>

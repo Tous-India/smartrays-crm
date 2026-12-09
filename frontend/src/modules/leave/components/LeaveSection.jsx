@@ -7,6 +7,8 @@ import LeaveRequestModal from "./LeaveRequestModal";
 import LeaveDeclineModal from "./LeaveDeclineModal";
 import LeaveBalanceCard from "./LeaveBalanceCard";
 import LeaveApprovalCards from "./LeaveApprovalCards";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { tones } from "../../../theme/tokens";
 import LeaveAdminStats from "./LeaveAdminStats";
 import {
   DATE_RANGE_OPTIONS,
@@ -418,7 +420,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
       title: "Half Day",
       dataIndex: "isHalfDay",
       width: 110,
-      render: (isHalfDay) => (isHalfDay ? <Tag color="cyan">Half Day</Tag> : "No"),
+      render: (isHalfDay) => (isHalfDay ? <Tag color={tones.teal.tag}>Half Day</Tag> : "No"),
     },
     {
       title: "Status",
@@ -428,7 +430,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
         <Space direction="vertical" size={0}>
           <Tag color={LEAVE_STATUS_COLORS[status]}>{LEAVE_STATUS_LABELS[status]}</Tag>
           {status === "rejected" && leave.declineReason && (
-            <span className="text-xs text-gray-400">{leave.declineReason}</span>
+            <span className="text-xs text-ink-500">{leave.declineReason}</span>
           )}
         </Space>
       ),
@@ -437,7 +439,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
       title: "Double Deduction",
       dataIndex: "isDoubleDeduction",
       width: 150,
-      render: (isDoubleDeduction) => (isDoubleDeduction ? <Tag color="red">Yes (2x)</Tag> : "No"),
+      render: (isDoubleDeduction) => (isDoubleDeduction ? <Tag color={tones.danger.tag}>Yes (2x)</Tag> : "No"),
     },
     {
       // A real column now, not an expandable row (§7.5f, 2026-08-04) — the
@@ -613,7 +615,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
           button, pushing the filters onto a second line. The button moves
           into the filter row instead, so filters and actions share one row. */}
       {!isAdmin && (
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
         {/* Plain flex, not `Space`: a Space item is content-sized, which would
             stop the Segmented's scroll wrapper shrinking at narrow widths. */}
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -644,7 +646,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
           (200+200+160+140 = 700px) so the export block wrapped onto a second
           row. `flex-wrap` stays, so narrow widths wrap rather than overflow. */}
       {isAdmin && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
           <Select
             aria-label="Employee"
             value={adminFilters.employeeId}
@@ -735,6 +737,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
               dataSource={tableRows}
               loading={isLoading}
               scroll={{ x: "max-content" }}
+              locale={{ emptyText: <EmptyState compact title="No leave requests here" /> }}
             />
           )}
         </>

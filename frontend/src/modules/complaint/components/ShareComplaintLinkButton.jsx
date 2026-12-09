@@ -48,14 +48,14 @@ function ShareComplaintLinkButton({ customerId, phone, customerName, size }) {
 
       {isOpen && (
         <Modal open onCancel={() => setIsOpen(false)} footer={null} title="Share complaint link" width={460}>
-          <p className="mb-2 text-gray-600">
+          <p className="mb-2 text-ink-600">
             {customerName
               ? `${customerName}'s own link: the form opens with their details filled in.`
               : "Customers tell us about a problem — or a new requirement — without logging in."}
           </p>
           {url ? (
             <>
-              <div className="mb-4 break-all rounded-lg bg-gray-50 px-3 py-2 text-sm" data-testid="complaint-link-url">
+              <div className="mb-4 break-all rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-sm text-ink-800" data-testid="complaint-link-url">
                 {text}
               </div>
               <div className="flex flex-col gap-2">

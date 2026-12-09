@@ -47,7 +47,7 @@ function PersonalAttendanceView() {
           was squeezed to an icon stub and the export controls ran off the
           page. Same fix as the other control rows (TeamAttendanceView,
           PaymentsListPage): let it wrap. */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
         <DatePicker picker="month" value={month} allowClear={false} onChange={(value) => setMonth(value || dayjs())} />
         <ReportDownloadButton module="attendance" filters={{ from, to }} filenamePrefix="my-attendance" />
       </div>

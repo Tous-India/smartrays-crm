@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, Switch, Typography, App } from "antd";
+import { Switch, Typography, App } from "antd";
+import SectionCard from "../../../components/ui/SectionCard";
 import { setCanEditOwnProfile } from "../api/selfApi";
 
 const { Text } = Typography;
@@ -36,7 +37,7 @@ function UserSelfEditCard({ user, onChanged }) {
   }
 
   return (
-    <Card title="Profile editing" className="mb-6 app-elevated-card">
+    <SectionCard title="Profile editing" className="mt-4 !h-auto">
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="font-medium">Let them edit their own name and phone</div>
@@ -51,7 +52,7 @@ function UserSelfEditCard({ user, onChanged }) {
           onChange={handleToggle}
         />
       </div>
-    </Card>
+    </SectionCard>
   );
 }
 

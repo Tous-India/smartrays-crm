@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
-import { Alert, Card, Table, Tag, Typography } from "antd";
+import { Table, Tag } from "antd";
 import { fetchLocationConsents } from "../api/locationApi";
-
-const { Text } = Typography;
+import SectionCard from "../../../components/ui/SectionCard";
+import { statusTagColor } from "../../../theme/status";
 
 /**
  * Who has agreed to shift tracking (§7.73). Lives on the Live Map tab, next
@@ -14,8 +14,10 @@ const { Text } = Typography;
  * here.
  */
 const DECISION_TAGS = {
-  granted: { color: "green", label: "Granted" },
-  declined: { color: "red", label: "Declined" },
+  // No "consent" domain in theme/status.js: granted reads like an approval,
+  // declined like a rejection, so the leave tones are used.
+  granted: { color: statusTagColor("leave", "approved"), label: "Granted" },
+  declined: { color: statusTagColor("leave", "rejected"), label: "Declined" },
 };
 
 function LocationConsentPanel() {
@@ -81,22 +83,13 @@ function LocationConsentPanel() {
   ];
 
   return (
-    <Card
-      size="small"
-      className="app-elevated-card"
+    <SectionCard
       data-testid="location-consent-panel"
-      title={
-        <div className="flex flex-wrap items-baseline gap-2">
-          <span>Location tracking consent</span>
-          <Text type="secondary" className="text-xs font-normal">
-            the latest answer each person gave the app&apos;s disclosure
-          </Text>
-        </div>
-      }
+      title="Location tracking consent"
+      subtitle="The latest answer each person gave the app's disclosure"
+      error={error ? "Could not load consent records" : null}
     >
-      {error ? (
-        <Alert type="error" showIcon message="Could not load consent records" />
-      ) : (
+      {!error && (
         <Table
           rowKey="employeeId"
           size="small"
@@ -107,7 +100,7 @@ function LocationConsentPanel() {
           scroll={{ x: "max-content" }}
         />
       )}
-    </Card>
+    </SectionCard>
   );
 }
 

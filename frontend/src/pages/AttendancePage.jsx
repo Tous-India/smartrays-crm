@@ -12,6 +12,7 @@ import useSessionStore from "../store/sessionStore";
 import { can } from "../utils/permission.utils";
 import canViewLocationMaps from "../modules/location/locationAccess";
 import { useIsPhone } from "../hooks/useIsPhone";
+import PageHeader from "../components/ui/PageHeader";
 
 /**
  * `/attendance` — the single home for attendance AND leave (§B, 2026-08-05).
@@ -142,7 +143,18 @@ function AttendancePage() {
         )
       : undefined;
 
-  return <Tabs activeKey={activeKey} onChange={setActiveKey} items={items} destroyOnHidden renderTabBar={renderTabBar} />;
+  const description = isAdmin
+    ? "Who is at work today, leave to approve, where the team is, and the monthly report."
+    : canViewTeamAttendance
+      ? "Your attendance, your team's, and their leave in one place."
+      : "Check in and out, and see your attendance for the month.";
+
+  return (
+    <>
+      <PageHeader title="Attendance" description={description} className="!mb-2" />
+      <Tabs activeKey={activeKey} onChange={setActiveKey} items={items} destroyOnHidden renderTabBar={renderTabBar} />
+    </>
+  );
 }
 
 export default AttendancePage;

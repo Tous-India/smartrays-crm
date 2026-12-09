@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Table, Button, Popconfirm, Space, App, Tag, Select, Switch, Tooltip } from "antd";
+import { statusTagColor } from "../../../theme/status";
 import { PlusOutlined, EditOutlined, DeleteOutlined, TeamOutlined } from "@ant-design/icons";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useTeams from "../hooks/useTeams";
@@ -134,7 +135,7 @@ function TeamManagementPage() {
     {
       title: "Status",
       dataIndex: "isActive",
-      render: (isActive) => <Tag color={isActive ? "green" : "default"}>{isActive ? "Active" : "Inactive"}</Tag>,
+      render: (isActive) => <Tag color={statusTagColor("customer", isActive ? "active" : "inactive")}>{isActive ? "Active" : "Inactive"}</Tag>,
     },
     {
       title: "Actions",
@@ -185,7 +186,26 @@ function TeamManagementPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="m-0 text-lg font-semibold text-ink-900">Teams</h2>
+          <p className="mb-0 mt-0.5 text-sm text-ink-600">Departments and groups, who leads each, and who is in them.</p>
+        </div>
+        {canManage && (
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              setEditingTeam(null);
+              setIsFormOpen(true);
+            }}
+          >
+            Create Team
+          </Button>
+        )}
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
         <Space wrap>
           <Select
             allowClear
@@ -207,19 +227,6 @@ function TeamManagementPage() {
             ]}
           />
         </Space>
-
-        {canManage && (
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => {
-              setEditingTeam(null);
-              setIsFormOpen(true);
-            }}
-          >
-            Create Team
-          </Button>
-        )}
       </div>
 
       {/* Seven columns; +311px of page overflow at 390 without this. Same
@@ -231,6 +238,7 @@ function TeamManagementPage() {
         dataSource={teams}
         columns={columns}
         scroll={{ x: "max-content" }}
+        sticky={{ offsetHeader: 64 }}
       />
 
       <TeamFormModal

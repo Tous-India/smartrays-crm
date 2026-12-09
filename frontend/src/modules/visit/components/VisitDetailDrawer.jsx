@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { App, Drawer, Empty, Spin, Tag } from "antd";
+import { App, Drawer, Skeleton, Tag } from "antd";
+import { EmptyState } from "../../../components/ui/SectionCard";
 import { getVisit } from "../api/visitApi";
 import { fetchLocationHistory } from "../../location/api/locationApi";
-import { VISIT_STATUS, explainVisit } from "../constants/visit.constants";
+import { VISIT_STATUS, VISIT_MAP_COLORS as MAP_COLORS, explainVisit } from "../constants/visit.constants";
 import VisitMap from "./VisitMap";
 import { formatDateTime } from "../../../utils/date.utils";
 
@@ -47,34 +48,34 @@ function VisitDetailDrawer({ visitId, onClose }) {
   return (
     <Drawer open onClose={onClose} width={isNarrow ? "100%" : 640} title={visit ? `${visit.assignee.name} · ${visit.customer.companyName}` : "Site visit"} extra={visit && <Tag color={VISIT_STATUS[visit.status]?.color}>{VISIT_STATUS[visit.status]?.label}</Tag>}>
       {!visit ? (
-        <div className="py-16 text-center"><Spin /></div>
+        <Skeleton active paragraph={{ rows: 6 }} />
       ) : (
         <div className="space-y-4">
           <div>
             <div className="text-base font-semibold">{visit.purpose}</div>
-            {visit.siteAddress && <div className="text-gray-500">{visit.siteAddress}</div>}
-            <div className="mt-2 rounded-lg bg-gray-50 px-3 py-2" data-testid="visit-explanation">{explainVisit(visit)}</div>
+            {visit.siteAddress && <div className="text-ink-500">{visit.siteAddress}</div>}
+            <div className="mt-2 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-ink-800" data-testid="visit-explanation">{explainVisit(visit)}</div>
           </div>
 
           <VisitMap site={visit.site} radiusMeters={visit.radiusMeters} route={route} arrival={visit.arrival} completion={visit.completion} photos={visit.photos} height={isNarrow ? 280 : 340} />
-          <div className="flex flex-wrap gap-3 text-xs text-gray-500">
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: "#163b78" }} />Site ({visit.radiusMeters} m)</span>
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: "#64748b" }} />Route that day</span>
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: "#1971c2" }} />Arrived</span>
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: "#2f9e44" }} />Done</span>
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: "#9c36b5" }} />Photos</span>
+          <div className="flex flex-wrap gap-3 text-xs text-ink-500">
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: MAP_COLORS.site }} />Site ({visit.radiusMeters} m)</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: MAP_COLORS.route }} />Route that day</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: MAP_COLORS.arrived }} />Arrived</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: MAP_COLORS.done }} />Done</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: MAP_COLORS.photo }} />Photos</span>
           </div>
 
           <div>
             <div className="mb-2 font-semibold">Site photos</div>
             {visit.photos.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No photos" />
+              <EmptyState compact title="No photos" />
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {visit.photos.map((photo, index) => (
                   <a key={photo._id} href={photo.url} target="_blank" rel="noopener noreferrer" className="block">
                     <img src={photo.url} alt={`Site photo ${index + 1}`} className="aspect-square w-full rounded-lg object-cover" />
-                    <div className="mt-1 text-xs text-gray-600">{time(photo.takenAt)} · {photo.distanceMeters} m from site</div>
+                    <div className="mt-1 text-xs text-ink-600">{time(photo.takenAt)} · {photo.distanceMeters} m from site</div>
                   </a>
                 ))}
               </div>

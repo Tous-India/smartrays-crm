@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { Card } from "antd";
+import SectionCard from "../../../components/ui/SectionCard";
 
 /**
  * Plain fields straight off the already-fetched `user` record
@@ -18,23 +18,23 @@ import { Card } from "antd";
  */
 function UserBasicInfoCard({ user, managerName }) {
   return (
-    <Card size="small" title={<span className="text-sm font-medium">Basic Info</span>} className="h-full">
+    <SectionCard title="Basic Info">
       <div className="flex flex-col gap-2 text-sm">
         <div>
-          <span className="text-gray-500">Email:</span> {user.email}
+          <span className="text-ink-500">Email:</span> {user.email}
         </div>
         <div>
-          <span className="text-gray-500">Phone:</span> {user.phone || "—"}
+          <span className="text-ink-500">Phone:</span> {user.phone || "—"}
         </div>
         <div>
-          <span className="text-gray-500">Manager:</span> {managerName || "—"}
+          <span className="text-ink-500">Manager:</span> {managerName || "—"}
         </div>
         <div>
-          <span className="text-gray-500">Joined:</span>{" "}
+          <span className="text-ink-500">Joined:</span>{" "}
           {user.createdAt ? dayjs(user.createdAt).format("DD MMM YYYY") : "—"}
         </div>
       </div>
-    </Card>
+    </SectionCard>
   );
 }
 

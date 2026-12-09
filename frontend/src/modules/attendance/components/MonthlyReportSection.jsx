@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { Alert, Card, DatePicker, Segmented, Table, Tooltip, Typography } from "antd";
+import { Alert, DatePicker, Segmented, Table, Tooltip, Typography } from "antd";
 import { getMonthlyReport } from "../../payroll/api/payrollApi";
 
 const { Text } = Typography;
@@ -335,7 +335,7 @@ function MonthlyReportSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card size="small">
+      <div className="rounded-xl border border-ink-200 bg-ink-50 p-3 sm:px-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {/* `flex-1 min-w-0` lets the (now longer) subheading wrap INSIDE this
               block rather than widening it until the filter control is pushed
@@ -345,7 +345,7 @@ function MonthlyReportSection() {
               fixed-width sibling (PayrollYearView, 2026-09-19), so there the
               block takes the full row instead. */}
           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-            <div className="font-semibold">Monthly Report</div>
+            <div className="text-[15px] font-semibold text-ink-900">Monthly Report</div>
             <Text type="secondary" className="text-xs">
               {month.format("MMMM YYYY")} · <strong>Absent counts leave days</strong>, not
               roster-marked attendance · per-day rate is the <strong>monthly</strong> base salary ÷{" "}
@@ -380,7 +380,7 @@ function MonthlyReportSection() {
             )}
           </div>
         </div>
-      </Card>
+      </div>
 
       {error && <Alert type="error" showIcon message={error} />}
 
@@ -404,6 +404,7 @@ function MonthlyReportSection() {
         // horizontal scroll belongs to the table that is too wide, not to the
         // page around it.
         scroll={{ x: "max-content" }}
+        sticky={{ offsetHeader: 64 }}
         locale={{ emptyText: "No employees to report on for this month." }}
       />
 

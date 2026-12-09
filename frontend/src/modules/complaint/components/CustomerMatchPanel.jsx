@@ -50,7 +50,7 @@ function CustomerMatchPanel({ complaint, onChange }) {
   if (customer) {
     return (
       <div className="mb-2 space-y-2">
-        <p className="rounded-lg bg-green-50 px-3 py-2 text-green-900">
+        <p className="mb-0 rounded-lg border border-success-border bg-success-bg px-3 py-2 text-success-fg">
           Existing customer: {customer.companyName}
           {customer.commissioningDate ? `, installed ${formatDate(customer.commissioningDate)}` : ""}
           {complaint.canAssign && (
@@ -70,8 +70,8 @@ function CustomerMatchPanel({ complaint, onChange }) {
   }
 
   return (
-    <div className="mb-2 space-y-2 rounded-lg bg-amber-50 px-3 py-2">
-      <p className="text-gray-800">Not matched to an existing customer.</p>
+    <div className="mb-2 space-y-2 rounded-lg border border-warning-border bg-warning-bg px-3 py-2">
+      <p className="mb-0 text-ink-800">Not matched to an existing customer.</p>
       {complaint.companyName && <p className="font-semibold">They typed: {complaint.companyName}</p>}
       {complaint.canAssign && (
         <>

@@ -80,6 +80,7 @@ function TeamFormModal({ open, mode, initialTeam, users, onCancel, onSubmit, isS
           <Input placeholder='e.g. "North Sales Team"' />
         </Form.Item>
 
+        <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
         <Form.Item label="Type" name="type">
           <Select allowClear showSearch optionFilterProp="label" options={typeOptions} placeholder="Select a type (optional)" />
         </Form.Item>
@@ -91,6 +92,7 @@ function TeamFormModal({ open, mode, initialTeam, users, onCancel, onSubmit, isS
         >
           <Select showSearch optionFilterProp="label" options={headOptions} placeholder="Select a manager or admin" />
         </Form.Item>
+        </div>
       </Form>
     </Modal>
   );

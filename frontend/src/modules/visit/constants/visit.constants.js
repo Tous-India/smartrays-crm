@@ -1,4 +1,5 @@
 import { statusTagColor } from "../../../theme/status";
+import { ink, navy, tones } from "../../../theme/tokens";
 import { formatDate, formatTime } from "../../../utils/date.utils";
 // Verified site visits (2026-10-22): the five words the office sees, and one
 // plain sentence explaining each — computed by the server from where the
@@ -36,3 +37,13 @@ export function explainVisit(visit) {
       return "Not started yet.";
   }
 }
+
+// The visit map's marker and line colours (UI redesign 2026-12), from the
+// design tokens. The map and the drawer's legend both read this one map.
+export const VISIT_MAP_COLORS = {
+  site: navy[700],
+  route: ink[500],
+  arrived: tones.info.solid,
+  done: tones.success.solid,
+  photo: tones.teal.solid,
+};

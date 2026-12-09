@@ -126,14 +126,14 @@ function PermissionMatrix({
           flex-direction: column;
           gap: 8px;
           padding: 12px 14px;
-          border: 1px solid #f0f0f0;
+          border: 1px solid #e4e9f0; /* ink-200 */
           border-radius: 8px;
           background: #fff;
           min-width: 0;
         }
         .permission-row[data-changed="true"] {
-          border-color: #ffd666;
-          background: #fffdf5;
+          border-color: #fedf89; /* warning border */
+          background: #fffaeb; /* warning bg */
         }
 
         /*
@@ -197,11 +197,11 @@ function PermissionMatrix({
           gap: 6px;
           height: 24px;
           padding: 0 8px;
-          border: 1px dashed #d9d9d9;
+          border: 1px dashed #cfd6e0; /* ink-300 */
           border-radius: 6px;
-          color: #bfbfbf;
+          color: #667085; /* ink-500 */
           font-size: 12px;
-          background: #fafafa;
+          background: #f8fafc; /* ink-50 */
           overflow: hidden;
           white-space: nowrap;
           text-overflow: ellipsis;
@@ -217,10 +217,10 @@ function PermissionMatrix({
           min-width: 0;
         }
         .permission-chip {
-          border: 1px solid #d9d9d9;
+          border: 1px solid #cfd6e0; /* ink-300 */
           border-radius: 999px;
           background: #fff;
-          color: #595959;
+          color: #475467; /* ink-600 */
           font-size: 12px;
           line-height: 1.4;
           padding: 3px 10px;
@@ -230,10 +230,10 @@ function PermissionMatrix({
           text-overflow: ellipsis;
           white-space: nowrap;
         }
-        .permission-chip:hover:not(:disabled) { border-color: #1f3a8a; color: #1f3a8a; }
+        .permission-chip:hover:not(:disabled) { border-color: #163b78; color: #163b78; }
         .permission-chip--on {
-          background: #1f3a8a;
-          border-color: #1f3a8a;
+          background: #163b78;
+          border-color: #163b78;
           color: #fff;
           font-weight: 500;
         }

@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
-import { Card, List, Tag, Empty, Spin, Alert, Avatar, Typography } from "antd";
+import { List, Tag, Avatar, Typography } from "antd";
 import { UserOutlined } from "@ant-design/icons";
 import { getMyTeam } from "../modules/team/api/teamApi";
+import PageHeader from "../components/ui/PageHeader";
+import SectionCard, { EmptyState } from "../components/ui/SectionCard";
+import { tones } from "../theme/tokens";
 
 const { Text } = Typography;
 
@@ -45,20 +48,33 @@ function EmployeeTeamPage() {
     };
   }, []);
 
+  const header = <PageHeader title="My team" description="The people you work with and how to reach them." />;
+
   if (isLoading) {
     return (
-      <div className="flex justify-center py-10">
-        <Spin />
-      </div>
+      <>
+        {header}
+        <SectionCard isLoading />
+      </>
     );
   }
 
   if (error) {
-    return <Alert type="error" showIcon message="Could not load your team" description="Please try again." />;
+    return (
+      <>
+        {header}
+        <SectionCard error="Could not load your team. Please try again." />
+      </>
+    );
   }
 
   if (!team) {
-    return <Empty description="You're not assigned to a team yet" />;
+    return (
+      <>
+        {header}
+        <EmptyState title="You're not assigned to a team yet" />
+      </>
+    );
   }
 
   const people = [
@@ -67,7 +83,9 @@ function EmployeeTeamPage() {
   ];
 
   return (
-    <Card title={team.name} className="app-elevated-card">
+    <>
+    {header}
+    <SectionCard title={team.name} className="!h-auto">
       <List
         dataSource={people}
         locale={{ emptyText: "No teammates yet" }}
@@ -77,7 +95,7 @@ function EmployeeTeamPage() {
               avatar={<Avatar src={person.photo || undefined} icon={<UserOutlined />} />}
               title={
                 <span>
-                  {person.name} {person.isHead && <Tag color="blue">Team head</Tag>}
+                  {person.name} {person.isHead && <Tag color={tones.info.tag}>Team head</Tag>}
                 </span>
               }
               description={
@@ -91,7 +109,8 @@ function EmployeeTeamPage() {
           </List.Item>
         )}
       />
-    </Card>
+    </SectionCard>
+    </>
   );
 }
 

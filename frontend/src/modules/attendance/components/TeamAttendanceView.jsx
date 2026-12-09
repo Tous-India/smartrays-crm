@@ -67,7 +67,7 @@ function TeamAttendanceView() {
         peopleCount={selectedEmployeeId ? 1 : Math.max(1, employeeOptions.length - 1)}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
         {/* `wrap`: the three pickers are 439px together — the outer row wraps
             but this Space did not, and pushed the page +90px at 390. */}
         <Space wrap>

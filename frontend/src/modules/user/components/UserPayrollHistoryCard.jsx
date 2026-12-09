@@ -4,6 +4,7 @@ import { List } from "antd";
 import dayjs from "dayjs";
 import { listPayroll } from "../../payroll/api/payrollApi";
 import WidgetCard from "../../dashboard/widgets/WidgetCard";
+import { money } from "../../../utils/currency.utils";
 
 /**
  * Admin-only (gated by the caller — see `UserDetailPage`'s own admin check
@@ -75,10 +76,10 @@ function UserPayrollHistoryCard({ userId }) {
               <Link to={`/payroll/${record._id}/payslip`}>{monthLabel(record)}</Link>
             ) : (
               <span>
-                {monthLabel(record)} <span className="text-xs text-gray-500">Not final yet</span>
+                {monthLabel(record)} <span className="text-xs text-ink-500">Not final yet</span>
               </span>
             )}
-            <span className="text-sm text-gray-500">₹{record.netAmount?.toLocaleString()}</span>
+            <span className="text-sm text-ink-600 tabular-nums">{money(record.netAmount)}</span>
           </List.Item>
         )}
       />

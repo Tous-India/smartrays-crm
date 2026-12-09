@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Alert, Button, DatePicker, Empty, Result, Spin, Tag } from "antd";
+import { Button, DatePicker, Result, Tag } from "antd";
+import PageHeader from "../../../components/ui/PageHeader";
+import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
+import { statusTagColor } from "../../../theme/status";
 import { LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { usePermission } from "../../../hooks/usePermission";
@@ -56,47 +59,57 @@ function VisitsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Site visits</h1>
-          <span className="text-gray-500">Checked by the phone's location — not by what anyone reports.</span>
-        </div>
-        {canAssign && (
-          <Button type="primary" icon={<PlusOutlined />} size="large" onClick={() => setIsAssigning(true)}>
-            Assign a visit
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        className="!mb-2"
+        title="Site visits"
+        description="Checked by the phone's location — not by what anyone reports."
+        extra={
+          canAssign ? (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsAssigning(true)}>
+              Assign a visit
+            </Button>
+          ) : null
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
         <Button icon={<LeftOutlined />} onClick={() => setDate((d) => d.subtract(1, "day"))} aria-label="Previous day" />
         <DatePicker value={date} onChange={(value) => value && setDate(value)} allowClear={false} format="ddd, DD MMM YYYY" />
         <Button icon={<RightOutlined />} onClick={() => setDate((d) => d.add(1, "day"))} aria-label="Next day" />
         {!date.isSame(dayjs(), "day") && <Button onClick={() => setDate(dayjs())}>Today</Button>}
-        {problems > 0 && <Tag color="red" className="ml-1">{problems} need a look</Tag>}
+        {problems > 0 && <Tag color={statusTagColor("visit", "not_at_site")} className="ml-1">{problems} need a look</Tag>}
       </div>
 
-      {error && <Alert type="error" showIcon message="Could not load visits" action={<Button onClick={load}>Try again</Button>} />}
+      {error && <ErrorState message="Could not load visits" onRetry={load} />}
 
       {isLoading ? (
-        <div className="py-16 text-center"><Spin /></div>
-      ) : sorted.length === 0 ? (
-        <Empty description="No visits on this day." className="py-10" />
+        <div className="space-y-2" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            // Plain blocks, not Ant Skeleton: its paragraph is a <ul>/<li>,
+            // which would read as visits to a screen reader.
+            <div key={i} className="space-y-2 rounded-xl border border-ink-200 p-4">
+              <div className="h-4 w-2/5 animate-pulse rounded bg-ink-100" />
+              <div className="h-3 w-3/4 animate-pulse rounded bg-ink-100" />
+            </div>
+          ))}
+        </div>
+      ) : error ? null : sorted.length === 0 ? (
+        <EmptyState title="No visits on this day." />
       ) : (
-        <ul className="space-y-2">
+        <ul className="m-0 list-none space-y-2 p-0">
           {sorted.map((visit) => (
             <li key={visit._id}>
               <button
                 type="button"
                 onClick={() => navigate(`/visits/${visit._id}`)}
-                className="flex w-full items-start justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 text-left hover:border-brand-navy"
+                className="flex w-full items-start justify-between gap-3 rounded-xl border border-ink-200 bg-white p-4 text-left shadow-card transition-shadow hover:border-navy-300 hover:shadow-raised"
               >
                 <div className="min-w-0">
-                  <div className="font-semibold">
+                  <div className="font-semibold text-ink-900">
                     {visit.assignee.name} · {visit.customer.companyName}
                   </div>
-                  <div className="text-gray-600">{visit.purpose}{visit.siteAddress ? ` · ${visit.siteAddress}` : ""}</div>
-                  <div className="text-sm text-gray-500">{explainVisit(visit)}</div>
+                  <div className="text-ink-600">{visit.purpose}{visit.siteAddress ? ` · ${visit.siteAddress}` : ""}</div>
+                  <div className="text-sm text-ink-500">{explainVisit(visit)}</div>
                 </div>
                 <Tag color={VISIT_STATUS[visit.status]?.color} className="shrink-0">
                   {VISIT_STATUS[visit.status]?.label}

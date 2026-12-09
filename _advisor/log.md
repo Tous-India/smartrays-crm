@@ -2,6 +2,16 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+## UI REDESIGN 2026-12-09 — IN PROGRESS (branch ui-redesign-2026-12, NOT deployed)
+
+Progress so far (this section becomes the morning summary when the work is finished):
+- 4295bb2: design system (tokens, Ant theme, one status mapping, self-hosted Inter), shared UI blocks, new app shell.
+- 7517fc0: owner/manager/employee dashboards; Leads, Customers, Payments and Expenses restyled; Payments This Month now
+  uses Indian grouping (₹6,08,484); new tone colours (progress/teal/orange/neutral) in Tailwind; contract-type colours
+  come from the mapping (yearly is now teal, it was gold).
+- Still running: Attendance, Live Map, Leave, Payroll, Reports, Settings, Complaints, Team. After that: the after
+  screenshots, the contrast check and the compare page.
+
 ## TAP-ONLY APP FIXES 2026-12-08/09 — RESULTS (NOT deployed)
 
 Code: `8c5e963` on `backup/full-2026-12-03`. App tests 272/272, lint clean. Backend: the new idempotency tests failed

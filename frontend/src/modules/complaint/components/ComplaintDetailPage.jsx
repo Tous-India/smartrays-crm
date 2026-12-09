@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { App, Alert, Button, Image, Input, Modal, Spin, Tag, Timeline } from "antd";
+import { App, Button, Image, Input, Modal, Skeleton, Tag, Timeline } from "antd";
+import PageHeader from "../../../components/ui/PageHeader";
+import { ErrorState } from "../../../components/ui/SectionCard";
 import { ArrowLeftOutlined, CameraOutlined, EnvironmentOutlined, PhoneOutlined, RollbackOutlined } from "@ant-design/icons";
 import useSessionStore from "../../../store/sessionStore";
 import {
@@ -44,8 +46,8 @@ function historyText(entry) {
 
 function Section({ title, children }) {
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-4">
-      {title && <h2 className="mb-2 text-base font-semibold">{title}</h2>}
+    <section className="rounded-xl border border-ink-200 bg-white p-4 shadow-card sm:p-5">
+      {title && <h2 className="mb-3 text-[15px] font-semibold leading-6 text-ink-900">{title}</h2>}
       {children}
     </section>
   );
@@ -128,17 +130,24 @@ function ComplaintDetailPage() {
   if (loadError) {
     return (
       <div className="space-y-4">
-        <Link to="/complaints" className="text-brand-navy">
+        <Link to="/complaints" className="inline-flex items-center gap-1.5 text-sm font-medium text-navy-700">
           <ArrowLeftOutlined /> Complaints
         </Link>
-        <Alert type="error" showIcon message={loadError} action={<Button onClick={load}>Try again</Button>} />
+        <div className="rounded-xl border border-ink-200 bg-white">
+          <ErrorState message={loadError} onRetry={load} />
+        </div>
       </div>
     );
   }
   if (!complaint) {
     return (
-      <div className="py-16 text-center">
-        <Spin />
+      <div className="mx-auto max-w-3xl space-y-4" aria-busy="true">
+        <Skeleton active title={{ width: "30%" }} paragraph={{ rows: 1 }} />
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="rounded-xl border border-ink-200 p-5">
+            <Skeleton active paragraph={{ rows: 2 }} />
+          </div>
+        ))}
       </div>
     );
   }
@@ -152,22 +161,32 @@ function ComplaintDetailPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link to="/complaints" className="text-brand-navy">
+      <Link to="/complaints" className="inline-flex items-center gap-1.5 text-sm font-medium text-navy-700">
         <ArrowLeftOutlined /> Complaints
       </Link>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Complaint {complaint.number}</h1>
-        <div className="flex gap-1">
-          <Tag color={STAFF_STATUS[complaint.status]?.color}>{STAFF_STATUS[complaint.status]?.label}</Tag>
-          {priority && <Tag color={priority.color}>{priority.label}</Tag>}
-        </div>
-      </div>
+      <PageHeader
+        className="!mb-2"
+        title={`Complaint ${complaint.number}`}
+        description="Everything the customer sent, who is on it, and what has happened so far."
+        extra={
+          <>
+            <Tag color={STAFF_STATUS[complaint.status]?.color} className="!mr-0">
+              {STAFF_STATUS[complaint.status]?.label}
+            </Tag>
+            {priority && (
+              <Tag color={priority.color} className="!mr-0">
+                {priority.label}
+              </Tag>
+            )}
+          </>
+        }
+      />
 
       <Section title={complaint.contactName || "Customer"}>
         <CustomerMatchPanel complaint={complaint} onChange={setComplaint} />
-        <p className="text-gray-700">{complaint.address}</p>
-        {complaint.callbackTime && <p className="text-sm text-gray-500">Call: {CALLBACK_LABEL[complaint.callbackTime]}</p>}
+        <p className="mb-1 text-ink-700">{complaint.address}</p>
+        {complaint.callbackTime && <p className="mb-0 text-sm text-ink-500">Call: {CALLBACK_LABEL[complaint.callbackTime]}</p>}
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           {complaint.contactPhone && (
             <Button
@@ -187,8 +206,8 @@ function ComplaintDetailPage() {
       </Section>
 
       <Section title="What the customer said">
-        <p className="whitespace-pre-wrap">{complaint.description}</p>
-        <p className="mt-1 text-sm text-gray-500">Sent {formatDateTime(complaint.createdAt)}</p>
+        <p className="mb-0 whitespace-pre-wrap text-ink-800">{complaint.description}</p>
+        <p className="mb-0 mt-1 text-sm text-ink-500">Sent {formatDateTime(complaint.createdAt)}</p>
         {complaint.customerPhotos.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             <Image.PreviewGroup>
@@ -203,14 +222,14 @@ function ComplaintDetailPage() {
       <Section title="Assignment">
         {complaint.assignedTo ? (
           <div className="space-y-1">
-            <p>
-              <span className="font-semibold">{complaint.assignedTo.name}</span>
+            <p className="mb-0 text-ink-800">
+              <span className="font-semibold text-ink-900">{complaint.assignedTo.name}</span>
               {complaint.visitDate && ` · visit ${formatDate(complaint.visitDate)}`}
             </p>
-            {complaint.assignedBy && <p className="text-sm text-gray-500">Assigned by {complaint.assignedBy.name}</p>}
+            {complaint.assignedBy && <p className="mb-0 text-sm text-ink-500">Assigned by {complaint.assignedBy.name}</p>}
           </div>
         ) : (
-          <p className="font-semibold text-red-700">Not assigned yet</p>
+          <p className="mb-0 font-semibold text-danger-fg">Not assigned yet</p>
         )}
         {complaint.canAssign && (
           <Button type="primary" size="large" className="mt-3" onClick={() => setIsAssigning(true)}>
@@ -221,7 +240,7 @@ function ComplaintDetailPage() {
 
       {complaint.canWork && complaint.assignedTo && !resolved && (
         <Section title="Update">
-          <label htmlFor="complaint-note" className="mb-1 block text-sm text-gray-700">
+          <label htmlFor="complaint-note" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-500">
             Note (optional)
           </label>
           <Input.TextArea id="complaint-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={2} placeholder="What did you find or do?" />
@@ -264,8 +283,8 @@ function ComplaintDetailPage() {
             key: index,
             children: (
               <div>
-                <p>{historyText(entry)}</p>
-                <p className="text-sm text-gray-500">
+                <p className="mb-0 text-ink-800">{historyText(entry)}</p>
+                <p className="mb-0 text-xs text-ink-500">
                   {entry.by} · {formatDateTime(entry.createdAt)}
                 </p>
               </div>
@@ -294,7 +313,7 @@ function ComplaintDetailPage() {
           onOk={sendBack}
           onCancel={() => setIsSendingBack(false)}
         >
-          <p className="mb-2 text-gray-600">It goes back to the complaints list, unassigned. Say why:</p>
+          <p className="mb-2 text-ink-600">It goes back to the complaints list, unassigned. Say why:</p>
           <Input.TextArea
             value={reason}
             onChange={(e) => {
@@ -305,7 +324,7 @@ function ComplaintDetailPage() {
             rows={3}
           />
           {reasonProblem && (
-            <p role="alert" className="mt-2 text-red-700">
+            <p role="alert" className="mt-2 text-danger-fg">
               {reasonProblem}
             </p>
           )}

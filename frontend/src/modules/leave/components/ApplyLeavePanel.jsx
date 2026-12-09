@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, App } from "antd";
+import { Button, App } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import LeaveBalanceCard from "./LeaveBalanceCard";
 import LeaveRequestModal from "./LeaveRequestModal";
@@ -40,14 +40,14 @@ function ApplyLeavePanel() {
     <div className="flex flex-col gap-4">
       <LeaveBalanceCard />
 
-      <Card>
-        <p className="mb-4 text-gray-500">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-ink-50 p-4">
+        <p className="mb-0 text-ink-600">
           Request time off. Your manager reviews it — you&apos;ll see the outcome under “My Leave”.
         </p>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsOpen(true)}>
           Request Leave
         </Button>
-      </Card>
+      </div>
 
       <LeaveRequestModal
         open={isOpen}

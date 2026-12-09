@@ -69,7 +69,8 @@ describe("AttendanceTimeline", () => {
     render(<AttendanceTimeline records={[DAY_WITH_GAP]} isLoading={false} />);
 
     const gapSegment = screen.getByTestId("attendance-timeline-segment-red");
-    expect(gapSegment).toHaveClass("bg-red-500");
+    // UI redesign 2026-12: bands use the design-system tone solids.
+    expect(gapSegment).toHaveClass("bg-danger-solid");
     // The segment must actually be positioned within the shift (not 0-width
     // or full-width by accident) — the gap is 30 minutes within an 8-hour
     // shift starting at 09:00, so it should sit partway across, not at 0%.

@@ -3,6 +3,7 @@ import useSessionStore from "../store/sessionStore";
 import { can } from "../utils/permission.utils";
 import PlaceholderPage from "../components/PlaceholderPage";
 import MyPayslips from "../modules/payroll/components/MyPayslips";
+import PageHeader from "../components/ui/PageHeader";
 
 /**
  * `/payroll` — the pay run index (§7.57, 2026-08-12).
@@ -21,10 +22,22 @@ function PayrollPage() {
 
   if (!can(user, "payroll", "run")) {
     // Staff (payroll.view = own payslip only): their own payslips.
-    return can(user, "payroll", "view") ? <MyPayslips /> : <PlaceholderPage title="Payroll" />;
+    return can(user, "payroll", "view") ? (
+      <>
+        <PageHeader title="Payroll" description="Your payslips for each approved month, ready to download." />
+        <MyPayslips />
+      </>
+    ) : (
+      <PlaceholderPage title="Payroll" />
+    );
   }
 
-  return <PayrollYearView />;
+  return (
+    <>
+      <PageHeader title="Payroll" description="Generate, check and finalise each month's pay run, then mark it paid." />
+      <PayrollYearView />
+    </>
+  );
 }
 
 export default PayrollPage;

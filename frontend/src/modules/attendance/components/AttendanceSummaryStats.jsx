@@ -1,4 +1,5 @@
-import { Card, Statistic, Row, Col } from "antd";
+import { CalendarOutlined, CheckCircleOutlined, CloseCircleOutlined, FieldTimeOutlined, PercentageOutlined } from "@ant-design/icons";
+import KpiCard from "../../../components/ui/KpiCard";
 import { computeAttendanceSummary } from "../utils/attendanceSummary";
 
 /**
@@ -18,6 +19,9 @@ import { computeAttendanceSummary } from "../utils/attendanceSummary";
  * already works correctly elsewhere (Dashboard stat cards, Customer
  * Detail's section cards); it was simply never wired onto these five
  * `<Card>` elements' `className`.
+ *
+ * UI redesign (2026-12): the five cards are now `KpiCard` tiles, which carry
+ * the design system's card border + `shadow-card` themselves.
  */
 /**
  * `from`/`to` are the period the view shows and `peopleCount` how many
@@ -34,42 +38,30 @@ function AttendanceSummaryStats({ records, month, from, to, peopleCount = 1 }) {
   const days = `${summary.workingDays} working day${summary.workingDays === 1 ? "" : "s"} so far`;
 
   return (
-    <Row gutter={12}>
-      <Col xs={12} sm={8} md={4}>
-        <Card size="small" className="app-elevated-card">
-          <Statistic title="Present" value={summary.present} valueStyle={{ color: "#389e0d" }} />
-        </Card>
-      </Col>
-      <Col xs={12} sm={8} md={4}>
-        <Card size="small" className="app-elevated-card">
-          <Statistic title="Absent" value={summary.absent} valueStyle={{ color: "#cf1322" }} />
-        </Card>
-      </Col>
-      <Col xs={12} sm={8} md={4}>
-        <Card size="small" className="app-elevated-card">
-          <Statistic title="Half Day" value={summary.half_day} valueStyle={{ color: "#d46b08" }} />
-        </Card>
-      </Col>
-      <Col xs={12} sm={8} md={4}>
-        <Card size="small" className="app-elevated-card">
-          <Statistic title="On Leave" value={summary.on_leave} valueStyle={{ color: "#1d39c4" }} />
-        </Card>
-      </Col>
-      <Col xs={24} sm={8} md={8}>
-        <Card size="small" className="app-elevated-card">
-          <Statistic
-            title="Attendance rate"
-            value={summary.attendanceRate ?? "—"}
-            suffix={summary.attendanceRate === null ? undefined : "%"}
-          />
-          <div className="text-xs text-gray-500" data-testid="attendance-rate-basis">
-            {summary.attendanceRate === null
-              ? "No working day has passed yet"
-              : `${summary.attendedDays} of ${summary.expectedDays} expected days · ${people} × ${days}`}
-          </div>
-        </Card>
-      </Col>
-    </Row>
+    // Calm stat tiles (UI redesign 2026-12): the tone comes from the icon,
+    // matching theme/status.js "attendance" (On Leave is the accent tone).
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <KpiCard testId="attendance-stat-tile" icon={<CheckCircleOutlined />} iconTone="green" label="Present" value={summary.present} />
+      <KpiCard testId="attendance-stat-tile" icon={<CloseCircleOutlined />} iconTone="danger" label="Absent" value={summary.absent} />
+      <KpiCard testId="attendance-stat-tile" icon={<FieldTimeOutlined />} iconTone="warning" label="Half Day" value={summary.half_day} />
+      <KpiCard testId="attendance-stat-tile" icon={<CalendarOutlined />} iconTone="accent" label="On Leave" value={summary.on_leave} />
+      <div className="col-span-2 sm:col-span-2 lg:col-span-2">
+        <KpiCard
+          testId="attendance-stat-tile"
+          icon={<PercentageOutlined />}
+          label="Attendance rate"
+          value={summary.attendanceRate === null ? "—" : `${summary.attendanceRate}%`}
+          highlightTone="neutral"
+          highlight={
+            <span className="font-normal text-ink-500" data-testid="attendance-rate-basis">
+              {summary.attendanceRate === null
+                ? "No working day has passed yet"
+                : `${summary.attendedDays} of ${summary.expectedDays} expected days · ${people} × ${days}`}
+            </span>
+          }
+        />
+      </div>
+    </div>
   );
 }
 

@@ -1,6 +1,9 @@
 import { useMemo } from "react";
 import dayjs from "dayjs";
-import { Alert, Empty, List, Spin, Tag, Tooltip, Typography } from "antd";
+import { Alert, List, Skeleton, Tag, Tooltip, Typography } from "antd";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { navy, tones } from "../../../theme/tokens";
+import { withLiveStatusColors } from "../liveStatusColor";
 import LeafletMapView from "../../../components/LeafletMapView";
 import useLiveTrails from "../hooks/useLiveTrails";
 import useLiveStatus from "../hooks/useLiveStatus";
@@ -88,7 +91,10 @@ function LiveTrackingMap() {
   const { users } = useUserDirectory();
   // Live status (2026-10-23): what each person is doing, problems first; the
   // current-position marker takes that status's colour.
-  const { live, statuses } = useLiveStatus();
+  const { live, statuses: serverStatuses } = useLiveStatus();
+  // UI redesign 2026-12: colours from theme/status.js "live", the server's
+  // colour only for a status the mapping lacks.
+  const statuses = useMemo(() => withLiveStatusColors(serverStatuses), [serverStatuses]);
   const statusColor = useMemo(() => {
     const colorOf = Object.fromEntries(statuses.map((s) => [s.key, s.color]));
     return new Map((live?.people ?? []).map((person) => [String(person.employeeId), colorOf[person.status]]));
@@ -153,7 +159,7 @@ function LiveTrackingMap() {
         allPaths.push({
           key: String(entry.attendanceId),
           points: entry.pings.map((ping) => ({ lat: ping.coords.lat, lng: ping.coords.lng })),
-          color: stale ? "#e03131" : "#163b78",
+          color: stale ? tones.danger.solid : navy[700],
         });
       }
     });
@@ -176,8 +182,9 @@ function LiveTrackingMap() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-10">
-        <Spin />
+      <div className="rounded-xl border border-ink-200 p-4" aria-busy="true">
+        <div className="h-[320px] w-full animate-pulse rounded-lg bg-ink-100" />
+        <Skeleton active title={false} paragraph={{ rows: 2 }} className="mt-4" />
       </div>
     );
   }
@@ -193,7 +200,9 @@ function LiveTrackingMap() {
     // (a) Genuinely nobody working. Calm, neutral — nothing is wrong.
     return (
       <div className="flex flex-col gap-4">
-        <Empty description="No one is currently checked in" />
+        <div className="rounded-xl border border-ink-200">
+          <EmptyState title="No one is currently checked in" />
+        </div>
         {statusPanel}
       </div>
     );
@@ -240,12 +249,12 @@ function LiveTrackingMap() {
               <span className="flex items-center gap-2">
                 {violations > 0 && (
                   <Tooltip title="Pings recorded outside the geofence during this shift">
-                    <Tag color="orange">{violations} outside geofence</Tag>
+                    <Tag color={tones.orange.tag}>{violations} outside geofence</Tag>
                   </Tooltip>
                 )}
                 {stale ? (
                   <Tooltip title="Location tracking stops when the app is backgrounded or the phone locks. This position may no longer be accurate.">
-                    <Tag color="red" data-testid={`stale-${entry.employeeId}`}>
+                    <Tag color={tones.danger.tag} data-testid={`stale-${entry.employeeId}`}>
                       Stale · last updated {relativeTime(entry.capturedAt)}
                     </Tag>
                   </Tooltip>

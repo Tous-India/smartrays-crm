@@ -59,7 +59,7 @@ function UserOwnedLeadsCard({ user }) {
   return (
     <WidgetCard title="Owned Leads" isLoading={isLoading} error={error} isEmpty={false}>
       <Statistic
-        title={<span className="text-xs text-gray-500">Active Leads</span>}
+        title={<span className="text-xs text-ink-500">Active Leads</span>}
         value={activeCount}
         valueStyle={{ fontSize: 20 }}
       />

@@ -4,16 +4,13 @@ import dayjs from "dayjs";
 import {
   Alert,
   Button,
-  Card,
   DatePicker,
-  Empty,
   Form,
   Input,
   InputNumber,
   Modal,
   Popconfirm,
   Space,
-  Statistic,
   Table,
   Tag,
   Tooltip,
@@ -21,6 +18,11 @@ import {
   message,
 } from "antd";
 import { money } from "../../../utils/currency.utils";
+import { CheckCircleOutlined, FlagOutlined, TeamOutlined, WalletOutlined } from "@ant-design/icons";
+import KpiCard from "../../../components/ui/KpiCard";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { statusTagColor } from "../../../theme/status";
+import { tones } from "../../../theme/tokens";
 import { generateReport, triggerBlobDownload } from "../../../services/reportApi";
 import {
   approvePeriod,
@@ -55,19 +57,22 @@ const { Text } = Typography;
  */
 
 const ANOMALY_TONE = {
-  NO_BASE_SALARY: { color: "red", label: "No salary set" },
-  NO_RECORD: { color: "red", label: "No record" },
-  NO_ATTENDANCE: { color: "orange", label: "No attendance" },
-  HIGH_DEDUCTION: { color: "orange", label: "High deduction" },
-  UNAPPROVED_ABSENCE: { color: "magenta", label: "Unapproved absence" },
-  HAS_ADJUSTMENT: { color: "blue", label: "Correction carried" },
+  // Design-system tones (theme/tokens.js); "magenta" had no repaint and
+  // failed 4.5:1, so an unapproved absence reads as the danger tone.
+  NO_BASE_SALARY: { color: tones.danger.tag, label: "No salary set" },
+  NO_RECORD: { color: tones.danger.tag, label: "No record" },
+  NO_ATTENDANCE: { color: tones.orange.tag, label: "No attendance" },
+  HIGH_DEDUCTION: { color: tones.orange.tag, label: "High deduction" },
+  UNAPPROVED_ABSENCE: { color: tones.danger.tag, label: "Unapproved absence" },
+  HAS_ADJUSTMENT: { color: tones.info.tag, label: "Correction carried" },
 };
 
 const STATUS_TONE = {
-  draft: { color: "default", help: "Regenerates freely from current data. Not payable." },
-  review: { color: "processing", help: "Being checked. Still not frozen." },
-  approved: { color: "success", help: "Frozen — figures can no longer change." },
-  paid: { color: "green", help: "Recorded as paid." },
+  // Colours from the one mapping: theme/status.js "payroll".
+  draft: { color: statusTagColor("payroll", "draft"), help: "Regenerates freely from current data. Not payable." },
+  review: { color: statusTagColor("payroll", "review"), help: "Being checked. Still not frozen." },
+  approved: { color: statusTagColor("payroll", "approved"), help: "Frozen — figures can no longer change." },
+  paid: { color: statusTagColor("payroll", "paid"), help: "Recorded as paid." },
 };
 
 
@@ -360,12 +365,12 @@ function PayrollRunReview({ month: monthProp, year: yearProp, onChanged }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card size="small">
+      <div className="rounded-xl border border-ink-200 bg-ink-50 p-3 sm:px-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           {/* Same shape as PayrollYearView's header — see the comment there. */}
           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <div className="flex items-center gap-2">
-              <span className="font-semibold">Pay run</span>
+              <span className="text-[15px] font-semibold text-ink-900">Pay run</span>
               {tone && <Tag color={tone.color}>{status}</Tag>}
             </div>
             <Text type="secondary" className="text-xs">
@@ -437,28 +442,24 @@ function PayrollRunReview({ month: monthProp, year: yearProp, onChanged }) {
             </Button>
           </Space>
         </div>
-      </Card>
+      </div>
 
       {error && <Alert type="error" showIcon message={error} />}
 
       {review && (
-        <div className="flex flex-wrap gap-4">
-          <Card size="small" className="min-w-[140px]">
-            <Statistic title="Employees" value={review.totals.employees} />
-          </Card>
-          <Card size="small" className="min-w-[140px]">
-            <Statistic title="With a record" value={review.totals.withRecord} />
-          </Card>
-          <Card size="small" className="min-w-[140px]">
-            <Statistic
-              title="Flagged"
-              value={review.totals.flagged}
-              valueStyle={review.totals.flagged > 0 ? { color: "#c2410c" } : undefined}
-            />
-          </Card>
-          <Card size="small" className="min-w-[160px]">
-            <Statistic title="Total net" value={review.totals.net} prefix="₹" />
-          </Card>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <KpiCard icon={<TeamOutlined />} label="Employees" value={review.totals.employees} />
+          <KpiCard icon={<CheckCircleOutlined />} iconTone="green" label="With a record" value={review.totals.withRecord} />
+          <KpiCard
+            icon={<FlagOutlined />}
+            iconTone={review.totals.flagged > 0 ? "warning" : "navy"}
+            label="Flagged"
+            value={review.totals.flagged}
+            highlight={review.totals.flagged > 0 ? "Check before you finalise" : null}
+            highlightTone="warning"
+          />
+          {/* Indian grouping via the shared formatter (§7.58), not Statistic's. */}
+          <KpiCard icon={<WalletOutlined />} iconTone="green" label="Total net" value={money(review.totals.net)} />
         </div>
       )}
 
@@ -479,9 +480,10 @@ function PayrollRunReview({ month: monthProp, year: yearProp, onChanged }) {
         pagination={false}
         size="small"
         scroll={{ x: "max-content" }}
+        sticky={{ offsetHeader: 64 }}
         locale={{
           emptyText: (
-            <Empty description="No pay run for this period yet — generate a draft to begin." />
+            <EmptyState compact title="No pay run for this period yet — generate a draft to begin." />
           ),
         }}
         // An admin approving a run needs the aggregate, not just the rows.

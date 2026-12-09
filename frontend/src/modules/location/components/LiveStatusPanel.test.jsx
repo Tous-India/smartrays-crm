@@ -51,7 +51,9 @@ describe("LiveStatusPanel", () => {
   it("shows the counts with the status colours, and the list problems-first", () => {
     renderPanel();
     const moving = screen.getByRole("button", { name: /Moving 1/ });
-    expect(moving).toHaveAttribute("data-color", "#1971c2");
+    // UI redesign 2026-12: the colour comes from theme/status.js "live"
+    // (info tone solid), not the server's own hex.
+    expect(moving).toHaveAttribute("data-color", "#2e90fa");
     expect(screen.getByRole("button", { name: /Disconnected 1/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Location off 1/ })).toBeInTheDocument();
 

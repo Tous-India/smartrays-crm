@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import dayjs from "dayjs";
-import { Card, Col, Row, Statistic, Tooltip, Typography } from "antd";
-
-const { Text } = Typography;
+import { Tooltip } from "antd";
+import { CalendarOutlined, ClockCircleOutlined, ExclamationCircleOutlined, ScheduleOutlined } from "@ant-design/icons";
+import KpiCard from "../../../components/ui/KpiCard";
 
 /**
  * Admin-facing leave stats for the Leave Requests tab (§B3, 2026-08-05).
@@ -62,50 +62,48 @@ function LeaveAdminStats({ leaveRequests, employeeNameById }) {
 
   const todayNames = namesOf(stats.onLeaveToday);
 
+  // Calm stat tiles (UI redesign 2026-12). The icon carries the tone (leave
+  // "pending" = warning, "on leave" = accent); a count that needs action says
+  // so in a line under the number instead of a hard-coded red/orange value.
   return (
-    <Row gutter={[12, 12]}>
-      <Col xs={12} lg={6}>
-        <Card size="small" className="app-elevated-card">
-          <Statistic
-            title="Pending Requests"
-            value={stats.pending.length}
-            valueStyle={{ color: stats.pending.length > 0 ? "#d46b08" : undefined }}
-          />
-        </Card>
-      </Col>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <KpiCard
+        icon={<ClockCircleOutlined />}
+        iconTone="warning"
+        label="Pending Requests"
+        value={stats.pending.length}
+        highlight={stats.pending.length > 0 ? "Waiting for a decision" : null}
+        highlightTone="warning"
+      />
 
-      <Col xs={12} lg={6}>
-        <Card size="small" className="app-elevated-card">
-          <Statistic title="On Leave Today" value={stats.onLeaveToday.length} />
-          {todayNames && (
+      <KpiCard
+        icon={<CalendarOutlined />}
+        iconTone="accent"
+        label="On Leave Today"
+        value={stats.onLeaveToday.length}
+        highlightTone="neutral"
+        highlight={
+          todayNames ? (
             <Tooltip title={todayNames}>
-              <Text type="secondary" className="block truncate text-xs" data-testid="on-leave-today-names">
+              <span className="line-clamp-2 font-normal text-ink-500" data-testid="on-leave-today-names">
                 {todayNames}
-              </Text>
+              </span>
             </Tooltip>
-          )}
-        </Card>
-      </Col>
+          ) : null
+        }
+      />
 
-      <Col xs={12} lg={6}>
-        <Card size="small" className="app-elevated-card">
-          <Statistic title="Upcoming This Week" value={stats.upcoming.length} />
-        </Card>
-      </Col>
+      <KpiCard icon={<ScheduleOutlined />} iconTone="info" label="Upcoming This Week" value={stats.upcoming.length} />
 
-      <Col xs={12} lg={6}>
-        <Card size="small" className="app-elevated-card">
-          <Statistic
-            title="Unapproved Absences"
-            value={stats.unapprovedAbsences.length}
-            valueStyle={{ color: stats.unapprovedAbsences.length > 0 ? "#cf1322" : undefined }}
-          />
-          <Text type="secondary" className="text-xs">
-            this month · 2× deduction
-          </Text>
-        </Card>
-      </Col>
-    </Row>
+      <KpiCard
+        icon={<ExclamationCircleOutlined />}
+        iconTone="danger"
+        label="Unapproved Absences"
+        value={stats.unapprovedAbsences.length}
+        highlightTone={stats.unapprovedAbsences.length > 0 ? "danger" : "neutral"}
+        highlight="this month · 2× deduction"
+      />
+    </div>
   );
 }
 

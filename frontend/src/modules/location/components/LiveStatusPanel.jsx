@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Drawer, Empty, Spin, Timeline } from "antd";
+import { Drawer, Skeleton, Timeline } from "antd";
 import { fetchLocationTimeline } from "../api/locationApi";
+import { EmptyState } from "../../../components/ui/SectionCard";
+import { navy } from "../../../theme/tokens";
+import { withLiveStatusColors } from "../liveStatusColor";
 import { formatTime, toLocalDateKey } from "../../../utils/date.utils";
 
 /**
@@ -58,32 +61,32 @@ function PersonDay({ person, meta, onClose }) {
       <p className="flex items-center gap-2 text-base font-semibold">
         <StatusDot color={meta[person.status]?.color} />
         {meta[person.status]?.label ?? person.status}
-        {person.since && <span className="font-normal text-gray-500">since {formatTime(person.since)}</span>}
+        {person.since && <span className="font-normal text-ink-500">since {formatTime(person.since)}</span>}
       </p>
-      <p className="mt-1 text-gray-600">{detailLine(person)}</p>
+      <p className="mt-1 text-ink-600">{detailLine(person)}</p>
       {typeof person.battery === "number" && (
-        <p className={person.batteryLow ? "mt-1 font-semibold text-amber-700" : "mt-1 text-gray-600"}>
+        <p className={person.batteryLow ? "mt-1 font-semibold text-warning-fg" : "mt-1 text-ink-600"}>
           Battery {person.battery} %{person.charging ? " (charging)" : ""}
         </p>
       )}
-      {person.lastPingAt && <p className="mt-1 text-gray-600">Last update {formatTime(person.lastPingAt)}</p>}
+      {person.lastPingAt && <p className="mt-1 text-ink-600">Last update {formatTime(person.lastPingAt)}</p>}
 
-      <h3 className="mb-2 mt-5 font-semibold">Today</h3>
+      <h3 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-ink-500">Today</h3>
       {failed ? (
-        <p className="text-red-700">Could not load the day.</p>
+        <p className="text-danger-fg">Could not load the day.</p>
       ) : entries === null ? (
-        <Spin />
+        <Skeleton active title={false} paragraph={{ rows: 3 }} />
       ) : entries.length === 0 ? (
-        <Empty description="Nothing recorded today." />
+        <EmptyState compact title="Nothing recorded today." />
       ) : (
         <Timeline
           items={entries.map((entry, index) => ({
             key: `${entry.at}-${index}`,
-            color: meta[entry.status]?.color ?? "#163b78",
+            color: meta[entry.status]?.color ?? navy[700],
             children: (
               <div>
-                <p className="font-medium">{entry.label}</p>
-                <p className="text-sm text-gray-500">{formatTime(entry.at)}</p>
+                <p className="mb-0 font-medium text-ink-900">{entry.label}</p>
+                <p className="mb-0 text-xs text-ink-500">{formatTime(entry.at)}</p>
               </div>
             ),
           }))}
@@ -96,7 +99,9 @@ function PersonDay({ person, meta, onClose }) {
 function LiveStatusPanel({ live, statuses, onSelect }) {
   const [filter, setFilter] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
-  const meta = useMemo(() => Object.fromEntries((statuses || []).map((s) => [s.key, s])), [statuses]);
+  // Colours from theme/status.js "live" (UI redesign 2026-12); the server's
+  // colour is kept only for a status the mapping does not know.
+  const meta = useMemo(() => Object.fromEntries(withLiveStatusColors(statuses).map((s) => [s.key, s])), [statuses]);
   const people = live?.people ?? [];
   const shown = filter ? people.filter((person) => person.status === filter) : people;
   const selected = people.find((person) => person.employeeId === selectedId) ?? null;
@@ -118,10 +123,10 @@ function LiveStatusPanel({ live, statuses, onSelect }) {
               data-color={meta[key]?.color}
               aria-pressed={active}
               onClick={() => setFilter(active ? null : key)}
-              className={`flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm ${active ? "border-brand-navy bg-[#e8eef8]" : "border-gray-200 bg-white"}`}
+              className={`flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm transition-colors ${active ? "border-navy-700 bg-navy-50" : "border-ink-200 bg-white hover:bg-ink-50"}`}
             >
               <StatusDot color={meta[key]?.color} />
-              <span className="text-gray-800">
+              <span className="font-medium text-ink-800 tabular-nums">
                 {meta[key]?.label ?? key} {live?.counts?.[key] ?? 0}
               </span>
             </button>
@@ -130,27 +135,27 @@ function LiveStatusPanel({ live, statuses, onSelect }) {
       </div>
 
       {shown.length === 0 ? (
-        <Empty description={filter ? "Nobody in this state right now." : "No one on the team yet."} />
+        <EmptyState compact title={filter ? "Nobody in this state right now." : "No one on the team yet."} />
       ) : (
-        <ul className="divide-y rounded-xl border border-gray-200 bg-white">
+        <ul className="m-0 list-none divide-y divide-ink-200 overflow-hidden rounded-xl border border-ink-200 bg-white p-0">
           {shown.map((person) => (
             <li key={person.employeeId}>
               <button
                 type="button"
                 data-testid={`live-row-${person.employeeId}`}
                 onClick={() => open(person)}
-                className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-gray-50"
+                className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-ink-50"
               >
                 <StatusDot color={meta[person.status]?.color} />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2">
-                    <span className="font-medium">{person.name}</span>
-                    <span className="text-sm text-gray-700">{meta[person.status]?.label ?? person.status}</span>
+                    <span className="font-medium text-ink-900">{person.name}</span>
+                    <span className="text-sm text-ink-700">{meta[person.status]?.label ?? person.status}</span>
                     {person.batteryLow && (
-                      <span className="rounded bg-amber-100 px-1.5 text-xs font-semibold text-amber-800">Battery low · {person.battery} %</span>
+                      <span className="rounded bg-warning-bg px-1.5 text-xs font-semibold text-warning-fg">Battery low · {person.battery} %</span>
                     )}
                   </span>
-                  <span className="block text-sm text-gray-500">{detailLine(person)}</span>
+                  <span className="block text-sm text-ink-500">{detailLine(person)}</span>
                 </span>
               </button>
             </li>

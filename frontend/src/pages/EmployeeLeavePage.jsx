@@ -1,4 +1,5 @@
 import LeaveSection from "../modules/leave/components/LeaveSection";
+import PageHeader from "../components/ui/PageHeader";
 
 /**
  * `/leave` for employees (§7.39, 2026-08-05) — apply for leave plus their own
@@ -11,7 +12,12 @@ import LeaveSection from "../modules/leave/components/LeaveSection";
  * two drift.
  */
 function EmployeeLeavePage() {
-  return <LeaveSection view="all" />;
+  return (
+    <>
+      <PageHeader title="Leave" description="Your paid leave balance, your requests, and their outcome." />
+      <LeaveSection view="all" />
+    </>
+  );
 }
 
 export default EmployeeLeavePage;

@@ -1,5 +1,7 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Spin, Result, Button, Tag, Row, Col } from "antd";
+import { Skeleton, Result, Button, Tag, Row, Col } from "antd";
+import PageHeader from "../components/ui/PageHeader";
+import { statusTagColor } from "../theme/status";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import useSessionStore from "../store/sessionStore";
 import useUserDetail from "../modules/user/hooks/useUserDetail";
@@ -67,8 +69,15 @@ function UserDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-12">
-        <Spin size="large" />
+      <div aria-busy="true">
+        <Skeleton active title={{ width: "30%" }} paragraph={{ rows: 1 }} />
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="rounded-xl border border-ink-200 p-5">
+              <Skeleton active paragraph={{ rows: 3 }} />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -95,33 +104,36 @@ function UserDetailPage() {
 
   return (
     <div>
-      <Link to={ROUTE_PATHS.SETTINGS_USERS} className="mb-4 inline-block">
+      <Link to={ROUTE_PATHS.SETTINGS_USERS} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-navy-700">
         <ArrowLeftOutlined /> Back to User Management
       </Link>
 
-      <div className="app-elevated-card mb-6 flex flex-wrap items-center justify-between gap-4 rounded-md bg-white p-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <span className="text-lg font-semibold">{user.name}</span>
-            <Tag color={user.isActive ? "green" : "red"}>{user.isActive ? "Active" : "Inactive"}</Tag>
-          </div>
-          <div className="mt-1 text-sm text-gray-500">
+      <PageHeader
+        title={user.name}
+        description={
+          <>
             {ROLE_PICKER_LABELS[user.role] || USER_ROLE_LABELS[user.role] || user.role}
             {departmentName && ` · ${departmentName}`}
-          </div>
-        </div>
-
-        <UserActionButtons
-          user={user}
-          currentUser={currentUser}
-          isAdmin={isAdmin}
-          onEdit={actions.openEditForm}
-          onResetPassword={actions.setResetPasswordTarget}
-          onDeactivateClick={actions.handleDeactivateClick}
-          onReactivate={actions.handleReactivate}
-          onDelete={actions.setDeleteTarget}
-        />
-      </div>
+          </>
+        }
+        extra={
+          <>
+            <Tag color={statusTagColor("customer", user.isActive ? "active" : "inactive")} className="!mr-0">
+              {user.isActive ? "Active" : "Inactive"}
+            </Tag>
+            <UserActionButtons
+              user={user}
+              currentUser={currentUser}
+              isAdmin={isAdmin}
+              onEdit={actions.openEditForm}
+              onResetPassword={actions.setResetPasswordTarget}
+              onDeactivateClick={actions.handleDeactivateClick}
+              onReactivate={actions.handleReactivate}
+              onDelete={actions.setDeleteTarget}
+            />
+          </>
+        }
+      />
 
       <Row gutter={[16, 16]} className="mb-4">
         <Col span={24}>

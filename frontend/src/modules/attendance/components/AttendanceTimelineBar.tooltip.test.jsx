@@ -81,7 +81,7 @@ describe("AttendanceTimelineBar — exactly one tooltip", () => {
     expect(screen.getByTestId("attendance-timeline-segment-green")).toBeInTheDocument();
     expect(screen.getByTestId("attendance-timeline-segment-amber")).toBeInTheDocument();
     expect(screen.getAllByTestId("attendance-timeline-segment-red")).toHaveLength(2);
-    expect(screen.getByTestId("attendance-timeline-bar")).toHaveClass("bg-gray-200");
+    expect(screen.getByTestId("attendance-timeline-bar")).toHaveClass("bg-ink-200"); // design-system neutral (was bg-gray-200)
   });
 
   it("shows the GRAY base explanation when nothing is hovered", () => {

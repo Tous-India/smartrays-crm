@@ -8,6 +8,7 @@ import TeamManagementPage from "../modules/team/components/TeamManagementPage";
 import PermissionManagementPage from "../modules/permission/components/PermissionManagementPage";
 import AccountSecurityPage from "../modules/auth/components/AccountSecurityPage";
 import EmployeeSettingsPage from "./EmployeeSettingsPage";
+import PageHeader from "../components/ui/PageHeader";
 
 /**
  * `/settings/users` and `/settings/permissions` both render this one page —
@@ -75,7 +76,16 @@ function SettingsPage() {
     ? location.pathname
     : items[0].key;
 
-  return <Tabs activeKey={activeKey} onChange={(key) => navigate(key)} items={items} />;
+  return (
+    <>
+      <PageHeader
+        title="Settings"
+        description="Your account, the people who use the CRM, their teams and what each of them can do."
+        className="!mb-2"
+      />
+      <Tabs activeKey={activeKey} onChange={(key) => navigate(key)} items={items} />
+    </>
+  );
 }
 
 export default SettingsPage;
