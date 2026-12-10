@@ -32,6 +32,9 @@ export const API_PATHS = {
   VISITS: "/visits",
   // Expenses (2026-12-07): claims with a receipt photo, and their approval.
   EXPENSES: "/expenses",
+  // Leads and customers (2026-12-10, app redesign phase B): the web's endpoints.
+  LEADS: "/leads",
+  CUSTOMERS: "/customers",
 };
 
 /** The header the trusted-device token travels in (the web uses a cookie). */

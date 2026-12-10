@@ -53,6 +53,12 @@ export const SCREENS = {
   SETUP_WIZARD: "SetupWizard",
   SETUP_CHECK: "SetupCheck",
   LANGUAGE: "Language",
+  // Leads and customers (2026-12-10, app redesign phase B).
+  LEADS: "Leads",
+  LEAD_DETAIL: "LeadDetail",
+  ADD_LEAD: "AddLead",
+  CUSTOMERS: "Customers",
+  CUSTOMER_DETAIL: "CustomerDetail",
 };
 
 /** What the capture screen is for — its `mode` route param. */

@@ -9,6 +9,7 @@ import MyStatusCard from "../../live/components/MyStatusCard";
 import useRefetchOnSync from "../../../hooks/useRefetchOnSync";
 import TodayGlanceCard from "../../live/components/TodayGlanceCard";
 import LiveMapTile from "../../live/components/LiveMapTile";
+import WorkShortcuts from "../components/WorkShortcuts";
 import NotificationBell from "../../notifications/components/NotificationBell";
 import { listNotifications } from "../../notifications/api/notificationApi";
 import useLiveMeta from "../../live/hooks/useLiveMeta";
@@ -167,6 +168,8 @@ function HomeScreen({ navigation }) {
       {seesTeam ? (
         <TodayGlanceCard live={teamLive} onOpen={openLive} />
       ) : null}
+
+      <WorkShortcuts permissions={permissions} onOpen={(screen) => navigation.navigate(screen)} />
 
       <ServicesDueCard
         services={servicesDue.data}

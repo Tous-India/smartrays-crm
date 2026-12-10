@@ -20,6 +20,7 @@ import notifications from "./notifications";
 import setup from "./setup";
 import work from "./work";
 import update from "./update";
+import sales from "./sales";
 
 export default {
   ...common,
@@ -39,4 +40,5 @@ export default {
   ...setup,
   ...work,
   ...update,
+  ...sales,
 };
