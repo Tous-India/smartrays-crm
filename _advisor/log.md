@@ -7,12 +7,13 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 ## MORNING SUMMARY — overnight 10→11 Dec 2026 (kept current after every deploy) (READ THIS FIRST)
 
 **Live now**
-- Web `crm.smartrayssolutions.com`: `smartrays-r11ib1zh2` (branch `ui-redesign-2026-12` at 89c44c9; 1.4 APKs on /app; welcome email UI).
+- Web `crm.smartrayssolutions.com`: `smartrays-r99slfrux` (branch `ui-redesign-2026-12` at cd22ce6; 1.5 APKs on /app; welcome email UI).
 - Backend `smartrays-crm-backend.vercel.app`: `smartrays-crm-backend-ay3rv66zn` (89c44c9: welcome email + leave rule + idempotency + Firebase settings).
-- APK on /app: **1.4 (build 5)** with Firebase — leave without Paid/Unpaid, check-in location indoors (1.3), admin app without check-in/tracking + Open Live Map tile (1.4). Also in `app/dist/Smartrays-1.4.apk`.
+- APK on /app: **1.5 (build 6)** with Firebase — leave without Paid/Unpaid, check-in location indoors (1.3), admin app without check-in/tracking + Open Live Map tile (1.4), redesign phase A: CRM colours, live staff with search and a bottom sheet, location history by day (1.5). Also in `app/dist/Smartrays-1.5.apk`.
 
 **Rollback commands** (from `D:\Projects\smart-rays-crm`, Smartrays account; each undoes one step)
-- Web, last deploy (undo welcome-email UI, keep 1.4): `npx vercel rollback smartrays-bkf961fiu-smartrays.vercel.app --scope smartrays`
+- Web, last deploy (back to APK 1.4, keep welcome-email UI): `npx vercel rollback smartrays-r11ib1zh2-smartrays.vercel.app --scope smartrays`
+- Web, one more back (undo welcome-email UI, keep 1.4): `npx vercel rollback smartrays-bkf961fiu-smartrays.vercel.app --scope smartrays`
 - Web, back to 1.3 on /app: `npx vercel rollback smartrays-6g3ohrg14-smartrays.vercel.app --scope smartrays`
 - Web, back to 1.2 on /app: `npx vercel rollback smartrays-m1edhi2ph-smartrays.vercel.app --scope smartrays`
 - Web, back to 1.1 on /app: `npx vercel rollback smartrays-py044nnpf-smartrays.vercel.app --scope smartrays`
@@ -24,7 +25,7 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 **Push working:** NOT YET PROVEN (settings live, APK has Firebase; the one push test needs the admin's app sign-in).
 
 **Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — LIVE (web + backend + APK 1.2) ·
-4 Check-in location — LIVE in APK 1.3 · 5 Admin app — LIVE in APK 1.4 · Welcome email — LIVE (sends once SMTP is set, see below) · 6 App redesign A–F — queued · 7 Final — queued
+4 Check-in location — LIVE in APK 1.3 · 5 Admin app — LIVE in APK 1.4 · Welcome email — LIVE (sends once SMTP is set, see below) · 6 App redesign: A LIVE in APK 1.5, B–F in progress · 7 Final — queued
 
 **Rollbacks tonight:** none.
 
