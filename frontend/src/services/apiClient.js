@@ -38,8 +38,9 @@ const SESSION_EXPIRED = "SESSION_EXPIRED";
 // them to /login from everywhere but /login — so the emailed password-reset
 // link and the customer complaint link could never be opened. The complaint
 // form and its status page moved to /complaint, and a customer's own link
-// (/c/:token) is back beside it (2026-10-23).
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password", "/complaint"];
+// (/c/:token) is back beside it (2026-10-23). The app download page /app is
+// public too (2026-12-10): staff and customers open it from a shared link.
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password", "/complaint", "/app"];
 const PUBLIC_PREFIXES = ["/complaint/", "/c/"];
 
 function isPublicPage(pathname) {
