@@ -2,6 +2,7 @@ import { Linking, NativeModules, Vibration } from "react-native";
 import { create } from "zustand";
 import { getLanguage, t } from "../i18n";
 import { readSetting, writeSetting } from "../store/settingsStorage";
+import { openLocationAccuracySettings, openLocationSettings } from "../utils/location.utils";
 
 /**
  * What the person feels and hears after an action (2026-12-08, owner's
@@ -117,8 +118,9 @@ export const FIXES = {
   location: () => ({
     label: t("Turn on location"),
     icon: "location",
-    onPress: () => Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS").catch(() => Linking.openSettings()),
+    onPress: () => openLocationSettings(),
   }),
+  accuracy: () => ({ label: t("Turn on Location Accuracy"), icon: "wifi", onPress: () => openLocationAccuracySettings() }),
   settings: () => ({ label: t("Open settings"), icon: "settings", onPress: () => Linking.openSettings() }),
   retry: (onPress) => ({ label: t("Try again"), icon: "refresh", onPress }),
   ok: () => ({ label: t("OK"), icon: "checkmark", onPress: () => {} }),

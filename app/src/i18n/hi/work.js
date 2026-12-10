@@ -25,6 +25,8 @@ export default {
   "Allow location to Check In.": "चेक इन के लिए लोकेशन की इजाज़त दें।",
   "Allow location": "लोकेशन की इजाज़त दें",
   "Location is not allowed for Smartrays.": "Smartrays को लोकेशन की इजाज़त नहीं है।",
+  "Google Location Accuracy is off. Turn it on to check in indoors.": "Google लोकेशन एक्यूरेसी बंद है। अंदर से चेक इन के लिए इसे चालू करें।",
+  "Location not found. Move near a window or door and try again.": "लोकेशन नहीं मिली। खिड़की या दरवाज़े के पास जाकर फिर से करें।",
   "Location not found. Step outside and try again.": "लोकेशन नहीं मिली। खुले में जाकर फिर से करें।",
   "Location is off. Turn it on.": "लोकेशन बंद है। चालू करें।",
   "Sending…": "भेज रहे हैं…",

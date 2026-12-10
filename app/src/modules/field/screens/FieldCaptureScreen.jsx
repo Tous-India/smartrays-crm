@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { NativeModules } from "react-native";
 import TapCamera from "../components/TapCamera";
 import useIsOnline from "../../../hooks/useIsOnline";
 import useLocationFix, { FIX_STATUS } from "../../attendance/hooks/useLocationFix";
 import { checkIn, checkOut } from "../../attendance/api/attendanceApi";
+import { formatAccuracy } from "../../attendance/attendance.utils";
+import { LOCATION_FIX_MAX_WAIT_MS } from "../../../constants/attendance.constants";
 import { CAPTURE_MODES } from "../../../constants/screens.constants";
 import { FIXES, confirmDone, showProblem } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
@@ -21,17 +22,34 @@ import { t } from "../../../i18n";
  * required; it refuses what it refuses, and its words are shown (in Hindi).
  * A poor GPS fix is tried once more by itself; if still poor it is sent and
  * the server decides — the person is never asked to judge an accuracy figure.
+ *
+ * Indoors (2026-12-10): the hook looks for up to 45 s with the fused provider
+ * and keeps improving a fix; a still-poor fix at the end is sent as it is.
+ * Each failure has its own reason and the one button that fixes it, and
+ * coming back from the phone's settings looks again by itself.
  */
 const COPY = {
   [CAPTURE_MODES.CHECK_IN]: { title: () => t("Check In"), icon: "finger-print", done: () => t("Check In done"), spoken: () => t("Your check-in is done") },
   [CAPTURE_MODES.CHECK_OUT]: { title: () => t("Check Out"), icon: "log-out-outline", done: () => t("Check Out done"), spoken: () => t("Your check-out is done") },
 };
 
-async function isLocationSwitchOn() {
-  try {
-    return (await NativeModules.SmartraysPhone?.isLocationEnabled?.()) !== false;
-  } catch {
-    return true;
+const MAX_SECONDS = Math.round(LOCATION_FIX_MAX_WAIT_MS / 1000);
+
+/** The reason, and the one button, for each way the look can fail. */
+function locationProblem(fixStatus, requestFix) {
+  switch (fixStatus) {
+    case FIX_STATUS.DENIED:
+      return { message: t("Allow location to Check In."), fix: { ...FIXES.retry(requestFix), label: t("Allow location"), icon: "location" } };
+    case FIX_STATUS.BLOCKED:
+      return { message: t("Location is not allowed for Smartrays."), fix: FIXES.settings() };
+    case FIX_STATUS.UNAVAILABLE:
+      return { message: t("Location is off. Turn it on."), fix: FIXES.location() };
+    case FIX_STATUS.ACCURACY_OFF:
+      return { message: t("Google Location Accuracy is off. Turn it on to check in indoors."), fix: FIXES.accuracy() };
+    case FIX_STATUS.TIMEOUT:
+      return { message: t("Location not found. Move near a window or door and try again."), fix: FIXES.retry(requestFix) };
+    default:
+      return null;
   }
 }
 
@@ -43,7 +61,6 @@ function FieldCaptureScreen({ navigation, route }) {
   const { status: fixStatus, coords, request: requestFix, acceptPoorFix } = location;
   const [photo, setPhoto] = useState(null);
   const [isSending, setIsSending] = useState(false);
-  const retriedPoorFix = useRef(false);
   const sentFor = useRef(null);
   // One ID per photo: a retry of the same photo can never check in twice.
   const { keyFor } = useRequestKeys();
@@ -80,34 +97,15 @@ function FieldCaptureScreen({ navigation, route }) {
       return;
     }
 
+    // The hook already kept looking for 45 s: send what it has; the server decides.
     if (fixStatus === FIX_STATUS.POOR) {
-      if (!retriedPoorFix.current) {
-        retriedPoorFix.current = true;
-        requestFix();
-      } else {
-        acceptPoorFix();
-      }
+      acceptPoorFix();
       return;
     }
 
-    if (fixStatus === FIX_STATUS.DENIED) {
-      showProblem({ message: t("Allow location to Check In."), fix: { ...FIXES.retry(requestFix), label: t("Allow location"), icon: "location" } });
-      return;
-    }
-
-    if (fixStatus === FIX_STATUS.BLOCKED) {
-      showProblem({ message: t("Location is not allowed for Smartrays."), fix: FIXES.settings() });
-      return;
-    }
-
-    if (fixStatus === FIX_STATUS.TIMEOUT || fixStatus === FIX_STATUS.UNAVAILABLE) {
-      isLocationSwitchOn().then((on) =>
-        showProblem(
-          on
-            ? { message: t("Location not found. Step outside and try again."), fix: FIXES.retry(requestFix) }
-            : { message: t("Location is off. Turn it on."), fix: FIXES.location() }
-        )
-      );
+    const problem = locationProblem(fixStatus, requestFix);
+    if (problem) {
+      showProblem(problem);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [photo, fixStatus, coords, isOnline]);
@@ -124,8 +122,12 @@ function FieldCaptureScreen({ navigation, route }) {
 
   let statusLine = null;
   if (isSending) statusLine = t("Sending…");
-  else if (fixStatus === FIX_STATUS.LOCATING || fixStatus === FIX_STATUS.IDLE) statusLine = t("Finding your location…");
-  else if (fixStatus === FIX_STATUS.FOUND || fixStatus === FIX_STATUS.POOR) statusLine = t("Location found ✓");
+  else if (fixStatus === FIX_STATUS.LOCATING || fixStatus === FIX_STATUS.IDLE) {
+    statusLine = coords
+      ? t("Finding your location… {seconds} s · now {accuracy}", { seconds: location.elapsedSeconds || 0, accuracy: formatAccuracy(coords.accuracy) })
+      : t("Finding your location… {seconds} s (up to {max} s)", { seconds: location.elapsedSeconds || 0, max: MAX_SECONDS });
+  } else if (fixStatus === FIX_STATUS.FOUND || fixStatus === FIX_STATUS.POOR) statusLine = t("Location found ✓");
+  else statusLine = locationProblem(fixStatus, requestFix)?.message || null;
 
   return (
     <TapCamera

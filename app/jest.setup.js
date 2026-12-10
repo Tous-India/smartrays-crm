@@ -33,19 +33,41 @@ jest.mock("@react-native-community/netinfo", () => ({
   fetch: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
 }));
 
-// Geolocation: a fix is whatever the test enqueues via mockGeolocationNext.
-const mockGeolocation = { next: null };
+// Geolocation: a fix is whatever the test enqueues via mockGeolocationNext
+// ({ pending: true } never answers). Watchers get what mockGeolocationEmit sends.
+const mockGeolocation = { next: null, watchers: new Map(), nextWatchId: 1 };
 global.mockGeolocationNext = (outcome) => {
   mockGeolocation.next = outcome;
 };
+global.mockGeolocationEmit = (outcome) => {
+  for (const { success, failure } of [...mockGeolocation.watchers.values()]) {
+    if (outcome.error) {
+      failure?.(outcome.error);
+    } else {
+      success(outcome);
+    }
+  }
+};
+global.mockGeolocationWatchCount = () => mockGeolocation.watchers.size;
 jest.mock("@react-native-community/geolocation", () => ({
   getCurrentPosition: jest.fn((success, failure) => {
     const outcome = mockGeolocation.next || { coords: { latitude: 28.61, longitude: 77.2, accuracy: 12 } };
+    if (outcome.pending) {
+      return;
+    }
     if (outcome.error) {
       failure(outcome.error);
     } else {
       success(outcome);
     }
+  }),
+  watchPosition: jest.fn((success, failure) => {
+    const id = mockGeolocation.nextWatchId++;
+    mockGeolocation.watchers.set(id, { success, failure });
+    return id;
+  }),
+  clearWatch: jest.fn((id) => {
+    mockGeolocation.watchers.delete(id);
   }),
   setRNConfiguration: jest.fn(),
 }));

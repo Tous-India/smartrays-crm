@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { Camera, useCameraDevice } from "react-native-vision-camera";
 import Screen from "../../../components/Screen";
@@ -12,7 +12,8 @@ import { checkIn, checkOut } from "../api/attendanceApi";
 import { compressPhoto, formatBytes } from "../photo.utils";
 import { formatAccuracy } from "../attendance.utils";
 import { CAPTURE_MODES } from "../../../constants/screens.constants";
-import { LOCATION_FIX_TIMEOUT_MS } from "../../../constants/attendance.constants";
+import { LOCATION_FIX_MAX_WAIT_MS } from "../../../constants/attendance.constants";
+import { openLocationAccuracySettings, openLocationSettings } from "../../../utils/location.utils";
 import {
   CAMERA_PERMISSION,
   PERMISSION_STATUS,
@@ -54,7 +55,7 @@ const COPY = {
   },
 };
 
-const TIMEOUT_SECONDS = Math.round(LOCATION_FIX_TIMEOUT_MS / 1000);
+const TIMEOUT_SECONDS = Math.round(LOCATION_FIX_MAX_WAIT_MS / 1000);
 
 function CaptureScreen({ navigation, route }) {
   // Safe automatic retry (sendOnce.js): one ID per distinct request.
@@ -281,13 +282,29 @@ function CameraArea({ cameraRef, device, isActive, permission, onAskAgain }) {
 
 /** One line per fix state, with the action that state needs. */
 function LocationStatus({ location }) {
-  const { status, coords } = location;
+  const { status, coords, elapsedSeconds = 0, accuracyOff } = location;
 
   if (status === FIX_STATUS.LOCATING || status === FIX_STATUS.IDLE) {
     return (
-      <View style={styles.locationRow} testID="capture-location-locating">
-        <ActivityIndicator size="small" color={colors.brandNavy} />
-        <Text style={[typography.body, styles.locationText]}>{t("Getting your location (up to {seconds} seconds)…", { seconds: TIMEOUT_SECONDS })}</Text>
+      <View testID="capture-location-locating">
+        <View style={styles.locationRow}>
+          <ActivityIndicator size="small" color={colors.brandNavy} />
+          <Text style={[typography.body, styles.locationText]} testID="capture-location-progress">
+            {coords
+              ? t("Finding your location… {seconds} s · now {accuracy}", { seconds: elapsedSeconds, accuracy: formatAccuracy(coords.accuracy) })
+              : t("Finding your location… {seconds} s (up to {max} s)", { seconds: elapsedSeconds, max: TIMEOUT_SECONDS })}
+          </Text>
+        </View>
+        {accuracyOff ? (
+          <View testID="capture-location-accuracy-hint">
+            <Text style={[typography.body, styles.locationWarn]}>
+              {t("Google Location Accuracy is off, so the phone can only use GPS, which rarely works indoors.")}
+            </Text>
+            <View style={styles.actions}>
+              <SecondaryAction title={t("Turn on Location Accuracy")} onPress={openLocationAccuracySettings} testID="capture-location-accuracy" />
+            </View>
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -318,9 +335,23 @@ function LocationStatus({ location }) {
     return (
       <View testID="capture-location-timeout">
         <Text style={[typography.body, styles.locationWarn]}>
-          {t("Couldn't get a GPS fix in {seconds} seconds. Move to an open area or near a window and try again.", { seconds: TIMEOUT_SECONDS })}
+          {t("Couldn't find your location in {seconds} seconds. Move near a window or door and try again.", { seconds: TIMEOUT_SECONDS })}
         </Text>
         <View style={styles.actions}>
+          <SecondaryAction title={t("Try again")} onPress={location.request} testID="capture-location-retry" />
+        </View>
+      </View>
+    );
+  }
+
+  if (status === FIX_STATUS.ACCURACY_OFF) {
+    return (
+      <View testID="capture-location-accuracy-off">
+        <Text style={[typography.body, styles.locationWarn]}>
+          {t("Google Location Accuracy is off, so the phone can't find you indoors. Turn it on and come back — it will look again by itself.")}
+        </Text>
+        <View style={styles.actions}>
+          <SecondaryAction title={t("Turn on Location Accuracy")} onPress={openLocationAccuracySettings} testID="capture-location-accuracy" />
           <SecondaryAction title={t("Try again")} onPress={location.request} testID="capture-location-retry" />
         </View>
       </View>
@@ -331,12 +362,12 @@ function LocationStatus({ location }) {
     return (
       <View testID="capture-location-unavailable">
         <Text style={[typography.body, styles.locationWarn]}>
-          {t("Location is off on this phone. Turn it on, come back, and tap Try again.")}
+          {t("Location is off on this phone. Turn it on and come back — it will look again by itself.")}
         </Text>
         <View style={styles.actions}>
           <SecondaryAction
             title={t("Turn on location")}
-            onPress={() => Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS").catch(openAppSettings)}
+            onPress={openLocationSettings}
             testID="capture-location-turn-on"
           />
           <SecondaryAction title={t("Try again")} onPress={location.request} testID="capture-location-retry" />
@@ -361,7 +392,7 @@ function LocationStatus({ location }) {
   return (
     <View testID="capture-location-blocked">
       <Text style={[typography.body, styles.locationWarn]}>
-        {t("Location access is turned off for Smartrays. It is required, so please allow it in the app's settings and come back.")}
+        {t("Location access is turned off for Smartrays. It is required: open the app's settings, allow Location, and come back.")}
       </Text>
       <View style={styles.actions}>
         <SecondaryAction title={t("Open settings")} onPress={openAppSettings} testID="capture-location-settings" />

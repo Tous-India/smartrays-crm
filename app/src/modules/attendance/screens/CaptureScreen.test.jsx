@@ -1,5 +1,5 @@
-import { Linking, PermissionsAndroid } from "react-native";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { Linking, NativeModules, PermissionsAndroid } from "react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import CaptureScreen from "./CaptureScreen";
 import { checkIn, checkOut } from "../api/attendanceApi";
 import { openAppSettings } from "../../../utils/permissions.utils";
@@ -28,7 +28,10 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+  delete NativeModules.SmartraysPhone;
 });
+
+const at = (accuracy) => ({ coords: { latitude: 28.61, longitude: 77.2, accuracy } });
 
 async function takePhoto(screen) {
   await waitFor(() => expect(screen.getByTestId("capture-take-photo")).toBeTruthy());
@@ -82,10 +85,28 @@ test("check-out mode calls the check-out endpoint and shows the server's refusal
   expect(navigation.goBack).not.toHaveBeenCalled();
 });
 
-test("a poor fix is offered, not taken: Use anyway enables confirm", async () => {
-  global.mockGeolocationNext({ coords: { latitude: 28.61, longitude: 77.2, accuracy: 420 } });
+test("while looking it shows the seconds and the accuracy so far (indoors, 2026-12-10)", async () => {
+  global.mockGeolocationNext({ pending: true });
   const screen = await render(<CaptureScreen navigation={navigation} route={checkInRoute} />);
 
+  await waitFor(() => expect(screen.getByText(/Finding your location… 0 s \(up to 45 s\)/)).toBeTruthy());
+  await waitFor(() => expect(global.mockGeolocationWatchCount()).toBe(1));
+  await act(async () => global.mockGeolocationEmit(at(240)));
+
+  expect(screen.getByTestId("capture-location-progress").props.children).toMatch(/now ±240 m/);
+
+  await act(async () => global.mockGeolocationEmit(at(70)));
+  await waitFor(() => expect(screen.getByTestId("capture-location-found")).toBeTruthy());
+});
+
+test("a poor fix is offered, not taken: Use anyway enables confirm", async () => {
+  global.mockGeolocationNext({ pending: true });
+  const screen = await render(<CaptureScreen navigation={navigation} route={checkInRoute} />);
+
+  await waitFor(() => expect(global.mockGeolocationWatchCount()).toBe(1));
+  await act(async () => global.mockGeolocationEmit(at(420)));
+  // The provider's time is up with only the imprecise fix.
+  await act(async () => global.mockGeolocationEmit({ error: { code: 3 } }));
   await waitFor(() => expect(screen.getByTestId("capture-location-poor")).toBeTruthy());
   expect(screen.getByText(/±420 m/)).toBeTruthy();
   await takePhoto(screen);
@@ -101,7 +122,7 @@ test("a GPS timeout ends with a message and a retry, never a hang", async () => 
   const screen = await render(<CaptureScreen navigation={navigation} route={checkInRoute} />);
 
   await waitFor(() => expect(screen.getByTestId("capture-location-timeout")).toBeTruthy());
-  expect(screen.getByText(/Couldn't get a GPS fix in 20 seconds/)).toBeTruthy();
+  expect(screen.getByText(/Couldn't find your location in 45 seconds/)).toBeTruthy();
 
   global.mockGeolocationNext({ coords: { latitude: 28.61, longitude: 77.2, accuracy: 5 } });
   await fireEvent.press(screen.getByTestId("capture-location-retry"));
@@ -151,10 +172,25 @@ test("location blocked links to the app settings, and confirm stays disabled", a
 
 test("location services off → says so, with a button straight to the phone's location setting (2026-10-23)", async () => {
   const sendIntent = jest.spyOn(Linking, "sendIntent").mockResolvedValue();
-  global.mockGeolocationNext({ error: { code: 2 } });
+  NativeModules.SmartraysPhone = { getLocationState: jest.fn(async () => ({ enabled: false, network: false })) };
   const screen = await render(<CaptureScreen navigation={navigation} route={checkInRoute} />);
 
   await waitFor(() => expect(screen.getByTestId("capture-location-unavailable")).toBeTruthy());
   await fireEvent.press(screen.getByTestId("capture-location-turn-on"));
   expect(sendIntent).toHaveBeenCalledWith("android.settings.LOCATION_SOURCE_SETTINGS");
+});
+
+test("Google Location Accuracy off → a hint while looking, then the reason and a button to its setting (2026-12-10)", async () => {
+  const sendIntent = jest.spyOn(Linking, "sendIntent").mockResolvedValue();
+  NativeModules.SmartraysPhone = { getLocationState: jest.fn(async () => ({ enabled: true, network: false })) };
+  global.mockGeolocationNext({ pending: true });
+  const screen = await render(<CaptureScreen navigation={navigation} route={checkInRoute} />);
+
+  await waitFor(() => expect(screen.getByTestId("capture-location-accuracy-hint")).toBeTruthy());
+  await waitFor(() => expect(global.mockGeolocationWatchCount()).toBe(1));
+  await act(async () => global.mockGeolocationEmit({ error: { code: 3 } }));
+
+  await waitFor(() => expect(screen.getByTestId("capture-location-accuracy-off")).toBeTruthy());
+  await fireEvent.press(screen.getByTestId("capture-location-accuracy"));
+  expect(sendIntent).toHaveBeenCalledWith("com.google.android.gms.location.settings.GOOGLE_LOCATION_ACCURACY");
 });

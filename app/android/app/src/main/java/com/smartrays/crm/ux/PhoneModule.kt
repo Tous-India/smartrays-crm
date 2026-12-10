@@ -7,6 +7,7 @@ import android.provider.Settings
 import android.location.LocationManager
 import android.os.Build
 import android.os.PowerManager
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -80,6 +81,28 @@ class PhoneModule(private val context: ReactApplicationContext) : ReactContextBa
       promise.resolve(enabled)
     } catch (error: Exception) {
       promise.resolve(true)
+    }
+  }
+
+  /**
+   * The check-in location (indoors, 2026-12-10): { enabled, network }.
+   * `network` is the network provider — Wi-Fi and mobile towers — which is
+   * off when Google Location Accuracy is off, leaving only GPS (rarely a fix
+   * indoors). Read only.
+   */
+  @ReactMethod
+  fun getLocationState(promise: Promise) {
+    try {
+      val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+      val gps = runCatching { manager.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
+      val network = runCatching { manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(true)
+      val enabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) manager.isLocationEnabled else gps || network
+      val state = Arguments.createMap()
+      state.putBoolean("enabled", enabled)
+      state.putBoolean("network", network)
+      promise.resolve(state)
+    } catch (error: Exception) {
+      promise.resolve(null)
     }
   }
 
