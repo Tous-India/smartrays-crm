@@ -11,7 +11,8 @@ import ErrorBanner from "../../../components/ErrorBanner";
 import OfflineNote from "../../../components/OfflineNote";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { requestLeave } from "../api/leaveApi";
-import { LEAVE_TYPES } from "../leave.utils";
+import { LEAVE_TYPES, choosesLeaveType } from "../leave.utils";
+import useSessionStore from "../../../store/sessionStore";
 import { toDateKey } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { useRequestKeys } from "../../../api/sendOnce";
@@ -39,6 +40,10 @@ function ApplyLeaveScreen({ navigation }) {
   const [isHalfDay, setIsHalfDay] = useState(false);
   // Unpaid by default (owner, 2026-12-08): approval grants the free paid day by itself.
   const [type, setType] = useState("unpaid");
+  // Employees and sales associates do not choose (owner, 2026-12-10): no Type
+  // control and no type sent; the server stores unpaid.
+  const role = useSessionStore((state) => state.user?.role);
+  const showType = choosesLeaveType(role);
   const [reason, setReason] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState(null);
@@ -110,7 +115,7 @@ function ApplyLeaveScreen({ navigation }) {
       const payload = {
         startDate: toDateKey(startDate),
         endDate: toDateKey(endDate),
-        type,
+        ...(showType ? { type } : {}),
         isHalfDay,
         reason: reason.trim(),
       };
@@ -146,8 +151,16 @@ function ApplyLeaveScreen({ navigation }) {
         testID="apply-leave-half-day"
       />
 
-      <Text style={[typography.label, styles.typeLabel]}>{t("Type")}</Text>
-      <SegmentedControl options={LEAVE_TYPES.map((option) => ({ ...option, label: t(option.label) }))} value={type} onChange={setType} testID="apply-leave-type" />
+      {showType ? (
+        <>
+          <Text style={[typography.label, styles.typeLabel]}>{t("Type")}</Text>
+          <SegmentedControl options={LEAVE_TYPES.map((option) => ({ ...option, label: t(option.label) }))} value={type} onChange={setType} testID="apply-leave-type" />
+        </>
+      ) : (
+        <Text style={[typography.small, styles.typeLabel]} testID="apply-leave-paid-note">
+          {t("You don't choose paid or unpaid. If this month's free paid day is unused, one day becomes paid when your leave is approved.")}
+        </Text>
+      )}
 
       <TextField
         label={t("Reason")}

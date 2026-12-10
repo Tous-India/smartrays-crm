@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import LeaveScreen from "./LeaveScreen";
 import ApplyLeaveScreen from "./ApplyLeaveScreen";
 import { getLeaveBalance, listMyLeaves, requestLeave } from "../api/leaveApi";
+import useSessionStore from "../../../store/sessionStore";
 
 jest.mock("../api/leaveApi", () => ({ getLeaveBalance: jest.fn(), listMyLeaves: jest.fn(), requestLeave: jest.fn() }));
 jest.mock("@react-navigation/native", () => ({ useFocusEffect: jest.fn() }));
@@ -44,7 +45,9 @@ describe("LeaveScreen", () => {
     // server's "rejected"; the type reads "Paid"/"Unpaid", not "paid".
     expect(screen.getByTestId("leave-status-l1").props.children).toBe("Pending");
     expect(screen.getByTestId("leave-status-l2").props.children).toBe("Declined");
-    expect(screen.getByText("Unpaid · Trip")).toBeTruthy();
+    // No provisional type before a decision (owner, 2026-12-10): just the reason.
+    expect(screen.getByText("Trip")).toBeTruthy();
+    expect(screen.queryByText("Unpaid · Trip")).toBeNull();
     expect(screen.getByText(/\(half day\)/)).toBeTruthy();
     expect(screen.getByText("Declined: Peak week")).toBeTruthy();
 
@@ -147,5 +150,48 @@ describe("ApplyLeaveScreen", () => {
 
     expect(await screen.findByText("You have already used your paid leave for this month")).toBeTruthy();
     expect(navigation.goBack).not.toHaveBeenCalled();
+  });
+});
+
+// Owner decision 2026-12-10: employees and sales associates never choose Paid or
+// Unpaid; they see "Pending", then "Approved · Paid/Unpaid".
+describe("Leave type — employees do not choose (2026-12-10)", () => {
+  afterEach(() => useSessionStore.setState({ user: null }));
+
+  async function pickDate(screen, fieldTestId, date) {
+    await fireEvent.press(screen.getByTestId(fieldTestId));
+    const picker = await screen.findByTestId("mock-date-picker");
+    await fireEvent(picker, "onChange", { type: "set" }, date);
+  }
+
+  test("an approved request reads Approved · Paid / Approved · Unpaid", async () => {
+    getLeaveBalance.mockReturnValue(ok({ paidLeaveUsed: 1, paidLeaveLimit: 1, paidLeaveRemaining: 0 }));
+    listMyLeaves.mockReturnValue(
+      ok([
+        { _id: "a1", startDate: "2026-09-25T00:00:00.000Z", endDate: "2026-09-25T00:00:00.000Z", type: "paid", status: "approved", reason: "Doctor" },
+        { _id: "a2", startDate: "2026-09-01T00:00:00.000Z", endDate: "2026-09-03T00:00:00.000Z", type: "unpaid", status: "approved", reason: "Wedding" },
+      ])
+    );
+    const screen = await render(<LeaveScreen navigation={navigation} />);
+
+    await waitFor(() => expect(screen.getByTestId("leave-status-a1")).toBeTruthy());
+    expect(screen.getByTestId("leave-status-a1").props.children).toBe("Approved · Paid");
+    expect(screen.getByTestId("leave-status-a2").props.children).toBe("Approved · Unpaid");
+  });
+
+  test.each(["employee", "sales_associate"])("%s: no Type control, a note instead, and a 3-day request is sent without a type", async (role) => {
+    useSessionStore.setState({ user: { _id: "u1", role } });
+    requestLeave.mockReturnValue(ok({ _id: "new" }));
+    const screen = await render(<ApplyLeaveScreen navigation={navigation} />);
+
+    expect(screen.queryByTestId("apply-leave-type-unpaid")).toBeNull();
+    expect(screen.getByTestId("apply-leave-paid-note")).toBeTruthy();
+    await pickDate(screen, "apply-leave-start", new Date(2026, 8, 28));
+    await pickDate(screen, "apply-leave-end", new Date(2026, 8, 30));
+    await fireEvent.changeText(screen.getByTestId("apply-leave-reason"), "Wedding");
+    await fireEvent.press(screen.getByTestId("apply-leave-submit"));
+
+    await waitFor(() => expect(requestLeave).toHaveBeenCalled());
+    expect(requestLeave.mock.calls[0][0]).toEqual({ startDate: "2026-09-28", endDate: "2026-09-30", isHalfDay: false, reason: "Wedding" });
   });
 });

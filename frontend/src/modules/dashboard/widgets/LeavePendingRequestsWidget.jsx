@@ -6,6 +6,7 @@ import { usePermission } from "../../../hooks/usePermission";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useSessionStore from "../../../store/sessionStore";
 import { approveLeave, listLeave } from "../../leave/api/leaveApi";
+import LeaveApprovalPreview from "../../leave/components/LeaveApprovalPreview";
 import { LEAVE_TYPE_LABELS } from "../../leave/constants/leave.constants";
 import { markNotificationsForEntity } from "../../notification/markForEntity";
 import { formatDate } from "../../../utils/date.utils";
@@ -111,7 +112,12 @@ function LeavePendingRequestsWidget() {
               </div>
               <Popconfirm
                 title="Approve this leave?"
-                description={`${name}${when ? `, ${when}` : ""}`}
+                description={
+                  <>
+                    <span className="block">{`${name}${when ? `, ${when}` : ""}`}</span>
+                    <LeaveApprovalPreview leaveId={leave._id} />
+                  </>
+                }
                 okText="Approve"
                 cancelText="Not now"
                 onConfirm={() => approve(leave)}

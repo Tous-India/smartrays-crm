@@ -13,6 +13,7 @@ vi.mock("antd", async (importOriginal) => {
   return { ...actual, message: mockMessage };
 });
 vi.mock("../api/leaveApi", () => ({
+  getLeaveApprovalPreview: vi.fn(() => Promise.resolve({ data: { data: { willBePaid: true, days: 1, type: "unpaid" } } })),
   listLeave: vi.fn(),
   requestLeave: vi.fn(),
   approveLeave: vi.fn(),
@@ -85,7 +86,8 @@ describe("LeaveSection on a phone", () => {
     const card = await screen.findByTestId("my-leave-card-leave-1");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(within(card).getByText("10 Jun – 12 Jun 2026")).toBeInTheDocument();
-    expect(within(card).getByText("Paid")).toBeInTheDocument();
+    // No provisional type while pending (owner, 2026-12-10): just "Pending".
+    expect(within(card).queryByText("Paid")).not.toBeInTheDocument();
     expect(within(card).getByText("Pending")).toBeInTheDocument();
 
     const declined = screen.getByTestId("my-leave-card-leave-2");

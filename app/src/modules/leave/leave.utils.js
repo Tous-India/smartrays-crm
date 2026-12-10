@@ -22,6 +22,26 @@ export function typeLabel(type) {
   return TYPE_LABELS[type] ? t(TYPE_LABELS[type]) : type;
 }
 
+/**
+ * Owner decision 2026-12-10: employees and sales associates never choose Paid
+ * or Unpaid (the server stores their requests as unpaid; approval grants the
+ * month's free paid day). Same list as the server's UNPAID_ONLY_ROLES.
+ */
+export const UNPAID_ONLY_ROLES = ["employee", "sales_associate"];
+
+export function choosesLeaveType(role) {
+  return !UNPAID_ONLY_ROLES.includes(role);
+}
+
+/** "Pending" until decided, then the final type: "Approved · Paid". */
+export function outcomeLabel(leave) {
+  if (leave.status === "approved") {
+    return t("Approved · {type}", { type: typeLabel(leave.type) });
+  }
+
+  return statusLabel(leave.status);
+}
+
 /** The pill tone for a request's status, as the server spells it. */
 export function statusTone(status) {
   if (status === "approved") {

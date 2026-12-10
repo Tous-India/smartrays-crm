@@ -21,6 +21,7 @@ vi.mock("antd", async (importOriginal) => {
 });
 
 vi.mock("../api/leaveApi", () => ({
+  getLeaveApprovalPreview: vi.fn(() => Promise.resolve({ data: { data: { willBePaid: true, days: 1, type: "unpaid" } } })),
   listLeave: vi.fn(),
   requestLeave: vi.fn(),
   approveLeave: vi.fn(),

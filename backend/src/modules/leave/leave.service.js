@@ -10,6 +10,21 @@ import Attendance from "../attendance/attendance.model.js";
 // magic `1` living in two places.
 export const PAID_LEAVE_MONTHLY_LIMIT = 1;
 
+// Owner decision 2026-12-10: these roles never choose Paid or Unpaid. Their
+// requests are stored as unpaid, whatever the browser or app sends; approval
+// then grants the month's free paid day through applyFreeMonthlyPaidDay
+// (unchanged). Admin on-behalf requests and managers' own requests keep the
+// type they send (default paid), as before.
+const UNPAID_ONLY_ROLES = ["employee", "sales_associate"];
+
+function resolveRequestedType(payload, requestingUser) {
+  if (UNPAID_ONLY_ROLES.includes(requestingUser.role)) {
+    return "unpaid";
+  }
+
+  return payload.type || "paid";
+}
+
 /**
  * Requesting your own leave needs no `leave.*` grant at all — a self-service
  * action, the same reasoning as Attendance check-in/out (§7.4) and Location's
@@ -46,7 +61,7 @@ export async function requestLeave(payload, requestingUser) {
     employeeId,
     startDate: payload.startDate,
     endDate: payload.endDate,
-    type: payload.type || "paid",
+    type: resolveRequestedType(payload, requestingUser),
     reason: payload.reason,
     isHalfDay: Boolean(payload.isHalfDay),
   });
@@ -447,14 +462,25 @@ export function computeLeaveDays(leave) {
  * total, so a granted day and a requested day cannot both be spent.
  */
 async function applyFreeMonthlyPaidDay(leave) {
+  if (await wouldGrantFreeMonthlyPaidDay(leave)) {
+    leave.type = "paid";
+  }
+}
+
+/**
+ * The decision applyFreeMonthlyPaidDay acts on, with nothing written — so the
+ * approval preview below answers with exactly the rule approval will apply
+ * (2026-12-10; the rule itself is unchanged, only split out).
+ */
+async function wouldGrantFreeMonthlyPaidDay(leave) {
   if (leave.type === "unapproved_absence" || leave.isDoubleDeduction) {
-    return;
+    return false;
   }
 
   const requestedDays = computeLeaveDays(leave);
 
   if (requestedDays > PAID_LEAVE_MONTHLY_LIMIT) {
-    return;
+    return false;
   }
 
   const alreadyUsedDays = await getApprovedPaidLeaveDaysForMonth(
@@ -463,11 +489,28 @@ async function applyFreeMonthlyPaidDay(leave) {
     leave._id
   );
 
-  if (alreadyUsedDays + requestedDays > PAID_LEAVE_MONTHLY_LIMIT) {
-    return;
+  return alreadyUsedDays + requestedDays <= PAID_LEAVE_MONTHLY_LIMIT;
+}
+
+/**
+ * What approving this pending request would record (2026-12-10): `willBePaid`
+ * tells the approver whether the month's free paid day will be used. A request
+ * already typed paid (admin/manager on-behalf) is approved as paid, subject to
+ * the quota check approval runs. Read-only; same rights as approving.
+ */
+export async function previewLeaveApproval(leaveId, requestingUser) {
+  const leave = await Leave.findById(leaveId);
+
+  if (!leave) {
+    throw new ApiError(404, "Leave request not found");
   }
 
-  leave.type = "paid";
+  await ensureCanActOnLeave(leave, requestingUser);
+
+  const days = computeLeaveDays(leave);
+  const willBePaid = leave.type === "paid" ? true : await wouldGrantFreeMonthlyPaidDay(leave);
+
+  return { leaveId: String(leave._id), type: leave.type, days, willBePaid };
 }
 
 async function ensureWithinMonthlyPaidLeaveQuota(leave) {

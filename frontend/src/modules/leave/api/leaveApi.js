@@ -41,3 +41,9 @@ export function deleteLeave(id) {
 export function getLeaveBalance(employeeId) {
   return apiClient.get("/leave/balance", { params: employeeId ? { employeeId } : {} });
 }
+
+// Read-only (2026-12-10): would approving use the employee's free paid day this
+// month? Same rights as approving. `{ willBePaid, days, type }`.
+export function getLeaveApprovalPreview(id) {
+  return apiClient.get(`/leave/${id}/approval-preview`);
+}

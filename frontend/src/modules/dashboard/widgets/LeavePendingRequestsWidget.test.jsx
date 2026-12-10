@@ -18,6 +18,7 @@ vi.mock("../../leave/api/leaveApi", () => ({
   listLeave: vi.fn(),
   // One-click approve (UI redesign 2026-12) — the leave module's own call.
   approveLeave: vi.fn(),
+  getLeaveApprovalPreview: vi.fn(() => Promise.resolve({ data: { data: { willBePaid: true, days: 1, type: "unpaid" } } })),
 }));
 
 vi.mock("../../notification/markForEntity", () => ({ markNotificationsForEntity: vi.fn().mockResolvedValue(0) }));

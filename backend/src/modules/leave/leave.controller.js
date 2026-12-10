@@ -9,6 +9,7 @@ import {
   deleteLeave,
   getLeaveBalance,
   getPendingLeaveCount,
+  previewLeaveApproval,
 } from "./leave.service.js";
 
 export const request = asyncWrapper(async (req, res) => {
@@ -52,6 +53,12 @@ export const markAbsence = asyncWrapper(async (req, res) => {
   const leave = await markUnapprovedAbsence(req.params.id, req.user);
 
   res.status(200).json(new ApiResponse(200, leave, "Marked as an unapproved absence"));
+});
+
+export const approvalPreview = asyncWrapper(async (req, res) => {
+  const data = await previewLeaveApproval(req.params.id, req.user);
+
+  res.status(200).json(new ApiResponse(200, data, "Approval preview fetched successfully"));
 });
 
 export const balance = asyncWrapper(async (req, res) => {

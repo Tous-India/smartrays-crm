@@ -86,7 +86,8 @@ describe("POST /leave/request", () => {
     expect(response.status).toBe(201);
     expect(response.body.data.employeeId).toBe(String(sales1._id));
     expect(response.body.data.status).toBe("pending");
-    expect(response.body.data.type).toBe("paid");
+    // A sales associate never chooses the type: stored unpaid (owner, 2026-12-10).
+    expect(response.body.data.type).toBe("unpaid");
   });
 
   it("always attributes the request to the authenticated user, ignoring any employeeId in the body", async () => {
@@ -416,9 +417,11 @@ describe("PATCH /leave/:id/approve", () => {
   });
 
   it("rejects approving a paid request spanning more than 1 day", async () => {
-    const created = await sales1Agent
+    // Explicit paid is recorded by an admin on the employee's behalf: employees and
+    // sales associates can no longer send type=paid (owner, 2026-12-10).
+    const created = await adminAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(5), endDate: isoDate(6), reason: "Test reason" });
+      .send({ employeeId: String(sales1._id), startDate: isoDate(5), endDate: isoDate(6), reason: "Test reason" });
 
     const response = await adminAgent.patch(`/api/v1/leave/${created.body.data._id}/approve`);
 
@@ -426,13 +429,15 @@ describe("PATCH /leave/:id/approve", () => {
   });
 
   it("enforces the one-paid-leave-per-month quota at APPROVAL time, not at request time: both requests can be submitted, only one can be approved", async () => {
-    const first = await sales1Agent
+    // Explicit paid is recorded by an admin on the employee's behalf: employees and
+    // sales associates can no longer send type=paid (owner, 2026-12-10).
+    const first = await adminAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(2), endDate: isoDate(2), reason: "Test reason" });
+      .send({ employeeId: String(sales1._id), startDate: isoDate(2), endDate: isoDate(2), reason: "Test reason" });
 
-    const second = await sales1Agent
+    const second = await adminAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(3), endDate: isoDate(3), reason: "Test reason" });
+      .send({ employeeId: String(sales1._id), startDate: isoDate(3), endDate: isoDate(3), reason: "Test reason" });
 
     // Submitting a second paid request in the same month is never blocked —
     // a request existing isn't the same as it being granted. Both succeed.
@@ -475,15 +480,17 @@ describe("PATCH /leave/:id/approve", () => {
   });
 
   it("rejects a third half-day paid approval once 1.0 day has already been used (0.5 + 0.5 + 0.5 > 1)", async () => {
-    const first = await sales1Agent
+    // Explicit paid is recorded by an admin on the employee's behalf: employees and
+    // sales associates can no longer send type=paid (owner, 2026-12-10).
+    const first = await adminAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: "2027-03-12", endDate: "2027-03-12", reason: "Test reason", isHalfDay: true });
-    const second = await sales1Agent
+      .send({ employeeId: String(sales1._id), startDate: "2027-03-12", endDate: "2027-03-12", reason: "Test reason", isHalfDay: true });
+    const second = await adminAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: "2027-03-10", endDate: "2027-03-10", reason: "Test reason", isHalfDay: true });
-    const third = await sales1Agent
+      .send({ employeeId: String(sales1._id), startDate: "2027-03-10", endDate: "2027-03-10", reason: "Test reason", isHalfDay: true });
+    const third = await adminAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: "2027-03-11", endDate: "2027-03-11", reason: "Test reason", isHalfDay: true });
+      .send({ employeeId: String(sales1._id), startDate: "2027-03-11", endDate: "2027-03-11", reason: "Test reason", isHalfDay: true });
 
     await adminAgent.patch(`/api/v1/leave/${first.body.data._id}/approve`);
     await adminAgent.patch(`/api/v1/leave/${second.body.data._id}/approve`);
@@ -966,8 +973,10 @@ describe("The free monthly paid day is spent at approval (§7.56)", () => {
     });
     await adminAgent.patch(`/api/v1/leave/${granted.body.data._id}/approve`);
 
-    const explicit = await sales1Agent.post("/api/v1/leave/request").send({
-      startDate: "2026-09-14", endDate: "2026-09-14", type: "paid", reason: "Explicit paid",
+    // Explicit paid is recorded by an admin on the employee's behalf: employees and
+    // sales associates can no longer send type=paid (owner, 2026-12-10).
+    const explicit = await adminAgent.post("/api/v1/leave/request").send({
+      employeeId: String(sales1._id), startDate: "2026-09-14", endDate: "2026-09-14", type: "paid", reason: "Explicit paid",
     });
     const rejected = await adminAgent.patch(`/api/v1/leave/${explicit.body.data._id}/approve`);
 
@@ -975,3 +984,142 @@ describe("The free monthly paid day is spent at approval (§7.56)", () => {
   });
 });
 
+
+/*
+ * Owner's decision 2026-12-10: employees and sales associates do not choose Paid
+ * or Unpaid. Their requests are stored as unpaid; on approval the existing rule
+ * (applyFreeMonthlyPaidDay) turns a 1-day request into the month's free paid day
+ * when it is unused. Admin recording on someone's behalf keeps its behaviour.
+ */
+describe("Leave type — employees cannot choose Paid (2026-12-10)", () => {
+  let employee;
+  let employeeAgent;
+
+  beforeAll(async () => {
+    const response = await adminAgent.post("/api/v1/auth/register").send({
+      name: "Field Employee",
+      email: "employee-leave@test.local",
+      password: "Password123",
+      role: "employee",
+      managerId: manager1._id,
+    });
+    employee = response.body.data;
+    employeeAgent = await loginAsAgent(app, "employee-leave@test.local", "Password123");
+  });
+
+  it("a 3-day employee request is accepted (not refused) and stored as unpaid", async () => {
+    const response = await employeeAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: isoDate(10), endDate: isoDate(12), reason: "Village wedding" });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.type).toBe("unpaid");
+    expect(response.body.data.status).toBe("pending");
+  });
+
+  it("ignores type=paid sent by an employee", async () => {
+    const response = await employeeAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: isoDate(10), endDate: isoDate(10), reason: "Doctor", type: "paid" });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.type).toBe("unpaid");
+  });
+
+  it("ignores type=paid sent by a sales associate", async () => {
+    const response = await sales1Agent
+      .post("/api/v1/leave/request")
+      .send({ startDate: isoDate(10), endDate: isoDate(10), reason: "Doctor", type: "paid" });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.type).toBe("unpaid");
+  });
+
+  it("admin recording leave on someone's behalf keeps its behaviour: type=paid stays paid, no type defaults to paid", async () => {
+    const explicit = await adminAgent
+      .post("/api/v1/leave/request")
+      .send({ employeeId: String(employee._id), startDate: isoDate(10), endDate: isoDate(10), reason: "Recorded", type: "paid" });
+    const defaulted = await adminAgent
+      .post("/api/v1/leave/request")
+      .send({ employeeId: String(employee._id), startDate: isoDate(11), endDate: isoDate(11), reason: "Recorded" });
+
+    expect(explicit.body.data.type).toBe("paid");
+    expect(defaulted.body.data.type).toBe("paid");
+  });
+
+  it("a manager's own request keeps its behaviour (no type → paid)", async () => {
+    const response = await managerAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: isoDate(10), endDate: isoDate(10), reason: "Own leave" });
+
+    expect(response.body.data.type).toBe("paid");
+  });
+
+  it("approval still grants the month's free paid day to a 1-day employee request (rule unchanged)", async () => {
+    const created = await employeeAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: "2027-03-10", endDate: "2027-03-10", reason: "One day" });
+
+    const approved = await adminAgent.patch(`/api/v1/leave/${created.body.data._id}/approve`);
+
+    expect(approved.status).toBe(200);
+    expect(approved.body.data.status).toBe("approved");
+    expect(approved.body.data.type).toBe("paid");
+  });
+
+  it("approval of a 3-day employee request succeeds and stays unpaid (rule unchanged)", async () => {
+    const created = await employeeAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: "2027-04-12", endDate: "2027-04-14", reason: "Three days" });
+
+    const approved = await adminAgent.patch(`/api/v1/leave/${created.body.data._id}/approve`);
+
+    expect(approved.status).toBe(200);
+    expect(approved.body.data.type).toBe("unpaid");
+  });
+
+  it("approval preview says whether the free paid day will be used, without changing anything", async () => {
+    const first = await employeeAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: "2027-05-10", endDate: "2027-05-10", reason: "First" });
+    const second = await employeeAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: "2027-05-17", endDate: "2027-05-17", reason: "Second" });
+    const long = await employeeAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: "2027-05-24", endDate: "2027-05-26", reason: "Long" });
+
+    const before = await adminAgent.get(`/api/v1/leave/${first.body.data._id}/approval-preview`);
+    expect(before.status).toBe(200);
+    expect(before.body.data).toMatchObject({ willBePaid: true });
+
+    const longPreview = await adminAgent.get(`/api/v1/leave/${long.body.data._id}/approval-preview`);
+    expect(longPreview.body.data).toMatchObject({ willBePaid: false });
+
+    // Nothing was written by the previews.
+    expect((await Leave.findById(first.body.data._id)).type).toBe("unpaid");
+    expect((await Leave.findById(first.body.data._id)).status).toBe("pending");
+
+    await adminAgent.patch(`/api/v1/leave/${first.body.data._id}/approve`);
+    const after = await adminAgent.get(`/api/v1/leave/${second.body.data._id}/approval-preview`);
+    expect(after.body.data).toMatchObject({ willBePaid: false });
+  });
+
+  it("approval preview needs the same right as approving (a sales associate cannot)", async () => {
+    const created = await employeeAgent
+      .post("/api/v1/leave/request")
+      .send({ startDate: "2027-06-10", endDate: "2027-06-10", reason: "x" });
+
+    const response = await sales1Agent.get(`/api/v1/leave/${created.body.data._id}/approval-preview`);
+    expect(response.status).toBe(403);
+  });
+
+  it("existing leave records are not changed by this rule (a stored paid request stays paid)", async () => {
+    const stored = await Leave.create({
+      employeeId: employee._id, startDate: new Date("2027-07-05"), endDate: new Date("2027-07-05"), type: "paid", reason: "Old record",
+    });
+
+    await employeeAgent.get("/api/v1/leave");
+    expect((await Leave.findById(stored._id)).type).toBe("paid");
+  });
+});

@@ -4,6 +4,7 @@ import { EmptyState } from "../../../components/ui/SectionCard";
 import { tones } from "../../../theme/tokens";
 import { CheckOutlined, CloseOutlined, ExclamationCircleOutlined, DeleteOutlined } from "@ant-design/icons";
 import { LEAVE_TYPE_LABELS } from "../constants/leave.constants";
+import LeaveApprovalPreview from "./LeaveApprovalPreview";
 
 const { Text } = Typography;
 
@@ -99,6 +100,7 @@ function LeaveApprovalCards({
                   {canApprove && (
                     <Popconfirm
                       title="Approve this leave request?"
+                      description={<LeaveApprovalPreview leaveId={leave._id} />}
                       okText="Confirm Approval"
                       onConfirm={() => onApprove(leave)}
                     >

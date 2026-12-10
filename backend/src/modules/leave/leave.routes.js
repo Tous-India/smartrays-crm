@@ -2,7 +2,7 @@ import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
-import { request, list, approve, decline, markAbsence, remove, balance, pendingCount } from "./leave.controller.js";
+import { request, list, approve, approvalPreview, decline, markAbsence, remove, balance, pendingCount } from "./leave.controller.js";
 import { validateLeaveRequestInput, validateScopeQuery, validateDeclineInput } from "./leave.validation.js";
 
 const leaveRouter = Router();
@@ -39,6 +39,9 @@ leaveRouter.get("/pending-count", authenticate, requireAdmin, pendingCount);
 // up the specific record's employee to answer that, not something route-
 // level middleware alone can express.
 leaveRouter.patch("/:id/approve", authenticate, authorize("leave", "approve"), approve);
+// Read-only (2026-12-10): would approving use the month's free paid day? Same
+// rights as approving; the confirmation dialog shows the answer.
+leaveRouter.get("/:id/approval-preview", authenticate, authorize("leave", "approve"), approvalPreview);
 leaveRouter.patch(
   "/:id/decline",
   authenticate,

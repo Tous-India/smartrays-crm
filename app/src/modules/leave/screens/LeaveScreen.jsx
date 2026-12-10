@@ -10,7 +10,7 @@ import OfflineNote from "../../../components/OfflineNote";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { getLeaveBalance, listMyLeaves } from "../api/leaveApi";
-import { formatLeaveSpan, statusLabel, statusTone, typeLabel } from "../leave.utils";
+import { formatLeaveSpan, outcomeLabel, statusTone, typeLabel } from "../leave.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
@@ -81,11 +81,13 @@ function LeaveScreen({ navigation }) {
             <Card key={leave._id} testID={`leave-row-${leave._id}`}>
               <View style={styles.rowHeader}>
                 <Text style={[typography.body, styles.span]}>{formatLeaveSpan(leave)}</Text>
-                <StatusPill label={statusLabel(leave.status)} tone={statusTone(leave.status)} testID={`leave-status-${leave._id}`} />
+                <StatusPill label={outcomeLabel(leave)} tone={statusTone(leave.status)} testID={`leave-status-${leave._id}`} />
               </View>
+              {/* The type is final only once decided (2026-12-10): the pill already
+                  reads "Approved · Paid/Unpaid". Shown here only for an absence mark. */}
               <Text style={[typography.small, styles.line]}>
-                {typeLabel(leave.type)}
-                {leave.reason ? ` · ${leave.reason}` : ""}
+                {leave.type === "unapproved_absence" ? `${typeLabel(leave.type)}${leave.reason ? " · " : ""}` : ""}
+                {leave.reason || ""}
               </Text>
               {leave.status === "rejected" && leave.declineReason ? (
                 <Text style={[typography.small, styles.line, styles.danger]}>{t("Declined: {reason}", { reason: leave.declineReason })}</Text>

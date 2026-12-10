@@ -10,7 +10,7 @@ import useRevealNext from "../useRevealNext";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { listMyLeaves, requestLeave } from "../../leave/api/leaveApi";
-import { formatLeaveSpan, statusLabel, statusTone } from "../../leave/leave.utils";
+import { formatLeaveSpan, outcomeLabel, statusTone } from "../../leave/leave.utils";
 import { FIXES, confirmDone, showProblem } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { isRetryable, useRequestKeys } from "../../../api/sendOnce";
@@ -224,7 +224,7 @@ function FieldLeaveScreen({ navigation }) {
               <View key={leave._id} style={styles.listRow}>
                 <Ionicons name="calendar-outline" size={26} color={colors.textSecondary} />
                 <Text style={styles.listText}>{formatLeaveSpan(leave)}</Text>
-                <StatusPill label={statusLabel(leave.status)} tone={statusTone(leave.status)} />
+                <StatusPill label={outcomeLabel(leave)} tone={statusTone(leave.status)} />
               </View>
             ))}
         </View>

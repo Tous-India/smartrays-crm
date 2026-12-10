@@ -2,7 +2,8 @@ import dayjs from "dayjs";
 import { Skeleton, Tag } from "antd";
 import { EmptyState } from "../../../components/ui/SectionCard";
 import { tones } from "../../../theme/tokens";
-import { LEAVE_TYPE_LABELS, LEAVE_STATUS_LABELS, LEAVE_STATUS_COLORS } from "../constants/leave.constants";
+import { LEAVE_TYPE_LABELS, LEAVE_STATUS_COLORS } from "../constants/leave.constants";
+import { leaveOutcomeLabel } from "../leaveOutcome";
 
 function formatRange(leave) {
   const start = dayjs(leave.startDate);
@@ -37,14 +38,20 @@ function MyLeaveCards({ requests, isLoading }) {
           <div className="flex items-start justify-between gap-2">
             <span className="font-semibold tabular-nums text-ink-900">{formatRange(leave)}</span>
             <Tag color={LEAVE_STATUS_COLORS[leave.status]} className="!me-0 shrink-0">
-              {LEAVE_STATUS_LABELS[leave.status]}
+              {leaveOutcomeLabel(leave)}
             </Tag>
           </div>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <Tag className="!me-0" color={leave.type === "paid" ? tones.info.tag : tones.neutral.tag}>
-              {LEAVE_TYPE_LABELS[leave.type]}
-            </Tag>
+            {/* The type is final only once decided (2026-12-10): before that the
+                status alone says "Pending"; after approval the status tag
+                already reads "Approved · Paid/Unpaid". Shown only for an
+                unapproved absence, which is its own kind of record. */}
+            {leave.type === "unapproved_absence" && (
+              <Tag className="!me-0" color={tones.neutral.tag}>
+                {LEAVE_TYPE_LABELS[leave.type]}
+              </Tag>
+            )}
             {leave.isHalfDay && (
               <Tag className="!me-0" color={tones.teal.tag}>
                 Half Day

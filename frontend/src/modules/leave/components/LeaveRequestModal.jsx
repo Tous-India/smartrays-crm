@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Modal, Form, DatePicker, Select, Input, Checkbox, Button, Row, Col } from "antd";
 import { REQUESTABLE_LEAVE_TYPES, LEAVE_TYPE_LABELS } from "../constants/leave.constants";
+import { choosesLeaveType } from "../leaveOutcome";
+import useSessionStore from "../../../store/sessionStore";
 
 const TYPE_OPTIONS = REQUESTABLE_LEAVE_TYPES.map((type) => ({ value: type, label: LEAVE_TYPE_LABELS[type] }));
 
@@ -18,6 +20,11 @@ const TYPE_OPTIONS = REQUESTABLE_LEAVE_TYPES.map((type) => ({ value: type, label
  */
 function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
   const [form] = Form.useForm();
+  // Employees and sales associates do not choose Paid/Unpaid (owner,
+  // 2026-12-10): no Type field, no type sent; the server stores unpaid and
+  // approval grants the month's free paid day when it is unused.
+  const role = useSessionStore((state) => state.user?.role);
+  const showType = choosesLeaveType(role);
   const isHalfDay = Form.useWatch("isHalfDay", form);
 
   // Every opening starts from a blank form. Cancel already reset it, but a
@@ -63,7 +70,7 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
     onSubmit({
       startDate: values.startDate.toISOString(),
       endDate: (values.isHalfDay ? values.startDate : values.endDate).toISOString(),
-      type: values.type,
+      ...(showType ? { type: values.type } : {}),
       reason: values.reason,
       isHalfDay: Boolean(values.isHalfDay),
     });
@@ -132,23 +139,35 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
         </Row>
 
         <Row gutter={16}>
-          <Col xs={24} sm={12}>
-            <Form.Item label="Type" name="type" rules={[{ required: true }]}>
-              <Select options={TYPE_OPTIONS} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
+          {showType && (
+            <Col xs={24} sm={12}>
+              <Form.Item label="Type" name="type" rules={[{ required: true }]}>
+                <Select options={TYPE_OPTIONS} />
+              </Form.Item>
+            </Col>
+          )}
+          <Col xs={24} sm={showType ? 12 : 24}>
             {/* Deliberately NO `label` here. Adding one re-computes the
                 checkbox's accessible name from the label instead of its own
                 text, so it stopped being findable as "Half Day" — a behaviour
                 change, in a layout-only task. The top margin aligns it with
                 the Select beside it on desktop and drops away below `sm`,
                 where the fields stack anyway. */}
-            <Form.Item name="isHalfDay" valuePropName="checked" className="sm:!mt-[30px]">
+            <Form.Item name="isHalfDay" valuePropName="checked" className={showType ? "sm:!mt-[30px]" : ""}>
               <Checkbox onChange={handleHalfDayChange}>Half Day</Checkbox>
             </Form.Item>
           </Col>
         </Row>
+
+        {!showType && (
+          <p className="mb-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700" data-testid="leave-paid-note">
+            You don't choose paid or unpaid. If you haven't used this month's free paid day, one day becomes paid when
+            your leave is approved.
+            <span className="mt-1 block text-ink-600">
+              पेड या अनपेड चुनने की ज़रूरत नहीं। इस महीने की फ़्री पेड छुट्टी बाकी है तो मंज़ूरी पर एक दिन पेड हो जाएगा।
+            </span>
+          </p>
+        )}
 
         <Form.Item
           label="Reason"

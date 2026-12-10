@@ -20,6 +20,7 @@ vi.mock("antd", async (importOriginal) => {
 });
 
 vi.mock("../api/leaveApi", () => ({
+  getLeaveApprovalPreview: vi.fn(() => Promise.resolve({ data: { data: { willBePaid: true, days: 1, type: "unpaid" } } })),
   listLeave: vi.fn(),
   requestLeave: vi.fn(),
   approveLeave: vi.fn(),
@@ -103,7 +104,7 @@ describe("LeaveSection — request flow", () => {
     render(<LeaveSection />);
     // "own" is this user's only scope, so no tabs render at all — "Paid"
     // (the Type column) is present regardless.
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Request Leave" }));
     await userEvent.click(await screen.findByLabelText("Start Date"));
@@ -122,7 +123,7 @@ describe("LeaveSection — request flow", () => {
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Request Leave" }));
     await userEvent.click(screen.getByRole("button", { name: "Submit Request" }));
@@ -145,7 +146,7 @@ describe("LeaveSection — admin exemption from requesting (§7.5c, 2026-07-31)"
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     expect(screen.queryByRole("button", { name: "Request Leave" })).not.toBeInTheDocument();
   });
@@ -158,7 +159,7 @@ describe("LeaveSection — admin exemption from requesting (§7.5c, 2026-07-31)"
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     expect(screen.getByRole("button", { name: "Request Leave" })).toBeInTheDocument();
   });
@@ -173,7 +174,7 @@ describe("LeaveSection — role-based tabs (§7.5e, 2026-07-31 — no All tab, n
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     expect(screen.queryByText("Own")).not.toBeInTheDocument();
     expect(screen.queryByText("Team")).not.toBeInTheDocument();
@@ -192,7 +193,7 @@ describe("LeaveSection — role-based tabs (§7.5e, 2026-07-31 — no All tab, n
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     expect(screen.getByText("Own")).toBeInTheDocument();
     expect(screen.getByText("Team")).toBeInTheDocument();
@@ -243,7 +244,7 @@ describe("LeaveSection — role-based tabs (§7.5e, 2026-07-31 — no All tab, n
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     // Scoped to the Segmented tab control specifically — "Team" also legitimately
     // appears as a column header and as the filter's label (2026-08-05).
@@ -282,7 +283,7 @@ describe("LeaveSection — approve/decline/mark-unapproved-absence/delete, permi
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Decline" })).not.toBeInTheDocument();
@@ -321,7 +322,7 @@ describe("LeaveSection — approve/decline/mark-unapproved-absence/delete, permi
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mark Unapproved Absence" })).toBeInTheDocument();
@@ -338,7 +339,7 @@ describe("LeaveSection — approve/decline/mark-unapproved-absence/delete, permi
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Mark Unapproved Absence" }));
 
@@ -364,7 +365,7 @@ describe("LeaveSection — approve/decline/mark-unapproved-absence/delete, permi
     leaveApi.approveLeave.mockResolvedValue({ data: { data: {} } });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     await userEvent.click(await screen.findByRole("button", { name: "Confirm Approval" }));
@@ -383,7 +384,7 @@ describe("LeaveSection — approve/decline/mark-unapproved-absence/delete, permi
     leaveApi.declineLeave.mockResolvedValue({ data: { data: {} } });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Decline" }));
     expect(await screen.findByText("Decline Leave Request")).toBeInTheDocument();
@@ -407,7 +408,7 @@ describe("LeaveSection — approve/decline/mark-unapproved-absence/delete, permi
     leaveApi.deleteLeave.mockResolvedValue({ data: { data: null } });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("Delete this leave request?")).toBeInTheDocument();
@@ -442,7 +443,7 @@ describe("LeaveSection — action failures are surfaced, not swallowed (BUG 9/10
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     await userEvent.click(await screen.findByRole("button", { name: "Confirm Approval" }));
@@ -461,7 +462,7 @@ describe("LeaveSection — action failures are surfaced, not swallowed (BUG 9/10
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await userEvent.click(await screen.findByRole("button", { name: "Confirm Delete" }));
@@ -478,7 +479,7 @@ describe("LeaveSection — action failures are surfaced, not swallowed (BUG 9/10
     });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Mark Unapproved Absence" }));
     await userEvent.click(await screen.findByRole("button", { name: "Mark Absence (2x)" }));
@@ -515,7 +516,7 @@ describe("LeaveSection — a manager gets no actions on their OWN request (BUG 1
     leaveApi.listLeave.mockResolvedValue({ data: { data: [MANAGER_OWN_LEAVE] } });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Decline" })).not.toBeInTheDocument();
@@ -809,7 +810,7 @@ describe("LeaveSection — a decision dismisses that request's notification", ()
     apiFor().mockResolvedValue({ data: { data: {} } });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     // Both actions sit behind a Popconfirm — the destructive one states the
     // 2x deduction before the admin commits.
@@ -825,7 +826,7 @@ describe("LeaveSection — a decision dismisses that request's notification", ()
     leaveApi.approveLeave.mockRejectedValue({ response: { data: { message: "nope" } } });
 
     render(<LeaveSection />);
-    await screen.findByText("Paid");
+    await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     await userEvent.click(await screen.findByRole("button", { name: "Confirm Approval" }));
 

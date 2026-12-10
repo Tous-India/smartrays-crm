@@ -11,6 +11,8 @@ import { EmptyState } from "../../../components/ui/SectionCard";
 import { tones } from "../../../theme/tokens";
 import { useIsPhone } from "../../../hooks/useIsPhone";
 import MyLeaveCards from "./MyLeaveCards";
+import LeaveApprovalPreview from "./LeaveApprovalPreview";
+import { choosesLeaveType, leaveOutcomeLabel } from "../leaveOutcome";
 import LeaveAdminStats from "./LeaveAdminStats";
 import {
   DATE_RANGE_OPTIONS,
@@ -413,12 +415,18 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
       width: 130,
       render: (date) => dayjs(date).format("DD MMM YYYY"),
     },
-    {
-      title: "Type",
-      dataIndex: "type",
-      width: 110,
-      render: (type) => LEAVE_TYPE_LABELS[type],
-    },
+    // Employees and sales associates never choose the type (2026-12-10); their
+    // Status column already says "Approved · Paid/Unpaid" once decided.
+    ...(choosesLeaveType(user?.role)
+      ? [
+          {
+            title: "Type",
+            dataIndex: "type",
+            width: 110,
+            render: (type) => LEAVE_TYPE_LABELS[type],
+          },
+        ]
+      : []),
     {
       title: "Half Day",
       dataIndex: "isHalfDay",
@@ -431,7 +439,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
       width: 180,
       render: (status, leave) => (
         <Space direction="vertical" size={0}>
-          <Tag color={LEAVE_STATUS_COLORS[status]}>{LEAVE_STATUS_LABELS[status]}</Tag>
+          <Tag color={LEAVE_STATUS_COLORS[status]}>{leaveOutcomeLabel(leave)}</Tag>
           {status === "rejected" && leave.declineReason && (
             <span className="text-xs text-ink-500">{leave.declineReason}</span>
           )}
@@ -492,7 +500,12 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
           {leave.status === "pending" && (
             <>
               {canApprove && (
-                <Popconfirm title="Approve this leave request?" okText="Confirm Approval" onConfirm={() => handleApprove(leave)}>
+                <Popconfirm
+                  title="Approve this leave request?"
+                  description={<LeaveApprovalPreview leaveId={leave._id} />}
+                  okText="Confirm Approval"
+                  onConfirm={() => handleApprove(leave)}
+                >
                   <Tooltip title="Approve">
                     <Button type="text" size="small" icon={<CheckOutlined />} aria-label="Approve" />
                   </Tooltip>

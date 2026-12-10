@@ -26,4 +26,7 @@ export default {
   "My requests": "मेरी अर्ज़ियाँ",
   "No leave requests yet.": "अभी छुट्टी की कोई अर्ज़ी नहीं।",
   "Declined: {reason}": "नामंज़ूर: {reason}",
+  "Approved · {type}": "मंज़ूर · {type}",
+  "You don't choose paid or unpaid. If this month's free paid day is unused, one day becomes paid when your leave is approved.":
+    "पेड या अनपेड चुनने की ज़रूरत नहीं। इस महीने की फ़्री पेड छुट्टी बाकी है तो मंज़ूरी पर एक दिन पेड हो जाएगा।",
 };
