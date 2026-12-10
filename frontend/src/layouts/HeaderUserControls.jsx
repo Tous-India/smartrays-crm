@@ -28,6 +28,7 @@ function HeaderUserControls({ user, canViewSettings, onSignOut, onEditProfile })
       { key: "role", label: <span className="text-xs text-ink-600">{roleLabel}</span>, disabled: true },
       { type: "divider" },
       { key: "profile", label: "Edit profile", onClick: onEditProfile },
+      { key: "app", label: <Link to={ROUTE_PATHS.APP_DOWNLOAD}>Get the mobile app</Link> },
       ...(canViewSettings
         ? [{ type: "divider" }, { key: "settings", label: <Link to={ROUTE_PATHS.SETTINGS_USERS}>Settings</Link> }]
         : []),

@@ -11,6 +11,7 @@ import { USER_ROLES, USER_ROLE_LABELS } from "../constants/user.constants";
 import useUserLifecycleActions from "../hooks/useUserLifecycleActions";
 import UserLifecycleModals from "./UserLifecycleModals";
 import UserActionButtons from "./UserActionButtons";
+import ShareAppLinkButton from "../../appDownload/ShareAppLinkButton";
 
 /**
  * The User Management admin screen (§7.17) — closes a gap that existed
@@ -106,6 +107,7 @@ function UserManagementPage() {
         </div>
         <Space wrap>
           <Link to={ROUTE_PATHS.SETTINGS_PERMISSIONS}>Permissions</Link>
+          {isAdmin && <ShareAppLinkButton />}
           {isAdmin && (
             <Button type="primary" onClick={actions.openCreateForm}>
               New User

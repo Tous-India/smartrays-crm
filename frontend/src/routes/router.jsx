@@ -35,6 +35,7 @@ import EmployeeProfilePage from "../pages/EmployeeProfilePage";
 import UserDetailPage from "../pages/UserDetailPage";
 import PortalHomePage from "../pages/PortalHomePage";
 import NotFoundPage from "../pages/NotFoundPage";
+import AppDownloadPage from "../modules/appDownload/AppDownloadPage";
 import { ROUTE_PATHS } from "../constants/routePaths.constants";
 
 /**
@@ -61,6 +62,8 @@ export const appRoutes = createRoutesFromElements(
       <Route path="/complaint/status/:token" element={<PublicComplaintStatus />} />
       {/* A customer's own link with a code — the same form, prefilled (back 2026-10-23). */}
       <Route path="/c/:token" element={<PublicComplaintForm />} />
+      {/* Public Android app download (2026-12-10): no login, noindex. */}
+      <Route path={ROUTE_PATHS.APP_DOWNLOAD} element={<AppDownloadPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route index element={<RootRedirect />} />

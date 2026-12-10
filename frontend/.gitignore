@@ -38,3 +38,7 @@ Thumbs.db
 
 .vercel
 .env*
+
+# Android APKs are copied in by app/scripts/publish-to-web.mjs at release time (too big for git);
+# version.json and the install pictures are committed.
+public/app/*.apk

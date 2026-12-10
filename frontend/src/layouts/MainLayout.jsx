@@ -19,6 +19,7 @@ import {
   ShopOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
+  MobileOutlined,
 } from "@ant-design/icons";
 import useSessionStore from "../store/sessionStore";
 import { can } from "../utils/permission.utils";
@@ -195,6 +196,8 @@ function MainLayout() {
         label: isEmployee ? "More" : "Admin",
         items: [
           { key: ROUTE_PATHS.REPORTS, label: "Reports", icon: <BarChartOutlined />, show: true },
+          // The public Android download page (2026-12-10), for everyone.
+          { key: ROUTE_PATHS.APP_DOWNLOAD, label: "Get the mobile app", icon: <MobileOutlined />, show: true },
           {
             // Keyed to the bare `/settings` prefix so the item stays selected on
             // every Settings tab; links to the tab this role lands on.
