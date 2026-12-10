@@ -1283,3 +1283,28 @@ JS bundles. The rebuilt test APK was installed on the emulator: the OpenStreetMa
 Backend 1280/1280 · app 218/218 (`--runInBand`) · web 1019/1024 (only the known `UserManagementPage` load
 timeouts; 27/27 alone). Report: `_advisor/deploy-readiness-2026-10-26.md` (what changed item 7, tests, mobile,
 risks 5–6).
+
+## 2026-12-10 — Deploy: redesign + sidebar fix + /app download page + complaint form + Firebase push
+
+**Rollback targets (recorded before deploying, both were live):**
+- Web: `smartrays-31zjhyy0r-smartrays.vercel.app` (8 Dec)
+- Backend: `smartrays-crm-backend-n8jhkdc3b-smartrays.vercel.app` (8 Dec)
+
+**Rollback commands** (from `D:\Projects\smart-rays-crm`, Smartrays account):
+- Web: `npx vercel rollback smartrays-31zjhyy0r-smartrays.vercel.app --scope smartrays`
+- Backend: `npx vercel rollback smartrays-crm-backend-n8jhkdc3b-smartrays.vercel.app --scope smartrays`
+  (rolling the backend back also turns push off: that deployment was built before the Firebase settings existed)
+
+**What went live:**
+- Backend: same code as before (6054292), redeployed as `smartrays-crm-backend-cthvxxf5z` to read the new settings
+  FCM_ENABLED, FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY (Production; set by a script, values
+  never shown). The server key file was then deleted. `/health` 200; all three crons still "configured".
+- Web: `ui-redesign-2026-12` at 2b0e411, deployed as `smartrays-lpgegecym` from a clean export plus the two APKs.
+- App 1.1 (build 2) with Firebase on /app: `Smartrays.apk` (arm64-v8a, 35,066,570 bytes) and
+  `Smartrays-armeabi-v7a.apk` (27,299,700 bytes), same signing key as 1.0, live API host inside both.
+
+**Live smoke test, view only** (signed-in admin Chrome; every non-GET API call blocked; none attempted): admin
+dashboard, leads, customers, complaints, expenses, live map, payroll, attendance at 1440 and 390 PASS (content right of
+the sidebar, no sideways scroll, no failed calls, no page errors). Public /complaint 390 and 1440 PASS. /app PASS (QR
+decodes to the page link; download is Smartrays.apk, 35,066,570 bytes). Manager and employee dashboards not run live
+(no live logins for those roles); checked locally at 1440 and 390. Screenshots kept locally only (live data).
