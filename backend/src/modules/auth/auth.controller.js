@@ -10,6 +10,7 @@ import {
 import ApiResponse from "../../utils/ApiResponse.js";
 import { env } from "../../config/env.js";
 import { createUser, createCustomerSelfSignupUser } from "../user/user.service.js";
+import { sendWelcomeToUser } from "../user/welcomeEmail.service.js";
 import {
   loginUser,
   getAuthCookieOptions,
@@ -33,8 +34,11 @@ export const register = asyncWrapper(async (req, res) => {
   const { name, email, phone, password, role, managerId, customerId } = req.body;
 
   const user = await createUser({ name, email, phone, password, role, managerId, customerId });
+  // The welcome email (2026-12-10) never fails the creation: the admin is
+  // told whether it went ({ sent }), and can resend it from the user's page.
+  const welcomeEmail = await sendWelcomeToUser(user, req.user?.name);
 
-  res.status(201).json(new ApiResponse(201, user, "User registered successfully"));
+  res.status(201).json(new ApiResponse(201, { ...user.toJSON(), welcomeEmail }, "User registered successfully"));
 });
 
 // Public — no authenticate/requireAdmin, unlike register above. §7.8's

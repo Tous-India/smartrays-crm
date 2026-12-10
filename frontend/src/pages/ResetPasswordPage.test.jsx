@@ -98,4 +98,16 @@ describe("ResetPasswordPage", () => {
       release({ data: {} });
     });
   });
+
+  it("from the welcome email it reads as setting a first password (2026-12-10)", async () => {
+    resetPasswordRequest.mockResolvedValue({ data: {} });
+    renderPage("/reset-password?token=abc123&welcome=1");
+
+    expect(screen.getByRole("heading", { name: "Set your password" })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("New password"), "MyOwnPass123");
+    await userEvent.click(screen.getByRole("button", { name: "Set password" }));
+
+    await waitFor(() => expect(screen.getByTestId("reset-password-success")).toHaveTextContent("Your password is set"));
+    expect(resetPasswordRequest).toHaveBeenCalledWith(expect.objectContaining({ token: "abc123" }));
+  });
 });

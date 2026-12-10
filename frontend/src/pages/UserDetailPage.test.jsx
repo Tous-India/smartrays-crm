@@ -27,6 +27,7 @@ vi.mock("../modules/user/api/userApi", () => ({
   getUser: vi.fn(),
   updateUser: vi.fn(),
   createUser: vi.fn(),
+  resendWelcomeEmail: vi.fn(),
   deactivateUser: vi.fn(),
   reactivateUser: vi.fn(),
   deleteUser: vi.fn(),

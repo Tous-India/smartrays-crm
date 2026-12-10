@@ -14,6 +14,9 @@ import {
 function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
+  // From the welcome email (2026-12-10): the same one-time link, worded as
+  // setting a first password (Hindi + English).
+  const isWelcome = searchParams.get("welcome") === "1";
   const navigate = useNavigate();
   const [errorMessage, setErrorMessage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -56,9 +59,11 @@ function ResetPasswordPage() {
   if (isDone) {
     return (
       <AuthLayout>
-        <h1 className={AUTH_TITLE_CLASS}>Password reset</h1>
+        <h1 className={AUTH_TITLE_CLASS}>{isWelcome ? "Password set" : "Password reset"}</h1>
         <p className={AUTH_SUBTITLE_CLASS} data-testid="reset-password-success">
-          Your password has been reset successfully. You can now log in with your new password.
+          {isWelcome
+            ? "Your password is set. You can now log in on the website or in the Android app. / आपका पासवर्ड बन गया है। अब वेबसाइट या Android ऐप में लॉग इन करें।"
+            : "Your password has been reset successfully. You can now log in with your new password."}
         </p>
         <Button
           type="primary"
@@ -75,8 +80,12 @@ function ResetPasswordPage() {
 
   return (
     <AuthLayout>
-      <h1 className={AUTH_TITLE_CLASS}>Reset your password</h1>
-      <p className={AUTH_SUBTITLE_CLASS}>Choose a new password for your account.</p>
+      <h1 className={AUTH_TITLE_CLASS}>{isWelcome ? "Set your password" : "Reset your password"}</h1>
+      <p className={AUTH_SUBTITLE_CLASS}>
+        {isWelcome
+          ? "Welcome to Smartrays. Choose your password to sign in. / Smartrays में आपका स्वागत है। लॉग इन के लिए अपना पासवर्ड बनाएँ।"
+          : "Choose a new password for your account."}
+      </p>
 
       {errorMessage && (
         <Alert
@@ -116,7 +125,7 @@ function ResetPasswordPage() {
             block
             className="auth-submit-button"
           >
-            Reset password
+            {isWelcome ? "Set password" : "Reset password"}
           </Button>
         </Form.Item>
       </Form>

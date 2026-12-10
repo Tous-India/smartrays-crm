@@ -168,14 +168,7 @@ export async function requestPasswordReset(email) {
     return;
   }
 
-  const rawToken = crypto.randomBytes(32).toString("hex");
-  const hashedToken = hashResetToken(rawToken);
-
-  user.passwordResetToken = hashedToken;
-  user.passwordResetExpiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MS);
-  await user.save();
-
-  const resetUrl = `${env.clientOrigin}/reset-password?token=${rawToken}`;
+  const resetUrl = await issuePasswordSetLink(user, PASSWORD_RESET_TOKEN_TTL_MS);
 
   // A failed send must answer exactly like an unknown address: a 500 here
   // (and a 200 for addresses with no account) would tell anyone which emails
@@ -207,6 +200,23 @@ export async function resetPassword(rawToken, newPassword) {
   user.passwordResetToken = null;
   user.passwordResetExpiresAt = null;
   await user.save();
+}
+
+/**
+ * A one-time link to the reset-password page for this user, valid for
+ * `ttlMs`. Shared by "forgot password" (1 hour) and the welcome email
+ * (48 hours, `welcome` marks the page as "Set your password"). A new link
+ * replaces any earlier one — only the latest works. The raw token is only
+ * ever in the link; the database keeps its SHA-256 hash.
+ */
+export async function issuePasswordSetLink(user, ttlMs, { welcome = false } = {}) {
+  const rawToken = crypto.randomBytes(32).toString("hex");
+
+  user.passwordResetToken = hashResetToken(rawToken);
+  user.passwordResetExpiresAt = new Date(Date.now() + ttlMs);
+  await user.save();
+
+  return `${env.clientOrigin}/reset-password?token=${rawToken}${welcome ? "&welcome=1" : ""}`;
 }
 
 function hashResetToken(rawToken) {

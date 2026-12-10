@@ -11,6 +11,7 @@ import {
   reactivate,
   changeManager,
   resetPassword,
+  resendWelcomeEmail,
   hardDelete,
   getMyPermissions,
   updateMe,
@@ -57,6 +58,8 @@ userRouter.patch("/:id", authenticate, validateUpdateUserInput, update);
 userRouter.get("/:id/deactivation-impact", authenticate, requireAdmin, deactivationImpact);
 userRouter.patch("/:id/deactivate", authenticate, requireAdmin, deactivate);
 userRouter.patch("/:id/reactivate", authenticate, requireAdmin, reactivate);
+// The welcome email again (2026-12-10), with a fresh set-password link.
+userRouter.post("/:id/welcome-email", authenticate, requireAdmin, resendWelcomeEmail);
 userRouter.patch("/:id/manager", authenticate, requireAdmin, validateAssignManagerInput, changeManager);
 userRouter.patch(
   "/:id/reset-password",

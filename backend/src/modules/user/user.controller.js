@@ -1,6 +1,7 @@
 import asyncWrapper from "../../utils/asyncWrapper.js";
 import { getOwnPermissions, updateOwnProfile, setCanEditOwnProfile } from "./user.service.js";
 import ApiResponse from "../../utils/ApiResponse.js";
+import { resendWelcome } from "./welcomeEmail.service.js";
 import {
   listUsers,
   getUserById,
@@ -65,6 +66,13 @@ export const hardDelete = asyncWrapper(async (req, res) => {
   await hardDeleteUser(req.params.id, req.body.reason, req.user);
 
   res.status(200).json(new ApiResponse(200, null, "User permanently deleted"));
+});
+
+/** "Resend welcome email" (2026-12-10): { sent } — a failed send is not an error page. */
+export const resendWelcomeEmail = asyncWrapper(async (req, res) => {
+  const result = await resendWelcome(req.params.id, req.user?.name);
+
+  res.status(200).json(new ApiResponse(200, result, result.sent ? "Welcome email sent" : "Email could not be sent"));
 });
 
 export const resetPassword = asyncWrapper(async (req, res) => {

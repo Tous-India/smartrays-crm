@@ -15,7 +15,7 @@ vi.mock("antd", async (importOriginal) => {
   // Components read `message` via `App.useApp()` (§7.28 message-rendering
   // fix — the static import silently fails to render under React 19), not
   // the static export, so the mock has to intercept the hook too.
-  const mockMessage = { success: vi.fn(), error: vi.fn() };
+  const mockMessage = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
   // `modal.confirm` (§7.31 — used when nothing needs reassignment) invokes
   // its own `onOk` synchronously here rather than rendering a real AntD
   // Modal, matching how this test suite already treats `message` — the
@@ -33,6 +33,7 @@ vi.mock("../api/userApi", () => ({
   reactivateUser: vi.fn(),
   adminResetPassword: vi.fn(),
   createUser: vi.fn(),
+  resendWelcomeEmail: vi.fn(),
   getUser: vi.fn(),
   deleteUser: vi.fn(),
   getDeactivationImpact: vi.fn(),
@@ -554,6 +555,27 @@ describe("UserManagementPage", () => {
       expect(userApi.createUser).toHaveBeenCalledWith(
         expect.objectContaining({ baseSalary: 30000 })
       );
+    });
+
+    it.each([
+      [true, "success", "Welcome email sent"],
+      [false, "warning", "Email could not be sent. Use “Resend welcome email” on the user's page."],
+    ])("tells the admin whether the welcome email went (sent: %s) — the user is created either way", async (sent, kind, text) => {
+      userApi.createUser.mockResolvedValue({ data: { data: { _id: "new1", welcomeEmail: { sent } } } });
+      renderPage();
+      await screen.findAllByText("Manager One");
+
+      await userEvent.click(screen.getByRole("button", { name: "New User" }));
+      const dialog = await screen.findByRole("dialog", { name: "New User" });
+      await userEvent.type(within(dialog).getByLabelText("Name"), "Welcome Probe");
+      await userEvent.type(within(dialog).getByLabelText("Email"), "welcome@test.local");
+      await userEvent.type(within(dialog).getByLabelText("Password"), "Password123");
+      await userEvent.click(within(dialog).getByLabelText("Role"));
+      await userEvent.click(await screen.findByTitle("Executive"));
+      await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
+
+      await waitFor(() => expect(message.success).toHaveBeenCalledWith("User created"));
+      expect(message[kind]).toHaveBeenCalledWith(text);
     });
 
     it("PRE-FILLS the real salary, which the list row does not carry", async () => {

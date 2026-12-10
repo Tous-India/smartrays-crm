@@ -14,6 +14,9 @@ import User from "../user/user.model.js";
 const sendPasswordResetEmailMock = vi.fn(async () => {});
 vi.mock("../../services/email.service.js", () => ({
   sendPasswordResetEmail: (...args) => sendPasswordResetEmailMock(...args),
+  // The welcome email (2026-12-10) has its own tests (welcomeEmail.test.js).
+  isEmailConfigured: () => false,
+  sendWelcomeEmail: vi.fn(async () => {}),
 }));
 
 let app;

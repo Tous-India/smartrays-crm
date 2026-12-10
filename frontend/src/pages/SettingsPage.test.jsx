@@ -12,6 +12,7 @@ vi.mock("../modules/user/api/userApi", () => ({
   deactivateUser: vi.fn(),
   reactivateUser: vi.fn(),
   createUser: vi.fn(),
+  resendWelcomeEmail: vi.fn(),
 }));
 
 vi.mock("../services/userDirectoryApi", () => ({

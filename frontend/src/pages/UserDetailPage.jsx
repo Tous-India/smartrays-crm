@@ -9,6 +9,7 @@ import useUserLifecycleActions from "../modules/user/hooks/useUserLifecycleActio
 import useTeams from "../modules/team/hooks/useTeams";
 import useUserDirectory from "../hooks/useUserDirectory";
 import UserActionButtons from "../modules/user/components/UserActionButtons";
+import ResendWelcomeEmailButton from "../modules/user/components/ResendWelcomeEmailButton";
 import UserLifecycleModals from "../modules/user/components/UserLifecycleModals";
 import UserBasicInfoCard from "../modules/user/components/UserBasicInfoCard";
 import UserAttendanceSummaryCard from "../modules/user/components/UserAttendanceSummaryCard";
@@ -131,6 +132,7 @@ function UserDetailPage() {
               onReactivate={actions.handleReactivate}
               onDelete={actions.setDeleteTarget}
             />
+            {isAdmin && user.isActive && <ResendWelcomeEmailButton userId={user._id} />}
           </>
         }
       />

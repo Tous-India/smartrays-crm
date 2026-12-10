@@ -80,8 +80,15 @@ export function useUserLifecycleActions({ refetch, onDeleted }) {
 
     try {
       if (formMode === "create") {
-        await createUser(values);
+        const response = await createUser(values);
         message.success("User created");
+        // The welcome email (2026-12-10): the account exists either way.
+        const welcome = response?.data?.data?.welcomeEmail;
+        if (welcome?.sent) {
+          message.success("Welcome email sent");
+        } else if (welcome) {
+          message.warning("Email could not be sent. Use “Resend welcome email” on the user's page.");
+        }
       } else {
         await updateUser(editingUser._id, values);
         message.success("User updated");
