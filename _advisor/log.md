@@ -2,6 +2,31 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+
+<!-- MORNING-SUMMARY-START -->
+## MORNING SUMMARY — overnight 10→11 Dec 2026 (kept current after every deploy) (READ THIS FIRST)
+
+**Live now**
+- Web `crm.smartrayssolutions.com`: `smartrays-8vjoh1y4g` (branch `ui-redesign-2026-12` at 149ad88): redesign,
+  sidebar fix, /app download page, complaint form, sidebar logo on a white badge.
+- Backend `smartrays-crm-backend.vercel.app`: `smartrays-crm-backend-cthvxxf5z` (code 6054292 + Firebase settings).
+- APK on /app: **1.1 (build 2)** with Firebase — `Smartrays.apk` (arm64-v8a) + `Smartrays-armeabi-v7a.apk`.
+
+**Rollback commands** (from `D:\Projects\smart-rays-crm`, Smartrays account)
+- Web, undo the last web deploy: `npx vercel rollback smartrays-maue978j4-smartrays.vercel.app --scope smartrays`
+- Web, back to before today: `npx vercel rollback smartrays-31zjhyy0r-smartrays.vercel.app --scope smartrays`
+- Backend, back to before Firebase: `npx vercel rollback smartrays-crm-backend-n8jhkdc3b-smartrays.vercel.app --scope smartrays`
+
+**Push working:** NOT YET PROVEN (settings live, APK has Firebase; the one push test needs the admin's app sign-in).
+
+**Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — next ·
+4 Check-in location — queued · 5 Admin app — queued · 6 App redesign A–F — queued · Welcome email — queued · 7 Final — queued
+
+**Rollbacks tonight:** none.
+
+**WAITING FOR OWNER**
+- Push test: sign in to the app as the admin on the emulator (or give the password), then I run the one test.
+<!-- MORNING-SUMMARY-END -->
 ## UI REDESIGN — OWNER'S DECISIONS 2026-12-10 — RESULTS (branch `ui-redesign-2026-12`, NOT deployed) (READ THIS FIRST)
 
 **Nothing is live.** Commits a6db044, 93b93e0, c190547 are pushed to `ui-redesign-2026-12`. main is untouched (5f6359e).
@@ -1322,3 +1347,13 @@ decodes to the page link; download is Smartrays.apk, 35,066,570 bytes). Manager 
 - Local check 1440/1024 expanded + collapsed, 390 drawer: `_advisor/screenshots/sidebar-logo/`.
 - Live smoke, view only: admin pages at 1440 and 390 PASS with the colour logo in the sidebar; live map tab PASS;
   public /complaint PASS; /app PASS (QR, download 35,066,570 bytes).
+
+## 2026-12-10 — Deploy: sidebar logo on a white badge (replaces the white strip)
+
+- Sidebar navy from top to bottom; original colour logo on a white rounded card (12 px radius, 10–12 px padding,
+  subtle shadow, 16 px margin); collapsed: colour "S" on a 48 px white rounded square; phone menu the same.
+  Top bar starts right of the sidebar and keeps its bottom border.
+- Before/after screenshots at 1440, 1024 (expanded + collapsed) and 390 (menu open): `_advisor/screenshots/sidebar-logo-badge/`.
+- Rollback target (live before): `smartrays-maue978j4` → `npx vercel rollback smartrays-maue978j4-smartrays.vercel.app --scope smartrays`
+- Deployed 149ad88 as `smartrays-8vjoh1y4g`. Live smoke (view only): admin pages 1440 + 390 PASS, colour logo
+  everywhere; public /complaint and /app PASS.
