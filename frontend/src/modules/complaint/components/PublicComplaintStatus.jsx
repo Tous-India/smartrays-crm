@@ -42,7 +42,7 @@ function PublicComplaintStatus() {
     const invalid = loadState === "invalid";
     return (
       <PublicShell>
-        <div className="rounded-2xl bg-white p-6 text-center shadow-sm">
+        <div className="py-4 text-center">
           <h1 className="text-xl font-semibold">{invalid ? "This status link is not valid" : "Could not open the page"}</h1>
           <p className="mt-2 text-gray-600">{invalid ? "Please check the link, or call us." : "Please check your internet and try again."}</p>
           {!invalid && (
@@ -63,12 +63,12 @@ function PublicComplaintStatus() {
       <p className="mt-1 text-gray-600">Sent on {formatDate(status.raisedAt)}</p>
 
       {status.technicianName && status.visitDate && status.status !== "resolved" && (
-        <p className="mt-4 rounded-2xl bg-white p-4 text-lg font-semibold shadow-sm">
+        <p className="mt-4 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-lg font-semibold">
           {status.technicianName} will visit on {formatDate(status.visitDate)}
         </p>
       )}
 
-      <ol className="mt-5 space-y-2" aria-label="Progress">
+      <ol className="mt-5 flex flex-col gap-2" aria-label="Progress">
         {PUBLIC_STEPS.map((step, index) => {
           const done = index < currentIndex;
           const current = index === currentIndex;
@@ -76,7 +76,7 @@ function PublicComplaintStatus() {
             <li
               key={step.value}
               aria-current={current ? "step" : undefined}
-              className={`flex items-center gap-3 rounded-2xl p-3 ${current ? "border-2 border-brand-navy bg-white" : "bg-white/60"}`}
+              className={`flex items-center gap-3 rounded-2xl p-3 ${current ? "border-2 border-brand-navy bg-[#e8eef8]" : "border-2 border-transparent bg-gray-50"}`}
             >
               <span
                 aria-hidden="true"

@@ -207,8 +207,9 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
     const statusPath = `/complaint/status/${sent.statusToken}`;
     return (
       <PublicShell>
-        <div role="status" className="rounded-2xl border-2 border-brand-green bg-white p-5">
-          <p className="text-lg font-semibold text-brand-green">✓ Complaint received</p>
+        <div role="status" className="flex flex-col gap-1 text-center">
+          <span aria-hidden="true" className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#e7f5ec] text-3xl font-bold text-brand-green">✓</span>
+          <p className="text-lg font-semibold text-brand-green">Complaint received</p>
           <p className="text-sm text-gray-500">शिकायत मिल गई</p>
           <p className="mt-2 text-3xl font-bold">No. {sent.number}</p>
           <p className="mt-2 text-gray-700">We will call you soon. Keep this number, and save the link below to see the status any time.</p>
@@ -218,7 +219,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
               bg-/text- utilities on a link — it rendered white on white. */}
           <Link
             to={statusPath}
-            className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-lg font-semibold"
+            className="mt-3 flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-lg font-semibold"
             style={{ backgroundColor: "#163b78" }}
           >
             <span className="text-white">See the status</span>
@@ -226,7 +227,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
           <p className="mt-2 break-all text-center text-xs text-gray-500">
             {typeof window !== "undefined" ? `${window.location.origin}${statusPath}` : statusPath}
           </p>
-          <button type="button" onClick={startAgain} className="mt-4 min-h-12 w-full rounded-xl border-2 border-brand-navy px-4 text-lg font-semibold">
+          <button type="button" onClick={startAgain} className="mt-3 min-h-12 w-full rounded-xl border-2 border-brand-navy px-4 text-lg font-semibold">
             <span className="text-brand-navy">Send another</span>
           </button>
         </div>
@@ -237,11 +238,12 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
   if (sent?.kind === "requirement") {
     return (
       <PublicShell>
-        <div role="status" className="rounded-2xl border-2 border-brand-green bg-white p-5">
-          <p className="text-lg font-semibold text-brand-green">✓ Thank you, {name.trim()}</p>
+        <div role="status" className="flex flex-col gap-1 text-center">
+          <span aria-hidden="true" className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#e7f5ec] text-3xl font-bold text-brand-green">✓</span>
+          <p className="text-lg font-semibold text-brand-green">Thank you, {name.trim()}</p>
           <p className="mt-2 text-gray-700">Our sales team will call you about your requirement.</p>
           <p className="mt-1 text-sm text-gray-500">हमारी सेल्स टीम आपको फ़ोन करेगी।</p>
-          <button type="button" onClick={startAgain} className="mt-4 min-h-12 w-full rounded-xl border-2 border-brand-navy px-4 text-lg font-semibold">
+          <button type="button" onClick={startAgain} className="mt-3 min-h-12 w-full rounded-xl border-2 border-brand-navy px-4 text-lg font-semibold">
             <span className="text-brand-navy">Send another</span>
           </button>
         </div>
@@ -261,7 +263,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
     const invalid = linkState === "invalid";
     return (
       <PublicShell>
-        <div className="rounded-2xl bg-white p-6 text-center shadow-sm">
+        <div className="py-4 text-center">
           <h1 className="text-xl font-semibold">{invalid ? "This link is not valid" : "Could not open the page"}</h1>
           <p className="mt-2 text-gray-600">{invalid ? "Please ask Smartrays for a new link." : "Please check your internet and try again."}</p>
           {invalid && <p className="mt-1 text-gray-600">कृपया Smartrays से नया लिंक माँगें।</p>}
@@ -276,7 +278,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
       <p className="mt-1 text-gray-600">Tell us here. We will call you back.</p>
       <p className="text-sm text-gray-500">यहाँ बताइए — हम आपको फ़ोन करेंगे।</p>
 
-      <form onSubmit={submit} className="mt-5 space-y-6" noValidate>
+      <form onSubmit={submit} className="flex flex-col gap-7 pt-2" noValidate>
         <fieldset>
           <legend className="text-lg font-semibold">1. What is it about?</legend>
           <p className="mb-3 text-sm text-gray-500">किस बारे में है?</p>
@@ -289,10 +291,11 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setKind(option.value)}
-                  className={`flex min-h-28 flex-col items-start rounded-2xl border-2 p-3 text-left transition ${
-                    selected ? "border-brand-navy bg-[#e8eef8]" : "border-transparent bg-white shadow-sm"
+                  className={`relative flex min-h-28 flex-col items-start rounded-2xl border-2 p-3 text-left transition ${
+                    selected ? "border-brand-navy bg-[#e8eef8] ring-2 ring-brand-navy/15" : "border-gray-200 bg-white hover:border-gray-300"
                   }`}
                 >
+                  {selected && <span aria-hidden="true" className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-brand-navy text-sm font-bold text-white">✓</span>}
                   <span aria-hidden="true" className="text-2xl">{option.icon}</span>
                   <span className="mt-1 text-base font-semibold leading-tight">{option.label}</span>
                   <span className="text-sm text-gray-500">{option.hindi}</span>
@@ -355,7 +358,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
             {fieldError("address")}
           </div>
           {location ? (
-            <p className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-sm shadow-sm">
+            <p className="flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
               <span className="text-brand-green">📍 Location added</span>
               <button type="button" onClick={() => setLocation(null)} className="min-h-10 rounded-lg px-3 font-semibold">
                 <span className="text-red-700">Remove</span>
@@ -400,7 +403,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
             {photos.length > 0 && (
               <ul className="mb-2 space-y-2">
                 {photos.map((photo, index) => (
-                  <li key={`${photo.name}-${index}`} className="flex items-center justify-between rounded-xl bg-white px-3 py-2 shadow-sm">
+                  <li key={`${photo.name}-${index}`} className="flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
                     <span className="truncate pr-2 text-sm">📷 Photo {index + 1}</span>
                     <button
                       type="button"
@@ -440,10 +443,11 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setCallbackTime(option.value)}
-                  className={`min-h-14 rounded-xl border-2 px-2 text-center leading-tight ${
-                    selected ? "border-brand-navy bg-[#e8eef8] font-semibold" : "border-transparent bg-white shadow-sm"
+                  className={`relative min-h-14 rounded-xl border-2 px-2 text-center leading-tight ${
+                    selected ? "border-brand-navy bg-[#e8eef8] font-semibold ring-2 ring-brand-navy/15" : "border-gray-200 bg-white hover:border-gray-300"
                   }`}
                 >
+                  {selected && <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-navy text-xs font-bold text-white">✓</span>}
                   {option.label}
                   <span className="block text-xs text-gray-500">
                     {option.hindi}
@@ -459,7 +463,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
           <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-base text-red-800">{formError}</p>
         )}
 
-        <button type="submit" disabled={isSending} className="min-h-14 w-full rounded-2xl bg-brand-navy px-4 text-lg font-semibold disabled:opacity-60">
+        <button type="submit" disabled={isSending} className="mt-1 min-h-14 w-full rounded-2xl bg-brand-navy px-4 text-lg font-semibold shadow-sm disabled:opacity-60">
           <span className="text-white">{isSending ? "Sending…" : "Send"}</span>
         </button>
       </form>
