@@ -2,6 +2,7 @@ import logoColor from "../assets/logo.png";
 import logoWhiteShadow from "../assets/logo-white-shadow.png";
 import logoHorizontal from "../assets/logo-horizontal.png";
 import logoHorizontalWhite from "../assets/logo-horizontal-white.png";
+import logoMark from "../assets/logo-mark.png";
 
 const LOGO_SOURCES = {
   // Icon-above-text — the original mark. Used on the Login page and (until
@@ -32,6 +33,12 @@ const LOGO_SOURCES = {
     // otherwise blend straight into it.
     white: logoHorizontalWhite,
   },
+  // Just the triangle "S" mark, cropped pixel-for-pixel from the colour
+  // horizontal logo (2026-12-10) — the collapsed sidebar header. Colour only.
+  mark: {
+    color: logoMark,
+    white: logoMark,
+  },
 };
 
 /**
@@ -41,6 +48,10 @@ const LOGO_SOURCES = {
  * if an asset ever changes. `className` controls sizing (width, typically)
  * per call site; the image itself is `h-auto` so it never stretches out of
  * its native aspect ratio.
+ *
+ * Owner decision 2026-12-10: the original colour logo everywhere. The dark
+ * sidebar gives its logo a white header strip instead of using the white
+ * silhouette, so nothing in the web app uses `variant="white"` today.
  *
  * `variant="color"` (default) is the original navy/green mark. `variant=
  * "white"` is for dark backgrounds — AuthLayout's photo/gradient (stacked)

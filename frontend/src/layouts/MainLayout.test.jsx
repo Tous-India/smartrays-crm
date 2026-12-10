@@ -76,6 +76,16 @@ describe("MainLayout — nav composition and Settings gating", () => {
     expect(screen.queryByText("Permission Settings")).not.toBeInTheDocument();
   });
 
+  it("shows the ORIGINAL colour logo on a white strip at the top of the sidebar, never the white silhouette (owner, 2026-12-10)", async () => {
+    renderLayout();
+
+    const strip = await screen.findByTestId("sider-logo");
+    expect(strip).toHaveClass("bg-white");
+    const logo = within(strip).getByRole("img", { name: "Smartrays Solutions" });
+    expect(logo.getAttribute("src")).toMatch(/logo-(horizontal|mark)\.png/);
+    expect(logo.getAttribute("src")).not.toMatch(/white/);
+  });
+
   it("shows NO Tickets nav item, even for a user holding every tickets permission", async () => {
     // Tickets was deferred from the UI 2026-08-07. The permission tiers still
     // exist (the backend enforces them and the permissions matrix still

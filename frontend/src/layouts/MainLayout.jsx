@@ -277,11 +277,17 @@ function MainLayout() {
         className={`app-sider ${isDrawerOpen ? "app-sider-open" : ""}`}
         style={{ position: "fixed", insetInlineStart: 0, top: 0, bottom: 0, height: "100vh", zIndex: 40 }}
       >
-        <div className={`flex h-16 shrink-0 items-center ${isIconsOnly ? "justify-center px-2" : "px-6"}`}>
+        {/* The original colour logo on a white strip across the full sidebar width,
+            so its navy and green stay visible; the rest of the sidebar is navy
+            (owner decision 2026-12-10). Collapsed: the colour "S" mark alone. */}
+        <div
+          data-testid="sider-logo"
+          className={`flex h-16 shrink-0 items-center border-b border-ink-200 bg-white ${isIconsOnly ? "justify-center px-2" : "px-6"}`}
+        >
           {isIconsOnly ? (
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 font-display text-base font-bold text-white">S</span>
+            <BrandLogo className="!h-9 !w-auto" layout="mark" />
           ) : (
-            <BrandLogo className="w-36" variant="white" layout="horizontal" />
+            <BrandLogo className="w-40" layout="horizontal" />
           )}
         </div>
 
