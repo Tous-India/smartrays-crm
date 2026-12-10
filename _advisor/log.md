@@ -7,20 +7,20 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 ## MORNING SUMMARY — overnight 10→11 Dec 2026 (kept current after every deploy) (READ THIS FIRST)
 
 **Live now**
-- Web `crm.smartrayssolutions.com`: `smartrays-py044nnpf` (branch `ui-redesign-2026-12` at a81d969).
+- Web `crm.smartrayssolutions.com`: `smartrays-m1edhi2ph` (branch `ui-redesign-2026-12` at aa3b927; 1.2 APKs on /app).
 - Backend `smartrays-crm-backend.vercel.app`: `smartrays-crm-backend-bw7awu0jl` (a81d969: leave rule + idempotency + Firebase settings).
-- APK on /app: **1.1 (build 2)** with Firebase (1.2 build 3 is being built — see the latest log entry).
+- APK on /app: **1.2 (build 3)** with Firebase — employees no longer choose Paid/Unpaid. Also in `app/dist/Smartrays-1.2.apk`.
 
 **Rollback commands** (from `D:\Projects\smart-rays-crm`, Smartrays account; each undoes one step)
-- Web, last deploy: `npx vercel rollback smartrays-8vjoh1y4g-smartrays.vercel.app --scope smartrays`
+- Web, last deploy (back to 1.1 on /app): `npx vercel rollback smartrays-py044nnpf-smartrays.vercel.app --scope smartrays`
 - Web, back to before 10 Dec: `npx vercel rollback smartrays-31zjhyy0r-smartrays.vercel.app --scope smartrays`
 - Backend, last deploy (undo leave change, keep Firebase): `npx vercel rollback smartrays-crm-backend-cthvxxf5z-smartrays.vercel.app --scope smartrays`
 - Backend, back to before Firebase: `npx vercel rollback smartrays-crm-backend-n8jhkdc3b-smartrays.vercel.app --scope smartrays`
 
 **Push working:** NOT YET PROVEN (settings live, APK has Firebase; the one push test needs the admin's app sign-in).
 
-**Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — LIVE (web + backend; APK 1.2 building) ·
-4 Check-in location — next · 5 Admin app — queued · 6 App redesign A–F — queued · Welcome email — queued · 7 Final — queued
+**Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — LIVE (web + backend + APK 1.2) ·
+4 Check-in location — code done and tested (4f36b4e), ships in APK 1.3 · 5 Admin app — in progress (ships in APK 1.3) · 6 App redesign A–F — queued · Welcome email — queued · 7 Final — queued
 
 **Rollbacks tonight:** none.
 
@@ -1382,3 +1382,10 @@ decodes to the page link; download is Smartrays.apk, 35,066,570 bytes). Manager 
   Deployed a81d969 as `smartrays-py044nnpf`. Live smoke (view only) PASS (first /leads load at 1440 was still on
   the spinner after 8 s; re-checked with 15 s: PASS).
 - Screenshots (local, employee Deepak): `_advisor/screenshots/leave-unpaid/`.
+
+### 2026-12-10 18:25 — APK 1.2 (build 3) on /app; web smartrays-m1edhi2ph
+- The first 1.2 build picked up half-finished check-in-location edits made while it ran; it was NOT shipped (set aside in D:\Tools\app-download-wip-files\old\tainted-1.2\).
+- Rebuilt 1.2 cleanly from the committed code (e7f15d5) in a separate folder. Checked: versionCode 3 / 1.2, Firebase id present, API host smartrays-crm-backend.vercel.app, signer SHA-1 6e01758e…, no location work inside.
+- /app now serves 1.2: arm64 35,074,418 bytes (sha256 f8e647ba…), armeabi-v7a 27,307,548 bytes (sha256 66838bc6…). version.json committed (aa3b927).
+- Web deployed: smartrays-m1edhi2ph (rollback target smartrays-py044nnpf). Live smoke: all pages PASS at 1440 and 390 (/leads at 1440 was still loading on the first pass, PASS on recheck); /complaint PASS; /app PASS (QR, 1.2 (3), download 35,074,418 bytes). Screenshots kept local.
+- Item 4 (check-in location indoors) code committed 4f36b4e, all app tests pass (294); ships in APK 1.3 with item 5.
