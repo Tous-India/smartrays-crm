@@ -10,6 +10,7 @@ import ManagerNavigator from "./ManagerNavigator";
 import SplashScreen from "../modules/auth/screens/SplashScreen";
 import UnsupportedRoleScreen from "../modules/auth/screens/UnsupportedRoleScreen";
 import PushNotice from "../components/PushNotice";
+import UpdateNotice from "../components/UpdateNotice";
 import usePushMessages from "../modules/push/usePushMessages";
 import { navigateForNotification } from "../modules/push/pushNavigation";
 import FeedbackHost from "../feedback/FeedbackHost";
@@ -113,6 +114,7 @@ function RootNavigator() {
         {status === SESSION_STATUS.SIGNED_IN ? navigatorForRole(user?.role) : <AuthNavigator />}
         {status === SESSION_STATUS.SIGNED_IN ? <PushNotice onOpen={(data) => navigateForNotification(navigationRef, data)} /> : null}
       </NavigationContainer>
+      <UpdateNotice />
       <FeedbackHost />
     </>
   );

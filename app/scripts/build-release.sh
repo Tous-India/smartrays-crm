@@ -3,6 +3,7 @@
 #
 #   scripts/build-release.sh localtest    # TEST: the laptop's local backend (plain http)
 #   scripts/build-release.sh production   # the live CRM (HTTPS only)
+#   scripts/build-release.sh production --split   # one APK per CPU type: arm64-v8a and armeabi-v7a (2026-12-10)
 #
 # Run from app/ in Git Bash. Needs JAVA_HOME / ANDROID_HOME (D:\Tools — see
 # the toolchain notes). The API address comes from the env file below, created
@@ -17,6 +18,7 @@
 set -euo pipefail
 
 target="${1:-}"
+split="${2:-}"
 case "$target" in
   localtest | production) ;;
   *) echo "usage: scripts/build-release.sh localtest|production" >&2; exit 2 ;;
@@ -43,21 +45,36 @@ echo "Building $target against $(grep '^API_BASE_URL=' "$envfile" | cut -d= -f2-
 props="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
 if [ -f "$props" ] && [ "$(grep -c '^SMARTRAYS_UPLOAD_' "$props")" -ge 4 ]; then signing="signed"; else signing="NOT-FOR-PLAY-debugkey"; fi
 
-(cd android && ENVFILE="$envfile" ./gradlew.bat assembleRelease -PsmartraysBuild="$target" --console=plain)
+gradle_split=()
+if [ "$split" = "--split" ]; then
+  gradle_split=(-PsmartraysAbiSplit=true -PreactNativeArchitectures=armeabi-v7a,arm64-v8a)
+fi
+(cd android && ENVFILE="$envfile" ./gradlew.bat assembleRelease -PsmartraysBuild="$target" "${gradle_split[@]}" --console=plain)
 
 version=$(grep -m1 'versionName' android/app/build.gradle | sed 's/.*"\(.*\)".*/\1/')
 mkdir -p dist
-out="dist/smartrays-$target-$signing-$version.apk"
-cp android/app/build/outputs/apk/release/app-release.apk "$out"
+if [ "$split" = "--split" ]; then
+  outs=()
+  for abi in arm64-v8a armeabi-v7a; do
+    o="dist/smartrays-$target-$signing-$version-$abi.apk"
+    cp "android/app/build/outputs/apk/release/app-$abi-release.apk" "$o"
+    outs+=("$o")
+  done
+else
+  outs=("dist/smartrays-$target-$signing-$version.apk")
+  cp android/app/build/outputs/apk/release/app-release.apk "${outs[0]}"
+fi
 
 # The API host must be inside the APK, or the release app cannot reach the server.
 # (grep -c reads everything: grep -q would stop early, unzip would then fail on
 # the closed pipe, and pipefail would report "not found".)
-matches=$(unzip -p "$out" 'classes*.dex' resources.arsc 2>/dev/null | grep -a -c "$api_host" || true)
-if [ "${matches:-0}" -gt 0 ]; then
-  echo "API host '$api_host' found in the APK."
-else
-  echo "ERROR: API host '$api_host' NOT found in the APK — check the R8 BuildConfig rule." >&2
-  exit 1
-fi
-echo "Wrote $out ($(du -h "$out" | cut -f1))"
+for out in "${outs[@]}"; do
+  matches=$(unzip -p "$out" 'classes*.dex' resources.arsc 2>/dev/null | grep -a -c "$api_host" || true)
+  if [ "${matches:-0}" -gt 0 ]; then
+    echo "API host '$api_host' found in $out."
+  else
+    echo "ERROR: API host '$api_host' NOT found in $out — check the R8 BuildConfig rule." >&2
+    exit 1
+  fi
+  echo "Wrote $out ($(du -h "$out" | cut -f1))"
+done
