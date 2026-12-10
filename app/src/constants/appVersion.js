@@ -4,5 +4,5 @@
  * android/app/build.gradle — `appVersion.test.js` reads that file and fails
  * when they differ, so a release cannot ship with a stale number.
  */
-export const APP_VERSION = "1.8";
-export const APP_BUILD = 9;
+export const APP_VERSION = "1.9";
+export const APP_BUILD = 10;
