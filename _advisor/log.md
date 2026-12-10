@@ -2,6 +2,15 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+## APP DOWNLOAD PAGE 2026-12-10 — IN PROGRESS (branch `ui-redesign-2026-12`)
+
+### WAITING FOR OWNER
+- **Deploy is blocked: the Vercel CLI on this laptop is now logged in to a different account.** Today (2026-12-10) the CLI's
+  login changed to `howdooothings-8804` (team "Tile Crete", Hobby). That account has no access to the Smartrays team
+  (`team_C66gsalobqkJwyEHGUAb9gxD`: "ask a team owner to grant the required access"). I did not log in or out. To deploy,
+  run `npx vercel login` with the Smartrays Vercel account, or tell me which account to use.
+  Because of this I also could not read the Smartrays team's plan (Hobby or Pro).
+
 ## UI REDESIGN — OWNER'S DECISIONS 2026-12-10 — RESULTS (branch `ui-redesign-2026-12`, NOT deployed) (READ THIS FIRST)
 
 **Nothing is live.** Commits a6db044, 93b93e0, c190547 are pushed to `ui-redesign-2026-12`. main is untouched (5f6359e).
