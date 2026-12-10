@@ -76,7 +76,7 @@ describe("MainLayout — nav composition and Settings gating", () => {
     expect(screen.queryByText("Permission Settings")).not.toBeInTheDocument();
   });
 
-  it("shows the ORIGINAL colour logo on a white strip at the top of the sidebar, never the white silhouette (owner, 2026-12-10)", async () => {
+  it("shows the ORIGINAL colour logo on a white badge at the top of the navy sidebar, never the white silhouette (owner, 2026-12-10)", async () => {
     renderLayout();
 
     const strip = await screen.findByTestId("sider-logo");

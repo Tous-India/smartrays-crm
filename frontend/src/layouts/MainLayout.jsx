@@ -277,18 +277,24 @@ function MainLayout() {
         className={`app-sider ${isDrawerOpen ? "app-sider-open" : ""}`}
         style={{ position: "fixed", insetInlineStart: 0, top: 0, bottom: 0, height: "100vh", zIndex: 40 }}
       >
-        {/* The original colour logo on a white strip across the full sidebar width,
-            so its navy and green stay visible; the rest of the sidebar is navy
-            (owner decision 2026-12-10). Collapsed: the colour "S" mark alone. */}
-        <div
-          data-testid="sider-logo"
-          className={`flex h-16 shrink-0 items-center border-b border-ink-200 bg-white ${isIconsOnly ? "justify-center px-2" : "px-6"}`}
-        >
-          {isIconsOnly ? (
-            <BrandLogo className="!h-9 !w-auto" layout="mark" />
-          ) : (
-            <BrandLogo className="w-40" layout="horizontal" />
-          )}
+        {/* The sidebar is navy from top to bottom; the original colour logo sits on
+            a small white rounded badge inside it, so its navy and green stay
+            visible (owner decision 2026-12-10, replacing a full-width white
+            strip that merged with the white top bar). Collapsed: the colour "S"
+            mark on a small white square, same style. */}
+        <div className={`shrink-0 ${isIconsOnly ? "px-3 pb-3 pt-3" : "px-4 pb-4 pt-4"}`}>
+          <div
+            data-testid="sider-logo"
+            className={`flex items-center justify-center rounded-xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25),0_4px_12px_rgba(0,0,0,0.2)] ${
+              isIconsOnly ? "mx-auto h-12 w-12 p-2" : "px-3 py-2.5"
+            }`}
+          >
+            {isIconsOnly ? (
+              <BrandLogo className="!h-7 !w-auto" layout="mark" />
+            ) : (
+              <BrandLogo className="w-40" layout="horizontal" />
+            )}
+          </div>
         </div>
 
         {/* The only scrolling region, and only when the list is taller than the
