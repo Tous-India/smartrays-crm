@@ -39,3 +39,12 @@ export function addVisitPhoto(visitId, { coords, photoUri, capturedAt }, { reque
 export function completeVisit(visitId, { coords, notes }, { requestKey } = {}) {
   return sendOnce((config) => apiClient.post(`${API_PATHS.VISITS}/${visitId}/complete`, { coords, notes }, config), requestKey);
 }
+
+/**
+ * `GET /visits?date=YYYY-MM-DD` — every visit due that day that the caller
+ * may see (their own; a manager's team; everyone for an admin), each with
+ * its status, customer, assignee and photo count (2026-12-10, redesign C).
+ */
+export function listVisitsForDay(date) {
+  return apiClient.get(API_PATHS.VISITS, { params: { date } });
+}

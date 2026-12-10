@@ -169,7 +169,7 @@ function HomeScreen({ navigation }) {
         <TodayGlanceCard live={teamLive} onOpen={openLive} />
       ) : null}
 
-      <WorkShortcuts permissions={permissions} onOpen={(screen) => navigation.navigate(screen)} />
+      <WorkShortcuts permissions={permissions} onOpen={(screen, params) => navigation.navigate(screen, params)} />
 
       <ServicesDueCard
         services={servicesDue.data}

@@ -85,3 +85,19 @@ test("a technician sees 'My complaints', active first, without filters or sharin
   // The resolved one is still listed, under the active ones.
   expect(screen.getByTestId("complaint-row-c")).toBeTruthy();
 });
+
+test("redesign (2026-12-10): search across number, name and phone; each card has a Call button", async () => {
+  signedInAs("admin");
+  listComplaints.mockResolvedValue({ data: { data: [...ROWS, { ...ROWS[2], _id: "d", number: 1000, contactName: "Kavita", contactPhone: "97000 11111", customerName: "Kapoor House" }] } });
+  const screen = await render(<ComplaintsScreen navigation={navigation} />);
+
+  await waitFor(() => expect(screen.getByTestId("complaint-row-a")).toBeTruthy());
+  jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  await fireEvent.press(screen.getByTestId("complaint-call-b"));
+  expect(Linking.openURL).toHaveBeenCalledWith("tel:9810012345");
+
+  await fireEvent.changeText(screen.getByTestId("complaints-search"), "kapoor");
+  expect(screen.getAllByTestId(/^complaint-row-/).map((row) => row.props.testID)).toEqual(["complaint-row-d"]);
+  await fireEvent.changeText(screen.getByTestId("complaints-search"), "1005");
+  expect(screen.getAllByTestId(/^complaint-row-/).map((row) => row.props.testID)).toEqual(["complaint-row-b"]);
+});

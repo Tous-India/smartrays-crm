@@ -1,6 +1,7 @@
 import Config from "react-native-config";
 import { toDateKey } from "../../utils/date.utils";
 import { markT, t } from "../../i18n";
+import { STATUS_TONES } from "../../theme/tones";
 
 // Plain words for customer complaints (2026-10-23), matching the web's.
 
@@ -17,14 +18,8 @@ export const STATUS_LABEL = {
 export function statusLabel(status) {
   return STATUS_LABEL[status] ? t(STATUS_LABEL[status]) : status;
 }
-export const STATUS_TONE = {
-  open: "danger",
-  assigned: "info",
-  on_the_way: "info",
-  working: "warning",
-  resolved: "success",
-  closed: "success",
-};
+// The web's complaint colours (theme/status.js), shared since the 2026-12-10 redesign.
+export const STATUS_TONE = STATUS_TONES.complaint;
 
 // The technician's steps after Assigned, in order.
 export const WORK_STEPS = [
@@ -35,10 +30,10 @@ export const WORK_STEPS = [
 const STEP_INDEX = { assigned: 0, on_the_way: 1, working: 2, resolved: 3 };
 
 export const PRIORITIES = [
-  { value: "low", label: markT("Low"), tone: "neutral" },
-  { value: "medium", label: markT("Medium"), tone: "info" },
-  { value: "high", label: markT("High"), tone: "warning" },
-  { value: "urgent", label: markT("Urgent"), tone: "danger" },
+  { value: "low", label: markT("Low"), tone: STATUS_TONES.priority.low },
+  { value: "medium", label: markT("Medium"), tone: STATUS_TONES.priority.medium },
+  { value: "high", label: markT("High"), tone: STATUS_TONES.priority.high },
+  { value: "urgent", label: markT("Urgent"), tone: STATUS_TONES.priority.urgent },
 ];
 export const PRIORITY = Object.fromEntries(PRIORITIES.map((p) => [p.value, p]));
 

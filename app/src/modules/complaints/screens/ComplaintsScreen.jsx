@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
-import SegmentedControl from "../../../components/SegmentedControl";
+import TextField from "../../../components/TextField";
+import { CallIconButton } from "../../sales/components/ContactButtons";
 import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { listComplaints } from "../api/complaintApi";
@@ -13,7 +14,8 @@ import { PRIORITY, STATUS_TONE, isActive, isResolved, isVisitOverdue, statusLabe
 import ShareComplaintLink from "../components/ShareComplaintLink";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatDate } from "../../../utils/date.utils";
-import { colors, spacing, typography } from "../../../theme";
+import { colors, radius, spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
 import { markT, t } from "../../../i18n";
 
 /**
@@ -27,19 +29,29 @@ import { markT, t } from "../../../i18n";
  * Tap → the complaint.
  */
 const FILTERS = [
-  { value: "all", label: markT("All"), match: () => true },
-  { value: "unassigned", label: markT("Unassigned"), match: (row) => row.status === "open" },
-  { value: "assigned", label: markT("Assigned"), match: (row) => isActive(row) && row.status !== "open" },
-  { value: "resolved", label: markT("Resolved"), match: isResolved },
+  { value: "all", label: markT("All"), match: () => true, tone: "neutral" },
+  { value: "unassigned", label: markT("Unassigned"), match: (row) => row.status === "open", tone: "danger" },
+  { value: "assigned", label: markT("Assigned"), match: (row) => isActive(row) && row.status !== "open", tone: "info" },
+  { value: "resolved", label: markT("Resolved"), match: isResolved, tone: "success" },
 ];
+
+/** Search (2026-12-10): number, customer, caller, phone or what is wrong. */
+function matchesSearch(row, needle) {
+  if (!needle) return true;
+  return [row.number, row.customerName, row.companyName, row.contactName, row.contactPhone, row.description, row.assigneeName].some((text) =>
+    String(text ?? "").toLowerCase().includes(needle)
+  );
+}
 
 function ComplaintsScreen({ navigation }) {
   const { permissions } = useMyPermissions();
   const isAssigner = can(permissions, "complaints", "assign") || can(permissions, "complaints", "view_all");
   const complaints = useServerData(async () => (await listComplaints()).data.data, { initialData: [] });
   const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
 
-  const rows = complaints.data || [];
+  const needle = query.trim().toLowerCase();
+  const rows = (complaints.data || []).filter((row) => matchesSearch(row, needle));
   const open = (row) => navigation.navigate(SCREENS.COMPLAINT_DETAIL, { ticketId: row._id });
 
   let sections;
@@ -65,15 +77,39 @@ function ComplaintsScreen({ navigation }) {
       {isAssigner ? (
         <>
           <ShareComplaintLink />
-          <View style={styles.filters}>
-            <SegmentedControl
-              options={FILTERS.map((f) => ({ value: f.value, label: `${t(f.label)} (${rows.filter(f.match).length})` }))}
-              value={filter}
-              onChange={setFilter}
-              testID="complaint-filter"
-            />
+          <View style={styles.filters} accessibilityRole="tablist" testID="complaint-filter">
+            {FILTERS.map((f) => {
+              const tone = TONES[f.tone];
+              const selected = filter === f.value;
+              return (
+                <Pressable
+                  key={f.value}
+                  onPress={() => setFilter(f.value)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${t(f.label)}: ${rows.filter(f.match).length}`}
+                  style={[styles.count, { backgroundColor: tone.bg, borderColor: selected ? tone.fg : tone.border }, selected && styles.countSelected]}
+                  testID={`complaint-filter-${f.value}`}
+                >
+                  <Text style={[typography.title, { color: tone.fg }]}>{rows.filter(f.match).length}</Text>
+                  <Text style={[typography.small, styles.countLabel, { color: tone.fg }]} numberOfLines={1}>
+                    {t(f.label)}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </>
+      ) : null}
+
+      {(complaints.data || []).length > 3 ? (
+        <TextField
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t("Search number, name or phone")}
+          accessibilityLabel={t("Search complaints")}
+          testID="complaints-search"
+        />
       ) : null}
 
       <ListState
@@ -82,7 +118,9 @@ function ComplaintsScreen({ navigation }) {
         onRetry={complaints.refetch}
         isEmpty={shownCount === 0}
         emptyText={
-          isAssigner
+          needle
+            ? t("None match.")
+            : isAssigner
             ? filter === "unassigned"
               ? t("Nothing waiting — everything is assigned.")
               : t("Nothing here.")
@@ -114,10 +152,16 @@ function ComplaintRow({ row, onPress }) {
   return (
     <Card onPress={onPress} style={unassigned && styles.unassigned} testID={`complaint-row-${row._id}`}>
       <View style={styles.header}>
-        <Text style={[typography.body, styles.name]} numberOfLines={1}>
-          {row.number} · {row.customerName || row.companyName || row.contactName || t("Customer")}
-        </Text>
-        <StatusPill label={statusLabel(row.status)} tone={STATUS_TONE[row.status]} testID={unassigned ? `complaint-unassigned-${row._id}` : undefined} />
+        <View style={styles.headText}>
+          <Text style={[typography.body, styles.name]} numberOfLines={1}>
+            {row.number} · {row.customerName || row.companyName || row.contactName || t("Customer")}
+          </Text>
+          <View style={styles.pills}>
+            <StatusPill label={statusLabel(row.status)} tone={STATUS_TONE[row.status]} testID={unassigned ? `complaint-unassigned-${row._id}` : undefined} />
+            {priority ? <StatusPill label={t(priority.label)} tone={priority.tone} /> : null}
+          </View>
+        </View>
+        <CallIconButton phone={row.contactPhone} testID={`complaint-call-${row._id}`} />
       </View>
       <Text style={[typography.body, styles.line]} numberOfLines={1}>
         {row.description}
@@ -128,7 +172,6 @@ function ComplaintRow({ row, onPress }) {
           {row.assigneeName ? ` · ${row.assigneeName}` : ""}
           {row.visitDate ? ` · ${t("visit {date}", { date: formatDate(row.visitDate) })}` : ""}
         </Text>
-        {priority ? <StatusPill label={t(priority.label)} tone={priority.tone} /> : null}
       </View>
       {overdue ? <Text style={[typography.small, styles.late]}>{t("Visit date has passed")}</Text> : null}
     </Card>
@@ -136,9 +179,14 @@ function ComplaintRow({ row, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  filters: { marginBottom: spacing.md },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
-  name: { flex: 1, fontWeight: "600" },
+  filters: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
+  count: { flex: 1, minHeight: 64, borderRadius: radius.lg, borderWidth: 1, padding: spacing.sm, justifyContent: "center" },
+  countSelected: { borderWidth: 2 },
+  countLabel: { fontWeight: "600" },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md },
+  headText: { flex: 1 },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xs },
+  name: { fontWeight: "700" },
   line: { marginTop: spacing.xs },
   footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
   meta: { flex: 1 },

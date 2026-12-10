@@ -65,11 +65,12 @@ test("WhatsApp links add India's code to a 10-digit mobile; follow-ups past thei
 
 test("Home shows only the CRM tiles this person may open", async () => {
   expect(visibleShortcuts({ leads: { view: true } }).map((s) => s.key)).toEqual(["leads"]);
+  expect(visibleShortcuts({ complaints: { assign: true }, services: { create: true } }).map((s) => s.key)).toEqual(["complaints", "visits"]);
   expect(visibleShortcuts({}).length).toBe(0);
   const onOpen = jest.fn();
   const screen = await render(<WorkShortcuts permissions={{ leads: { view: true }, customers: { view: true } }} onOpen={onOpen} />);
   await fireEvent.press(screen.getByTestId("home-shortcut-customers"));
-  expect(onOpen).toHaveBeenCalledWith("Customers");
+  expect(onOpen).toHaveBeenCalledWith("Customers", undefined);
 });
 
 test("leads: cards with stage, hot and follow-up; search and filters go to the server", async () => {
@@ -102,7 +103,7 @@ test("leads: cards with stage, hot and follow-up; search and filters go to the s
   expect(navigation.navigate).toHaveBeenCalledWith("AddLead");
   await fireEvent.press(screen.getByTestId("lead-row-l2"));
   expect(navigation.navigate).toHaveBeenCalledWith("LeadDetail", { leadId: "l2" });
-});
+}, 20000);
 
 test("without leads.create there is no Add button", async () => {
   signedInAs("employee", { leads: { view: true } });

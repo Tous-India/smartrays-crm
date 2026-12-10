@@ -2,6 +2,7 @@ import Geolocation from "@react-native-community/geolocation";
 import { LOCATION_FIX_TIMEOUT_MS } from "../../constants/attendance.constants";
 import { FINE_LOCATION_PERMISSION, PERMISSION_STATUS, requestPermission } from "../../utils/permissions.utils";
 import { markT, t } from "../../i18n";
+import { STATUS_TONES } from "../../theme/tones";
 
 // Verified site visits (2026-10-22): helpers for the app side.
 
@@ -18,13 +19,8 @@ export function visitStatusLabel(status) {
   return VISIT_STATUS_LABEL[status] ? t(VISIT_STATUS_LABEL[status]) : status;
 }
 
-export const VISIT_STATUS_TONE = {
-  not_started: "neutral",
-  not_at_site: "danger",
-  at_site: "warning",
-  left_early: "danger",
-  verified: "success",
-};
+// The web's visit colours (theme/status.js), shared since the 2026-12-10 redesign.
+export const VISIT_STATUS_TONE = STATUS_TONES.visit;
 
 /** Straight-line distance in metres (the server makes the real decision). */
 export function distanceMeters(a, b) {

@@ -16,6 +16,8 @@ import LeadDetailScreen from "../modules/sales/screens/LeadDetailScreen";
 import AddLeadScreen from "../modules/sales/screens/AddLeadScreen";
 import CustomersScreen from "../modules/sales/screens/CustomersScreen";
 import CustomerDetailScreen from "../modules/sales/screens/CustomerDetailScreen";
+import SiteVisitsScreen from "../modules/visits/screens/SiteVisitsScreen";
+import SiteVisitDetailScreen from "../modules/visits/screens/SiteVisitDetailScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -54,6 +56,8 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.ADD_LEAD} component={AddLeadScreen} />
       <Stack.Screen name={SCREENS.CUSTOMERS} component={CustomersScreen} />
       <Stack.Screen name={SCREENS.CUSTOMER_DETAIL} component={CustomerDetailScreen} />
+      <Stack.Screen name={SCREENS.SITE_VISITS} component={SiteVisitsScreen} />
+      <Stack.Screen name={SCREENS.SITE_VISIT_DETAIL} component={SiteVisitDetailScreen} />
     </Stack.Navigator>
   );
 }

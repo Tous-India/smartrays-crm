@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors, radius, spacing, typography } from "../../../theme";
 import { INK, TONES } from "../../../theme/tones";
-import { can } from "../../../hooks/useMyPermissions";
+import { can, canAny } from "../../../hooks/useMyPermissions";
 import { SCREENS } from "../../../constants/screens.constants";
 import { markT, t } from "../../../i18n";
 
@@ -12,12 +12,24 @@ import { markT, t } from "../../../i18n";
  * (admins see all). Later phases add their tiles to this list.
  */
 export const SHORTCUTS = [
-  { key: "leads", label: markT("Leads"), icon: "funnel", tone: "teal", screen: SCREENS.LEADS, permission: ["leads", "view"] },
-  { key: "customers", label: markT("Customers"), icon: "business", tone: "success", screen: SCREENS.CUSTOMERS, permission: ["customers", "view"] },
+  { key: "leads", label: markT("Leads"), icon: "funnel", tone: "teal", screen: SCREENS.LEADS, allowed: (p) => can(p, "leads", "view") },
+  { key: "customers", label: markT("Customers"), icon: "business", tone: "success", screen: SCREENS.CUSTOMERS, allowed: (p) => can(p, "customers", "view") },
+  // Complaints live in the Services tab's stack, so the tile opens it there.
+  {
+    key: "complaints",
+    label: markT("Complaints"),
+    icon: "alert-circle",
+    tone: "danger",
+    screen: SCREENS.SERVICES_TAB,
+    params: { screen: SCREENS.COMPLAINTS, initial: false },
+    allowed: (p) => canAny(p, "complaints", ["assign", "view_all"]),
+  },
+  // Whoever sends people out (services.create) sees the day's visits.
+  { key: "visits", label: markT("Site visits"), icon: "location", tone: "info", screen: SCREENS.SITE_VISITS, allowed: (p) => can(p, "services", "create") },
 ];
 
 export function visibleShortcuts(permissions) {
-  return SHORTCUTS.filter((shortcut) => can(permissions, ...shortcut.permission));
+  return SHORTCUTS.filter((shortcut) => shortcut.allowed(permissions));
 }
 
 function WorkShortcuts({ permissions, onOpen }) {
@@ -33,7 +45,7 @@ function WorkShortcuts({ permissions, onOpen }) {
           return (
             <Pressable
               key={shortcut.key}
-              onPress={() => onOpen(shortcut.screen)}
+              onPress={() => onOpen(shortcut.screen, shortcut.params)}
               accessibilityRole="button"
               accessibilityLabel={t(shortcut.label)}
               style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
