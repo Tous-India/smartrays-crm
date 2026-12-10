@@ -7,6 +7,8 @@ export const ROUTE_PATHS = {
   ROOT: "/",
   LOGIN: "/login",
   FORGOT_PASSWORD: "/forgot-password",
+  // Public app download page (2026-12-10): no login, noindex.
+  APP_DOWNLOAD: "/app",
   RESET_PASSWORD: "/reset-password",
   DASHBOARD: "/dashboard",
   LEADS: "/leads",

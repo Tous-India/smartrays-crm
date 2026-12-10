@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import useSessionStore from "../store/sessionStore";
 import PageHeader from "../components/ui/PageHeader";
+import InstallAppBanner from "../modules/appDownload/InstallAppBanner";
 import { EmptyState } from "../components/ui/SectionCard";
 import { getDashboardWidgetsForRole } from "../modules/dashboard/dashboardConfig";
 import { todayLine } from "../modules/dashboard/utils/dashboardPeriods";
@@ -89,6 +90,9 @@ function DashboardPage() {
         title="Dashboard"
         description={`${greeting(now)}${firstName ? `, ${firstName}` : ""}. ${LEADS_BY_ROLE[user?.role] || "Here is your day."}`}
       />
+
+      {/* Phone browsers only, employees (2026-12-10): point them at the app. */}
+      {user?.role === "employee" && <InstallAppBanner />}
 
       {nothingToShow && (
         <div className="rounded-xl border border-ink-200 bg-white shadow-card">
