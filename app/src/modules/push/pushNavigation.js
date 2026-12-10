@@ -1,44 +1,110 @@
 import { SCREENS } from "../../constants/screens.constants";
+import { ROLES } from "../../constants/roles.constants";
+import useSessionStore from "../../store/sessionStore";
 
 /**
  * Where a tapped notification lands (STEP 4). The `data` envelope is the
  * backend's push.service.js#fcmData: `type`, and the related entity's
- * `module` and `id`. Every route here is inside MainTabs, so the target is
- * the tab plus, when the tab holds a stack, the screen in it. Unknown types
- * go Home — a tap must always land somewhere.
+ * `module` and `id`. Unknown types go Home — a tap must always land somewhere.
+ *
+ * Managers and admins (ManagerNavigator) land either inside MainTabs (a tab,
+ * plus the screen in its stack) or, for the CRM screens added by the
+ * 2026-12-10 redesign, on a screen of the role stack itself (`root: true`).
+ * Field staff (EmployeeNavigator) have no tabs: see fieldRouteForNotification.
  */
 export function routeForNotification(data = {}) {
   const { type, id } = data;
+  const kind = typeof type === "string" ? type : "";
 
-  if (type === "service_assigned" && id) {
+  if (kind === "service_assigned" && id) {
     return { name: SCREENS.SERVICES_TAB, params: { screen: SCREENS.SERVICE_DETAIL, params: { serviceId: id }, initial: false } };
   }
 
-  if (type === "service_assigned") {
+  if (kind === "service_assigned") {
     return { name: SCREENS.SERVICES_TAB };
   }
 
   // Customer complaints (2026-10-23): new, assigned to me, an update, a
   // send-back or a reminder → that complaint; the daily summary → the list.
-  if (type && String(type).startsWith("complaint_") && type !== "complaint_daily_summary" && id) {
+  if (kind.startsWith("complaint_") && kind !== "complaint_daily_summary" && id) {
     return { name: SCREENS.SERVICES_TAB, params: { screen: SCREENS.COMPLAINT_DETAIL, params: { ticketId: id }, initial: false } };
   }
 
-  if (type && String(type).startsWith("complaint_")) {
+  if (kind.startsWith("complaint_")) {
     return { name: SCREENS.SERVICES_TAB, params: { screen: SCREENS.COMPLAINTS, initial: false } };
   }
 
   // Live status (2026-10-23): someone's location is off / disconnected →
   // the Team tab's Live list, filtered to who needs attention.
-  if (type === "staff_location_alert") {
+  if (kind === "staff_location_alert") {
     return { name: SCREENS.TEAM_TAB, params: { screen: SCREENS.TEAM, params: { segment: "live", filter: "attention", openedAt: Date.now() } } };
   }
 
-  if (typeof type === "string" && type.startsWith("leave_")) {
+  // 2026-12-10: a request to decide → the leave requests; my own answer → my leave.
+  if (kind === "leave_requested") {
+    return { name: SCREENS.LEAVE_APPROVALS, root: true };
+  }
+
+  if (kind.startsWith("leave_")) {
     return { name: SCREENS.LEAVE_TAB };
   }
 
+  // Leads (2026-12-10): new, assigned or follow-up due → that lead.
+  if (kind.startsWith("lead_")) {
+    return id ? { name: SCREENS.LEAD_DETAIL, params: { leadId: id }, root: true } : { name: SCREENS.LEADS, root: true };
+  }
+
+  // Expenses (2026-12-10): a claim to check → the office list; my own claim's answer → my expenses.
+  if (kind === "expense_claimed") {
+    return { name: SCREENS.EXPENSES_OFFICE, root: true };
+  }
+
+  if (kind.startsWith("expense_")) {
+    return { name: SCREENS.ME_TAB, params: { screen: SCREENS.MY_EXPENSES, initial: false } };
+  }
+
+  // A team member's check-in, check-out or break → the day's attendance.
+  if (kind.startsWith("attendance_")) {
+    return { name: SCREENS.ATTENDANCE_OFFICE, root: true };
+  }
+
   return { name: SCREENS.HOME };
+}
+
+/**
+ * The field app's version (2026-12-10). Field staff and sales associates use
+ * EmployeeNavigator: one stack, no tabs, big tiles — so each type maps to
+ * one of its screens.
+ */
+export function fieldRouteForNotification(data = {}) {
+  const { type, id } = data;
+  const kind = typeof type === "string" ? type : "";
+
+  if (kind === "service_assigned" || kind.startsWith("complaint_")) {
+    return { name: SCREENS.MY_WORK };
+  }
+
+  if (kind.startsWith("leave_")) {
+    return { name: SCREENS.FIELD_LEAVE };
+  }
+
+  if (kind.startsWith("expense_")) {
+    return { name: SCREENS.MY_EXPENSES };
+  }
+
+  if (kind.startsWith("lead_")) {
+    return id ? { name: SCREENS.LEAD_DETAIL, params: { leadId: id } } : { name: SCREENS.LEADS };
+  }
+
+  return { name: SCREENS.FIELD_HOME };
+}
+
+function isFieldRole(role) {
+  return role === ROLES.EMPLOYEE || role === ROLES.SALES_ASSOCIATE;
+}
+
+function currentRole() {
+  return useSessionStore.getState().user?.role || null;
 }
 
 /**
@@ -47,8 +113,15 @@ export function routeForNotification(data = {}) {
  * Navigation only handles a tab name from inside the tabs; from up here it
  * has to go through MainTabs, or the tap does nothing.
  */
-export function rootRouteForNotification(data = {}) {
+export function rootRouteForNotification(data = {}, role = currentRole()) {
+  if (isFieldRole(role)) {
+    return fieldRouteForNotification(data);
+  }
+
   const target = routeForNotification(data);
+  if (target.root) {
+    return { name: target.name, params: target.params };
+  }
 
   return { name: SCREENS.MAIN_TABS, params: { screen: target.name, params: target.params } };
 }
@@ -58,12 +131,12 @@ export function rootRouteForNotification(data = {}) {
  * container is ready. A quit-state tap arrives before the navigator has
  * mounted; the caller retries then.
  */
-export function navigateForNotification(navigationRef, data) {
+export function navigateForNotification(navigationRef, data, role = currentRole()) {
   if (!navigationRef?.isReady?.()) {
     return false;
   }
 
-  const target = rootRouteForNotification(data);
+  const target = rootRouteForNotification(data, role);
   navigationRef.navigate(target.name, target.params);
 
   return true;

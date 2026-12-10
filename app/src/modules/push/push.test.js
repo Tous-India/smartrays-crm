@@ -130,3 +130,37 @@ test("a staff location alert opens Team → Live, filtered to who needs attentio
     params: { screen: "Team", params: { segment: "live", filter: "attention", openedAt: expect.any(Number) } },
   });
 });
+
+// App redesign (2026-12-10): every CRM notification opens the right screen —
+// for managers/admins the new CRM screens sit on the role stack, and field
+// staff (no tabs) get their own screens.
+describe("every notification type lands somewhere useful", () => {
+  const { rootRouteForNotification, fieldRouteForNotification } = jest.requireActual("./pushNavigation");
+
+  test("managers and admins", () => {
+    expect(rootRouteForNotification({ type: "lead_assigned", id: "L1" }, "manager")).toEqual({ name: "LeadDetail", params: { leadId: "L1" } });
+    expect(rootRouteForNotification({ type: "lead_created" }, "admin")).toEqual({ name: "Leads", params: undefined });
+    expect(rootRouteForNotification({ type: "leave_requested", id: "v1" }, "manager")).toEqual({ name: "LeaveApprovals", params: undefined });
+    expect(rootRouteForNotification({ type: "leave_approved", id: "v1" }, "manager")).toEqual({ name: "MainTabs", params: { screen: "LeaveTab", params: undefined } });
+    expect(rootRouteForNotification({ type: "expense_claimed", id: "x1" }, "admin")).toEqual({ name: "ExpensesOffice", params: undefined });
+    expect(rootRouteForNotification({ type: "expense_paid_back", id: "x1" }, "manager")).toEqual({
+      name: "MainTabs",
+      params: { screen: "MeTab", params: { screen: "MyExpenses", initial: false } },
+    });
+    expect(rootRouteForNotification({ type: "attendance_check_in", id: "a1" }, "manager")).toEqual({ name: "AttendanceOffice", params: undefined });
+    expect(rootRouteForNotification({ type: "ticket_assigned", id: "t1" }, "manager")).toEqual({ name: "MainTabs", params: { screen: "Home", params: undefined } });
+  });
+
+  test("field staff and sales associates", () => {
+    expect(rootRouteForNotification({ type: "service_assigned", id: "s1" }, "employee")).toEqual({ name: "MyWork" });
+    expect(rootRouteForNotification({ type: "complaint_assigned", id: "c1" }, "employee")).toEqual({ name: "MyWork" });
+    expect(rootRouteForNotification({ type: "leave_declined" }, "employee")).toEqual({ name: "FieldLeave" });
+    expect(rootRouteForNotification({ type: "expense_rejected" }, "employee")).toEqual({ name: "MyExpenses" });
+    expect(rootRouteForNotification({ type: "lead_follow_up_due", id: "L2" }, "sales_associate")).toEqual({ name: "LeadDetail", params: { leadId: "L2" } });
+    expect(fieldRouteForNotification({ type: "shift_open_reminder" })).toEqual({ name: "FieldHome" });
+
+    const ref = { isReady: () => true, navigate: jest.fn() };
+    navigateForNotification(ref, { type: "leave_approved" }, "employee");
+    expect(ref.navigate).toHaveBeenCalledWith("FieldLeave", undefined);
+  });
+});

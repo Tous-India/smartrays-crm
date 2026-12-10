@@ -46,3 +46,23 @@ test("Mark all read, and the empty state", async () => {
   expect(markAllNotificationsRead).toHaveBeenCalled();
   await waitFor(() => expect(screen.getByText("No notifications yet.")).toBeTruthy());
 });
+
+// Redesign F (2026-12-10): Today / Earlier, an Unread filter, and a lead
+// notification opens that lead.
+test("Today and Earlier; Unread shows only the unread; a lead opens the lead", async () => {
+  listNotifications.mockReturnValue(
+    ok([
+      { _id: "n1", type: "lead_assigned", message: "You've been assigned a lead: Meena", isRead: false, createdAt: new Date().toISOString(), relatedEntity: { module: "leads", id: "L1" } },
+      { _id: "n2", type: "expense_approved", message: "Your claim was approved", isRead: true, createdAt: "2026-01-02T10:00:00.000Z", relatedEntity: { module: "expenses", id: "x1" } },
+    ])
+  );
+  const screen = await render(<NotificationsScreen navigation={navigation} />);
+
+  await waitFor(() => expect(screen.getByText("Today")).toBeTruthy());
+  expect(screen.getByText("Earlier")).toBeTruthy();
+
+  await fireEvent.press(screen.getByTestId("notifications-view-unread"));
+  expect(screen.queryByTestId("notification-n2")).toBeNull();
+  await fireEvent.press(screen.getByTestId("notification-n1"));
+  expect(navigation.navigate).toHaveBeenCalledWith("LeadDetail", { leadId: "L1" });
+});

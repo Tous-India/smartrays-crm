@@ -119,6 +119,16 @@ const PRESENTATION = {
   complaint_reminder: { title: "Complaint reminder", channelId: CHANNELS.REMINDERS },
   complaint_daily_summary: { title: "Complaints today", channelId: CHANNELS.GENERAL },
   staff_location_alert: { title: "Team member not tracked", channelId: CHANNELS.WORK },
+  // 2026-12-10 (app redesign): every CRM notification gets its own title, so a
+  // pop-up never reads just "Smartrays". The app opens the matching screen.
+  lead_created: { title: "New lead", channelId: CHANNELS.WORK },
+  lead_assigned: { title: "Lead assigned to you", channelId: CHANNELS.WORK },
+  lead_follow_up_due: { title: "Follow-up due", channelId: CHANNELS.REMINDERS },
+  ticket_assigned: { title: "Ticket assigned to you", channelId: CHANNELS.WORK },
+  expense_claimed: { title: "Expense claim to check", channelId: CHANNELS.WORK },
+  expense_approved: { title: "Expense approved", channelId: CHANNELS.GENERAL },
+  expense_rejected: { title: "Expense rejected", channelId: CHANNELS.GENERAL },
+  expense_paid_back: { title: "Expense paid back", channelId: CHANNELS.GENERAL },
 };
 
 export function presentationFor(type) {

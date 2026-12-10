@@ -58,6 +58,15 @@ const TITLES = {
   "Complaint reminder": "शिकायत की याद",
   "Complaints today": "आज की शिकायतें",
   "Team member not tracked": "टीम सदस्य की लोकेशन नहीं आ रही",
+  // 2026-12-10: the titles the server now gives every other CRM notification.
+  "New lead": "नई लीड",
+  "Lead assigned to you": "आपको लीड मिली",
+  "Follow-up due": "फॉलो-अप का समय",
+  "Ticket assigned to you": "आपको टिकट मिला",
+  "Expense claim to check": "जाँचने के लिए खर्च क्लेम",
+  "Expense approved": "खर्च मंज़ूर",
+  "Expense rejected": "खर्च नामंज़ूर",
+  "Expense paid back": "खर्च के पैसे लौटाए",
 };
 
 export const PATTERNS = [

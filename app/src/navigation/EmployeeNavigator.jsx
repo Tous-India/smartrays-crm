@@ -18,6 +18,9 @@ import AttendanceHistoryScreen from "../modules/me/screens/AttendanceHistoryScre
 import PayslipsScreen from "../modules/me/screens/PayslipsScreen";
 import MyExpensesScreen from "../modules/expenses/screens/MyExpensesScreen";
 import ClaimExpenseScreen from "../modules/expenses/screens/ClaimExpenseScreen";
+import LeadsScreen from "../modules/sales/screens/LeadsScreen";
+import LeadDetailScreen from "../modules/sales/screens/LeadDetailScreen";
+import AddLeadScreen from "../modules/sales/screens/AddLeadScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -62,6 +65,10 @@ function EmployeeNavigator() {
       <Stack.Screen name={SCREENS.PAYSLIPS} component={PayslipsScreen} />
       <Stack.Screen name={SCREENS.MY_EXPENSES} component={MyExpensesScreen} />
       <Stack.Screen name={SCREENS.CLAIM_EXPENSE} component={ClaimExpenseScreen} />
+      {/* 2026-12-10: a sales associate's lead notification opens the lead. */}
+      <Stack.Screen name={SCREENS.LEADS} component={LeadsScreen} />
+      <Stack.Screen name={SCREENS.LEAD_DETAIL} component={LeadDetailScreen} />
+      <Stack.Screen name={SCREENS.ADD_LEAD} component={AddLeadScreen} />
     </Stack.Navigator>
   );
 }

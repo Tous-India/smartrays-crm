@@ -108,3 +108,14 @@ export async function unregisterForPush() {
 export function getCurrentPushToken() {
   return currentToken;
 }
+
+/**
+ * Are phone pop-ups allowed? (2026-12-10, Me → Phone pop-ups.) Only checks —
+ * never shows Android's dialog. Below Android 13 there is no runtime switch.
+ */
+export async function notificationsAllowed() {
+  if (Platform.OS !== "android" || Platform.Version < 33) {
+    return true;
+  }
+  return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+}

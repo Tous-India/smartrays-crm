@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
@@ -16,6 +17,8 @@ import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 import { confirmDone, setVoiceEnabled, useVoiceStore } from "../../../feedback/feedback";
+import { ensureNotificationPermission, notificationsAllowed } from "../../push/push.service";
+import { openAppSettings } from "../../../utils/permissions.utils";
 
 /**
  * Me (app-plan.md §1.6): who the server says you are — name, role,
@@ -27,6 +30,17 @@ function MeScreen({ navigation }) {
   const voiceOn = useVoiceStore((state) => state.enabled);
   const user = useSessionStore((state) => state.user);
   const team = useServerData(async () => (await getMyTeam()).data.data);
+  const [popUps, setPopUps] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    notificationsAllowed()
+      .then((allowed) => active && setPopUps(Boolean(allowed)))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   // Own payslips need payroll.view on the server; without it (a sales
   // associate, a manager) the door would only lead to a refusal. Shown while
   // the permissions are still loading.
@@ -105,6 +119,20 @@ function MeScreen({ navigation }) {
           confirmDone(voiceOn ? t("Voice off") : t("Voice on"));
         }}
         testID="me-voice"
+      />
+      {/* 2026-12-10 (redesign F): are CRM notifications popping up on this phone? */}
+      <LinkRow
+        icon={popUps === false ? "notifications-off" : "notifications"}
+        title={popUps === false ? t("Phone pop-ups off") : t("Phone pop-ups on")}
+        subtitle={popUps === false ? t("Tap to turn on — CRM notifications then arrive even when the app is closed") : t("CRM notifications arrive even when the app is closed")}
+        onPress={async () => {
+          if (popUps === false && (await ensureNotificationPermission())) {
+            setPopUps(true);
+            return;
+          }
+          openAppSettings();
+        }}
+        testID="me-popups"
       />
       <LinkRow
         icon="shield-checkmark"
