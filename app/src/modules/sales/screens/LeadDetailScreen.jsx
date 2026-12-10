@@ -9,7 +9,7 @@ import ListState from "../../../components/ListState";
 import TextField from "../../../components/TextField";
 import BottomSheet from "../../../components/BottomSheet";
 import PrimaryButton from "../../../components/PrimaryButton";
-import ChoiceChips from "../components/ChoiceChips";
+import ChoiceChips from "../../../components/ChoiceChips";
 import ContactButtons from "../components/ContactButtons";
 import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";

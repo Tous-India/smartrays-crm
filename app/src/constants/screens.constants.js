@@ -62,6 +62,10 @@ export const SCREENS = {
   // Site visits for a day, for the office (2026-12-10, redesign phase C).
   SITE_VISITS: "SiteVisits",
   SITE_VISIT_DETAIL: "SiteVisitDetail",
+  // Money (2026-12-10, redesign phase D).
+  PAYMENTS: "Payments",
+  EXPENSES_OFFICE: "ExpensesOffice",
+  MONEY: "Money",
 };
 
 /** What the capture screen is for — its `mode` route param. */

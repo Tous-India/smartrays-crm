@@ -35,6 +35,8 @@ export const API_PATHS = {
   // Leads and customers (2026-12-10, app redesign phase B): the web's endpoints.
   LEADS: "/leads",
   CUSTOMERS: "/customers",
+  // Payments, read only (2026-12-10, app redesign phase D).
+  PAYMENTS: "/payments",
 };
 
 /** The header the trusted-device token travels in (the web uses a cookie). */

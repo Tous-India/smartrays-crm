@@ -26,6 +26,24 @@ export const SHORTCUTS = [
   },
   // Whoever sends people out (services.create) sees the day's visits.
   { key: "visits", label: markT("Site visits"), icon: "location", tone: "info", screen: SCREENS.SITE_VISITS, allowed: (p) => can(p, "services", "create") },
+  // Money (phase D).
+  { key: "payments", label: markT("Payments"), icon: "wallet", tone: "success", screen: SCREENS.PAYMENTS, allowed: (p) => can(p, "payments", "view") },
+  {
+    key: "expenses",
+    label: markT("Expenses"),
+    icon: "receipt",
+    tone: "warning",
+    screen: SCREENS.EXPENSES_OFFICE,
+    allowed: (p) => canAny(p, "expenses", ["view_all", "view_team"]),
+  },
+  {
+    key: "money",
+    label: markT("Money In vs Out"),
+    icon: "swap-vertical",
+    tone: "progress",
+    screen: SCREENS.MONEY,
+    allowed: (p) => can(p, "expenses", "view_all") && can(p, "payments", "view"),
+  },
 ];
 
 export function visibleShortcuts(permissions) {

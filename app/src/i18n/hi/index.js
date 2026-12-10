@@ -21,6 +21,7 @@ import setup from "./setup";
 import work from "./work";
 import update from "./update";
 import sales from "./sales";
+import money from "./money";
 
 export default {
   ...common,
@@ -41,4 +42,5 @@ export default {
   ...work,
   ...update,
   ...sales,
+  ...money,
 };

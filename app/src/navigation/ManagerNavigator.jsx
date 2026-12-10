@@ -18,6 +18,9 @@ import CustomersScreen from "../modules/sales/screens/CustomersScreen";
 import CustomerDetailScreen from "../modules/sales/screens/CustomerDetailScreen";
 import SiteVisitsScreen from "../modules/visits/screens/SiteVisitsScreen";
 import SiteVisitDetailScreen from "../modules/visits/screens/SiteVisitDetailScreen";
+import PaymentsScreen from "../modules/money/screens/PaymentsScreen";
+import ExpensesOfficeScreen from "../modules/money/screens/ExpensesOfficeScreen";
+import MoneyScreen from "../modules/money/screens/MoneyScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -58,6 +61,9 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.CUSTOMER_DETAIL} component={CustomerDetailScreen} />
       <Stack.Screen name={SCREENS.SITE_VISITS} component={SiteVisitsScreen} />
       <Stack.Screen name={SCREENS.SITE_VISIT_DETAIL} component={SiteVisitDetailScreen} />
+      <Stack.Screen name={SCREENS.PAYMENTS} component={PaymentsScreen} />
+      <Stack.Screen name={SCREENS.EXPENSES_OFFICE} component={ExpensesOfficeScreen} />
+      <Stack.Screen name={SCREENS.MONEY} component={MoneyScreen} />
     </Stack.Navigator>
   );
 }

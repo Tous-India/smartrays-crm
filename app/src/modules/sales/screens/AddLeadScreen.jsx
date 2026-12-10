@@ -6,7 +6,7 @@ import Card from "../../../components/Card";
 import TextField from "../../../components/TextField";
 import PrimaryButton from "../../../components/PrimaryButton";
 import ErrorBanner from "../../../components/ErrorBanner";
-import ChoiceChips from "../components/ChoiceChips";
+import ChoiceChips from "../../../components/ChoiceChips";
 import { createLead } from "../api/salesApi";
 import { newRequestKey } from "../../../api/sendOnce";
 import { CLIENT_TYPES, clientTypeLabel } from "../sales.utils";

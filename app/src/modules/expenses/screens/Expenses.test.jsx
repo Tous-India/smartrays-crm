@@ -161,6 +161,9 @@ describe("TeamClaimsSection (manager)", () => {
 
     expect(screen.getByText("Deepak")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("team-claim-x1-approve"));
+    expect(approveExpense).not.toHaveBeenCalled();
+    expect(screen.getByText("Approve this claim?")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("team-claim-confirm-yes"));
     await waitFor(() => expect(approveExpense).toHaveBeenCalledWith("x1"));
     expect(list.refetch).toHaveBeenCalled();
   });
@@ -180,6 +183,7 @@ describe("TeamClaimsSection (manager)", () => {
     approveExpense.mockRejectedValue(serverError("You cannot approve your own claim."));
     const screen = await render(<TeamClaimsSection claims={claims([CLAIM])} canApprove />);
     await fireEvent.press(screen.getByTestId("team-claim-x1-approve"));
+    await fireEvent.press(screen.getByTestId("team-claim-confirm-yes"));
     await waitFor(() => expect(screen.getByText("You cannot approve your own claim.")).toBeTruthy());
   });
 

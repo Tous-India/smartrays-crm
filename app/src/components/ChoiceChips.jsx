@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { INK } from "../../../theme/tones";
+import { colors, radius, spacing, typography } from "../theme";
+import { INK } from "../theme/tones";
 
 /**
  * A wrap of big choice chips (2026-12-10) for filters and pickers inside a
