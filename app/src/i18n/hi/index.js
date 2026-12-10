@@ -19,6 +19,7 @@ import live from "./live";
 import notifications from "./notifications";
 import setup from "./setup";
 import work from "./work";
+import update from "./update";
 
 export default {
   ...common,
@@ -37,4 +38,5 @@ export default {
   ...notifications,
   ...setup,
   ...work,
+  ...update,
 };

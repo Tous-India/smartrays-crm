@@ -117,8 +117,20 @@ android {
         applicationId "com.smartrays.crm"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
+    }
+    // One APK per phone CPU type (2026-12-10) instead of one APK with all four:
+    // arm64-v8a for almost every phone sold since ~2017, armeabi-v7a for very old
+    // ones. Only when asked (-PsmartraysAbiSplit=true, scripts/build-release.sh
+    // --split), so debug and emulator builds are unchanged.
+    splits {
+        abi {
+            enable project.hasProperty("smartraysAbiSplit") && project.property("smartraysAbiSplit") == "true"
+            reset()
+            include "arm64-v8a", "armeabi-v7a"
+            universalApk false
+        }
     }
     signingConfigs {
         debug {
