@@ -7,23 +7,28 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 ## MORNING SUMMARY — overnight 10→11 Dec 2026 (kept current after every deploy) (READ THIS FIRST)
 
 **Live now**
-- Web `crm.smartrayssolutions.com`: `smartrays-6g3ohrg14` (branch `ui-redesign-2026-12` at 84c6203; 1.3 APKs on /app).
-- Backend `smartrays-crm-backend.vercel.app`: `smartrays-crm-backend-bw7awu0jl` (a81d969: leave rule + idempotency + Firebase settings).
-- APK on /app: **1.3 (build 4)** with Firebase — leave without Paid/Unpaid (1.2) + check-in location indoors. Also in `app/dist/Smartrays-1.3.apk`.
+- Web `crm.smartrayssolutions.com`: `smartrays-r11ib1zh2` (branch `ui-redesign-2026-12` at 89c44c9; 1.4 APKs on /app; welcome email UI).
+- Backend `smartrays-crm-backend.vercel.app`: `smartrays-crm-backend-ay3rv66zn` (89c44c9: welcome email + leave rule + idempotency + Firebase settings).
+- APK on /app: **1.4 (build 5)** with Firebase — leave without Paid/Unpaid, check-in location indoors (1.3), admin app without check-in/tracking + Open Live Map tile (1.4). Also in `app/dist/Smartrays-1.4.apk`.
 
 **Rollback commands** (from `D:\Projects\smart-rays-crm`, Smartrays account; each undoes one step)
-- Web, last deploy (back to 1.2 on /app): `npx vercel rollback smartrays-m1edhi2ph-smartrays.vercel.app --scope smartrays`
+- Web, last deploy (undo welcome-email UI, keep 1.4): `npx vercel rollback smartrays-bkf961fiu-smartrays.vercel.app --scope smartrays`
+- Web, back to 1.3 on /app: `npx vercel rollback smartrays-6g3ohrg14-smartrays.vercel.app --scope smartrays`
+- Web, back to 1.2 on /app: `npx vercel rollback smartrays-m1edhi2ph-smartrays.vercel.app --scope smartrays`
 - Web, back to 1.1 on /app: `npx vercel rollback smartrays-py044nnpf-smartrays.vercel.app --scope smartrays`
 - Web, back to before 10 Dec: `npx vercel rollback smartrays-31zjhyy0r-smartrays.vercel.app --scope smartrays`
-- Backend, last deploy (undo leave change, keep Firebase): `npx vercel rollback smartrays-crm-backend-cthvxxf5z-smartrays.vercel.app --scope smartrays`
+- Backend, last deploy (undo welcome email): `npx vercel rollback smartrays-crm-backend-bw7awu0jl-smartrays.vercel.app --scope smartrays`
+- Backend, undo leave change too (keep Firebase): `npx vercel rollback smartrays-crm-backend-cthvxxf5z-smartrays.vercel.app --scope smartrays`
 - Backend, back to before Firebase: `npx vercel rollback smartrays-crm-backend-n8jhkdc3b-smartrays.vercel.app --scope smartrays`
 
 **Push working:** NOT YET PROVEN (settings live, APK has Firebase; the one push test needs the admin's app sign-in).
 
 **Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — LIVE (web + backend + APK 1.2) ·
-4 Check-in location — LIVE in APK 1.3 · 5 Admin app — committed (2a88fea), ships in APK 1.4 next · Welcome email — built, being deployed · 6 App redesign A–F — queued · 7 Final — queued
+4 Check-in location — LIVE in APK 1.3 · 5 Admin app — LIVE in APK 1.4 · Welcome email — LIVE (sends once SMTP is set, see below) · 6 App redesign A–F — queued · 7 Final — queued
 
 **Rollbacks tonight:** none.
+
+**Noticed:** after every web deploy, /leads at 1440 is still loading after the smoke test's first wait (passes on a second look). Not broken, but the first load of Leads is slow; worth a look later.
 
 **WAITING FOR OWNER**
 - Push test: sign in to the app as the admin on the emulator (or give the password), then I run the one test.
@@ -1405,3 +1410,10 @@ decodes to the page link; download is Smartrays.apk, 35,066,570 bytes). Manager 
   - Note: split arm64 APKs crash only on this x86_64 emulator (libs not extracted for the emulator's primary ABI). Real arm64 phones are unaffected; tested with an x86_64-only local build.
 - Production 1.3: versionCode 4, Firebase id present, API host smartrays-crm-backend.vercel.app, signer 6e01758e…, no admin-app (item 5) code inside. arm64 35,081,410 bytes, armeabi-v7a 27,314,540 bytes. version.json committed 84c6203.
 - Web deployed smartrays-6g3ohrg14 (rollback target smartrays-m1edhi2ph). Live smoke 19/19 PASS, /app shows 1.3 (4) and the download is the exact size.
+
+### 2026-12-10 19:55 — APK 1.4 (admin app) and the welcome email are live
+- APK 1.4 (build 5), cfe25b2/b735c8b: for admins, Home has a navy "Open Live Map" tile instead of Check In/Out; tracking is kept stopped; phone setup asks only for camera and notifications. Managers and employees are unchanged. Checked: versionCode 5, Firebase, signer 6e01758e…, API host; arm64 35,083,706 bytes. Web smartrays-bkf961fiu: smoke 19/19 PASS (/leads at 1440 passed on recheck).
+- Welcome email 89c44c9: backend smartrays-crm-backend-ay3rv66zn (rollback bw7awu0jl): health 200, crons 401, new route 401 when signed out. Web smartrays-r11ib1zh2 (rollback bkf961fiu): smoke 19/19 PASS (/leads recheck); /email/smartrays-logo.png serves 200.
+- Tests: backend 1361/1361; app 299 + new; web 1148/1150 in the full run, where the 2 Customer-wizard failures were load timeouts (12/12 when run on its own).
+- Local test with a mail catcher (local database only): created one test user "Welcome Test User", the email arrived (subject in both languages, no password in it), it renders at 390 and 1280 without sideways scroll, the link set the password, resend worked. The test user was then deactivated and deleted (local).
+- Live: production SMTP is still placeholder settings, so live sends nothing and reports "Email could not be sent". See WAITING FOR OWNER.
