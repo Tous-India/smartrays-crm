@@ -7,12 +7,13 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 ## MORNING SUMMARY — overnight 10→11 Dec 2026 (kept current after every deploy) (READ THIS FIRST)
 
 **Live now**
-- Web `crm.smartrayssolutions.com`: `smartrays-m1edhi2ph` (branch `ui-redesign-2026-12` at aa3b927; 1.2 APKs on /app).
+- Web `crm.smartrayssolutions.com`: `smartrays-6g3ohrg14` (branch `ui-redesign-2026-12` at 84c6203; 1.3 APKs on /app).
 - Backend `smartrays-crm-backend.vercel.app`: `smartrays-crm-backend-bw7awu0jl` (a81d969: leave rule + idempotency + Firebase settings).
-- APK on /app: **1.2 (build 3)** with Firebase — employees no longer choose Paid/Unpaid. Also in `app/dist/Smartrays-1.2.apk`.
+- APK on /app: **1.3 (build 4)** with Firebase — leave without Paid/Unpaid (1.2) + check-in location indoors. Also in `app/dist/Smartrays-1.3.apk`.
 
 **Rollback commands** (from `D:\Projects\smart-rays-crm`, Smartrays account; each undoes one step)
-- Web, last deploy (back to 1.1 on /app): `npx vercel rollback smartrays-py044nnpf-smartrays.vercel.app --scope smartrays`
+- Web, last deploy (back to 1.2 on /app): `npx vercel rollback smartrays-m1edhi2ph-smartrays.vercel.app --scope smartrays`
+- Web, back to 1.1 on /app: `npx vercel rollback smartrays-py044nnpf-smartrays.vercel.app --scope smartrays`
 - Web, back to before 10 Dec: `npx vercel rollback smartrays-31zjhyy0r-smartrays.vercel.app --scope smartrays`
 - Backend, last deploy (undo leave change, keep Firebase): `npx vercel rollback smartrays-crm-backend-cthvxxf5z-smartrays.vercel.app --scope smartrays`
 - Backend, back to before Firebase: `npx vercel rollback smartrays-crm-backend-n8jhkdc3b-smartrays.vercel.app --scope smartrays`
@@ -20,12 +21,15 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 **Push working:** NOT YET PROVEN (settings live, APK has Firebase; the one push test needs the admin's app sign-in).
 
 **Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — LIVE (web + backend + APK 1.2) ·
-4 Check-in location — code done and tested (4f36b4e), ships in APK 1.3 · 5 Admin app — in progress (ships in APK 1.3) · 6 App redesign A–F — queued · Welcome email — queued · 7 Final — queued
+4 Check-in location — LIVE in APK 1.3 · 5 Admin app — committed (2a88fea), ships in APK 1.4 next · Welcome email — built, being deployed · 6 App redesign A–F — queued · 7 Final — queued
 
 **Rollbacks tonight:** none.
 
 **WAITING FOR OWNER**
 - Push test: sign in to the app as the admin on the emulator (or give the password), then I run the one test.
+- Welcome email: built and tested locally (local mail catcher). On live it is NOT sent until real SMTP settings exist — creating a user still works and the admin sees "Email could not be sent". To turn it on, set these on the Vercel **backend** project (Production), then redeploy the backend:
+  `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (e.g. `Smartrays <no-reply@smartrayssolutions.com>`).
+  Options: (a) **Gmail App Password**: host `smtp.gmail.com`, port `587`, user = the Gmail address, password = a 16-letter App Password (needs 2-Step Verification on that Google account); free, about 500 emails/day, "from" must be that Gmail address. (b) **Brevo** (free 300/day) or **Resend** (free 3,000/month, 100/day): verify the smartrayssolutions.com domain (DNS records), then use their SMTP host/port/user/key; better delivery and a proper no-reply address.
 <!-- MORNING-SUMMARY-END -->
 ## UI REDESIGN — OWNER'S DECISIONS 2026-12-10 — RESULTS (branch `ui-redesign-2026-12`, NOT deployed) (READ THIS FIRST)
 
@@ -1389,3 +1393,15 @@ decodes to the page link; download is Smartrays.apk, 35,066,570 bytes). Manager 
 - /app now serves 1.2: arm64 35,074,418 bytes (sha256 f8e647ba…), armeabi-v7a 27,307,548 bytes (sha256 66838bc6…). version.json committed (aa3b927).
 - Web deployed: smartrays-m1edhi2ph (rollback target smartrays-py044nnpf). Live smoke: all pages PASS at 1440 and 390 (/leads at 1440 was still loading on the first pass, PASS on recheck); /complaint PASS; /app PASS (QR, 1.2 (3), download 35,074,418 bytes). Screenshots kept local.
 - Item 4 (check-in location indoors) code committed 4f36b4e, all app tests pass (294); ships in APK 1.3 with item 5.
+
+### 2026-12-10 19:15 — APK 1.3 (build 4) on /app: check-in location indoors; web smartrays-6g3ohrg14
+- Item 4 code: 4f36b4e (+ d3f4f2d). The fused provider, starting from a fix under 2 minutes old; the first fix within 100 m is accepted and keeps improving (stops at 20 m or 45 s); seconds elapsed and the current accuracy are shown. Each failure has a reason and a fix button in Hindi and English: location off, Google Location Accuracy off, permission blocked, nothing found. It looks again by itself when you return to the app. Site visits keep their 200 m geofence.
+- Emulator (local-test build pointed at the laptop backend; nothing sent, the shutter was never pressed):
+  - Location on: "Location found ✓" within 4 s.
+  - Location off: "Location is off. Turn it on." at once.
+  - Turned back on while away: on return it re-checked by itself and found the location.
+  - Location Accuracy off: the emulator still had GPS, so it found the location (expected).
+  - Found on the emulator: the old intent name GOOGLE_LOCATION_ACCURACY no longer opens; current Play services use LOCATION_ACCURACY. Fixed in d3f4f2d, with fallbacks.
+  - Note: split arm64 APKs crash only on this x86_64 emulator (libs not extracted for the emulator's primary ABI). Real arm64 phones are unaffected; tested with an x86_64-only local build.
+- Production 1.3: versionCode 4, Firebase id present, API host smartrays-crm-backend.vercel.app, signer 6e01758e…, no admin-app (item 5) code inside. arm64 35,081,410 bytes, armeabi-v7a 27,314,540 bytes. version.json committed 84c6203.
+- Web deployed smartrays-6g3ohrg14 (rollback target smartrays-m1edhi2ph). Live smoke 19/19 PASS, /app shows 1.3 (4) and the download is the exact size.
