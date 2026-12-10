@@ -17,7 +17,13 @@ const SPAN = {
 
 // The KPI row's columns at xl, by how many tiles actually painted: one or two
 // tiles keep a quarter each rather than stretching across the page.
-const KPI_XL_COLUMNS = { 1: "xl:grid-cols-4", 2: "xl:grid-cols-4", 3: "xl:grid-cols-3", 4: "xl:grid-cols-4" };
+// Wide-screen columns by tile count, so the row is always full (no empty gap).
+const KPI_WIDE_COLUMNS = {
+  1: "lg:grid-cols-1",
+  2: "lg:grid-cols-2",
+  3: "lg:grid-cols-3",
+  4: "lg:grid-cols-2 xl:grid-cols-4",
+};
 
 const LEADS_BY_ROLE = {
   admin: "Here is your business today.",
@@ -103,7 +109,7 @@ function DashboardPage() {
           {kpis.length > 0 && (
             <div
               data-testid="dashboard-kpis"
-              className={`grid grid-cols-1 gap-3 empty:hidden sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 ${KPI_XL_COLUMNS[kpiTiles] || "xl:grid-cols-5"} ${kpiTiles === 0 ? "hidden" : ""}`}
+              className={`grid grid-cols-1 gap-3 empty:hidden sm:grid-cols-2 sm:gap-4 ${KPI_WIDE_COLUMNS[kpiTiles] || "lg:grid-cols-3 xl:grid-cols-5"} ${kpiTiles === 0 ? "hidden" : ""}`}
             >
               {kpis.map(({ widget: Widget }, index) => (
                 // `contents`: a KPI widget may paint several tiles, each its own grid cell.

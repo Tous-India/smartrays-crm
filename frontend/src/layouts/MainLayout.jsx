@@ -292,7 +292,7 @@ function MainLayout() {
       {/* Mobile: tapping outside the open drawer closes it. */}
       {isDrawerOpen && <div className="fixed inset-0 z-30 bg-navy-950/40 backdrop-blur-[1px] lg:hidden" onClick={() => setCollapsed(true)} aria-hidden />}
 
-      <Layout className="!bg-canvas transition-[margin] duration-200" style={{ marginInlineStart: contentOffset }}>
+      <Layout className="!bg-canvas" style={{ marginInlineStart: contentOffset }}>
         <Header
           className="app-topbar-height app-topbar !flex items-center justify-between gap-3 border-b border-ink-200 !bg-white/95 px-4 !leading-none backdrop-blur sm:px-6"
           style={{ position: "fixed", top: 0, insetInlineEnd: 0, insetInlineStart: contentOffset, width: "auto", zIndex: 20 }}
