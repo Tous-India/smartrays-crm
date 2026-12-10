@@ -99,11 +99,17 @@ export const DASHBOARD_WIDGETS_BY_ROLE = {
     kpi(NewLeadsKpiWidget),
     kpi(OpenComplaintsKpiWidget),
     kpi(StaffCheckedInKpiWidget),
+    // A default manager has no money chart and no complaints card (both
+    // self-gate), so the pairs are built from what a manager does see:
+    // visits + live staff, claims (wide, so names and dates are not cut
+    // off) + Coming up, pipeline + follow-ups, then services. When the
+    // chart or complaints card does show, the dense grid backfills the
+    // live staff card beside it.
     wide(MoneyInOutChartWidget),
+    wide(TodayVisitsWidget),
     side(LiveStaffWidget),
     wide(TicketsOpenWidget),
-    side(ExpenseClaimsPendingWidget),
-    wide(TodayVisitsWidget),
+    wide(ExpenseClaimsPendingWidget),
     side(ComingUpWidget),
     wide(LeadsPipelineWidget),
     side(LeadsFollowUpWidget),
