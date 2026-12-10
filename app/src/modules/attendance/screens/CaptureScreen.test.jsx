@@ -192,5 +192,5 @@ test("Google Location Accuracy off → a hint while looking, then the reason and
 
   await waitFor(() => expect(screen.getByTestId("capture-location-accuracy-off")).toBeTruthy());
   await fireEvent.press(screen.getByTestId("capture-location-accuracy"));
-  expect(sendIntent).toHaveBeenCalledWith("com.google.android.gms.location.settings.GOOGLE_LOCATION_ACCURACY");
+  expect(sendIntent).toHaveBeenCalledWith("com.google.android.gms.location.settings.LOCATION_ACCURACY");
 });

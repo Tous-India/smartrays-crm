@@ -53,9 +53,14 @@ export function openLocationSettings() {
   return Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS").catch(() => Linking.openSettings());
 }
 
-/** Google Location Accuracy (Wi-Fi and mobile network for location). */
+/**
+ * Google Location Accuracy (Wi-Fi and mobile network for location). Current
+ * Play services name the screen LOCATION_ACCURACY, older ones
+ * GOOGLE_LOCATION_ACCURACY (checked on the emulator, 2026-12-10); failing
+ * both, the phone's location page, which links to it.
+ */
 export function openLocationAccuracySettings() {
-  return Linking.sendIntent("com.google.android.gms.location.settings.GOOGLE_LOCATION_ACCURACY").catch(() =>
-    openLocationSettings()
-  );
+  return Linking.sendIntent("com.google.android.gms.location.settings.LOCATION_ACCURACY")
+    .catch(() => Linking.sendIntent("com.google.android.gms.location.settings.GOOGLE_LOCATION_ACCURACY"))
+    .catch(() => openLocationSettings());
 }
