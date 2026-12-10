@@ -31,9 +31,18 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 **Push working:** NOT YET PROVEN (settings live, APK has Firebase; the one push test needs the admin's app sign-in).
 
 **Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — LIVE (web + backend + APK 1.2) ·
-4 Check-in location — LIVE in APK 1.3 · 5 Admin app — LIVE in APK 1.4 · Welcome email — LIVE (sends once SMTP is set, see below) · 6 App redesign: A LIVE in APK 1.5, B LIVE in APK 1.6, C LIVE in APK 1.7, D LIVE in APK 1.8, E LIVE in APK 1.9, F LIVE in APK 2.0 (backend 5u7vhjxnd + web jhhdimylq) · 7 Final — queued
+4 Check-in location — LIVE in APK 1.3 · 5 Admin app — LIVE in APK 1.4 · Welcome email — LIVE (sends once SMTP is set, see below) · 6 App redesign: A LIVE in APK 1.5, B LIVE in APK 1.6, C LIVE in APK 1.7, D LIVE in APK 1.8, E LIVE in APK 1.9, F LIVE in APK 2.0 (backend 5u7vhjxnd + web jhhdimylq) · 7 Final — DONE (below)
 
 **Rollbacks tonight:** none.
+
+**Final checks (7)**
+- Tests: backend 1362/1362 (57 files), app 333/333 (65 suites), web 1150 — every file passes; a full parallel run while an APK was building had timeouts, and each of those files passed when rerun alone.
+- Live site walk as admin at 1440 and 390 (dashboard, leads, customers, complaints, attendance + live map, payroll, and the rest of the smoke list), plus /complaint and /app: 19/19 PASS on web jhhdimylq. Manager and employee: no live logins available, so not walked. Screenshots are kept locally in D:\Tools\verify\out-2.0b (not committed).
+- APK from live /app: downloaded, sha256 matches version.json (7b3efc3b…), 2.0 (11), signer 6e01758e…. It installs on the emulator but cannot start there: the emulator is x86_64 and the ARM app libraries are not unpacked for it ("libreactnative.so" not found). Real ARM phones are not affected (same as noted at 1.3). The same 2.0 code, built locally for x86_64 (test only, never published), opens to the login screen in Hindi and English with no crashes. Login not tried (no live login).
+- `app/dist/Smartrays-1.0.apk` is now the final 2.0 APK (35,217,914 bytes, same sha256 as /app). The old `smartrays-production-signed-1.0.apk` is left as it was.
+- Vercel token `D:\Tools\keys\vercel-token.txt` DELETED after the last deploy (web jhhdimylq).
+- Stays on the web only (read only in the app): recording payments, payroll approve/pay, attendance corrections.
+- The emulator is still running with the 2.0 test build (production backend), ready for the push test.
 
 **Noticed:** after every web deploy, /leads at 1440 is still loading after the smoke test's first wait (passes on a second look). Not broken, but the first load of Leads is slow; worth a look later.
 
