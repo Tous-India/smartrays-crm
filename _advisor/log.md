@@ -7,20 +7,20 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 ## MORNING SUMMARY — overnight 10→11 Dec 2026 (kept current after every deploy) (READ THIS FIRST)
 
 **Live now**
-- Web `crm.smartrayssolutions.com`: `smartrays-8vjoh1y4g` (branch `ui-redesign-2026-12` at 149ad88): redesign,
-  sidebar fix, /app download page, complaint form, sidebar logo on a white badge.
-- Backend `smartrays-crm-backend.vercel.app`: `smartrays-crm-backend-cthvxxf5z` (code 6054292 + Firebase settings).
-- APK on /app: **1.1 (build 2)** with Firebase — `Smartrays.apk` (arm64-v8a) + `Smartrays-armeabi-v7a.apk`.
+- Web `crm.smartrayssolutions.com`: `smartrays-py044nnpf` (branch `ui-redesign-2026-12` at a81d969).
+- Backend `smartrays-crm-backend.vercel.app`: `smartrays-crm-backend-bw7awu0jl` (a81d969: leave rule + idempotency + Firebase settings).
+- APK on /app: **1.1 (build 2)** with Firebase (1.2 build 3 is being built — see the latest log entry).
 
-**Rollback commands** (from `D:\Projects\smart-rays-crm`, Smartrays account)
-- Web, undo the last web deploy: `npx vercel rollback smartrays-maue978j4-smartrays.vercel.app --scope smartrays`
-- Web, back to before today: `npx vercel rollback smartrays-31zjhyy0r-smartrays.vercel.app --scope smartrays`
+**Rollback commands** (from `D:\Projects\smart-rays-crm`, Smartrays account; each undoes one step)
+- Web, last deploy: `npx vercel rollback smartrays-8vjoh1y4g-smartrays.vercel.app --scope smartrays`
+- Web, back to before 10 Dec: `npx vercel rollback smartrays-31zjhyy0r-smartrays.vercel.app --scope smartrays`
+- Backend, last deploy (undo leave change, keep Firebase): `npx vercel rollback smartrays-crm-backend-cthvxxf5z-smartrays.vercel.app --scope smartrays`
 - Backend, back to before Firebase: `npx vercel rollback smartrays-crm-backend-n8jhkdc3b-smartrays.vercel.app --scope smartrays`
 
 **Push working:** NOT YET PROVEN (settings live, APK has Firebase; the one push test needs the admin's app sign-in).
 
-**Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — next ·
-4 Check-in location — queued · 5 Admin app — queued · 6 App redesign A–F — queued · Welcome email — queued · 7 Final — queued
+**Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — LIVE (web + backend; APK 1.2 building) ·
+4 Check-in location — next · 5 Admin app — queued · 6 App redesign A–F — queued · Welcome email — queued · 7 Final — queued
 
 **Rollbacks tonight:** none.
 
@@ -1357,3 +1357,28 @@ decodes to the page link; download is Smartrays.apk, 35,066,570 bytes). Manager 
 - Rollback target (live before): `smartrays-maue978j4` → `npx vercel rollback smartrays-maue978j4-smartrays.vercel.app --scope smartrays`
 - Deployed 149ad88 as `smartrays-8vjoh1y4g`. Live smoke (view only): admin pages 1440 + 390 PASS, colour logo
   everywhere; public /complaint and /app PASS.
+
+## 2026-12-10 (night) — Item 3: Leave — employees no longer choose Paid/Unpaid — DEPLOYED (backend + web)
+
+- Server (`leave.service.js`): requests from **employee** and **sales_associate** are stored as `unpaid` whatever
+  type is sent. **Admin recording on someone's behalf keeps its behaviour: the type sent, default `paid`. A
+  manager's own request also keeps it (type sent, default paid).** The approval rule (approveLeave +
+  applyFreeMonthlyPaidDay) is unchanged; its yes/no decision is split into `wouldGrantFreeMonthlyPaidDay` so a new
+  read-only `GET /leave/:id/approval-preview` (same rights as approving) answers "will the free day be used?".
+- Web: no Type field for those roles (Hindi + English note instead); their list/cards read "Pending", then
+  "Approved · Paid" / "Approved · Unpaid". All three approve confirmations (Leave tab table, phone cards,
+  dashboard Pending leave card) say "Recorded as Paid: uses their one free paid day" or "Recorded as Unpaid".
+  Managers/admin keep the Type column. Leave balance card unchanged.
+- App: same rules on the full leave form and the leave list; the tap-only leave screen shows the outcome label.
+- Existing records untouched (tested: a stored paid record stays paid).
+- Tests first: 6 new server tests failed before the change (incl. "a 3-day employee request is accepted").
+  Backend full suite 1354/1354; web leave/dashboard/pages 256/256; app leave/field/i18n 36/36.
+  5 older server tests that had a sales associate request *paid* now record the paid request as an admin on their
+  behalf — same quota rule tested.
+- Backend: this deploy also ships 8c5e963 (Idempotency-Key middleware, additive, tested) — the app's safe retry.
+  Rollback target: `smartrays-crm-backend-cthvxxf5z` → `npx vercel rollback smartrays-crm-backend-cthvxxf5z-smartrays.vercel.app --scope smartrays`.
+  Deployed a81d969 as `smartrays-crm-backend-bw7awu0jl`. /health 200; crons 401 (configured); new route 401 without a session.
+- Web: rollback target `smartrays-8vjoh1y4g` → `npx vercel rollback smartrays-8vjoh1y4g-smartrays.vercel.app --scope smartrays`.
+  Deployed a81d969 as `smartrays-py044nnpf`. Live smoke (view only) PASS (first /leads load at 1440 was still on
+  the spinner after 8 s; re-checked with 15 s: PASS).
+- Screenshots (local, employee Deepak): `_advisor/screenshots/leave-unpaid/`.
