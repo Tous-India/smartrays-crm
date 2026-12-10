@@ -17,3 +17,14 @@ export const SETUP_LOOK = {
   battery: { icon: "battery-charging", color: "#6a1b9a", title: () => t("Battery"), why: () => t("So the phone does not stop the app during duty") },
   brand: { icon: "phone-portrait", color: "#00796b", title: () => t("Phone settings"), why: () => t("Your phone brand also stops apps. Change these once.") },
 };
+
+/**
+ * An admin (2026-12-10) does not check in and is not tracked, so the items
+ * that exist only for tracking — location all the time, battery and the
+ * phone brand's setting — are not asked of an admin's phone.
+ */
+export const TRACKING_ONLY_ITEMS = ["location", "locationAlways", "locationOn", "battery", "brand"];
+
+export function isUntrackedRole(role) {
+  return role === "admin";
+}

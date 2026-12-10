@@ -42,6 +42,8 @@ export default {
   "No one on the team yet.": "टीम में अभी कोई नहीं।",
   "Today at a glance": "आज एक नज़र में",
   "Open live map": "लाइव नक्शा खोलें",
+  "Open Live Map": "लाइव नक्शा खोलें",
+  "See where your team is right now, and who needs attention.": "देखें आपकी टीम अभी कहाँ है, और किसे ध्यान चाहिए।",
   "Today": "आज",
   "The day": "पूरा दिन",
   "Nothing recorded today.": "आज कुछ दर्ज नहीं।",

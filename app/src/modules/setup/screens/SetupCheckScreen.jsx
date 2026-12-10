@@ -14,7 +14,8 @@ import {
   openLocationSwitch,
   readPhoneSetup,
 } from "../phoneSetup";
-import { SETUP_LOOK } from "../setupItems";
+import { SETUP_LOOK, TRACKING_ONLY_ITEMS, isUntrackedRole } from "../setupItems";
+import useSessionStore from "../../../store/sessionStore";
 import { openAppSettings } from "../../../utils/permissions.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { t } from "../../../i18n";
@@ -29,6 +30,7 @@ import { colors, spacing } from "../../../theme";
 function SetupCheckScreen({ navigation }) {
   const [state, setState] = useState(null);
   const [busyKey, setBusyKey] = useState(null);
+  const untracked = isUntrackedRole(useSessionStore((session) => session.user?.role));
 
   const refresh = useCallback(async () => setState(await readPhoneSetup()), []);
 
@@ -53,7 +55,7 @@ function SetupCheckScreen({ navigation }) {
     }
   }
 
-  const rows = state
+  const allRows = state
     ? [
         { key: "camera", look: SETUP_LOOK.camera, label: t("Camera"), ok: state.camera, fix: allowCamera },
         { key: "location", look: SETUP_LOOK.location, label: t("Location allowed"), ok: state.location, fix: allowLocationOrDisclose },
@@ -66,6 +68,7 @@ function SetupCheckScreen({ navigation }) {
           : []),
       ]
     : [];
+  const rows = untracked ? allRows.filter((row) => !TRACKING_ONLY_ITEMS.includes(row.key)) : allRows;
 
   async function allowLocationOrDisclose() {
     if ((await allowLocation()) === "disclosure") {

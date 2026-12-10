@@ -15,7 +15,8 @@ import {
   openLocationSwitch,
   readPhoneSetup,
 } from "../phoneSetup";
-import { SETUP_LOOK } from "../setupItems";
+import { SETUP_LOOK, TRACKING_ONLY_ITEMS, isUntrackedRole } from "../setupItems";
+import useSessionStore from "../../../store/sessionStore";
 import { LANGUAGES, chooseLanguage, t, useLanguage } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 import { openAppSettings } from "../../../utils/permissions.utils";
@@ -43,6 +44,7 @@ function SetupWizardScreen({ navigation, route }) {
   const [state, setState] = useState(null);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
+  const untracked = isUntrackedRole(useSessionStore((session) => session.user?.role));
 
   const refresh = useCallback(async () => setState(await readPhoneSetup()), []);
 
@@ -57,7 +59,9 @@ function SetupWizardScreen({ navigation, route }) {
     return () => subscription.remove();
   }, [refresh]);
 
-  const pages = ["language", "camera", "location", "notifications", "battery", ...(state?.oem ? ["brand"] : []), "done"];
+  const pages = ["language", "camera", "location", "notifications", "battery", ...(state?.oem ? ["brand"] : []), "done"].filter(
+    (name) => !(untracked && TRACKING_ONLY_ITEMS.includes(name))
+  );
   const page = pages[Math.min(index, pages.length - 1)];
 
   async function run(action) {

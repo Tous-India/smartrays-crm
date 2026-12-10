@@ -8,6 +8,7 @@ import ComplaintsCard from "../components/ComplaintsCard";
 import MyStatusCard from "../../live/components/MyStatusCard";
 import useRefetchOnSync from "../../../hooks/useRefetchOnSync";
 import TodayGlanceCard from "../../live/components/TodayGlanceCard";
+import LiveMapTile from "../../live/components/LiveMapTile";
 import NotificationBell from "../../notifications/components/NotificationBell";
 import { listNotifications } from "../../notifications/api/notificationApi";
 import useLiveMeta from "../../live/hooks/useLiveMeta";
@@ -36,13 +37,18 @@ import { t } from "../../../i18n";
  * services due. The card re-reads the server every time this screen regains
  * focus, which is how a check-in made on the capture screen shows up here
  * without the two screens sharing state.
+ *
+ * An admin (2026-12-10) does not check in and is not tracked: no shift card,
+ * no "my status", the tracking engine kept stopped — and in their place a
+ * big "Open Live Map" tile. Managers and employees are unchanged.
  */
 function HomeScreen({ navigation }) {
   const user = useSessionStore((state) => state.user);
   const isOnline = useIsOnline();
+  const isAdmin = user?.role === "admin";
   const attendance = useMyAttendance();
   const { refetch, openRecord, isLoading } = attendance;
-  const { trackingState } = useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded: !isLoading });
+  const { trackingState } = useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded: !isLoading, enabled: !isAdmin });
   // "My" services: the ones assigned to me. The server's list for a manager
   // is the team's and their own (the Team tab shows the team's); the card
   // under the shift is about the person holding the phone.
@@ -86,6 +92,10 @@ function HomeScreen({ navigation }) {
     }, [refetch, refetchMyStatus, refetchTeamLive, refetchNotifications])
   );
 
+  function openLive(filter) {
+    navigation.navigate(SCREENS.TEAM_TAB, { screen: SCREENS.TEAM, params: { segment: "live", filter, openedAt: Date.now() } });
+  }
+
   function refreshAll() {
     refetch();
     servicesDue.refetch();
@@ -111,7 +121,7 @@ function HomeScreen({ navigation }) {
   // OEM guidance (app-plan.md §1.4): once, after the first successful check-in
   // on a phone whose battery manager is known to kill background services.
   useEffect(() => {
-    if (!openRecord || !getOemGuidance()) {
+    if (isAdmin || !openRecord || !getOemGuidance()) {
       return;
     }
 
@@ -120,7 +130,7 @@ function HomeScreen({ navigation }) {
         navigation.navigate(SCREENS.BATTERY_GUIDANCE);
       }
     });
-  }, [openRecord, navigation]);
+  }, [isAdmin, openRecord, navigation]);
 
   return (
     <Screen onRefresh={refreshAll} refreshing={servicesDue.isRefreshing} testID="home-screen">
@@ -130,19 +140,23 @@ function HomeScreen({ navigation }) {
       </View>
       <Text style={[typography.subtitle, styles.subtitle]}>{t("Signed in as {role}", { role: roleLabel(user?.role) })}</Text>
 
-      <TodayShiftCard
-        openRecord={attendance.openRecord}
-        todayRecord={attendance.todayRecord}
-        isLoading={attendance.isLoading}
-        error={attendance.error}
-        isOnline={isOnline}
-        onCheckIn={handleCheckIn}
-        onCheckOut={() => navigation.navigate(SCREENS.CAPTURE, { mode: CAPTURE_MODES.CHECK_OUT })}
-        trackingState={trackingState}
-        onFixTracking={() => navigation.navigate(SCREENS.TRACKING_DISCLOSURE, openRecord ? { afterwards: "back" } : undefined)}
-      />
+      {isAdmin ? (
+        <LiveMapTile onOpen={() => openLive(null)} />
+      ) : (
+        <TodayShiftCard
+          openRecord={attendance.openRecord}
+          todayRecord={attendance.todayRecord}
+          isLoading={attendance.isLoading}
+          error={attendance.error}
+          isOnline={isOnline}
+          onCheckIn={handleCheckIn}
+          onCheckOut={() => navigation.navigate(SCREENS.CAPTURE, { mode: CAPTURE_MODES.CHECK_OUT })}
+          trackingState={trackingState}
+          onFixTracking={() => navigation.navigate(SCREENS.TRACKING_DISCLOSURE, openRecord ? { afterwards: "back" } : undefined)}
+        />
+      )}
 
-      {openRecord ? (
+      {openRecord && !isAdmin ? (
         <MyStatusCard
           status={myStatus.data}
           meta={liveMeta}
@@ -151,12 +165,7 @@ function HomeScreen({ navigation }) {
       ) : null}
 
       {seesTeam ? (
-        <TodayGlanceCard
-          live={teamLive}
-          onOpen={(filter) =>
-            navigation.navigate(SCREENS.TEAM_TAB, { screen: SCREENS.TEAM, params: { segment: "live", filter, openedAt: Date.now() } })
-          }
-        />
+        <TodayGlanceCard live={teamLive} onOpen={openLive} />
       ) : null}
 
       <ServicesDueCard

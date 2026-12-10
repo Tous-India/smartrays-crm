@@ -14,18 +14,21 @@ import { FLUSH_INTERVAL_MS } from "../../../constants/tracking.constants";
  *   push the queue. Coming back online pushes immediately.
  * - The app returning to the foreground re-syncs, so a permission changed
  *   in the settings is picked up without a relaunch.
+ * - `enabled: false` (an admin, 2026-12-10): never tracked — the engine is
+ *   kept stopped, as if there were no shift.
  */
-function useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded }) {
+function useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded, enabled = true }) {
+  const shift = enabled ? openRecord : null;
   const [state, setState] = useState({ status: TRACKING_STATUS.OFF, reason: null, queuedCount: 0, lastCapturedAt: null });
   const wasOnline = useRef(isOnline);
 
   const refresh = useCallback(async () => {
     try {
-      setState(await getTrackingState(openRecord));
+      setState(await getTrackingState(shift));
     } catch (error) {
       // The engine is unreachable (not linked): the card keeps its last state.
     }
-  }, [openRecord]);
+  }, [shift]);
 
   const sync = useCallback(async () => {
     if (!attendanceLoaded) {
@@ -33,13 +36,13 @@ function useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded }) {
     }
 
     try {
-      await syncTrackingWithShift(openRecord);
+      await syncTrackingWithShift(shift);
     } catch (error) {
       console.log(`[tracking] sync failed: ${error.message}`);
     }
 
     refresh();
-  }, [attendanceLoaded, openRecord, refresh]);
+  }, [attendanceLoaded, shift, refresh]);
 
   useEffect(() => {
     sync();
