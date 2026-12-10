@@ -51,7 +51,7 @@ export const ink = {
   200: "#e4e9f0",
   300: "#cfd6e0",
   400: "#98a2b3",
-  500: "#667085", // secondary text: 4.8:1
+  500: "#5b6478", // secondary text: 5.9:1 (was #667085; small captions painted under 4.5 on phones)
   600: "#475467", // body-secondary: 7.4:1
   700: "#344054",
   800: "#1d2939",

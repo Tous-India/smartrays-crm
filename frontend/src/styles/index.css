@@ -45,7 +45,7 @@
   --color-ink-200: #e4e9f0;
   --color-ink-300: #cfd6e0;
   --color-ink-400: #98a2b3;
-  --color-ink-500: #667085;
+  --color-ink-500: #5b6478; /* was #667085: 4.8:1 on paper, but 12 px captions painted at 4.25-4.3:1 on phones (2026-12-10) */
   --color-ink-600: #475467;
   --color-ink-700: #344054;
   --color-ink-800: #1d2939;

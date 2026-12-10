@@ -199,7 +199,7 @@ function PermissionMatrix({
           padding: 0 8px;
           border: 1px dashed #cfd6e0; /* ink-300 */
           border-radius: 6px;
-          color: #667085; /* ink-500 */
+          color: #5b6478; /* ink-500 */
           font-size: 12px;
           background: #f8fafc; /* ink-50 */
           overflow: hidden;
