@@ -1,0 +1,8042 @@
+[
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "page title",
+    "text": "Dashboard",
+    "bg": "#f4f6fa",
+    "fg": "#101828",
+    "ratio": 16.4,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "page description",
+    "text": "Good morning, Arjun. Here is your busine",
+    "bg": "#f4f6fa",
+    "fg": "#475467",
+    "ratio": 7.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "topbar title",
+    "text": "Dashboard",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#25395a",
+    "fg": "#fcfcfd",
+    "ratio": 11.31,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "Money In vs Out",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "Live staff",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "Customer complaints",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "Pending leave",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:49 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "THURSDAY, 10 DECEMBER",
+    "bg": "#f4f6fa",
+    "fg": "#475467",
+    "ratio": 7.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "89%\nvs last month",
+    "bg": "#ffffff",
+    "fg": "#b42419",
+    "ratio": 6.55,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "kpi value",
+    "text": "₹6,08,484",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "kpi value",
+    "text": "₹10,22,658",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "kpi value",
+    "text": "33",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "kpi value",
+    "text": "1",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "Money In · December\n₹6,08,484\n89%\nvs las",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "Money Out · December\n₹10,22,658\n81%\nvs l",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "New leads this week\n33\nView",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "Open complaints\n1\n1 not assigned\nView",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "page title",
+    "text": "Leads",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "page description",
+    "text": "Every enquiry, from first call to won or",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "topbar title",
+    "text": "SALES",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "topbar title",
+    "text": "Leads",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#243858",
+    "fg": "#fdfdfd",
+    "ratio": 11.59,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "tag",
+    "text": "Overdue",
+    "bg": "#fef3f2",
+    "fg": "#b5251a",
+    "ratio": 5.95,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "tag",
+    "text": "Overdue",
+    "bg": "#fef3f2",
+    "fg": "#b5251a",
+    "ratio": 5.95,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "tag",
+    "text": "Overdue",
+    "bg": "#fef3f2",
+    "fg": "#b5251a",
+    "ratio": 5.95,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "tag",
+    "text": "Overdue",
+    "bg": "#fef3f2",
+    "fg": "#b5251a",
+    "ratio": 5.95,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "primary button",
+    "text": "New Lead",
+    "bg": "#163b78",
+    "fg": "#fefefe",
+    "ratio": 10.78,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "muted text",
+    "text": "SALES",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:49 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/leads",
+    "kind": "muted text",
+    "text": "NEEDS ATTENTION (19)",
+    "bg": "#f8fafc",
+    "fg": "#5b6478",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "page title",
+    "text": "Customers",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "page description",
+    "text": "Everyone who has bought from you, with t",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "topbar title",
+    "text": "Customers",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#243756",
+    "fg": "#fcfdfd",
+    "ratio": 11.74,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "tag",
+    "text": "One-time",
+    "bg": "#f4f3ff",
+    "fg": "#6927da",
+    "ratio": 6.58,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "tag",
+    "text": "One-time",
+    "bg": "#f4f3ff",
+    "fg": "#6927da",
+    "ratio": 6.58,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "table header",
+    "text": "Company Name",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "table header",
+    "text": "Contact",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "table header",
+    "text": "Owner",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "table header",
+    "text": "Type",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "table cell",
+    "text": "Overnight Co 1401",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "table cell",
+    "text": "—",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "table cell",
+    "text": "Arjun Mehra",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "table cell",
+    "text": "—",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "primary button",
+    "text": "Add Customer",
+    "bg": "#163b78",
+    "fg": "#fdfdfe",
+    "ratio": 10.7,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:49 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "muted text",
+    "text": "+91 98990 21477",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "link",
+    "text": "Overnight Co 1401",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "link",
+    "text": "Flow Lead 390 14:00",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "link",
+    "text": "Flow Lead 390 13:56",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/customers",
+    "kind": "link",
+    "text": "Flow Lead 1280 13:55",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "page title",
+    "text": "Services",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "page description",
+    "text": "Service jobs to do and done, who has eac",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "topbar title",
+    "text": "Services",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#243655",
+    "fg": "#fcfcfd",
+    "ratio": 11.81,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "tag",
+    "text": "04 Dec",
+    "bg": "#fef3f2",
+    "fg": "#b42419",
+    "ratio": 6.02,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "tag",
+    "text": "04 Dec",
+    "bg": "#fef3f2",
+    "fg": "#b42419",
+    "ratio": 6.02,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "tag",
+    "text": "01 Dec",
+    "bg": "#f2f4f7",
+    "fg": "#354155",
+    "ratio": 9.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "tag",
+    "text": "02 Dec",
+    "bg": "#f2f4f7",
+    "fg": "#354155",
+    "ratio": 9.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "primary button",
+    "text": "New Service",
+    "bg": "#163b78",
+    "fg": "#fefefe",
+    "ratio": 10.78,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "14",
+    "bg": "#eff8ff",
+    "fg": "#112f61",
+    "ratio": 12.19,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "page title",
+    "text": "Site visits",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "page description",
+    "text": "Checked by the phone's location — not by",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "topbar title",
+    "text": "Site visits",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "primary button",
+    "text": "Assign a visit",
+    "bg": "#163b78",
+    "fg": "#fdfdfe",
+    "ratio": 10.7,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/visits",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "page title",
+    "text": "Complaints",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "page description",
+    "text": "From the public complaint form. Assign e",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "topbar title",
+    "text": "Complaints",
+    "bg": "#feffff",
+    "fg": "#101828",
+    "ratio": 17.71,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "tag",
+    "text": "Not assigned",
+    "bg": "#fef3f2",
+    "fg": "#b42419",
+    "ratio": 6.02,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "tag",
+    "text": "Resolved",
+    "bg": "#ecfdf3",
+    "fg": "#067647",
+    "ratio": 5.4,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "tag",
+    "text": "High",
+    "bg": "#fef6ee",
+    "fg": "#bd4323",
+    "ratio": 4.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "tag",
+    "text": "Resolved",
+    "bg": "#ecfdf3",
+    "fg": "#067647",
+    "ratio": 5.4,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "1001",
+    "bg": "#fef3f2",
+    "fg": "#5b6478",
+    "ratio": 5.46,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "page title",
+    "text": "Payments",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "page description",
+    "text": "Every payment received from customers, b",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "topbar title",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "topbar title",
+    "text": "Payments",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "table header",
+    "text": "Date",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "table header",
+    "text": "Customer",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "table header",
+    "text": "Contact",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "table header",
+    "text": "Amount",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "table cell",
+    "text": "No payments in this period\nPick another ",
+    "bg": "#ffffff",
+    "fg": "#354155",
+    "ratio": 10.3,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "primary button",
+    "text": "Record Payment",
+    "bg": "#163b78",
+    "fg": "#fcfdfd",
+    "ratio": 10.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "muted text",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payments",
+    "kind": "muted text",
+    "text": "Pick another date range, or record a pay",
+    "bg": "#ffffff",
+    "fg": "#636c7e",
+    "ratio": 5.28,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "page title",
+    "text": "Expenses",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "page description",
+    "text": "Money paid out, and staff claims to appr",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "topbar title",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "topbar title",
+    "text": "Expenses",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "tag",
+    "text": "Waiting for approval",
+    "bg": "#fffaeb",
+    "fg": "#b54708",
+    "ratio": 5.2,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "tag",
+    "text": "Waiting for approval",
+    "bg": "#fffaeb",
+    "fg": "#b54708",
+    "ratio": 5.2,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "tag",
+    "text": "Approved",
+    "bg": "#ecfdf3",
+    "fg": "#067647",
+    "ratio": 5.4,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "tag",
+    "text": "Waiting for approval",
+    "bg": "#fffaeb",
+    "fg": "#b54708",
+    "ratio": 5.2,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Date",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Who",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Category",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Paid to",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "table cell",
+    "text": "08 Dec 2026",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "table cell",
+    "text": "Deepak Yadav",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "table cell",
+    "text": "Fuel / Travel",
+    "bg": "#ffffff",
+    "fg": "#111828",
+    "ratio": 17.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "table cell",
+    "text": "—",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "tab",
+    "text": "All expenses",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "tab",
+    "text": "Money In vs Out",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "primary button",
+    "text": "Record company expense",
+    "bg": "#163b78",
+    "fg": "#fdfdfe",
+    "ratio": 10.7,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "page title",
+    "text": "Payroll",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "page description",
+    "text": "Generate, check and finalise each month'",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "topbar title",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "topbar title",
+    "text": "Payroll",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "tag",
+    "text": "review",
+    "bg": "#eff8ff",
+    "fg": "#175cd3",
+    "ratio": 5.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "tag",
+    "text": "approved",
+    "bg": "#ecfdf3",
+    "fg": "#067647",
+    "ratio": 5.4,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "table header",
+    "text": "Month",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "table header",
+    "text": "Status",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "table header",
+    "text": "Employees",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "table header",
+    "text": "Gross",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "table cell",
+    "text": "December",
+    "bg": "#ffffff",
+    "fg": "#121a2a",
+    "ratio": 17.4,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "table cell",
+    "text": "review",
+    "bg": "#ffffff",
+    "fg": "#175cd3",
+    "ratio": 5.99,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "table cell",
+    "text": "8",
+    "bg": "#ffffff",
+    "fg": "#e1e2e4",
+    "ratio": 1.3,
+    "pass": false
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "table cell",
+    "text": "₹2,97,000",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "primary button",
+    "text": "Run payroll",
+    "bg": "#163b78",
+    "fg": "#f9fbfc",
+    "ratio": 10.48,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "muted text",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/payroll",
+    "kind": "muted text",
+    "text": "One row per month. A month with no run i",
+    "bg": "#f8fafc",
+    "fg": "#5c6579",
+    "ratio": 5.59,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "page title",
+    "text": "Attendance",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "page description",
+    "text": "Who is at work today, leave to approve, ",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "topbar title",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "topbar title",
+    "text": "Attendance",
+    "bg": "#feffff",
+    "fg": "#101828",
+    "ratio": 17.71,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Paid",
+    "bg": "#eff8ff",
+    "fg": "#175cd3",
+    "ratio": 5.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Full Day",
+    "bg": "#f2f4f7",
+    "fg": "#344054",
+    "ratio": 9.49,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Paid",
+    "bg": "#eff8ff",
+    "fg": "#175cd3",
+    "ratio": 5.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Full Day",
+    "bg": "#f2f4f7",
+    "fg": "#344054",
+    "ratio": 9.49,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "tab",
+    "text": "Attendance",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "tab",
+    "text": "Leave Requests",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "tab",
+    "text": "Live Map",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "tab",
+    "text": "Location History",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "0 of 12 expected days · 12 people × 1 wo",
+    "bg": "#ffffff",
+    "fg": "#5b6478",
+    "ratio": 5.93,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "0",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "0",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "0",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "0",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "page title",
+    "text": "Reports & Analytics",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "page description",
+    "text": "How sales, customers, money and the team",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "topbar title",
+    "text": "ADMIN",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "topbar title",
+    "text": "Reports",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "card title",
+    "text": "Leads Pipeline",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "card title",
+    "text": "Leads Conversion Rate",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "card title",
+    "text": "Leads by Source",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "card title",
+    "text": "Leads by Client Type",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "ADMIN",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "LEADS",
+    "bg": "#ffffff",
+    "fg": "#5b6478",
+    "ratio": 5.93,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "page title",
+    "text": "Settings",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "page description",
+    "text": "Your account, the people who use the CRM",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "topbar title",
+    "text": "ADMIN",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "topbar title",
+    "text": "Settings",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "sidebar item",
+    "text": "Leads\n9",
+    "bg": "#0b2145",
+    "fg": "#fffdfd",
+    "ratio": 15.72,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#091b3a",
+    "fg": "#9098a6",
+    "ratio": 5.88,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c794c",
+    "ratio": 5.17,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c794c",
+    "ratio": 5.17,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c794c",
+    "ratio": 5.17,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c794c",
+    "ratio": 5.17,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "table header",
+    "text": "Name",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "table header",
+    "text": "Email",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "table header",
+    "text": "Role",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "table header",
+    "text": "Status",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "table cell",
+    "text": "Arjun Mehra",
+    "bg": "#ffffff",
+    "fg": "#121a2a",
+    "ratio": 17.4,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "table cell",
+    "text": "arjun.mehra@demo.smartrays.test",
+    "bg": "#ffffff",
+    "fg": "#121a29",
+    "ratio": 17.42,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "table cell",
+    "text": "Admin",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "table cell",
+    "text": "Active",
+    "bg": "#ffffff",
+    "fg": "#0c794c",
+    "ratio": 5.45,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "tab",
+    "text": "Account",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "tab",
+    "text": "User Management",
+    "bg": "#ffffff",
+    "fg": "#173b78",
+    "ratio": 10.86,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "tab",
+    "text": "Teams",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "tab",
+    "text": "Permissions",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "primary button",
+    "text": "New User",
+    "bg": "#163b78",
+    "fg": "#fdfdfe",
+    "ratio": 10.7,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "muted text",
+    "text": "ADMIN",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "muted text",
+    "text": "Admin",
+    "bg": "#feffff",
+    "fg": "#677282",
+    "ratio": 4.87,
+    "pass": true
+  },
+  {
+    "role": "admin",
+    "path": "/settings/users",
+    "kind": "link",
+    "text": "Permissions",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "page title",
+    "text": "Dashboard",
+    "bg": "#f4f6fa",
+    "fg": "#101828",
+    "ratio": 16.4,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "page description",
+    "text": "Good morning, Neha. Here is your team to",
+    "bg": "#f4f6fa",
+    "fg": "#475467",
+    "ratio": 7.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "topbar title",
+    "text": "Dashboard",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#25395a",
+    "fg": "#fcfcfd",
+    "ratio": 11.31,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#0b2145",
+    "fg": "#fefdfd",
+    "ratio": 15.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#9199a8",
+    "ratio": 5.77,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "Today's site visits",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "Live staff",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "Expense claims to approve",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "Coming up",
+    "bg": "#ffffff",
+    "fg": "#121929",
+    "ratio": 17.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:50 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "THURSDAY, 10 DECEMBER",
+    "bg": "#f4f6fa",
+    "fg": "#475467",
+    "ratio": 7.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "View",
+    "bg": "#ffffff",
+    "fg": "#2b4d84",
+    "ratio": 8.41,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "kpi value",
+    "text": "23",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "kpi value",
+    "text": "0 / 3",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "New leads this week\n23\nView",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "Staff checked in\n0 / 3\nView",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "All visits",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "Open live map",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "page title",
+    "text": "Leads",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "page description",
+    "text": "Every enquiry, from first call to won or",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "topbar title",
+    "text": "SALES",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "topbar title",
+    "text": "Leads",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#243858",
+    "fg": "#fdfdfd",
+    "ratio": 11.59,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "tag",
+    "text": "Overdue",
+    "bg": "#fef3f2",
+    "fg": "#b5251a",
+    "ratio": 5.95,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "tag",
+    "text": "Overdue",
+    "bg": "#fef3f2",
+    "fg": "#b5251a",
+    "ratio": 5.95,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "tag",
+    "text": "Overdue",
+    "bg": "#fef3f2",
+    "fg": "#b5251a",
+    "ratio": 5.95,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "tag",
+    "text": "Overdue",
+    "bg": "#fef3f2",
+    "fg": "#b5251a",
+    "ratio": 5.95,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "primary button",
+    "text": "New Lead",
+    "bg": "#163b78",
+    "fg": "#fefefe",
+    "ratio": 10.78,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "muted text",
+    "text": "SALES",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:51 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/leads",
+    "kind": "muted text",
+    "text": "NEEDS ATTENTION (17)",
+    "bg": "#f8fafc",
+    "fg": "#5b6478",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "page title",
+    "text": "Customers",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "page description",
+    "text": "Everyone who has bought from you, with t",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "topbar title",
+    "text": "Customers",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#0b2145",
+    "fg": "#fefdfd",
+    "ratio": 15.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#243756",
+    "fg": "#fcfdfd",
+    "ratio": 11.74,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "tag",
+    "text": "One-time",
+    "bg": "#f4f3ff",
+    "fg": "#6927da",
+    "ratio": 6.58,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "tag",
+    "text": "One-time",
+    "bg": "#f4f3ff",
+    "fg": "#6927da",
+    "ratio": 6.58,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "table header",
+    "text": "Company Name",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "table header",
+    "text": "Contact",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "table header",
+    "text": "Owner",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "table header",
+    "text": "Type",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "table cell",
+    "text": "Flow Lead 390 14:00",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "table cell",
+    "text": "—",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "table cell",
+    "text": "Neha Arora",
+    "bg": "#ffffff",
+    "fg": "#121a2a",
+    "ratio": 17.4,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "table cell",
+    "text": "One-time",
+    "bg": "#ffffff",
+    "fg": "#6927da",
+    "ratio": 7.23,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "primary button",
+    "text": "Add Customer",
+    "bg": "#163b78",
+    "fg": "#fdfdfe",
+    "ratio": 10.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:51 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "muted text",
+    "text": "+91 98990 21477",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "link",
+    "text": "Flow Lead 390 14:00",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "link",
+    "text": "Flow Lead 390 13:56",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "link",
+    "text": "Indirapuram Heights RWA",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/customers",
+    "kind": "link",
+    "text": "Saxena Family Home",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "page title",
+    "text": "Services",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "page description",
+    "text": "Service jobs to do and done, who has eac",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "topbar title",
+    "text": "Services",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#0b2145",
+    "fg": "#fefdfd",
+    "ratio": 15.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#243655",
+    "fg": "#fcfcfd",
+    "ratio": 11.81,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "tag",
+    "text": "12 Dec",
+    "bg": "#f2f4f7",
+    "fg": "#354155",
+    "ratio": 9.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "tag",
+    "text": "03 Dec",
+    "bg": "#f2f4f7",
+    "fg": "#354155",
+    "ratio": 9.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "tag",
+    "text": "05 Dec",
+    "bg": "#f2f4f7",
+    "fg": "#354155",
+    "ratio": 9.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "tag",
+    "text": "12 Dec",
+    "bg": "#f2f4f7",
+    "fg": "#344054",
+    "ratio": 9.49,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "primary button",
+    "text": "New Service",
+    "bg": "#163b78",
+    "fg": "#fefefe",
+    "ratio": 10.78,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:51 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "1",
+    "bg": "#eff8ff",
+    "fg": "#4b638a",
+    "ratio": 5.66,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "page title",
+    "text": "Site visits",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "page description",
+    "text": "Checked by the phone's location — not by",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "topbar title",
+    "text": "Site visits",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#0b2145",
+    "fg": "#fefdfd",
+    "ratio": 15.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "primary button",
+    "text": "Assign a visit",
+    "bg": "#163b78",
+    "fg": "#fdfdfe",
+    "ratio": 10.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:51 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/visits",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "page title",
+    "text": "My complaints",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "page description",
+    "text": "Complaints assigned to you. Tap one to c",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "topbar title",
+    "text": "My complaints",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#0b2145",
+    "fg": "#fefdfd",
+    "ratio": 15.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:51 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "page title",
+    "text": "Expenses",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "page description",
+    "text": "Money paid out, and staff claims to appr",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "topbar title",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "topbar title",
+    "text": "Expenses",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#0b2145",
+    "fg": "#fefdfd",
+    "ratio": 15.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Date",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Who",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Category",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Paid to",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "table cell",
+    "text": "No expenses for these filters\nTry anothe",
+    "bg": "#ffffff",
+    "fg": "#354054",
+    "ratio": 10.43,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "tab",
+    "text": "Team claims",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "tab",
+    "text": "My claims",
+    "bg": "#ffffff",
+    "fg": "#5d6979",
+    "ratio": 5.58,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "primary button",
+    "text": "Claim an expense",
+    "bg": "#163b78",
+    "fg": "#fdfdfe",
+    "ratio": 10.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:51 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "Try another period, status or category.",
+    "bg": "#ffffff",
+    "fg": "#626b7e",
+    "ratio": 5.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "page title",
+    "text": "Attendance",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "page description",
+    "text": "Your attendance, your team's, and their ",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "topbar title",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "topbar title",
+    "text": "Attendance",
+    "bg": "#feffff",
+    "fg": "#101828",
+    "ratio": 17.71,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#0b2145",
+    "fg": "#fefdfd",
+    "ratio": 15.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Not Checked In",
+    "bg": "#f2f4f7",
+    "fg": "#354155",
+    "ratio": 9.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Within range",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Present",
+    "bg": "#ecfdf3",
+    "fg": "#067647",
+    "ratio": 5.4,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Within range",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "table header",
+    "text": "Date",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "table header",
+    "text": "Timeline",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "table header",
+    "text": "Geofence",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "table header",
+    "text": "Status",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "table cell",
+    "text": "04 Dec 2026",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "table cell",
+    "text": "Shift: 9h 1m\nConnected: 8h 34m\nNot Track",
+    "bg": "#ffffff",
+    "fg": "#121929",
+    "ratio": 17.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "table cell",
+    "text": "Within range",
+    "bg": "#ffffff",
+    "fg": "#0c7a4c",
+    "ratio": 5.38,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "table cell",
+    "text": "Present",
+    "bg": "#ffffff",
+    "fg": "#067647",
+    "ratio": 5.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "tab",
+    "text": "My Attendance",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "tab",
+    "text": "Team Attendance",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "tab",
+    "text": "Leave",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "tab",
+    "text": "Live Map",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "primary button",
+    "text": "Check In",
+    "bg": "#163b78",
+    "fg": "#fefefe",
+    "ratio": 10.78,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "card title",
+    "text": "Attendance",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:51 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "3 of 9 expected days · 1 person × 9 work",
+    "bg": "#ffffff",
+    "fg": "#636b7e",
+    "ratio": 5.34,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "3",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "0",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "0",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "0",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "page title",
+    "text": "Reports & Analytics",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "page description",
+    "text": "How sales, customers, money and the team",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "topbar title",
+    "text": "ADMIN",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "topbar title",
+    "text": "Reports",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#0b2145",
+    "fg": "#fefdfd",
+    "ratio": 15.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#9199a8",
+    "ratio": 5.77,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "card title",
+    "text": "Leads Pipeline",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "card title",
+    "text": "Leads Conversion Rate",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "card title",
+    "text": "Leads by Source",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "card title",
+    "text": "Leads by Client Type",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "ADMIN",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:51 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "LEADS",
+    "bg": "#ffffff",
+    "fg": "#5b6478",
+    "ratio": 5.93,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "page title",
+    "text": "Settings",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "page description",
+    "text": "Your account, the people who use the CRM",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "topbar title",
+    "text": "ADMIN",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "topbar title",
+    "text": "Settings",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "sidebar item",
+    "text": "Leads\n2",
+    "bg": "#0b2145",
+    "fg": "#fefdfd",
+    "ratio": 15.7,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "sidebar item",
+    "text": "Customers",
+    "bg": "#0b2043",
+    "fg": "#c8cdd5",
+    "ratio": 10.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b1f42",
+    "fg": "#c9cdd5",
+    "ratio": 10.22,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "sidebar group",
+    "text": "SALES",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2044",
+    "fg": "#919aab",
+    "ratio": 5.68,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1c3c",
+    "fg": "#9099a7",
+    "ratio": 5.87,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "tag",
+    "text": "Active",
+    "bg": "#ecfdf3",
+    "fg": "#0c7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "table header",
+    "text": "Name",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "table header",
+    "text": "Email",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "table header",
+    "text": "Role",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "table header",
+    "text": "Status",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "table cell",
+    "text": "Imran Qureshi",
+    "bg": "#ffffff",
+    "fg": "#121a2a",
+    "ratio": 17.4,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "table cell",
+    "text": "imran.qureshi@demo.smartrays.test",
+    "bg": "#ffffff",
+    "fg": "#121a2a",
+    "ratio": 17.4,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "table cell",
+    "text": "Employee",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "table cell",
+    "text": "Active",
+    "bg": "#ffffff",
+    "fg": "#0c7a4c",
+    "ratio": 5.38,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "tab",
+    "text": "Account",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "tab",
+    "text": "User Management",
+    "bg": "#ffffff",
+    "fg": "#173b78",
+    "ratio": 10.86,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "tab",
+    "text": "Teams",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "muted text",
+    "text": "ADMIN",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:51 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "muted text",
+    "text": "Manager",
+    "bg": "#feffff",
+    "fg": "#5e697a",
+    "ratio": 5.55,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "link",
+    "text": "Permissions",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "manager",
+    "path": "/settings/users",
+    "kind": "link",
+    "text": "1",
+    "bg": "#ffffff",
+    "fg": "#325288",
+    "ratio": 7.78,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "page title",
+    "text": "Dashboard",
+    "bg": "#f4f6fa",
+    "fg": "#101828",
+    "ratio": 16.4,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "page description",
+    "text": "Good morning, Deepak. Here is your day.",
+    "bg": "#f4f6fa",
+    "fg": "#475467",
+    "ratio": 7.1,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "topbar title",
+    "text": "Dashboard",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#25395a",
+    "fg": "#fcfcfd",
+    "ratio": 11.31,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "tag",
+    "text": "Overdue · 04 Dec",
+    "bg": "#fef3f2",
+    "fg": "#b42419",
+    "ratio": 6.02,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "tag",
+    "text": "Overdue · 04 Dec",
+    "bg": "#fef3f2",
+    "fg": "#b42419",
+    "ratio": 6.02,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "tag",
+    "text": "Due 11 Dec",
+    "bg": "#f2f4f7",
+    "fg": "#344054",
+    "ratio": 9.49,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "tag",
+    "text": "Approved",
+    "bg": "#ecfdf3",
+    "fg": "#067647",
+    "ratio": 5.4,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "My day",
+    "bg": "#ffffff",
+    "fg": "#121a2a",
+    "ratio": 17.4,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "My services",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "My leave",
+    "bg": "#ffffff",
+    "fg": "#121a2a",
+    "ratio": 17.4,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "card title",
+    "text": "My claims",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "THURSDAY, 10 DECEMBER",
+    "bg": "#f4f6fa",
+    "fg": "#475467",
+    "ratio": 7.1,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "muted text",
+    "text": "Thursday, 10 December",
+    "bg": "#ffffff",
+    "fg": "#626b7e",
+    "ratio": 5.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "My attendance",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "All my services",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "Apply or view",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/dashboard",
+    "kind": "link",
+    "text": "Claim or view",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "page title",
+    "text": "Services",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "page description",
+    "text": "Service jobs to do and done, who has eac",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "topbar title",
+    "text": "Services",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#243858",
+    "fg": "#fcfcfd",
+    "ratio": 11.5,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "tag",
+    "text": "04 Dec",
+    "bg": "#fef3f2",
+    "fg": "#b42419",
+    "ratio": 6.02,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "tag",
+    "text": "04 Dec",
+    "bg": "#fef3f2",
+    "fg": "#b42419",
+    "ratio": 6.02,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "tag",
+    "text": "11 Dec",
+    "bg": "#f2f4f7",
+    "fg": "#344054",
+    "ratio": 9.49,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "tag",
+    "text": "01 Dec",
+    "bg": "#f2f4f7",
+    "fg": "#354155",
+    "ratio": 9.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/services",
+    "kind": "muted text",
+    "text": "3",
+    "bg": "#eff8ff",
+    "fg": "#f8fafc",
+    "ratio": 1.03,
+    "pass": false
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "page title",
+    "text": "Site visits",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "page description",
+    "text": "Checked by the phone's location — not by",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "topbar title",
+    "text": "Site visits",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#243757",
+    "fg": "#fdfdfd",
+    "ratio": 11.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/visits",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "page title",
+    "text": "My complaints",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "page description",
+    "text": "Complaints assigned to you. Tap one to c",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "topbar title",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "topbar title",
+    "text": "My complaints",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#243756",
+    "fg": "#fcfcfd",
+    "ratio": 11.66,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "CUSTOMERS",
+    "bg": "#feffff",
+    "fg": "#5c6579",
+    "ratio": 5.83,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/complaints",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "page title",
+    "text": "Expenses",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "page description",
+    "text": "Money paid out, and staff claims to appr",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "topbar title",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "topbar title",
+    "text": "Expenses",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "tag",
+    "text": "Waiting for approval",
+    "bg": "#fffaeb",
+    "fg": "#b54708",
+    "ratio": 5.2,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "tag",
+    "text": "Waiting for approval",
+    "bg": "#fffaeb",
+    "fg": "#b54708",
+    "ratio": 5.2,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "tag",
+    "text": "Approved",
+    "bg": "#ecfdf3",
+    "fg": "#0d7a4c",
+    "ratio": 5.1,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "tag",
+    "text": "Waiting for approval",
+    "bg": "#fffaeb",
+    "fg": "#b54708",
+    "ratio": 5.2,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Date",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Category",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Paid to",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "table header",
+    "text": "Amount",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "table cell",
+    "text": "08 Dec 2026",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "table cell",
+    "text": "Fuel / Travel",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "table cell",
+    "text": "—",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "table cell",
+    "text": "₹350",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "tab",
+    "text": "My claims",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "primary button",
+    "text": "Claim an expense",
+    "bg": "#163b78",
+    "fg": "#fdfdfe",
+    "ratio": 10.7,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/expenses",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "page title",
+    "text": "Payroll",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "page description",
+    "text": "Your payslips for each approved month, r",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "topbar title",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "topbar title",
+    "text": "Payroll",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "tag",
+    "text": "Approved",
+    "bg": "#ecfdf3",
+    "fg": "#0c794b",
+    "ratio": 5.17,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "card title",
+    "text": "My payslips",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "muted text",
+    "text": "MONEY",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/payroll",
+    "kind": "muted text",
+    "text": "Approved and paid months, newest first",
+    "bg": "#ffffff",
+    "fg": "#636b7e",
+    "ratio": 5.34,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "page title",
+    "text": "Attendance",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "page description",
+    "text": "Check in and out, and see your attendanc",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "topbar title",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "topbar title",
+    "text": "Attendance",
+    "bg": "#feffff",
+    "fg": "#101828",
+    "ratio": 17.71,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Checked In",
+    "bg": "#ecfdf3",
+    "fg": "#067647",
+    "ratio": 5.4,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "No data",
+    "bg": "#f2f4f7",
+    "fg": "#5c6579",
+    "ratio": 5.3,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "Half Day",
+    "bg": "#fef6ee",
+    "fg": "#b93815",
+    "ratio": 5.39,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "tag",
+    "text": "No data",
+    "bg": "#f2f4f7",
+    "fg": "#5c6579",
+    "ratio": 5.3,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "table header",
+    "text": "Date",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "table header",
+    "text": "Timeline",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "table header",
+    "text": "Geofence",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "table header",
+    "text": "Status",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "table cell",
+    "text": "30 Dec 2026",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "table cell",
+    "text": "Shift: -\nConnected: -\nNot Tracked: -",
+    "bg": "#ffffff",
+    "fg": "#121a29",
+    "ratio": 17.42,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "table cell",
+    "text": "No data",
+    "bg": "#ffffff",
+    "fg": "#5c6579",
+    "ratio": 5.85,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "table cell",
+    "text": "Half Day",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "tab",
+    "text": "My Attendance",
+    "bg": "#ffffff",
+    "fg": "#163b78",
+    "ratio": 10.88,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "primary button",
+    "text": "Check Out",
+    "bg": "#163b78",
+    "fg": "#fefefe",
+    "ratio": 10.78,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "card title",
+    "text": "Attendance",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "muted text",
+    "text": "9 of 9 expected days · 1 person × 9 work",
+    "bg": "#ffffff",
+    "fg": "#626b7e",
+    "ratio": 5.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "8",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "0",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "2",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/attendance",
+    "kind": "kpi value",
+    "text": "0",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "page title",
+    "text": "Leave",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "page description",
+    "text": "Your paid leave balance, your requests, ",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "topbar title",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "topbar title",
+    "text": "Leave",
+    "bg": "#feffff",
+    "fg": "#121929",
+    "ratio": 17.52,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "tag",
+    "text": "Approved",
+    "bg": "#ecfdf3",
+    "fg": "#0b794b",
+    "ratio": 5.17,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "tag",
+    "text": "Approved",
+    "bg": "#ecfdf3",
+    "fg": "#0b794b",
+    "ratio": 5.17,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "tag",
+    "text": "Pending",
+    "bg": "#fffaeb",
+    "fg": "#b54708",
+    "ratio": 5.2,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "tag",
+    "text": "Pending",
+    "bg": "#fffaeb",
+    "fg": "#b54708",
+    "ratio": 5.2,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "table header",
+    "text": "Start Date",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "table header",
+    "text": "End Date",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "table header",
+    "text": "Type",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "table header",
+    "text": "Half Day",
+    "bg": "#f8fafc",
+    "fg": "#475467",
+    "ratio": 7.35,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "table cell",
+    "text": "09 Feb 2027",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "table cell",
+    "text": "11 Feb 2027",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "table cell",
+    "text": "Unpaid",
+    "bg": "#ffffff",
+    "fg": "#121929",
+    "ratio": 17.55,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "table cell",
+    "text": "No",
+    "bg": "#ffffff",
+    "fg": "#2c3341",
+    "ratio": 12.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "primary button",
+    "text": "Request Leave",
+    "bg": "#163b78",
+    "fg": "#fafbfd",
+    "ratio": 10.5,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "muted text",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/leave",
+    "kind": "muted text",
+    "text": "0 remaining this month",
+    "bg": "#ffffff",
+    "fg": "#5b6478",
+    "ratio": 5.93,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "page title",
+    "text": "My team",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "page description",
+    "text": "The people you work with and how to reac",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "topbar title",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "topbar title",
+    "text": "Team",
+    "bg": "#feffff",
+    "fg": "#101828",
+    "ratio": 17.71,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "tag",
+    "text": "Team head",
+    "bg": "#eff8ff",
+    "fg": "#175cd3",
+    "ratio": 5.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "card title",
+    "text": "Installation & Service",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "muted text",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/team",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "page title",
+    "text": "My profile",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "page description",
+    "text": "Your photo and contact details as the te",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "topbar title",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "topbar title",
+    "text": "Profile",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "primary button",
+    "text": "Save changes",
+    "bg": "#163b78",
+    "fg": "#fefefe",
+    "ratio": 10.78,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "card title",
+    "text": "Your details",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "muted text",
+    "text": "TEAM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/profile",
+    "kind": "muted text",
+    "text": "employee",
+    "bg": "#ffffff",
+    "fg": "#5c6579",
+    "ratio": 5.85,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "page title",
+    "text": "Reports & Analytics",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "page description",
+    "text": "How sales, customers, money and the team",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "topbar title",
+    "text": "MORE",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "topbar title",
+    "text": "Reports",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "card title",
+    "text": "Export Report",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "MORE",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/reports",
+    "kind": "muted text",
+    "text": "EXPORT",
+    "bg": "#ffffff",
+    "fg": "#5b6478",
+    "ratio": 5.93,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "page title",
+    "text": "Settings",
+    "bg": "#ffffff",
+    "fg": "#101828",
+    "ratio": 17.75,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "page description",
+    "text": "What you can do in the CRM, and your pas",
+    "bg": "#ffffff",
+    "fg": "#475467",
+    "ratio": 7.69,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "topbar title",
+    "text": "MORE",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "topbar title",
+    "text": "Settings",
+    "bg": "#feffff",
+    "fg": "#111929",
+    "ratio": 17.54,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "sidebar item",
+    "text": "Dashboard",
+    "bg": "#0b2247",
+    "fg": "#c9ced6",
+    "ratio": 9.96,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "sidebar item",
+    "text": "Services",
+    "bg": "#0b2145",
+    "fg": "#c9cdd5",
+    "ratio": 10,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "sidebar item",
+    "text": "Site visits",
+    "bg": "#0b2044",
+    "fg": "#c9ced5",
+    "ratio": 10.18,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "sidebar item",
+    "text": "My complaints\n5",
+    "bg": "#0b2043",
+    "fg": "#fdf4f4",
+    "ratio": 14.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "sidebar group",
+    "text": "CUSTOMERS",
+    "bg": "#0b2146",
+    "fg": "#919bac",
+    "ratio": 5.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "sidebar group",
+    "text": "MONEY",
+    "bg": "#0b1f42",
+    "fg": "#919aa9",
+    "ratio": 5.74,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "sidebar group",
+    "text": "TEAM",
+    "bg": "#0a1e3f",
+    "fg": "#919aa8",
+    "ratio": 5.82,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "sidebar group",
+    "text": "MORE",
+    "bg": "#091b39",
+    "fg": "#9098a6",
+    "ratio": 5.89,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "tag",
+    "text": "view",
+    "bg": "#f2f4f7",
+    "fg": "#3f4a5e",
+    "ratio": 8.1,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "tag",
+    "text": "view",
+    "bg": "#f2f4f7",
+    "fg": "#3f4a5e",
+    "ratio": 8.1,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "tag",
+    "text": "view",
+    "bg": "#f2f4f7",
+    "fg": "#3f4a5e",
+    "ratio": 8.1,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "tag",
+    "text": "view",
+    "bg": "#f2f4f7",
+    "fg": "#3f4a5e",
+    "ratio": 8.1,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "card title",
+    "text": "Your access",
+    "bg": "#ffffff",
+    "fg": "#111929",
+    "ratio": 17.57,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "muted text",
+    "text": "MORE",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "muted text",
+    "text": "Thu, 10 Dec 2026 · 11:52 AM",
+    "bg": "#feffff",
+    "fg": "#5b6478",
+    "ratio": 5.92,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "muted text",
+    "text": "Employee",
+    "bg": "#feffff",
+    "fg": "#475467",
+    "ratio": 7.67,
+    "pass": true
+  },
+  {
+    "role": "employee",
+    "path": "/settings/account",
+    "kind": "muted text",
+    "text": "What you can do. These are set by an adm",
+    "bg": "#ffffff",
+    "fg": "#5c6579",
+    "ratio": 5.85,
+    "pass": true
+  }
+]

@@ -2,20 +2,65 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
-## UI REDESIGN — OWNER'S DECISIONS 2026-12-10 (branch `ui-redesign-2026-12`, NOT deployed) — IN PROGRESS
+## UI REDESIGN — OWNER'S DECISIONS 2026-12-10 — RESULTS (branch `ui-redesign-2026-12`, NOT deployed) (READ THIS FIRST)
 
-Approved by owner: 1 (navy sidebar + white top bar), 2 (status colour changes). Being built: 3, 4, 5 and the phone fixes.
+**Nothing is live.** Commits a6db044, 93b93e0, c190547 are pushed to `ui-redesign-2026-12`. main is untouched (5f6359e).
+Nothing was deployed and no live data was touched. All checks ran against the local backend and local database.
+**Waiting for the owner's go to merge and deploy (web only, no backend change).**
 
-- 3 Admin dashboard: new order KPI row; Money In vs Out + Live staff; Complaints + Pending leave; Today's site visits + Expense
-  claims; Leads pipeline + Follow-ups; Services + Coming up. Removed: Payments This Month, Present Today, Hot Leads, Customers
-  Overview, Recently Added Customers. New "Coming up" card = AMC renewals (30 days) + this month's payroll, each row self-gated
-  exactly as the two old cards were. Services card: five most urgent rows, "All services" link in the header.
-  Manager: same rule and removals (Coming up shows its AMC row only; no leave/payroll per §5).
-  Sales associate dashboard keeps Hot leads / Customers / Recently added (not in the brief's removal list) but restyled to the
-  new card. Employee "My services" card restyled too. No old-style card is left on any dashboard.
-  The four removed cards' files are kept, unused (AmcRenewalsDue, AttendancePresentToday, PaymentsThisMonth, PayrollStatus):
-  several api comments reference them; delete later if wanted.
-- 5 Phone top bar: page title hidden below 640 px for every role.
+Approved by owner: 1 (navy sidebar + white top bar), 2 (status colour changes). Built:
+
+- **3 Admin dashboard**, in the owner's order:
+  - KPI row;
+  - Money In vs Out + Live staff;
+  - Complaints + Pending leave;
+  - Today's site visits + Expense claims;
+  - Leads pipeline + Follow-ups;
+  - Services + "Coming up".
+
+  Removed: Payments This Month, Present Today, Hot Leads, Customers Overview, Recently Added Customers.
+  - **"Coming up"** is one small card: AMC renewals due in 30 days, and this month's payroll (run, and how many employees).
+    Each row keeps its old card's permission and fetch.
+  - **Services** shows the five most urgent open items, each with who has it and an overdue tag, with "All services" in the header.
+  - **Manager:** same removals. The cards are paired from what a default manager actually sees (no money chart, no complaints card):
+    - visits + live staff;
+    - claims (wide, so names and dates are not cut off) + Coming up (AMC row only, no payroll per §5);
+    - pipeline + follow-ups;
+    - services.
+  - **Other dashboards:**
+    - **Sales associate:** keeps Hot leads, Customers and Recently added customers, restyled to the new card.
+    - **Employee:** the "My services" card is restyled.
+
+  Titles are now in sentence case (Pending leave, Leads pipeline, Follow-ups due). No old-style card is left on any dashboard.
+  The four old card files are kept but unused (AmcRenewalsDue, AttendancePresentToday, PaymentsThisMonth, PayrollStatus).
+- **4 Leave request cards** (admin/manager approval cards on Attendance and Leave Requests): white, with a 4 px orange left edge.
+- **5 Phone top bar:** no page title below 640 px, for every role. The page heading just below still shows it.
+- **Employee phone pages:**
+  - **Leave:** "Request Leave" is the first control, full width. Own requests are cards (dates, status tag, Paid/Unpaid, Half Day,
+    reason, decline reason). Download Report is below the list. Team scope and desktop keep the table.
+  - **Attendance (My Attendance):** a card per day (date, status, timeline bar, geofence chip, details button). Team and admin views keep the table.
+  - **Expenses and Payroll:** already fitted at 390 (Expenses was already cards; Payroll is a list), so they are unchanged.
+  - **Services:** each subtask tick is now level with its row's text (measured in the browser). An open subtask list now uses the full card width.
+- **Contrast fix found by the check:** the secondary grey ink-500 changed from #667085 to #5b6478. 12 px captions were painting at
+  4.25–4.32:1 on phones.
+
+**Checks** (real Chrome, local build, vite preview restarted on the final build):
+- **215 pages** (admin/manager/employee × 1440/1280/1024/768/390): 0 sideways scroll, 0 console errors. The employee runs had a
+  location granted, as a phone would; without it the only error was the headless "Location ping failed".
+- **Contrast** (painted pixels): 1440 has 804 samples with 2 readings under 4.5; 390 has 282 on-screen samples with 3. All are
+  measurement limits: single digits ("8", "3") and the two-letter word "by", whose colour is 5.9:1.
+  The checker now skips the closed phone drawer, which it used to sample as blank white.
+- **Tables that scroll inside their card** (unchanged from before the redesign):
+  - Leads at 1440/1280;
+  - Customers at 1280;
+  - Payments, 10 px over (an empty-table quirk);
+  - manager Expenses, 2 px over;
+  - employee Leave at 1280 (desktop table).
+- **Tests:** full frontend suite, 1123 of 1125 pass in the full run. The 2 that fail are the long Add Customer wizard tests in
+  CustomersListPage.test.jsx: they hit the 15 s limit under load (as last session). The file passes alone, 12/12.
+  PayrollYearView.test.jsx no longer trips over Ant's animation (`pointer-events: none`) under load.
+  Dashboard: 4 new tests for Coming up, 5 for Services, and the dashboard page tests are updated to the new card set.
+- **Screenshots** are in `screenshots/ui-redesign/after/` (220). The compare page `ui-redesign-compare.html` was rebuilt and every image is present.
 
 ## MORNING SUMMARY — UI REDESIGN OVERNIGHT 2026-12-09 (branch `ui-redesign-2026-12`, NOT deployed) (READ THIS FIRST)
 

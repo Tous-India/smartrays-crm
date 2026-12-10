@@ -1400,9 +1400,7 @@
     "path": "/dashboard",
     "landed": "/dashboard",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-dashboard-1440.png"
   },
   {
@@ -1411,9 +1409,7 @@
     "path": "/services",
     "landed": "/services",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-services-1440.png"
   },
   {
@@ -1422,9 +1418,7 @@
     "path": "/visits",
     "landed": "/visits",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-visits-1440.png"
   },
   {
@@ -1433,9 +1427,7 @@
     "path": "/complaints",
     "landed": "/complaints",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-complaints-1440.png"
   },
   {
@@ -1444,9 +1436,7 @@
     "path": "/expenses",
     "landed": "/expenses",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-expenses-1440.png"
   },
   {
@@ -1455,9 +1445,7 @@
     "path": "/payroll",
     "landed": "/payroll",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-payroll-1440.png"
   },
   {
@@ -1466,9 +1454,7 @@
     "path": "/attendance",
     "landed": "/attendance",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-attendance-1440.png"
   },
   {
@@ -1477,9 +1463,7 @@
     "path": "/leave",
     "landed": "/leave",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-leave-1440.png"
   },
   {
@@ -1488,9 +1472,7 @@
     "path": "/team",
     "landed": "/team",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-team-1440.png"
   },
   {
@@ -1499,9 +1481,7 @@
     "path": "/profile",
     "landed": "/profile",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-profile-1440.png"
   },
   {
@@ -1510,9 +1490,7 @@
     "path": "/reports",
     "landed": "/reports",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-reports-1440.png"
   },
   {
@@ -1521,9 +1499,7 @@
     "path": "/settings/account",
     "landed": "/settings/account",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-settings-account-1440.png"
   },
   {
@@ -1532,9 +1508,7 @@
     "path": "/dashboard",
     "landed": "/dashboard",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-dashboard-1280.png"
   },
   {
@@ -1543,9 +1517,7 @@
     "path": "/services",
     "landed": "/services",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-services-1280.png"
   },
   {
@@ -1554,9 +1526,7 @@
     "path": "/visits",
     "landed": "/visits",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-visits-1280.png"
   },
   {
@@ -1565,9 +1535,7 @@
     "path": "/complaints",
     "landed": "/complaints",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-complaints-1280.png"
   },
   {
@@ -1576,9 +1544,7 @@
     "path": "/expenses",
     "landed": "/expenses",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-expenses-1280.png"
   },
   {
@@ -1587,9 +1553,7 @@
     "path": "/payroll",
     "landed": "/payroll",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-payroll-1280.png"
   },
   {
@@ -1598,9 +1562,7 @@
     "path": "/attendance",
     "landed": "/attendance",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-attendance-1280.png"
   },
   {
@@ -1609,9 +1571,7 @@
     "path": "/leave",
     "landed": "/leave",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-leave-1280.png"
   },
   {
@@ -1620,9 +1580,7 @@
     "path": "/team",
     "landed": "/team",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-team-1280.png"
   },
   {
@@ -1631,9 +1589,7 @@
     "path": "/profile",
     "landed": "/profile",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-profile-1280.png"
   },
   {
@@ -1642,9 +1598,7 @@
     "path": "/reports",
     "landed": "/reports",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-reports-1280.png"
   },
   {
@@ -1653,9 +1607,7 @@
     "path": "/settings/account",
     "landed": "/settings/account",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-settings-account-1280.png"
   },
   {
@@ -1664,9 +1616,7 @@
     "path": "/dashboard",
     "landed": "/dashboard",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-dashboard-1024.png"
   },
   {
@@ -1675,9 +1625,7 @@
     "path": "/services",
     "landed": "/services",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-services-1024.png"
   },
   {
@@ -1686,9 +1634,7 @@
     "path": "/visits",
     "landed": "/visits",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-visits-1024.png"
   },
   {
@@ -1697,9 +1643,7 @@
     "path": "/complaints",
     "landed": "/complaints",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-complaints-1024.png"
   },
   {
@@ -1708,9 +1652,7 @@
     "path": "/expenses",
     "landed": "/expenses",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-expenses-1024.png"
   },
   {
@@ -1719,9 +1661,7 @@
     "path": "/payroll",
     "landed": "/payroll",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-payroll-1024.png"
   },
   {
@@ -1730,9 +1670,7 @@
     "path": "/attendance",
     "landed": "/attendance",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-attendance-1024.png"
   },
   {
@@ -1741,9 +1679,7 @@
     "path": "/leave",
     "landed": "/leave",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-leave-1024.png"
   },
   {
@@ -1752,9 +1688,7 @@
     "path": "/team",
     "landed": "/team",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-team-1024.png"
   },
   {
@@ -1763,9 +1697,7 @@
     "path": "/profile",
     "landed": "/profile",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-profile-1024.png"
   },
   {
@@ -1774,9 +1706,7 @@
     "path": "/reports",
     "landed": "/reports",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-reports-1024.png"
   },
   {
@@ -1785,9 +1715,7 @@
     "path": "/settings/account",
     "landed": "/settings/account",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-settings-account-1024.png"
   },
   {
@@ -1796,9 +1724,7 @@
     "path": "/dashboard",
     "landed": "/dashboard",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-dashboard-768.png"
   },
   {
@@ -1807,9 +1733,7 @@
     "path": "/services",
     "landed": "/services",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-services-768.png"
   },
   {
@@ -1818,9 +1742,7 @@
     "path": "/visits",
     "landed": "/visits",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-visits-768.png"
   },
   {
@@ -1829,9 +1751,7 @@
     "path": "/complaints",
     "landed": "/complaints",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-complaints-768.png"
   },
   {
@@ -1840,9 +1760,7 @@
     "path": "/expenses",
     "landed": "/expenses",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-expenses-768.png"
   },
   {
@@ -1851,9 +1769,7 @@
     "path": "/payroll",
     "landed": "/payroll",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-payroll-768.png"
   },
   {
@@ -1862,9 +1778,7 @@
     "path": "/attendance",
     "landed": "/attendance",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-attendance-768.png"
   },
   {
@@ -1873,9 +1787,7 @@
     "path": "/leave",
     "landed": "/leave",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-leave-768.png"
   },
   {
@@ -1884,9 +1796,7 @@
     "path": "/team",
     "landed": "/team",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-team-768.png"
   },
   {
@@ -1895,9 +1805,7 @@
     "path": "/profile",
     "landed": "/profile",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-profile-768.png"
   },
   {
@@ -1906,9 +1814,7 @@
     "path": "/reports",
     "landed": "/reports",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-reports-768.png"
   },
   {
@@ -1917,9 +1823,7 @@
     "path": "/settings/account",
     "landed": "/settings/account",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-settings-account-768.png"
   },
   {
@@ -1928,9 +1832,7 @@
     "path": "/dashboard",
     "landed": "/dashboard",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-dashboard-390.png"
   },
   {
@@ -1939,9 +1841,7 @@
     "path": "/services",
     "landed": "/services",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-services-390.png"
   },
   {
@@ -1950,9 +1850,7 @@
     "path": "/visits",
     "landed": "/visits",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-visits-390.png"
   },
   {
@@ -1961,9 +1859,7 @@
     "path": "/complaints",
     "landed": "/complaints",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-complaints-390.png"
   },
   {
@@ -1972,9 +1868,7 @@
     "path": "/expenses",
     "landed": "/expenses",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-expenses-390.png"
   },
   {
@@ -1983,9 +1877,7 @@
     "path": "/payroll",
     "landed": "/payroll",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-payroll-390.png"
   },
   {
@@ -1994,9 +1886,7 @@
     "path": "/attendance",
     "landed": "/attendance",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-attendance-390.png"
   },
   {
@@ -2005,9 +1895,7 @@
     "path": "/leave",
     "landed": "/leave",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-leave-390.png"
   },
   {
@@ -2016,9 +1904,7 @@
     "path": "/team",
     "landed": "/team",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-team-390.png"
   },
   {
@@ -2027,9 +1913,7 @@
     "path": "/profile",
     "landed": "/profile",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-profile-390.png"
   },
   {
@@ -2038,9 +1922,7 @@
     "path": "/reports",
     "landed": "/reports",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-reports-390.png"
   },
   {
@@ -2049,9 +1931,7 @@
     "path": "/settings/account",
     "landed": "/settings/account",
     "sideways": 0,
-    "errors": [
-      "Location ping failed: GeolocationPositionError"
-    ],
+    "errors": [],
     "file": "employee-settings-account-390.png"
   }
 ]
