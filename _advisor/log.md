@@ -7,12 +7,13 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 ## MORNING SUMMARY — overnight 10→11 Dec 2026 (kept current after every deploy) (READ THIS FIRST)
 
 **Live now**
-- Web `crm.smartrayssolutions.com`: `smartrays-k4napvoqe` (branch `ui-redesign-2026-12` at b85cd4f; 1.8 APKs on /app; welcome email UI).
+- Web `crm.smartrayssolutions.com`: `smartrays-5mbhqjyo8` (branch `ui-redesign-2026-12` at ebe571c; 1.9 APKs on /app; welcome email UI).
 - Backend `smartrays-crm-backend.vercel.app`: `smartrays-crm-backend-ay3rv66zn` (89c44c9: welcome email + leave rule + idempotency + Firebase settings).
-- APK on /app: **1.5 (build 6)** with Firebase — leave without Paid/Unpaid, check-in location indoors (1.3), admin app without check-in/tracking + Open Live Map tile (1.4), redesign phase A: CRM colours, live staff with search and a bottom sheet, location history by day (1.5), phase B: Leads (search, filters in a bottom sheet, call/WhatsApp, change stage, hot, call log, quick add) and Customers (contacts, payments received — read only) from new CRM tiles on Home (1.6), phase C: Site visits by day for the office (problems first, proof with distances, time on site, photos), complaints with count tiles, search and Call, services search (1.7), phase D: Payments (read only), office Expenses (Waiting / Owed back / Approved / Rejected) and Money In vs Out; Approve and the new Mark paid back now confirm first with the amount (1.8). Also in `app/dist/Smartrays-1.8.apk`.
+- APK on /app: **1.5 (build 6)** with Firebase — leave without Paid/Unpaid, check-in location indoors (1.3), admin app without check-in/tracking + Open Live Map tile (1.4), redesign phase A: CRM colours, live staff with search and a bottom sheet, location history by day (1.5), phase B: Leads (search, filters in a bottom sheet, call/WhatsApp, change stage, hot, call log, quick add) and Customers (contacts, payments received — read only) from new CRM tiles on Home (1.6), phase C: Site visits by day for the office (problems first, proof with distances, time on site, photos), complaints with count tiles, search and Call, services search (1.7), phase D: Payments (read only), office Expenses (Waiting / Owed back / Approved / Rejected) and Money In vs Out; Approve and the new Mark paid back now confirm first with the amount (1.8), phase E: Attendance by day, Leave requests (Approve confirms and says whether the day will be paid), Payroll by month and person (read only), Reports (1.9). Also in `app/dist/Smartrays-1.9.apk`.
 
 **Rollback commands** (from `D:\Projects\smart-rays-crm`, Smartrays account; each undoes one step)
-- Web, last deploy (back to APK 1.7): `npx vercel rollback smartrays-et9et19qx-smartrays.vercel.app --scope smartrays`
+- Web, last deploy (back to APK 1.8): `npx vercel rollback smartrays-k4napvoqe-smartrays.vercel.app --scope smartrays`
+- Web, back to APK 1.7: `npx vercel rollback smartrays-et9et19qx-smartrays.vercel.app --scope smartrays`
 - Web, back to APK 1.6: `npx vercel rollback smartrays-ofseh2yvk-smartrays.vercel.app --scope smartrays`
 - Web, back to APK 1.5: `npx vercel rollback smartrays-r99slfrux-smartrays.vercel.app --scope smartrays`
 - Web, back to APK 1.4 (keep welcome-email UI): `npx vercel rollback smartrays-r11ib1zh2-smartrays.vercel.app --scope smartrays`
@@ -28,7 +29,7 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 **Push working:** NOT YET PROVEN (settings live, APK has Firebase; the one push test needs the admin's app sign-in).
 
 **Overnight items:** 1 Firebase — done except the push test · 2 Sidebar logo — LIVE · 3 Leave — LIVE (web + backend + APK 1.2) ·
-4 Check-in location — LIVE in APK 1.3 · 5 Admin app — LIVE in APK 1.4 · Welcome email — LIVE (sends once SMTP is set, see below) · 6 App redesign: A LIVE in APK 1.5, B LIVE in APK 1.6, C LIVE in APK 1.7, D LIVE in APK 1.8, E–F in progress · 7 Final — queued
+4 Check-in location — LIVE in APK 1.3 · 5 Admin app — LIVE in APK 1.4 · Welcome email — LIVE (sends once SMTP is set, see below) · 6 App redesign: A LIVE in APK 1.5, B LIVE in APK 1.6, C LIVE in APK 1.7, D LIVE in APK 1.8, E LIVE in APK 1.9, F in progress · 7 Final — queued
 
 **Rollbacks tonight:** none.
 
