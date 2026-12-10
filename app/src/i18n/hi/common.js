@@ -28,4 +28,5 @@ export default {
   "Cancel": "रद्द करें",
   "Done": "हो गया",
   "Customer": "ग्राहक",
+  "Close": "बंद करें",
 };

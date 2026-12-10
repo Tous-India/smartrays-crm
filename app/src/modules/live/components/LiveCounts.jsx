@@ -1,53 +1,62 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { COUNTED, liveLabel } from "../live.utils";
+import { TONES } from "../../../theme/tones";
 import { colors, radius, spacing } from "../../../theme";
 
 /**
- * The counts at the top (2026-10-23): Moving · Stationary · At site ·
- * Offline · Location off · Disconnected — each tappable to filter the list;
- * tap again to show everyone. Scrolls sideways on a narrow phone.
+ * The counts at the top (2026-10-23; restyled 2026-12-10 as the CRM's status
+ * tiles): Moving · Stationary · At site · Offline · Location off ·
+ * Disconnected, three to a row, each in its status's colour — tap to show
+ * only those people, tap again to show everyone.
  */
 function LiveCounts({ counts, meta, filter, onFilter }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} testID="live-counts">
+    <View style={styles.grid} testID="live-counts">
       {COUNTED.map((key) => {
         const active = filter === key;
+        const tone = TONES[meta[key]?.tone] || TONES.neutral;
+        const count = counts?.[key] ?? 0;
         return (
           <Pressable
             key={key}
             onPress={() => onFilter(active ? null : key)}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            style={[styles.chip, active && styles.chipActive]}
+            accessibilityLabel={`${meta[key]?.label ? liveLabel(meta[key].label) : key}: ${count}`}
+            style={[styles.tile, { backgroundColor: tone.bg, borderColor: active ? tone.fg : tone.border }, active && styles.tileActive]}
             testID={`live-count-${key}`}
           >
-            <View style={[styles.dot, { backgroundColor: meta[key]?.color }]} />
-            <Text style={styles.text}>
-              {meta[key]?.label ? liveLabel(meta[key].label) : key} {counts?.[key] ?? 0}
+            <View style={styles.top}>
+              <View style={[styles.dot, { backgroundColor: tone.solid }]} />
+              <Text style={[styles.count, { color: tone.fg }]}>{count}</Text>
+            </View>
+            <Text style={[styles.label, { color: tone.fg }]} numberOfLines={2}>
+              {meta[key]?.label ? liveLabel(meta[key].label) : key}
             </Text>
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.sm, paddingVertical: spacing.xs },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    minHeight: 40,
-    paddingHorizontal: spacing.md,
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  tile: {
+    flexGrow: 1,
+    flexBasis: "30%",
+    minHeight: 72,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    justifyContent: "center",
   },
-  chipActive: { borderColor: colors.brandNavy, borderWidth: 2, backgroundColor: "#e8eef8" },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  text: { fontSize: 15, fontWeight: "600", color: colors.textPrimary },
+  tileActive: { borderWidth: 2 },
+  top: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  count: { fontSize: 24, fontWeight: "700", color: colors.textPrimary },
+  label: { fontSize: 14, fontWeight: "600" },
 });
 
 export default LiveCounts;

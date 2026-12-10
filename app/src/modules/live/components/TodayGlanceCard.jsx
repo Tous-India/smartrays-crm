@@ -5,6 +5,7 @@ import PrimaryButton from "../../../components/PrimaryButton";
 import { FILTER_GROUPS, GROUP_LABELS } from "../live.utils";
 import { t } from "../../../i18n";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
 
 /**
  * Today at a glance (2026-10-23) — on Home for managers and admins: on
@@ -14,7 +15,9 @@ import { colors, radius, spacing, typography } from "../../../theme";
  * server's statuses; an admin's answer is everyone).
  */
 const ORDER = ["on_shift", "attention", "not_checked_in", "checked_out", "on_leave"];
-const TONES = { attention: colors.danger };
+// The CRM's colours for each group (2026-12-10): on shift is "in motion",
+// a problem is danger, leave is accent, the rest neutral.
+const GROUP_TONES = { on_shift: "info", attention: "danger", not_checked_in: "neutral", checked_out: "neutral", on_leave: "accent" };
 
 export function glanceCounts(people) {
   const counts = Object.fromEntries(ORDER.map((key) => [key, 0]));
@@ -43,19 +46,23 @@ function TodayGlanceCard({ live, onOpen }) {
     <Card testID="glance-card">
       <Text style={typography.label}>{t("Today at a glance")}</Text>
       <View style={styles.grid}>
-        {ORDER.map((key) => (
-          <Pressable
-            key={key}
-            onPress={() => onOpen(key)}
-            accessibilityRole="button"
-            accessibilityLabel={`${t(GROUP_LABELS[key])}: ${counts[key]}`}
-            style={styles.tile}
-            testID={`glance-${key}`}
-          >
-            <Text style={[styles.count, TONES[key] && counts[key] > 0 && { color: TONES[key] }]}>{counts[key]}</Text>
-            <Text style={typography.small}>{t(GROUP_LABELS[key])}</Text>
-          </Pressable>
-        ))}
+        {ORDER.map((key) => {
+          // A problem count of 0 is nothing to worry about: shown quiet.
+          const tone = TONES[key === "attention" && counts[key] === 0 ? "neutral" : GROUP_TONES[key]];
+          return (
+            <Pressable
+              key={key}
+              onPress={() => onOpen(key)}
+              accessibilityRole="button"
+              accessibilityLabel={`${t(GROUP_LABELS[key])}: ${counts[key]}`}
+              style={[styles.tile, { backgroundColor: tone.bg, borderColor: tone.border }]}
+              testID={`glance-${key}`}
+            >
+              <Text style={[styles.count, { color: tone.fg }]}>{counts[key]}</Text>
+              <Text style={[typography.small, styles.tileLabel, { color: tone.fg }]}>{t(GROUP_LABELS[key])}</Text>
+            </Pressable>
+          );
+        })}
       </View>
       <PrimaryButton title={t("Open live map")} icon="map" onPress={() => onOpen(null)} style={styles.button} testID="glance-open-map" />
     </Card>
@@ -67,14 +74,14 @@ const styles = StyleSheet.create({
   tile: {
     flexGrow: 1,
     flexBasis: "30%",
-    minHeight: 64,
+    minHeight: 72,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.sm,
+    borderRadius: radius.lg,
+    padding: spacing.md,
     justifyContent: "center",
   },
-  count: { fontSize: 22, fontWeight: "700", color: colors.textPrimary },
+  count: { fontSize: 24, fontWeight: "700", color: colors.textPrimary },
+  tileLabel: { fontWeight: "600" },
   button: { marginTop: spacing.md },
 });
 

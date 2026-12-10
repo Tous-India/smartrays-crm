@@ -1,4 +1,5 @@
 import { isHindi, markT, t } from "../../i18n";
+import { TONES, toneFor } from "../../theme/tones";
 
 // Live employee status (2026-10-23): plain words for what the server sends.
 // The names and colours themselves come from GET /location/config.
@@ -38,9 +39,23 @@ export const FALLBACK_META = {
   on_leave: { label: markT("On leave"), color: "#7048e8" },
 };
 
+/**
+ * The status names come from the server; the colours are the CRM's tones
+ * (2026-12-10), the same as the web's live map list and legend — so the app
+ * and the website never show one status in two colours.
+ */
+export function withToneColors(meta) {
+  return Object.fromEntries(
+    Object.entries(meta).map(([key, status]) => {
+      const tone = toneFor("live", key);
+      return [key, { ...status, tone, color: TONES[tone].solid }];
+    })
+  );
+}
+
 export function metaFrom(statuses) {
-  if (!statuses?.length) return FALLBACK_META;
-  return Object.fromEntries(statuses.map((status) => [status.key, status]));
+  if (!statuses?.length) return withToneColors(FALLBACK_META);
+  return withToneColors(Object.fromEntries(statuses.map((status) => [status.key, status])));
 }
 
 export function minutesSince(iso, now = Date.now()) {

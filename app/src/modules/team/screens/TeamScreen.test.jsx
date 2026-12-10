@@ -120,13 +120,13 @@ describe("TeamScreen", () => {
     await fireEvent.press(screen.getByTestId("team-segment-live"));
 
     await waitFor(() => expect(screen.getByTestId("live-count-location_off")).toBeTruthy());
-    expect(screen.getByText("Location off 1")).toBeTruthy();
+    expect(screen.getByLabelText("Location off: 1")).toBeTruthy();
     const rows = screen.getAllByTestId(/^live-row-/).map((row) => row.props.testID);
     expect(rows).toEqual(["live-row-emp-2", "live-row-emp-1", "live-row-emp-3"]);
     expect(screen.getByTestId("live-battery-low-emp-1")).toBeTruthy();
-    // Checked-out people are listed but have no marker; markers carry the status colour.
+    // Checked-out people are listed but have no marker; markers carry the CRM status colour (danger).
     expect(screen.queryByTestId("team-map-marker-emp-3")).toBeNull();
-    await waitFor(() => expect(screen.getByTestId("team-map-dot-emp-2").props.style).toEqual(expect.arrayContaining([{ backgroundColor: "#e03131" }])));
+    await waitFor(() => expect(screen.getByTestId("team-map-dot-emp-2").props.style).toEqual(expect.arrayContaining([{ backgroundColor: "#f04438" }])));
 
     // Tapping a marker opens that person's card.
     await fireEvent.press(screen.getByTestId("team-map-marker-emp-1"));

@@ -47,4 +47,10 @@ export default {
   "Today": "आज",
   "The day": "पूरा दिन",
   "Nothing recorded today.": "आज कुछ दर्ज नहीं।",
+  "Search by name": "नाम से खोजें",
+  "Location history": "लोकेशन हिस्ट्री",
+  "Yesterday": "कल",
+  "Day before": "पिछला दिन",
+  "Next day": "अगला दिन",
+  "Nothing recorded on this day.": "इस दिन कुछ दर्ज नहीं।",
 };

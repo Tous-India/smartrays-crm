@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { colors, radius, spacing } from "../theme";
+import { INK } from "../theme/tones";
 
 /**
  * The raised white card the shift card introduced (TodayShiftCard): the one
@@ -31,10 +32,16 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    // The CRM's card (2026-12-10): a light ink outline and a soft shadow.
+    borderColor: INK[200],
     borderRadius: radius.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
+    shadowColor: "#101828",
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
   },
   pressed: { opacity: 0.8 },
 });
