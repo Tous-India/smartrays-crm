@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, List, Tag, Tooltip, App } from "antd";
-import { CheckOutlined } from "@ant-design/icons";
+import { CheckOutlined, CheckSquareOutlined, RightOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import WidgetCard from "./WidgetCard";
 import { usePermission } from "../../../hooks/usePermission";
@@ -85,7 +85,15 @@ function MyServicesWidget() {
 
   return (
     <WidgetCard
-      title={`My Services${!isLoading && !error ? ` · ${services.length} open` : ""}`}
+      title="My services"
+      subtitle={!isLoading && !error ? `${services.length} open` : undefined}
+      icon={<CheckSquareOutlined />}
+      onRetry={load}
+      extra={
+        <Link to={ROUTE_PATHS.SERVICES} className="inline-flex items-center gap-1 text-sm font-medium">
+          All my services <RightOutlined className="text-[10px]" />
+        </Link>
+      }
       isLoading={isLoading}
       error={error}
       isEmpty={!isLoading && !error && services.length === 0}
@@ -115,8 +123,8 @@ function MyServicesWidget() {
               ]}
             >
               <div className="flex min-w-0 flex-col">
-                <span className="truncate text-sm">{service.title}</span>
-                <span className="flex flex-wrap items-center gap-x-2 text-xs text-ink-500">
+                <span className="truncate text-sm font-medium text-ink-900">{service.title}</span>
+                <span className="flex flex-wrap items-center gap-x-2 text-xs text-ink-600">
                   {service.dueDate ? (
                     <Tag color={overdue ? "error" : "default"} className="!m-0 !text-xs">
                       {overdue ? "Overdue · " : "Due "}
@@ -134,11 +142,8 @@ function MyServicesWidget() {
         }}
       />
       {services.length > SHOWN && (
-        <div className="text-xs text-ink-500">and {services.length - SHOWN} more</div>
+        <div className="text-xs text-ink-600">and {services.length - SHOWN} more</div>
       )}
-      <div className="mt-2 text-right text-sm">
-        <Link to={ROUTE_PATHS.SERVICES}>All my services →</Link>
-      </div>
     </WidgetCard>
   );
 }

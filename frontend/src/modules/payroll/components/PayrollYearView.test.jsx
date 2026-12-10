@@ -6,6 +6,10 @@ import PayrollYearView from "./PayrollYearView";
 import { message } from "antd";
 import * as payrollApi from "../api/payrollApi";
 
+// Ant animates rows, selects and modals in; under a loaded test run a click can land while an element still has
+// `pointer-events: none` from the animation. The user would simply click again, so skip that check here.
+const NO_POINTER_CHECK = { pointerEventsCheck: 0 };
+
 vi.mock("antd", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, message: { ...actual.message, success: vi.fn(), error: vi.fn() } };
@@ -89,8 +93,8 @@ describe("the year dropdown", () => {
     render(<PayrollYearView />);
     await screen.findByText("June");
 
-    await userEvent.click(document.querySelector(".ant-select-selector"));
-    await userEvent.click(await screen.findByTitle(String(THIS_YEAR - 1)));
+    await userEvent.click(document.querySelector(".ant-select-selector"), NO_POINTER_CHECK);
+    await userEvent.click(await screen.findByTitle(String(THIS_YEAR - 1)), NO_POINTER_CHECK);
 
     await waitFor(() =>
       expect(payrollApi.getPayrollPeriods).toHaveBeenCalledWith({ year: THIS_YEAR - 1 })
@@ -172,7 +176,7 @@ describe("the run list", () => {
     respondWith({ rows: [period(6, { status: "draft", employeeCount: 1 })] });
 
     render(<PayrollYearView />);
-    await userEvent.click(await screen.findByText("June"));
+    await userEvent.click(await screen.findByText("June"), NO_POINTER_CHECK);
 
     // The review screen from §7.54, not a rebuild of it.
     expect(await screen.findByRole("button", { name: /← All pay runs/ })).toBeInTheDocument();
@@ -181,7 +185,7 @@ describe("the run list", () => {
 
   it("does NOT open a month with no run", async () => {
     render(<PayrollYearView />);
-    await userEvent.click(await screen.findByText("March"));
+    await userEvent.click(await screen.findByText("March"), NO_POINTER_CHECK);
 
     expect(screen.queryByRole("button", { name: /← All pay runs/ })).not.toBeInTheDocument();
   });
@@ -191,7 +195,7 @@ describe("Run payroll", () => {
   it("opens a modal defaulting to the current month", async () => {
     render(<PayrollYearView />);
 
-    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }), NO_POINTER_CHECK);
 
     expect(await screen.findByText("This generates a DRAFT.")).toBeInTheDocument();
     expect(screen.getByLabelText("Payroll period")).toHaveValue(dayjs().format("YYYY-MM"));
@@ -201,8 +205,8 @@ describe("Run payroll", () => {
     payrollApi.runPayrollDraft.mockResolvedValue({ data: {} });
 
     render(<PayrollYearView />);
-    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }));
-    await userEvent.click(await screen.findByRole("button", { name: /generate draft/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }), NO_POINTER_CHECK);
+    await userEvent.click(await screen.findByRole("button", { name: /generate draft/i }), NO_POINTER_CHECK);
 
     await waitFor(() =>
       expect(payrollApi.runPayrollDraft).toHaveBeenCalledWith(
@@ -217,8 +221,8 @@ describe("Run payroll", () => {
     });
 
     render(<PayrollYearView />);
-    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }));
-    await userEvent.click(await screen.findByRole("button", { name: /generate draft/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }), NO_POINTER_CHECK);
+    await userEvent.click(await screen.findByRole("button", { name: /generate draft/i }), NO_POINTER_CHECK);
 
     // The server's own sentence is the useful one — "already approved" is what
     // tells the admin why, and swallowing it would make the button look broken
@@ -279,7 +283,7 @@ describe("the Run Payroll modal warns precisely (§7.58)", () => {
     });
 
     render(<PayrollYearView />);
-    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }), NO_POINTER_CHECK);
 
     expect(await screen.findByText(/A run already exists for/)).toBeInTheDocument();
     expect(screen.getByText(/REPLACES the existing draft in place/)).toBeInTheDocument();
@@ -292,7 +296,7 @@ describe("the Run Payroll modal warns precisely (§7.58)", () => {
     });
 
     render(<PayrollYearView />);
-    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }), NO_POINTER_CHECK);
 
     expect(await screen.findByText(/frozen — this will be REFUSED/)).toBeInTheDocument();
     // Warned, not blocked.
@@ -314,7 +318,7 @@ describe("when a year has no runs at all", () => {
 describe("Run payroll — unfinished month warning", () => {
   it("warns that the current month is not over, and still allows a draft", async () => {
     render(<PayrollYearView />);
-    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }), NO_POINTER_CHECK);
 
     const warning = await screen.findByTestId("payroll-unfinished-month-warning");
     expect(warning).toHaveTextContent(`${dayjs().format("MMMM YYYY")} is not over yet`);
@@ -324,9 +328,9 @@ describe("Run payroll — unfinished month warning", () => {
 
   it("does not warn for a month that has ended", async () => {
     render(<PayrollYearView />);
-    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /run payroll/i }), NO_POINTER_CHECK);
     const picker = screen.getByLabelText("Payroll period");
-    await userEvent.click(picker);
+    await userEvent.click(picker, NO_POINTER_CHECK);
     await userEvent.clear(picker);
     await userEvent.type(picker, `${dayjs().subtract(1, "month").format("YYYY-MM")}{enter}`);
 

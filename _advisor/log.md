@@ -2,6 +2,21 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+## UI REDESIGN — OWNER'S DECISIONS 2026-12-10 (branch `ui-redesign-2026-12`, NOT deployed) — IN PROGRESS
+
+Approved by owner: 1 (navy sidebar + white top bar), 2 (status colour changes). Being built: 3, 4, 5 and the phone fixes.
+
+- 3 Admin dashboard: new order KPI row; Money In vs Out + Live staff; Complaints + Pending leave; Today's site visits + Expense
+  claims; Leads pipeline + Follow-ups; Services + Coming up. Removed: Payments This Month, Present Today, Hot Leads, Customers
+  Overview, Recently Added Customers. New "Coming up" card = AMC renewals (30 days) + this month's payroll, each row self-gated
+  exactly as the two old cards were. Services card: five most urgent rows, "All services" link in the header.
+  Manager: same rule and removals (Coming up shows its AMC row only; no leave/payroll per §5).
+  Sales associate dashboard keeps Hot leads / Customers / Recently added (not in the brief's removal list) but restyled to the
+  new card. Employee "My services" card restyled too. No old-style card is left on any dashboard.
+  The four removed cards' files are kept, unused (AmcRenewalsDue, AttendancePresentToday, PaymentsThisMonth, PayrollStatus):
+  several api comments reference them; delete later if wanted.
+- 5 Phone top bar: page title hidden below 640 px for every role.
+
 ## MORNING SUMMARY — UI REDESIGN OVERNIGHT 2026-12-09 (branch `ui-redesign-2026-12`, NOT deployed) (READ THIS FIRST)
 
 **Nothing is live.** The live site is unchanged. The work is on the branch `ui-redesign-2026-12` (from `backup/full-2026-12-03`),

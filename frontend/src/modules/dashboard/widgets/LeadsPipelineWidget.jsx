@@ -38,7 +38,7 @@ function LeadsPipelineWidget() {
 
   return (
     <WidgetCard
-      title="Leads Pipeline"
+      title="Leads pipeline"
       subtitle={leads.length > 0 ? `${leads.length.toLocaleString("en-IN")} leads by stage` : undefined}
       icon={<FunnelPlotOutlined />}
       isLoading={isLoading}

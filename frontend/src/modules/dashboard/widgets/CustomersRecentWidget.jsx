@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { List } from "antd";
+import { RightOutlined, UserAddOutlined } from "@ant-design/icons";
+import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
 import { usePermission } from "../../../hooks/usePermission";
 import { listCustomers } from "../../customer/api/customerApi";
 import WidgetCard from "./WidgetCard";
@@ -54,21 +55,28 @@ function CustomersRecentWidget() {
 
   return (
     <WidgetCard
-      title="Recently Added Customers"
+      title="Recently added customers"
+      subtitle="Newest first"
+      icon={<UserAddOutlined />}
       isLoading={isLoading}
       error={error}
       isEmpty={!isLoading && !error && customers.length === 0}
       emptyDescription="No customers yet"
+      extra={
+        <Link to={ROUTE_PATHS.CUSTOMERS} className="inline-flex items-center gap-1 text-sm font-medium">
+          Customers <RightOutlined className="text-[10px]" />
+        </Link>
+      }
     >
-      <List
-        size="small"
-        dataSource={customers}
-        renderItem={(customer) => (
-          <List.Item>
-            <Link to={`/customers/${customer._id}`}>{customer.companyName}</Link>
-          </List.Item>
-        )}
-      />
+      <ul className="m-0 list-none divide-y divide-ink-100 p-0">
+        {customers.map((customer) => (
+          <li key={customer._id} className="py-2.5">
+            <Link to={`/customers/${customer._id}`} className="block truncate font-medium">
+              {customer.companyName}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </WidgetCard>
   );
 }

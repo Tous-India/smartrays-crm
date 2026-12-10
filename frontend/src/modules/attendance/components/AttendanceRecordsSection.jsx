@@ -38,6 +38,7 @@ function AttendanceRecordsSection({
   onMarkStatus,
   showPhotos,
   showLocation,
+  cardsOnPhone = false,
 }) {
   const [photoModalRecord, setPhotoModalRecord] = useState(null);
 
@@ -61,6 +62,7 @@ function AttendanceRecordsSection({
         teamNameByEmployeeId={teamNameByEmployeeId}
         onMarkStatus={onMarkStatus}
         onRowClick={setPhotoModalRecord}
+        cardsOnPhone={cardsOnPhone}
       />
 
       <AttendancePhotoModal

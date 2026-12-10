@@ -64,6 +64,8 @@ function PersonalAttendanceView() {
         // placeholder that would look like a data problem.
         showPhotos={false}
         showLocation={false}
+        // Phone: one card per day instead of the ~800px table (2026-12-10).
+        cardsOnPhone
       />
     </div>
   );

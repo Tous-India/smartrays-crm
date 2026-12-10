@@ -60,7 +60,8 @@ describe("MyServicesWidget", () => {
     const titles = screen.getAllByTestId(/^my-service-/).map((item) => within(item).getByText(/one|week|soon/).textContent);
     expect(titles).toEqual(["Overdue one", "Due soon", "Due next week", "Undated one"]);
 
-    expect(screen.getByText("My Services · 4 open")).toBeInTheDocument();
+    expect(screen.getByText("My services")).toBeInTheDocument();
+    expect(screen.getByText("4 open")).toBeInTheDocument();
     expect(screen.getByText(/Overdue ·/)).toBeInTheDocument();
     expect(screen.getByText("1/2 subtasks")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /All my services/ })).toHaveAttribute("href", "/services");
@@ -74,7 +75,7 @@ describe("MyServicesWidget", () => {
 
     await waitFor(() => expect(serviceApi.changeServiceStatus).toHaveBeenCalledWith("s-overdue", "completed"));
     await waitFor(() => expect(screen.queryByText("Overdue one")).not.toBeInTheDocument());
-    expect(screen.getByText("My Services · 3 open")).toBeInTheDocument();
+    expect(screen.getByText("3 open")).toBeInTheDocument();
   });
 
   it("shows the empty state when nothing is assigned", async () => {

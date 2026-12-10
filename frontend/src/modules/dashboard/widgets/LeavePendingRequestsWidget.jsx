@@ -84,7 +84,7 @@ function LeavePendingRequestsWidget() {
 
   return (
     <WidgetCard
-      title="Pending Leave Requests"
+      title="Pending leave"
       icon={<CalendarOutlined />}
       isLoading={isLoading}
       error={error}

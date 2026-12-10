@@ -970,8 +970,12 @@ input:-webkit-autofill:focus {
  * AA against this background by a wide margin, and overriding it would fight
  * the Tag and Text colours the strip already uses.
  */
+/* 2026-12-10 (owner): white card with an orange left edge instead of the
+ * orange-100 fill — the edge still marks "awaiting a decision". */
 .leave-strip-pending {
-  background: #ffedd5; /* orange-100 */
+  background: #ffffff;
+  border: 1px solid var(--color-ink-200);
+  border-left: 4px solid var(--color-orange-solid); /* #ef6820 */
 }
 
 :where(.css-dev-only-do-not-override-80gjo0).ant-btn-variant-solid:disabled{

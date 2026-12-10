@@ -9,6 +9,8 @@ import LeaveBalanceCard from "./LeaveBalanceCard";
 import LeaveApprovalCards from "./LeaveApprovalCards";
 import { EmptyState } from "../../../components/ui/SectionCard";
 import { tones } from "../../../theme/tokens";
+import { useIsPhone } from "../../../hooks/useIsPhone";
+import MyLeaveCards from "./MyLeaveCards";
 import LeaveAdminStats from "./LeaveAdminStats";
 import {
   DATE_RANGE_OPTIONS,
@@ -91,6 +93,7 @@ const EMPTY_ADMIN_FILTERS = {
  */
 function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = false }) {
   const { message } = App.useApp();
+  const isPhone = useIsPhone();
   const user = useSessionStore((state) => state.user);
   const { users } = useUserDirectory();
   const isAdmin = user?.role === "admin";
@@ -563,6 +566,12 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
   const showApprovalCards = canActOnLeave && pendingRequests.length > 0 && !hidePendingCards;
   const tableRows = canActOnLeave ? decidedRequests : displayedLeaveRequests;
   const showTable = tableRows.length > 0 || !showApprovalCards;
+  // Phone (2026-12-10, owner): Request Leave is the first, full-width control,
+  // the report export moves below the list, and the viewer's OWN requests are
+  // cards — the table needed ~1,200px and was cut off at 390. Team scope keeps
+  // its table (approver actions, employee and balance columns).
+  const isPhoneLayout = isPhone && !isAdmin;
+  const showOwnCards = isPhoneLayout && effectiveScope === "own";
 
   if (pendingOnly) {
     // Only the approval cards — no stats, no filters, no history table. The
@@ -601,6 +610,13 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Phone: the one thing an employee comes here to do, first and full width. */}
+      {isPhoneLayout && (
+        <Button type="primary" size="large" block onClick={() => setIsRequestOpen(true)}>
+          Request Leave
+        </Button>
+      )}
+
       {/* §B3 (2026-08-05) — an admin sees queue stats; the viewer's OWN
           paid-leave balance is a personal metric that told them nothing
           about the queue they're here to work. The balance card is
@@ -611,10 +627,16 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
         <LeaveBalanceCard />
       )}
 
+      {isPhoneLayout && showScopeTabs && (
+        <div className="app-segmented-scroll">
+          <Segmented options={scopeOptions} value={scope} onChange={setScope} />
+        </div>
+      )}
+
       {/* §B4 — for an admin this row would hold nothing but the report
           button, pushing the filters onto a second line. The button moves
           into the filter row instead, so filters and actions share one row. */}
-      {!isAdmin && (
+      {!isAdmin && !isPhoneLayout && (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
         {/* Plain flex, not `Space`: a Space item is content-sized, which would
             stop the Segmented's scroll wrapper shrinking at narrow widths. */}
@@ -730,17 +752,27 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
             />
           )}
 
-          {showTable && (
-            <Table
-              rowKey="_id"
-              columns={columns}
-              dataSource={tableRows}
-              loading={isLoading}
-              scroll={{ x: "max-content" }}
-              locale={{ emptyText: <EmptyState compact title="No leave requests here" /> }}
-            />
-          )}
+          {showTable &&
+            (showOwnCards ? (
+              <MyLeaveCards requests={tableRows} isLoading={isLoading} />
+            ) : (
+              <Table
+                rowKey="_id"
+                columns={columns}
+                dataSource={tableRows}
+                loading={isLoading}
+                scroll={{ x: "max-content" }}
+                locale={{ emptyText: <EmptyState compact title="No leave requests here" /> }}
+              />
+            ))}
         </>
+      )}
+
+      {/* Phone: the export sits below the list, out of the way of the request button. */}
+      {isPhoneLayout && (
+        <div className="rounded-xl border border-ink-200 bg-ink-50 p-3">
+          <ReportDownloadButton module="leave" filters={{ scope: effectiveScope }} filenamePrefix="leave" />
+        </div>
       )}
 
       <LeaveRequestModal

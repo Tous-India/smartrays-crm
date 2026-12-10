@@ -3,12 +3,8 @@ import LeadsFollowUpWidget from "./widgets/LeadsFollowUpWidget";
 import LeadsHotWidget from "./widgets/LeadsHotWidget";
 import CustomersOverviewWidget from "./widgets/CustomersOverviewWidget";
 import CustomersRecentWidget from "./widgets/CustomersRecentWidget";
-import AttendancePresentTodayWidget from "./widgets/AttendancePresentTodayWidget";
 import LeavePendingRequestsWidget from "./widgets/LeavePendingRequestsWidget";
 import TicketsOpenWidget from "./widgets/TicketsOpenWidget";
-import AmcRenewalsDueWidget from "./widgets/AmcRenewalsDueWidget";
-import PaymentsThisMonthWidget from "./widgets/PaymentsThisMonthWidget";
-import PayrollStatusWidget from "./widgets/PayrollStatusWidget";
 import MyServicesWidget from "./widgets/MyServicesWidget";
 import TeamServicesWidget from "./widgets/TeamServicesWidget";
 import LiveStaffWidget from "./widgets/LiveStaffWidget";
@@ -23,6 +19,7 @@ import ExpenseClaimsPendingWidget from "./widgets/ExpenseClaimsPendingWidget";
 import MyDayWidget from "./widgets/MyDayWidget";
 import MyLeaveWidget from "./widgets/MyLeaveWidget";
 import MyClaimsWidget from "./widgets/MyClaimsWidget";
+import ComingUpWidget from "./widgets/ComingUpWidget";
 
 /**
  * Declarative widget catalog — a role → ordered list of `{ widget, size }`,
@@ -66,43 +63,37 @@ const wide = (widget) => ({ widget, size: "wide" });
 const side = (widget) => ({ widget, size: "side" });
 
 export const DASHBOARD_WIDGETS_BY_ROLE = {
+  // Owner's order (2026-12-10). Removed as duplicates or low value: Payments
+  // This Month (= the Money In tile), Present Today (= Staff checked in),
+  // Hot Leads, Customers Overview, Recently Added Customers. AMC renewals
+  // and Payroll status are one small "Coming up" card.
   admin: [
-    // "My business today" at a glance.
     kpi(MoneyKpisWidget),
     kpi(NewLeadsKpiWidget),
     kpi(OpenComplaintsKpiWidget),
     kpi(StaffCheckedInKpiWidget),
-    // Money and people.
     wide(MoneyInOutChartWidget),
     // Live staff (2026-10-23) — the live map one click from the dashboard.
     side(LiveStaffWidget),
-    // What needs the owner's hand today.
     wide(TicketsOpenWidget),
     side(LeavePendingRequestsWidget),
     wide(TodayVisitsWidget),
     side(ExpenseClaimsPendingWidget),
-    // Sales.
     wide(LeadsPipelineWidget),
     side(LeadsFollowUpWidget),
-    // Everything else, lower down.
-    side(LeadsHotWidget),
-    side(AttendancePresentTodayWidget),
-    side(PaymentsThisMonthWidget),
-    side(CustomersOverviewWidget),
-    side(CustomersRecentWidget),
-    side(AmcRenewalsDueWidget),
-    side(PayrollStatusWidget),
     // Services (§7.72) — the SAME component as the manager's, at admin scope:
-    // the server returns everyone's open items and the widget only groups
-    // what it is given, so a third bespoke widget would add nothing.
+    // the server returns everyone's open items and the widget only lists
+    // the five most urgent of what it is given.
     wide(TeamServicesWidget),
+    side(ComingUpWidget),
   ],
-  // Manager: the same layout, team-scoped by the server. NOT Leave/Payments/
-  // Payroll, which are deliberately admin-only per §5's matrix (Payments/
-  // Payroll have no manager tier at all, unlike every other workforce
-  // module). The money tiles and chart self-gate on expenses.view_all +
-  // payments.view, which a default manager does not hold. Expense claims are
-  // the manager's team's (expenses.view_team + approve by default).
+  // Manager: the same layout and the same removals, team-scoped by the
+  // server. NOT Leave/Payments/Payroll, which are deliberately admin-only per
+  // §5's matrix (Payments/Payroll have no manager tier at all, unlike every
+  // other workforce module). The money tiles and chart self-gate on
+  // expenses.view_all + payments.view, which a default manager does not
+  // hold. Expense claims are the manager's team's (expenses.view_team +
+  // approve by default). "Coming up" shows only its AMC row for a manager.
   manager: [
     kpi(MoneyKpisWidget),
     kpi(NewLeadsKpiWidget),
@@ -113,14 +104,10 @@ export const DASHBOARD_WIDGETS_BY_ROLE = {
     wide(TicketsOpenWidget),
     side(ExpenseClaimsPendingWidget),
     wide(TodayVisitsWidget),
-    side(LeadsFollowUpWidget),
+    side(ComingUpWidget),
     wide(LeadsPipelineWidget),
-    side(LeadsHotWidget),
-    side(AttendancePresentTodayWidget),
-    side(CustomersOverviewWidget),
-    side(CustomersRecentWidget),
-    side(AmcRenewalsDueWidget),
-    // Services (§7.72) — team + own open work, grouped by assignee.
+    side(LeadsFollowUpWidget),
+    // Services (§7.72) — team + own open work, the five most urgent.
     wide(TeamServicesWidget),
   ],
   // Sales Associates hold full "own" CRUD on both Leads and Customers by

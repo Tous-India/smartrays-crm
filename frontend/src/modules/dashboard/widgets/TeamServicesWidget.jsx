@@ -1,140 +1,87 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Tag } from "antd";
 import dayjs from "dayjs";
+import { CheckSquareOutlined, RightOutlined } from "@ant-design/icons";
 import WidgetCard from "./WidgetCard";
+import { StatusTag } from "../../../components/ui/StatusTag";
 import { usePermission } from "../../../hooks/usePermission";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useSessionStore from "../../../store/sessionStore";
 import { listServices } from "../../service/api/serviceApi";
 import { sortByUrgency, isOverdue } from "../../service/serviceUrgency";
 import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
+import { useWidgetData } from "../utils/useWidgetData";
 
-const ASSIGNEES_SHOWN = 4;
-const PER_ASSIGNEE_SHOWN = 3;
+const SHOWN = 5;
 
 /**
- * "Team Services" (§7.72) — open work grouped by assignee, so "who is
- * working on what" is answerable at a glance. Gated on `services.view`.
+ * Services (§7.72; owner's dashboard brief 2026-12-10) — the five most urgent
+ * open items, each with who has it and when it is due, and a link to the
+ * full Services page. Gated on `services.view`.
  *
  * Scope is the SERVER's: `GET /services?status=todo` returns a manager's
  * team and their own items, and everyone's for an admin. The widget adds no
  * scoping — the same component serves both roles unchanged, and only the
- * title says which scope it is showing. Assignees are ordered by how urgent
- * their most urgent item is; the viewer's own items are labelled "You".
+ * title says which scope it is showing. The viewer's own items say "You".
  */
 function TeamServicesWidget() {
   const canView = usePermission("services", "view");
   const currentUser = useSessionStore((state) => state.user);
   const { users } = useUserDirectory();
-  const [services, setServices] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!canView) {
-      return undefined;
-    }
-
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-
-    listServices({ status: "todo" })
-      .then((response) => {
-        if (!cancelled) setServices(response.data.data);
-      })
-      .catch((fetchError) => {
-        if (!cancelled) setError(fetchError);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [canView]);
+  const { data, isLoading, error, reload } = useWidgetData(canView, async () => (await listServices({ status: "todo" })).data.data || []);
 
   const nameById = useMemo(() => new Map(users.map((user) => [user._id, user.name])), [users]);
-
-  const groups = useMemo(() => {
-    const byAssignee = new Map();
-
-    sortByUrgency(services).forEach((service) => {
-      if (!byAssignee.has(service.assignedToId)) {
-        byAssignee.set(service.assignedToId, []);
-      }
-      byAssignee.get(service.assignedToId).push(service);
-    });
-
-    // Already urgency-ordered within each group; order the groups by their
-    // first (most urgent) item, which sortByUrgency has put at index 0.
-    const ordered = [...byAssignee.entries()].map(([assigneeId, items]) => ({ assigneeId, items }));
-    const rank = new Map(sortByUrgency(services).map((service, index) => [service._id, index]));
-    ordered.sort((a, b) => rank.get(a.items[0]._id) - rank.get(b.items[0]._id));
-
-    return ordered;
-  }, [services]);
+  const services = useMemo(() => sortByUrgency(data || []), [data]);
 
   if (!canView) {
     return null;
   }
 
   const overdueCount = services.filter((service) => isOverdue(service)).length;
-  const title = currentUser?.role === "admin" ? "All Services" : "Team Services";
+  const title = currentUser?.role === "admin" ? "All services" : "Team services";
+  const ready = !isLoading && !error;
 
   return (
     <WidgetCard
-      title={`${title}${!isLoading && !error ? ` · ${services.length} open` : ""}`}
+      title={title}
+      subtitle={ready ? `${services.length} open${overdueCount > 0 ? ` · ${overdueCount} overdue` : ""}` : undefined}
+      icon={<CheckSquareOutlined />}
       isLoading={isLoading}
       error={error}
-      isEmpty={!isLoading && !error && services.length === 0}
+      onRetry={reload}
+      skeletonRows={5}
+      isEmpty={ready && services.length === 0}
       emptyDescription="No open services"
+      extra={
+        <Link to={ROUTE_PATHS.SERVICES} className="inline-flex items-center gap-1 text-sm font-medium">
+          All services <RightOutlined className="text-[10px]" />
+        </Link>
+      }
     >
-      {overdueCount > 0 && (
-        <div className="mb-2 text-xs">
-          <Tag color="error" className="!m-0">
-            {overdueCount} overdue
-          </Tag>
-        </div>
-      )}
-      <div className="flex flex-col gap-2">
-        {groups.slice(0, ASSIGNEES_SHOWN).map(({ assigneeId, items }) => (
-          <div key={assigneeId} data-testid={`team-services-${assigneeId}`}>
-            <div className="text-xs font-medium">
-              {assigneeId === currentUser?._id ? "You" : nameById.get(assigneeId) || "—"}
-              <span className="ml-1 font-normal text-ink-500">· {items.length}</span>
-            </div>
-            <ul className="m-0 list-none p-0">
-              {items.slice(0, PER_ASSIGNEE_SHOWN).map((service) => {
-                const overdue = isOverdue(service);
+      <ul className="m-0 list-none divide-y divide-ink-100 p-0" aria-label="Most urgent open services">
+        {services.slice(0, SHOWN).map((service) => {
+          const overdue = isOverdue(service);
+          const assignee = service.assignedToId === currentUser?._id ? "You" : nameById.get(service.assignedToId) || "Not assigned";
 
-                return (
-                  <li key={service._id} className="flex min-w-0 items-center gap-2 text-sm">
-                    <span className={`min-w-0 truncate ${overdue ? "text-danger-fg" : ""}`}>{service.title}</span>
-                    {service.dueDate && (
-                      <span className={`shrink-0 text-xs ${overdue ? "font-medium text-danger-fg" : "text-ink-500"}`}>
-                        {overdue ? "overdue " : ""}
-                        {dayjs(service.dueDate).format("DD MMM")}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-              {items.length > PER_ASSIGNEE_SHOWN && (
-                <li className="text-xs text-ink-500">and {items.length - PER_ASSIGNEE_SHOWN} more</li>
+          return (
+            <li key={service._id} className="flex items-center justify-between gap-3 py-2.5" data-testid="dashboard-service-row">
+              <div className="min-w-0">
+                <div className="truncate font-medium text-ink-900">{service.title}</div>
+                <div className="truncate text-xs text-ink-600">
+                  {assignee}
+                  {service.dueDate && !overdue ? ` · due ${dayjs(service.dueDate).format("DD MMM")}` : ""}
+                </div>
+              </div>
+              {overdue && (
+                <StatusTag domain="followUp" status="overdue" className="!m-0 shrink-0">
+                  Overdue {dayjs(service.dueDate).format("DD MMM")}
+                </StatusTag>
               )}
-            </ul>
-          </div>
-        ))}
-        {groups.length > ASSIGNEES_SHOWN && (
-          <div className="text-xs text-ink-500">and {groups.length - ASSIGNEES_SHOWN} more people</div>
-        )}
-      </div>
-      <div className="mt-2 text-right text-sm">
-        <Link to={ROUTE_PATHS.SERVICES}>All services →</Link>
-      </div>
+            </li>
+          );
+        })}
+      </ul>
+      {services.length > SHOWN && <div className="mt-1 text-xs text-ink-600">and {services.length - SHOWN} more</div>}
     </WidgetCard>
   );
 }

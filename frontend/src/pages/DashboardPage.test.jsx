@@ -131,7 +131,7 @@ describe("DashboardPage — role-based widget composition", () => {
     mockOperationalWidgetsEmpty();
   });
 
-  it("renders every Leads + Customers + operational widget for an admin", async () => {
+  it("renders the owner's admin set (2026-12-10) and none of the removed cards", async () => {
     useSessionStore.setState({
       user: { _id: "admin-1", role: "admin", permissions: {} },
       isAuthenticated: true,
@@ -140,20 +140,24 @@ describe("DashboardPage — role-based widget composition", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Leads Pipeline")).toBeInTheDocument();
-    expect(screen.getByText("Follow-ups Due")).toBeInTheDocument();
-    expect(screen.getByText("Hot Leads")).toBeInTheDocument();
-    expect(screen.getByText("Customers Overview")).toBeInTheDocument();
-    expect(screen.getByText("Recently Added Customers")).toBeInTheDocument();
-    expect(screen.getByText("Present Today")).toBeInTheDocument();
-    expect(screen.getByText("Pending Leave Requests")).toBeInTheDocument();
+    expect(await screen.findByText("Leads pipeline")).toBeInTheDocument();
+    expect(screen.getByText("Follow-ups due")).toBeInTheDocument();
+    expect(screen.getByText("Pending leave")).toBeInTheDocument();
     expect(screen.getByText("Customer complaints")).toBeInTheDocument();
-    expect(screen.getByText("AMC Renewals Due")).toBeInTheDocument();
-    expect(screen.getByText("Payments This Month")).toBeInTheDocument();
-    expect(screen.getByText("Payroll Status (This Month)")).toBeInTheDocument();
+    expect(screen.getByText("Coming up")).toBeInTheDocument();
+    expect(await screen.findByTestId("coming-up-amc")).toBeInTheDocument();
+    expect(screen.getByTestId("coming-up-payroll")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "All services" })).toBeInTheDocument();
+    // Removed: duplicates of a KPI tile, or low value on the owner's screen.
+    expect(screen.queryByText("Payments This Month")).not.toBeInTheDocument();
+    expect(screen.queryByText("Present Today")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hot leads")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Customers" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Recently added customers")).not.toBeInTheDocument();
+    expect(paymentApi.listPayments).not.toHaveBeenCalled();
   });
 
-  it("renders manager's narrower operational widget set (Attendance/AMC, not Leave/Payments/Payroll/Complaints)", async () => {
+  it("renders manager's narrower operational set (AMC in Coming up, not Leave/Payroll/Complaints)", async () => {
     useSessionStore.setState({
       user: {
         _id: "manager-1",
@@ -170,13 +174,13 @@ describe("DashboardPage — role-based widget composition", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Present Today")).toBeInTheDocument();
+    expect(await screen.findByTestId("coming-up-amc")).toBeInTheDocument();
+    expect(screen.queryByTestId("coming-up-payroll")).not.toBeInTheDocument();
+    expect(screen.queryByText("Present Today")).not.toBeInTheDocument();
     // Complaints follow complaints.* since 2026-10-23 — the old tickets grant no longer shows them.
     expect(screen.queryByText("Customer complaints")).not.toBeInTheDocument();
-    expect(screen.getByText("AMC Renewals Due")).toBeInTheDocument();
-    expect(screen.queryByText("Pending Leave Requests")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pending leave")).not.toBeInTheDocument();
     expect(screen.queryByText("Payments This Month")).not.toBeInTheDocument();
-    expect(screen.queryByText("Payroll Status (This Month)")).not.toBeInTheDocument();
   });
 
   it("renders only the Leads widgets candidate set for a sales_associate whose permissions grant leads but not customers", async () => {
@@ -192,9 +196,9 @@ describe("DashboardPage — role-based widget composition", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Leads Pipeline")).toBeInTheDocument();
-    expect(screen.queryByText("Customers Overview")).not.toBeInTheDocument();
-    expect(screen.queryByText("Recently Added Customers")).not.toBeInTheDocument();
+    expect(await screen.findByText("Leads pipeline")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Customers" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Recently added customers")).not.toBeInTheDocument();
     expect(screen.queryByText("Customer complaints")).not.toBeInTheDocument();
   });
 
@@ -211,7 +215,7 @@ describe("DashboardPage — role-based widget composition", () => {
     renderPage();
 
     expect(screen.getByText("No dashboard widgets are available for your role yet.")).toBeInTheDocument();
-    expect(screen.queryByText("Leads Pipeline")).not.toBeInTheDocument();
+    expect(screen.queryByText("Leads pipeline")).not.toBeInTheDocument();
   });
 });
 
@@ -224,7 +228,7 @@ describe("DashboardPage — permission-gating overrides role defaults", () => {
     });
     const { unmount } = renderPage();
 
-    expect(await screen.findByText(/My Services/)).toBeInTheDocument();
+    expect(await screen.findByText("My services")).toBeInTheDocument();
     unmount();
 
     // No grant: the candidate renders null. The candidate list is non-empty,
@@ -238,7 +242,7 @@ describe("DashboardPage — permission-gating overrides role defaults", () => {
     });
     renderPage();
 
-    expect(screen.queryByText(/My Services/)).not.toBeInTheDocument();
+    expect(screen.queryByText("My services")).not.toBeInTheDocument();
     expect(screen.queryByText("Couldn't load this widget")).not.toBeInTheDocument();
     expect(screen.getByText("No dashboard widgets are available for your role yet.")).toBeInTheDocument();
   });
@@ -253,7 +257,7 @@ describe("DashboardPage — permission-gating overrides role defaults", () => {
     renderPage();
 
     expect(screen.getByText("No dashboard widgets are available for your role yet.")).toBeInTheDocument();
-    expect(screen.queryByText("Leads Pipeline")).not.toBeInTheDocument();
+    expect(screen.queryByText("Leads pipeline")).not.toBeInTheDocument();
   });
 
   it("shows NO message once any candidate paints — the message and the grid are never both meaningful", async () => {
@@ -264,7 +268,7 @@ describe("DashboardPage — permission-gating overrides role defaults", () => {
     });
     renderPage();
 
-    expect(await screen.findByText(/My Services/)).toBeInTheDocument();
+    expect(await screen.findByText("My services")).toBeInTheDocument();
     expect(screen.queryByText("No dashboard widgets are available for your role yet.")).not.toBeInTheDocument();
   });
 
@@ -286,14 +290,10 @@ describe("DashboardPage — permission-gating overrides role defaults", () => {
     // so until §7.72 this was a blank page; the page now measures the grid
     // and shows the same "no widgets" message (asserted in the test below).
     await screen.findByRole("heading", { name: "Dashboard" });
-    expect(screen.queryByText("Leads Pipeline")).not.toBeInTheDocument();
-    expect(screen.queryByText("Follow-ups Due")).not.toBeInTheDocument();
-    expect(screen.queryByText("Hot Leads")).not.toBeInTheDocument();
-    expect(screen.queryByText("Customers Overview")).not.toBeInTheDocument();
-    expect(screen.queryByText("Recently Added Customers")).not.toBeInTheDocument();
-    expect(screen.queryByText("Present Today")).not.toBeInTheDocument();
+    expect(screen.queryByText("Leads pipeline")).not.toBeInTheDocument();
+    expect(screen.queryByText("Follow-ups due")).not.toBeInTheDocument();
     expect(screen.queryByText("Customer complaints")).not.toBeInTheDocument();
-    expect(screen.queryByText("AMC Renewals Due")).not.toBeInTheDocument();
+    expect(screen.queryByText("Coming up")).not.toBeInTheDocument();
     expect(leadApi.listLeads).not.toHaveBeenCalled();
     expect(customerApi.listCustomers).not.toHaveBeenCalled();
     expect(attendanceApi.getTeamAttendance).not.toHaveBeenCalled();
@@ -312,8 +312,9 @@ describe("DashboardPage — one widget failing doesn't break the others", () => 
     customerApi.listContracts.mockResolvedValue({ data: { data: [] } });
     mockOperationalWidgetsEmpty();
 
+    // A sales associate: the role whose dashboard still has Customers cards.
     useSessionStore.setState({
-      user: { _id: "admin-1", role: "admin", permissions: {} },
+      user: { _id: "sales-2", role: "sales_associate", permissions: { leads: { view: true }, customers: { view: true } } },
       isAuthenticated: true,
       isLoading: false,
     });
@@ -326,10 +327,10 @@ describe("DashboardPage — one widget failing doesn't break the others", () => 
 
     // Customers widgets, on the same page, are entirely unaffected.
     expect(await screen.findByText("Still Works Co")).toBeInTheDocument();
-    expect(screen.getByText("Customers Overview")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Customers" })).toBeInTheDocument();
   });
 
-  it("shows an inline error on the failing Complaints widget while the AMC widget on the same page still renders real data", async () => {
+  it("shows an inline error on the failing Complaints widget while the Coming up card on the same page still renders real data", async () => {
     vi.clearAllMocks();
     leadApi.listLeads.mockResolvedValue(EMPTY_LEADS);
     customerApi.listCustomers.mockResolvedValue(EMPTY_CUSTOMERS);
@@ -355,7 +356,6 @@ describe("DashboardPage — one widget failing doesn't break the others", () => 
     const errorAlerts = await screen.findAllByText("Couldn't load this widget");
     expect(errorAlerts.length).toBeGreaterThan(0);
 
-    expect(await screen.findByText("AMC Renewals Due")).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(await screen.findByText("1 due in the next 30 days")).toBeInTheDocument();
   });
 });

@@ -313,8 +313,8 @@ function MainLayout() {
                 />
               </Tooltip>
             )}
-            {/* Below sm the attendance pill needs the room; the page header repeats the title anyway. */}
-            <div className={`${user?.role !== "admin" ? "hidden sm:flex" : "flex"} min-w-0 flex-col justify-center leading-tight`} data-testid="topbar-title">
+            {/* Not on phones (owner, 2026-12-10): a truncated "D…" helps nobody, and the page header just below repeats the title. */}
+            <div className="hidden min-w-0 flex-col sm:flex justify-center leading-tight" data-testid="topbar-title">
               {current?.group && <span className="hidden text-[11px] font-semibold uppercase tracking-wider text-ink-500 sm:block">{current.group}</span>}
               <span className="truncate text-[15px] font-semibold text-ink-900">{current?.label || "Smartrays"}</span>
             </div>

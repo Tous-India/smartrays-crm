@@ -48,41 +48,44 @@ beforeEach(() => {
 });
 
 describe("TeamServicesWidget", () => {
-  it("groups open items by assignee, most urgent group first, flags overdue, and labels the viewer's own as You", async () => {
+  it("lists open items most urgent first, one row each, with who has it, and flags overdue", async () => {
     renderWidget();
 
     await screen.findByText("Sunita overdue");
     expect(serviceApi.listServices).toHaveBeenCalledWith({ status: "todo" });
-    expect(screen.getByText("Team Services · 4 open")).toBeInTheDocument();
-    expect(screen.getByText("1 overdue")).toBeInTheDocument();
+    expect(screen.getByText("Team services")).toBeInTheDocument();
+    expect(screen.getByText("4 open · 1 overdue")).toBeInTheDocument();
 
-    // Groups render in urgency order: Sunita (has the overdue), then the
-    // manager's own (due soon), then Ramesh (undated).
-    const groups = ["emp-2", "mgr-1", "emp-1"].map((id) => screen.getByTestId(`team-services-${id}`));
-    const order = groups.map((group) => group.getBoundingClientRect ? group : group);
-    expect(order.map((g) => g.getAttribute("data-testid"))).toEqual(["team-services-emp-2", "team-services-mgr-1", "team-services-emp-1"]);
+    const rows = screen.getAllByTestId("dashboard-service-row");
+    expect(rows).toHaveLength(4);
+    expect(within(rows[0]).getByText("Sunita overdue")).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/^Overdue /)).toBeInTheDocument();
+    await within(rows[0]).findByText("Sunita");
 
-    const sunita = screen.getByTestId("team-services-emp-2");
-    await within(sunita).findByText("Sunita");
-    expect(within(sunita).getByText("· 2")).toBeInTheDocument();
-    expect(within(sunita).getByText("Sunita overdue")).toHaveClass("text-danger-fg");
-    expect(within(sunita).getByText(/overdue/i, { selector: "span.shrink-0" })).toBeInTheDocument();
-
-    const mine = screen.getByTestId("team-services-mgr-1");
-    expect(within(mine).getByText("You")).toBeInTheDocument();
-    expect(within(mine).getByText("Manager's own")).toBeInTheDocument();
+    const mine = rows.find((row) => within(row).queryByText("Manager's own"));
+    expect(within(mine).getByText(/^You · due /)).toBeInTheDocument();
 
     expect(screen.getByRole("link", { name: /All services/ })).toHaveAttribute("href", "/services");
   });
 
+  it("shows at most five rows, then how many more", async () => {
+    const many = Array.from({ length: 7 }, (_, index) => ({ ...TEAM_OPEN[2], _id: `x${index}`, title: `Item ${index}` }));
+    serviceApi.listServices.mockResolvedValue({ data: { data: many } });
+    renderWidget();
+
+    await screen.findByText("Item 0");
+    expect(screen.getAllByTestId("dashboard-service-row")).toHaveLength(5);
+    expect(screen.getByText("and 2 more")).toBeInTheDocument();
+  });
+
   it("renders what the server sent — it applies no scoping of its own", async () => {
-    // An admin's list includes everyone; the same component just shows more groups.
+    // An admin's list includes everyone; the same component just shows it.
     useSessionStore.setState({ user: { _id: "admin-1", role: "admin", permissions: {} }, isAuthenticated: true, isLoading: false });
     renderWidget();
 
     await screen.findByText("Sunita overdue");
-    expect(screen.getByText("All Services · 4 open")).toBeInTheDocument();
-    expect(screen.getAllByTestId(/team-services-/)).toHaveLength(3);
+    expect(screen.getByRole("heading", { name: "All services" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("dashboard-service-row")).toHaveLength(4);
   });
 
   it("shows the empty state with no open work", async () => {

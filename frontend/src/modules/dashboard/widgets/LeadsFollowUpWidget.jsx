@@ -43,7 +43,7 @@ function LeadsFollowUpWidget() {
 
   return (
     <WidgetCard
-      title="Follow-ups Due"
+      title="Follow-ups due"
       subtitle="Calls to make"
       icon={<PhoneOutlined />}
       isLoading={isLoading}

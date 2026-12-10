@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Table, Tag, Tooltip, Space, Button, Popconfirm } from "antd";
+import { Table, Tag, Tooltip, Space, Button, Popconfirm, Skeleton } from "antd";
 import {
   ExclamationCircleFilled,
   AimOutlined,
@@ -12,6 +12,8 @@ import AttendanceTimelineBar from "./AttendanceTimelineBar";
 import GeofenceViolationBar from "./GeofenceViolationBar";
 import AttendanceLocationMapModal from "./AttendanceLocationMapModal";
 import { ATTENDANCE_STATUS_COLORS, ATTENDANCE_STATUS_LABELS } from "../constants/attendance.constants";
+import { useIsPhone } from "../../../hooks/useIsPhone";
+import { EmptyState } from "../../../components/ui/SectionCard";
 
 /**
  * Pure render of a set of Attendance records as a table — one row per day.
@@ -49,7 +51,9 @@ function AttendanceTimeline({
   teamNameByEmployeeId,
   onMarkStatus,
   onRowClick,
+  cardsOnPhone = false,
 }) {
+  const isPhone = useIsPhone();
   // §7.4g — the Geofence chip opens the map for THIS record's employee and
   // date. `LiveTrackingMap` cannot serve that: it is live-only
   // (`GET /location/live`, open shifts, today) and takes no employee/date
@@ -112,19 +116,7 @@ function AttendanceTimeline({
     {
       title: "Status",
       dataIndex: "status",
-      render: (status, record) =>
-        record.isMissingDay ? (
-          <Tag>No record</Tag>
-        ) : (
-          <Space size={4}>
-            <Tag color={ATTENDANCE_STATUS_COLORS[status]}>{ATTENDANCE_STATUS_LABELS[status]}</Tag>
-            {record.isManuallyAdjusted && (
-              <Tooltip title="Manually adjusted by admin — not a verified self-check-in">
-                <ExclamationCircleFilled data-testid={`manual-marker-${record._id}`} className="text-warning-fg" />
-              </Tooltip>
-            )}
-          </Space>
-        ),
+      render: (status, record) => renderStatus(status, record),
     },
     // §7.4h (2026-08-06) — this column is now ALWAYS rendered, because it
     // carries the only way to open the detail modal. It used to appear only
@@ -137,8 +129,27 @@ function AttendanceTimeline({
       title: "Actions",
       key: "actions",
       width: 130,
-      render: (_, record) =>
-        record.isMissingDay ? (
+      render: (_, record) => renderActions(record),
+    },
+  ];
+
+  function renderStatus(status, record) {
+    return record.isMissingDay ? (
+          <Tag>No record</Tag>
+        ) : (
+          <Space size={4}>
+            <Tag color={ATTENDANCE_STATUS_COLORS[status]}>{ATTENDANCE_STATUS_LABELS[status]}</Tag>
+            {record.isManuallyAdjusted && (
+              <Tooltip title="Manually adjusted by admin — not a verified self-check-in">
+                <ExclamationCircleFilled data-testid={`manual-marker-${record._id}`} className="text-warning-fg" />
+              </Tooltip>
+            )}
+          </Space>
+        );
+  }
+
+  function renderActions(record) {
+    return record.isMissingDay ? (
           onMarkStatus ? (
             <Space size={0}>
               <Popconfirm
@@ -180,9 +191,62 @@ function AttendanceTimeline({
               />
             </Tooltip>
           )
-        ),
-    },
-  ];
+        );
+  }
+
+  const mapModal = (
+    <AttendanceLocationMapModal
+      open={Boolean(mapRecord)}
+      record={mapRecord}
+      onCancel={() => setMapRecord(null)}
+    />
+  );
+
+  // Phone (2026-12-10): the table is ~800px wide (Timeline 260 + Geofence 200
+  // + Date/Status/Actions) and was cut off at 390. Each day becomes a card with
+  // the same pieces stacked: date and status, the timeline bar, then the
+  // geofence chip and the same row actions.
+  if (cardsOnPhone && isPhone) {
+    return (
+      <>
+        {isLoading && records.length === 0 ? (
+          <Skeleton active title={false} paragraph={{ rows: 4 }} />
+        ) : records.length === 0 ? (
+          <EmptyState compact title="No attendance records this month" />
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="attendance-cards">
+            {records.map((record) => {
+              const actions = renderActions(record);
+              return (
+                <li
+                  key={record._id}
+                  className="rounded-lg border border-ink-200 bg-white px-4 py-3"
+                  data-testid={`attendance-card-${record._id}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ink-900">{dayjs(record.date).format("ddd, DD MMM YYYY")}</span>
+                    {renderStatus(record.status, record)}
+                  </div>
+                  {!record.isMissingDay && (
+                    <div className="mt-2">
+                      <AttendanceTimelineBar record={record} />
+                    </div>
+                  )}
+                  {(!record.isMissingDay || actions) && (
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      {!record.isMissingDay ? <GeofenceViolationBar record={record} onInvestigate={setMapRecord} /> : <span />}
+                      {actions}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {mapModal}
+      </>
+    );
+  }
 
   return (
     <>
@@ -204,11 +268,7 @@ function AttendanceTimeline({
       // Status opened it too. The explicit Details action above is the only
       // route now. Keeping both would just re-create the ambiguity.
     />
-    <AttendanceLocationMapModal
-      open={Boolean(mapRecord)}
-      record={mapRecord}
-      onCancel={() => setMapRecord(null)}
-    />
+    {mapModal}
     </>
   );
 }

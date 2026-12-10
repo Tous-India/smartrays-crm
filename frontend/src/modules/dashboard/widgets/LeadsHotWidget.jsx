@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { List } from "antd";
-import { FireFilled } from "@ant-design/icons";
+import { FireFilled, FireOutlined, RightOutlined } from "@ant-design/icons";
+import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
+import { tones } from "../../../theme/tokens";
 import { usePermission } from "../../../hooks/usePermission";
 import { listLeads } from "../../lead/api/leadApi";
 import WidgetCard from "./WidgetCard";
@@ -57,26 +58,29 @@ function LeadsHotWidget() {
 
   return (
     <WidgetCard
-      title="Hot Leads"
+      title="Hot leads"
+      subtitle={!isLoading && !error ? `${hotLeads.length} marked hot` : undefined}
+      icon={<FireOutlined />}
       isLoading={isLoading}
       error={error}
       isEmpty={!isLoading && !error && hotLeads.length === 0}
       emptyDescription="No hot leads right now"
+      extra={
+        <Link to={ROUTE_PATHS.LEADS} className="inline-flex items-center gap-1 text-sm font-medium">
+          Leads <RightOutlined className="text-[10px]" />
+        </Link>
+      }
     >
-      <List
-        size="small"
-        dataSource={hotLeads.slice(0, 5)}
-        renderItem={(lead) => (
-          <List.Item>
-            {/* `style` for color, not a Tailwind className — AntD's `List`
-                sets its own text color on item content that a plain utility
-                class loses to (same issue found and fixed on the Leads
-                table/detail hot-toggle and detail drawer title). */}
-            <FireFilled className="mr-2" style={{ color: "#fa8c16" }} title="Hot lead" />
-            <Link to={`/leads/${lead._id}`}>{lead.name}</Link>
-          </List.Item>
-        )}
-      />
+      <ul className="m-0 list-none divide-y divide-ink-100 p-0">
+        {hotLeads.slice(0, 5).map((lead) => (
+          <li key={lead._id} className="flex min-w-0 items-center gap-2 py-2.5">
+            <FireFilled className="shrink-0" style={{ color: tones.orange.solid }} title="Hot lead" />
+            <Link to={`/leads/${lead._id}`} className="truncate font-medium">
+              {lead.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </WidgetCard>
   );
 }

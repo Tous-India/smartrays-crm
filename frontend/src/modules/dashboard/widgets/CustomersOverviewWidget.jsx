@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Row, Col, Statistic, Tag } from "antd";
+import { Tag } from "antd";
+import { RightOutlined, TeamOutlined } from "@ant-design/icons";
 import { usePermission } from "../../../hooks/usePermission";
 import { listCustomers, listContracts } from "../../customer/api/customerApi";
 import {
@@ -78,25 +79,29 @@ function CustomersOverviewWidget() {
   }
 
   return (
-    <WidgetCard title="Customers Overview" isLoading={isLoading} error={error} isEmpty={false}>
-      <Row gutter={16}>
-        <Col span={12}>
-          <Statistic
-            title={<span className="text-xs text-ink-500">Active Customers</span>}
-            value={activeCount}
-            valueStyle={{ fontSize: 20 }}
-          />
-        </Col>
-      </Row>
-      <div className="mt-2 flex flex-wrap gap-2">
+    <WidgetCard
+      title="Customers"
+      subtitle="Active, by contract type"
+      icon={<TeamOutlined />}
+      isLoading={isLoading}
+      error={error}
+      isEmpty={false}
+      extra={
+        <Link to={ROUTE_PATHS.CUSTOMERS} className="inline-flex items-center gap-1 text-sm font-medium">
+          All customers <RightOutlined className="text-[10px]" />
+        </Link>
+      }
+    >
+      <div className="rounded-lg bg-ink-50 px-3 py-2">
+        <div className="text-xs font-medium text-ink-600">Active customers</div>
+        <div className="text-xl font-semibold leading-7 text-ink-900 tabular-nums">{activeCount}</div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
         {CONTRACT_TYPES.map((type) => (
-          <Tag key={type} color={CONTRACT_TYPE_COLORS[type]}>
+          <Tag key={type} color={CONTRACT_TYPE_COLORS[type]} className="!m-0">
             {CONTRACT_TYPE_LABELS[type]}: {contractCounts[type] || 0}
           </Tag>
         ))}
-      </div>
-      <div className="mt-2 text-left text-sm">
-        <Link to={ROUTE_PATHS.CUSTOMERS}>View all customers →</Link>
       </div>
     </WidgetCard>
   );
