@@ -1308,3 +1308,17 @@ dashboard, leads, customers, complaints, expenses, live map, payroll, attendance
 the sidebar, no sideways scroll, no failed calls, no page errors). Public /complaint 390 and 1440 PASS. /app PASS (QR
 decodes to the page link; download is Smartrays.apk, 35,066,570 bytes). Manager and employee dashboards not run live
 (no live logins for those roles); checked locally at 1440 and 390. Screenshots kept locally only (live data).
+
+## 2026-12-10 — Deploy: sidebar uses the original colour logo
+
+- Change: the sidebar header is a white strip across the full sidebar width with the original colour logo
+  (`logo-horizontal.png`); collapsed shows the colour "S" mark (`logo-mark.png`, cropped pixel-for-pixel from the
+  same file); the phone drawer is the same. The white silhouette is no longer used anywhere in the web app.
+  Other places checked: login, /app, public complaint pages and the app's header already used the colour logo;
+  no PDF or email draws a logo. No place needed the white version.
+- Rollback target (live before this deploy): `smartrays-lpgegecym-smartrays.vercel.app`
+  → `npx vercel rollback smartrays-lpgegecym-smartrays.vercel.app --scope smartrays`
+- Deployed: 8cd918e as `smartrays-maue978j4` (bundle `index-CVcgNDdx.js`).
+- Local check 1440/1024 expanded + collapsed, 390 drawer: `_advisor/screenshots/sidebar-logo/`.
+- Live smoke, view only: admin pages at 1440 and 390 PASS with the colour logo in the sidebar; live map tab PASS;
+  public /complaint PASS; /app PASS (QR, download 35,066,570 bytes).
