@@ -8,6 +8,8 @@ import TextField from "../../../components/TextField";
 import LinkText from "../../../components/LinkText";
 import ErrorBanner from "../../../components/ErrorBanner";
 import { approveLeave, declineLeave } from "../api/teamApi";
+import ConfirmSheet from "../../../components/ConfirmSheet";
+import LeaveApprovalPreview from "./LeaveApprovalPreview";
 import { formatLeaveSpan, statusLabel, statusTone, typeLabel } from "../../leave/leave.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
@@ -29,8 +31,11 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
   // at the top of a long list the refusal was off-screen and nothing seemed
   // to happen).
   const [error, setError] = useState(null);
+  // 2026-12-10: Approve asks first, with the paid/unpaid outcome (pay depends on it).
+  const [asking, setAsking] = useState(null); // the leave
 
   async function decide(key, action) {
+    setAsking(null);
     setBusy(key);
     setError(null);
     try {
@@ -75,7 +80,7 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
                   <PrimaryButton
                     title={t("Approve")}
                     icon="checkmark-circle"
-                    onPress={() => decide(`approve-${leave._id}`, () => approveLeave(leave._id))}
+                    onPress={() => setAsking(leave)}
                     loading={busy === `approve-${leave._id}`}
                     disabled={!isOnline || busy !== null}
                     style={styles.button}
@@ -112,6 +117,18 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
             );
           })
         : null}
+      <ConfirmSheet
+        visible={Boolean(asking)}
+        title={t("Approve this leave?")}
+        lines={asking ? [nameById.get(String(asking.employeeId)), `${formatLeaveSpan(asking)} · ${typeLabel(asking.type)}`] : []}
+        confirmTitle={t("Yes, approve")}
+        busy={busy !== null}
+        onCancel={() => setAsking(null)}
+        onConfirm={() => decide(`approve-${asking._id}`, () => approveLeave(asking._id))}
+        testID="team-leave-confirm"
+      >
+        {asking ? <LeaveApprovalPreview leaveId={asking._id} /> : null}
+      </ConfirmSheet>
       {!canApprove && !canDecline ? <Text style={[typography.small, styles.footnote]}>{t("Approvals are made on the web.")}</Text> : null}
     </>
   );

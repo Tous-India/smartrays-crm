@@ -22,6 +22,7 @@ import work from "./work";
 import update from "./update";
 import sales from "./sales";
 import money from "./money";
+import office from "./office";
 
 export default {
   ...common,
@@ -43,4 +44,5 @@ export default {
   ...update,
   ...sales,
   ...money,
+  ...office,
 };

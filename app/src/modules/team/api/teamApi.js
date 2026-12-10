@@ -51,3 +51,16 @@ export function createService(payload) {
 export function updateService(serviceId, payload) {
   return apiClient.patch(`${API_PATHS.SERVICES}/${serviceId}`, payload);
 }
+
+/**
+ * `GET /leave/:id/approval-preview` (2026-12-10) — would approving use the
+ * month's one free paid day? `{ willBePaid, days, type }`. Read only.
+ */
+export function getLeaveApprovalPreview(leaveId) {
+  return apiClient.get(`${API_PATHS.LEAVE}/${leaveId}/approval-preview`);
+}
+
+/** `GET /leave?scope=all` — everyone's requests (leave.view_all). */
+export function listAllLeaves() {
+  return apiClient.get(API_PATHS.LEAVE, { params: { scope: "all" } });
+}

@@ -64,7 +64,7 @@ test("WhatsApp links add India's code to a 10-digit mobile; follow-ups past thei
 });
 
 test("Home shows only the CRM tiles this person may open", async () => {
-  expect(visibleShortcuts({ leads: { view: true } }).map((s) => s.key)).toEqual(["leads"]);
+  expect(visibleShortcuts({ leads: { view: true } }).map((s) => s.key)).toEqual(["leads", "reports"]);
   expect(visibleShortcuts({ complaints: { assign: true }, services: { create: true } }).map((s) => s.key)).toEqual(["complaints", "visits"]);
   expect(visibleShortcuts({}).length).toBe(0);
   const onOpen = jest.fn();

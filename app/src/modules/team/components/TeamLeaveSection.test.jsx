@@ -1,8 +1,8 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import TeamLeaveSection from "./TeamLeaveSection";
-import { approveLeave, declineLeave } from "../api/teamApi";
+import { approveLeave, declineLeave, getLeaveApprovalPreview } from "../api/teamApi";
 
-jest.mock("../api/teamApi", () => ({ approveLeave: jest.fn(), declineLeave: jest.fn() }));
+jest.mock("../api/teamApi", () => ({ approveLeave: jest.fn(), declineLeave: jest.fn(), getLeaveApprovalPreview: jest.fn() }));
 
 /**
  * Leave decisions in the app (2026-10-23, owner's brief: "leave apply /
@@ -17,7 +17,10 @@ const leaves = { data: LEAVES, isLoading: false, error: null, refetch: jest.fn((
 const nameById = new Map([["e1", "Deepak Yadav"], ["e2", "Ritu Chauhan"]]);
 const ok = () => Promise.resolve({ data: { data: {} } });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  getLeaveApprovalPreview.mockResolvedValue({ data: { data: { willBePaid: true, days: 1, type: "unpaid" } } });
+});
 
 test("approve a pending request; decided ones have no buttons", async () => {
   approveLeave.mockImplementation(ok);
@@ -25,6 +28,11 @@ test("approve a pending request; decided ones have no buttons", async () => {
 
   expect(screen.queryByTestId("team-leave-approve-l2")).toBeNull();
   await fireEvent.press(screen.getByTestId("team-leave-approve-l1"));
+  // 2026-12-10: it asks first, saying whether the day will be paid.
+  expect(approveLeave).not.toHaveBeenCalled();
+  await waitFor(() => expect(screen.getByText("Recorded as Paid: this uses their one free paid day for the month.")).toBeTruthy());
+  expect(getLeaveApprovalPreview).toHaveBeenCalledWith("l1");
+  await fireEvent.press(screen.getByTestId("team-leave-confirm-yes"));
   await waitFor(() => expect(approveLeave).toHaveBeenCalledWith("l1"));
   expect(leaves.refetch).toHaveBeenCalled();
 });
@@ -54,6 +62,7 @@ test("a refusal is shown in the row that was decided, in the server's words", as
   const screen = await render(<TeamLeaveSection leaves={leaves} nameById={nameById} canApprove canDecline isOnline />);
 
   await fireEvent.press(screen.getByTestId("team-leave-approve-l1"));
+  await fireEvent.press(screen.getByTestId("team-leave-confirm-yes"));
 
   await waitFor(() => expect(screen.getByTestId("team-leave-error-l1")).toBeTruthy());
   expect(screen.getByText("This employee has already used their one paid leave for this month.")).toBeTruthy();

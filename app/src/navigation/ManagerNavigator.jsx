@@ -21,6 +21,11 @@ import SiteVisitDetailScreen from "../modules/visits/screens/SiteVisitDetailScre
 import PaymentsScreen from "../modules/money/screens/PaymentsScreen";
 import ExpensesOfficeScreen from "../modules/money/screens/ExpensesOfficeScreen";
 import MoneyScreen from "../modules/money/screens/MoneyScreen";
+import AttendanceOfficeScreen from "../modules/office/screens/AttendanceOfficeScreen";
+import LeaveApprovalsScreen from "../modules/office/screens/LeaveApprovalsScreen";
+import PayrollScreen from "../modules/office/screens/PayrollScreen";
+import PayrollMonthScreen from "../modules/office/screens/PayrollMonthScreen";
+import ReportsScreen from "../modules/office/screens/ReportsScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -64,6 +69,11 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.PAYMENTS} component={PaymentsScreen} />
       <Stack.Screen name={SCREENS.EXPENSES_OFFICE} component={ExpensesOfficeScreen} />
       <Stack.Screen name={SCREENS.MONEY} component={MoneyScreen} />
+      <Stack.Screen name={SCREENS.ATTENDANCE_OFFICE} component={AttendanceOfficeScreen} />
+      <Stack.Screen name={SCREENS.LEAVE_APPROVALS} component={LeaveApprovalsScreen} />
+      <Stack.Screen name={SCREENS.PAYROLL_OFFICE} component={PayrollScreen} />
+      <Stack.Screen name={SCREENS.PAYROLL_MONTH} component={PayrollMonthScreen} />
+      <Stack.Screen name={SCREENS.REPORTS} component={ReportsScreen} />
     </Stack.Navigator>
   );
 }

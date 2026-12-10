@@ -66,6 +66,12 @@ export const SCREENS = {
   PAYMENTS: "Payments",
   EXPENSES_OFFICE: "ExpensesOffice",
   MONEY: "Money",
+  // Attendance, leave, payroll and reports for the office (2026-12-10, phase E).
+  ATTENDANCE_OFFICE: "AttendanceOffice",
+  LEAVE_APPROVALS: "LeaveApprovals",
+  PAYROLL_OFFICE: "PayrollOffice",
+  PAYROLL_MONTH: "PayrollMonth",
+  REPORTS: "Reports",
 };
 
 /** What the capture screen is for — its `mode` route param. */

@@ -44,6 +44,18 @@ export const SHORTCUTS = [
     screen: SCREENS.MONEY,
     allowed: (p) => can(p, "expenses", "view_all") && can(p, "payments", "view"),
   },
+  // People (phase E).
+  { key: "attendance", label: markT("Attendance"), icon: "time", tone: "success", screen: SCREENS.ATTENDANCE_OFFICE, allowed: (p) => canAny(p, "attendance", ["view_team", "view_all"]) },
+  { key: "leave", label: markT("Leave requests"), icon: "calendar", tone: "accent", screen: SCREENS.LEAVE_APPROVALS, allowed: (p) => canAny(p, "leave", ["view_team", "view_all"]) },
+  { key: "payroll", label: markT("Payroll"), icon: "cash", tone: "orange", screen: SCREENS.PAYROLL_OFFICE, allowed: (p) => can(p, "payroll", "run") },
+  {
+    key: "reports",
+    label: markT("Reports"),
+    icon: "bar-chart",
+    tone: "progress",
+    screen: SCREENS.REPORTS,
+    allowed: (p) => can(p, "leads", "view") || canAny(p, "attendance", ["view_team", "view_all"]),
+  },
 ];
 
 export function visibleShortcuts(permissions) {
