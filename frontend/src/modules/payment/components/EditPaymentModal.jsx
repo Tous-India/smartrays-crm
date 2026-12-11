@@ -73,7 +73,7 @@ function EditPaymentModal({ open, payment, onCancel, onSubmit, isSubmitting, use
           </Col>
           <Col xs={24} md={12}>
             <Form.Item label="Date" name="date" rules={[{ required: true, message: "Date is required" }]}>
-              <DatePicker showTime={{ format: "h:mm A", use12Hours: true }} format="DD MMM YYYY, h:mm A" style={{ width: "100%" }} />
+              <DatePicker showTime={{ format: "h:mm A", use12Hours: true }} format="DD MMM YYYY, h:mm A" needConfirm={false} style={{ width: "100%" }} />
             </Form.Item>
           </Col>
         </Row>

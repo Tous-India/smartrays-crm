@@ -53,7 +53,7 @@ function LogCallModal({ open, onCancel, onSubmit, isSubmitting }) {
           name="calledAt"
           rules={[{ required: true, message: "Call date/time is required" }]}
         >
-          <DatePicker showTime style={{ width: "100%" }} />
+          <DatePicker showTime needConfirm={false} style={{ width: "100%" }} />
         </Form.Item>
 
         <Form.Item label="Duration (minutes)" name="durationMinutes">
