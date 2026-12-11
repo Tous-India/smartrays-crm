@@ -16,6 +16,7 @@ import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { getService, setServiceStatus, setSubtaskDone } from "../api/serviceApi";
 import { findVisitForService } from "../../visits/api/visitApi";
 import VisitPanel from "../../visits/components/VisitPanel";
+import { surveyTargetOfVisit } from "../../survey/survey.utils";
 import useSessionStore from "../../../store/sessionStore";
 import { SERVICE_STATUS, isOverdue } from "../services.utils";
 import { formatDate } from "../../../utils/date.utils";
@@ -158,6 +159,7 @@ function ServiceDetailScreen({ navigation, route }) {
               isOnline={isOnline}
               onChanged={refreshAll}
               onTakePhoto={() => navigation.navigate(SCREENS.VISIT_PHOTO, { visitId: siteVisit._id })}
+              onFillSurvey={surveyTargetOfVisit(siteVisit) ? () => navigation.navigate(SCREENS.SITE_SURVEY, { visitId: siteVisit._id, ...surveyTargetOfVisit(siteVisit) }) : undefined}
             />
           ) : null}
 

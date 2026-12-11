@@ -33,6 +33,8 @@ const APP_FILES = [
   "modules/visit/visit.controller.js",
   "modules/visit/visit.routes.js",
   "modules/visit/visit.service.js",
+  "modules/siteSurvey/siteSurvey.routes.js",
+  "modules/siteSurvey/siteSurvey.service.js",
   "modules/expense/expense.routes.js",
   "modules/expense/expense.service.js",
   "modules/expense/expense.validation.js",

@@ -15,7 +15,7 @@ import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import useSessionStore from "../../../store/sessionStore";
 import { changeComplaintStatus, getComplaint, linkComplaintCustomer, saveComplaintContact, sendComplaintBack } from "../api/complaintApi";
-import { CALLBACK_LABEL, PRIORITY, STATUS_TONE, isResolved, mapsUrl, nextSteps, statusLabel, timeAgo } from "../complaints.utils";
+import { CALLBACK_LABEL, PRIORITY, STATUS_TONE, complaintSourceLabel, isResolved, mapsUrl, nextSteps, statusLabel, timeAgo } from "../complaints.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { formatDate } from "../../../utils/date.utils";
@@ -189,6 +189,11 @@ function ComplaintDetailScreen({ navigation, route }) {
 
           <Card>
             <Text style={typography.small}>{t("Sent {when}", { when: timeAgo(record.createdAt) })}</Text>
+            {complaintSourceLabel(record.complaintSource) ? (
+              <Text style={[typography.small, styles.line]} testID="complaint-source">
+                {t("Source: {source}", { source: complaintSourceLabel(record.complaintSource) })}
+              </Text>
+            ) : null}
             <Text style={[typography.body, styles.line]} testID="complaint-description">
               {record.description}
             </Text>

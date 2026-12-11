@@ -38,6 +38,13 @@ const COMPLAINT_STATUS = {
   Resolved: "ठीक हो गई",
 };
 const PRIORITY = { Low: "कम", Medium: "सामान्य", High: "ज़्यादा", Urgent: "बहुत ज़रूरी" };
+const COMPLAINT_SOURCE_WORDS = {
+  Online: "ऑनलाइन",
+  Manual: "मैनुअल",
+  "Customer call": "ग्राहक का फ़ोन",
+  "Customer filled": "ग्राहक ने भरा",
+  "Self observed": "खुद देखा",
+};
 
 const word = (map, value) => map[value] || value;
 const reasonSuffix = (reason) => (reason ? ` — ${reason}` : "");
@@ -189,6 +196,12 @@ export const PATTERNS = [
     "body",
     /^Customer complaints: (\d+) new yesterday, (\d+) not assigned, (\d+) in progress, (\d+) past their visit date\.$/,
     (m) => `शिकायतें: कल ${m[1]} नई, ${m[2]} किसी को नहीं दी गईं, ${m[3]} पर काम चल रहा है, ${m[4]} का दिन निकल गया।`,
+  ],
+  // Added by staff (2026-12-11), with how it came in — before the public form's line below.
+  [
+    "body",
+    /^New complaint (\S+) from (.+) \((Online|Manual|Customer call|Customer filled|Self observed), added by (.+?)\): (.+)$/,
+    (m) => `${m[2]} से नई शिकायत ${m[1]} (${COMPLAINT_SOURCE_WORDS[m[3]]}, ${m[4]} ने जोड़ी): ${m[5]}`,
   ],
   ["body", /^New complaint (\S+) from (.+?): (.+)$/, (m) => `${m[2]} से नई शिकायत ${m[1]}: ${m[3]}`],
 

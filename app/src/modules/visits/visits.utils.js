@@ -19,6 +19,27 @@ export function visitStatusLabel(status) {
   return VISIT_STATUS_LABEL[status] ? t(VISIT_STATUS_LABEL[status]) : status;
 }
 
+/**
+ * Visits for a lead (2026-12-11): the server sends `kind` ("lead" |
+ * "customer") and `target` { kind, _id, name, phone }. A lead visit still
+ * fills `customer` with the lead's name and `_id: null` — so never open a
+ * customer page from `customer._id` without checking this first.
+ */
+export function isLeadVisit(visit) {
+  return visit?.kind === "lead" || visit?.target?.kind === "lead" || Boolean(visit?.lead?._id);
+}
+
+/** Who the visit is for — the lead's or the customer's name. */
+export function visitTargetName(visit) {
+  return visit?.target?.name || visit?.customer?.companyName || visit?.lead?.companyName || visit?.lead?.name || null;
+}
+
+export function visitTargetPhone(visit) {
+  return visit?.target?.phone || visit?.customer?.phone || visit?.lead?.phone || null;
+}
+
+export const NEW_LEAD_TAG = markT("New lead / नया लीड");
+
 // The web's visit colours (theme/status.js), shared since the 2026-12-10 redesign.
 export const VISIT_STATUS_TONE = STATUS_TONES.visit;
 

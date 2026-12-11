@@ -39,6 +39,8 @@ export const API_PATHS = {
   PAYMENTS: "/payments",
   // Project money, read only (2026-12-11, owner Part 3).
   PROJECTS: "/projects",
+  // Site surveys (2026-12-11), filled after a visit.
+  SITE_SURVEYS: "/site-surveys",
 };
 
 /** The header the trusted-device token travels in (the web uses a cookie). */

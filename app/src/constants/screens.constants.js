@@ -75,6 +75,10 @@ export const SCREENS = {
   PAYROLL_OFFICE: "PayrollOffice",
   PAYROLL_MONTH: "PayrollMonth",
   REPORTS: "Reports",
+  // Site survey (2026-12-11): filled after a visit; also from a lead or customer.
+  SITE_SURVEY: "SiteSurvey",
+  // New complaint from the staff side (2026-12-11): admin and the Service department.
+  NEW_COMPLAINT: "NewComplaint",
 };
 
 /** What the capture screen is for — its `mode` route param. */

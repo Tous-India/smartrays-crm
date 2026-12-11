@@ -4,10 +4,14 @@ import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
+import LinkText from "../../../components/LinkText";
 import ContactButtons from "../../sales/components/ContactButtons";
 import useServerData from "../../../hooks/useServerData";
 import { getVisit } from "../api/visitApi";
-import { VISIT_STATUS_TONE, plainDistance, visitStatusLabel } from "../visits.utils";
+import { NEW_LEAD_TAG, VISIT_STATUS_TONE, isLeadVisit, plainDistance, visitStatusLabel, visitTargetName, visitTargetPhone } from "../visits.utils";
+import { surveyTargetOfVisit } from "../../survey/survey.utils";
+import PrimaryButton from "../../../components/PrimaryButton";
+import { SCREENS } from "../../../constants/screens.constants";
 import { formatDate, formatTime } from "../../../utils/date.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
 import { INK, TONES } from "../../../theme/tones";
@@ -33,6 +37,11 @@ function SiteVisitDetailScreen({ route, navigation }) {
     );
   }
 
+  // A lead visit's `customer._id` is null (2026-12-11): the lead is `target`.
+  const isLead = isLeadVisit(record);
+  const targetId = record.target?._id || (isLead ? record.lead?._id : record.customer?._id) || null;
+  const surveyTarget = surveyTargetOfVisit(record);
+
   const step = (evidence) =>
     evidence?.at
       ? `${formatTime(evidence.at)}${evidence.distanceMeters !== undefined && evidence.distanceMeters !== null ? ` · ${t("{distance} from the site", { distance: plainDistance(evidence.distanceMeters) })}` : ""}`
@@ -51,11 +60,34 @@ function SiteVisitDetailScreen({ route, navigation }) {
 
   return (
     <Screen onRefresh={visit.refetch} refreshing={visit.isRefreshing} testID="site-visit-detail-screen">
-      <ScreenHeader title={record.customer?.companyName || t("Site visit")} subtitle={t("Site visit")} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={visitTargetName(record) || t("Site visit")} subtitle={t("Site visit")} onBack={() => navigation.goBack()} />
       <Card>
-        <StatusPill label={visitStatusLabel(record.status)} tone={VISIT_STATUS_TONE[record.status]} testID="site-visit-status" />
-        <ContactButtons phone={record.customer?.phone} testID="site-visit" />
+        <View style={styles.pills}>
+          <StatusPill label={visitStatusLabel(record.status)} tone={VISIT_STATUS_TONE[record.status]} testID="site-visit-status" />
+          {isLead ? <StatusPill label={t(NEW_LEAD_TAG)} tone="info" testID="site-visit-lead" /> : null}
+        </View>
+        <ContactButtons phone={visitTargetPhone(record)} testID="site-visit" />
+        {targetId ? (
+          <LinkText
+            title={isLead ? t("Open the lead") : t("Open the customer")}
+            onPress={() =>
+              isLead ? navigation.navigate(SCREENS.LEAD_DETAIL, { leadId: String(targetId) }) : navigation.navigate(SCREENS.CUSTOMER_DETAIL, { customerId: String(targetId) })
+            }
+            testID="site-visit-open-target"
+          />
+        ) : null}
       </Card>
+
+      {record.completion?.at && surveyTarget ? (
+        <PrimaryButton
+          title={t("Fill site survey")}
+          icon="clipboard"
+          size="large"
+          onPress={() => navigation.navigate(SCREENS.SITE_SURVEY, { visitId: record._id, ...surveyTarget })}
+          style={styles.survey}
+          testID="site-visit-survey"
+        />
+      ) : null}
       <Card>
         {rows.map(([label, value]) => (
           <View key={label} style={styles.detail}>
@@ -91,6 +123,8 @@ function SiteVisitDetailScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  survey: { marginBottom: spacing.md },
   detail: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
   label: { color: colors.textSecondary },
   value: { marginTop: 2 },

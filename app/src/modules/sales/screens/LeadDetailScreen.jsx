@@ -11,6 +11,7 @@ import BottomSheet from "../../../components/BottomSheet";
 import PrimaryButton from "../../../components/PrimaryButton";
 import ChoiceChips from "../../../components/ChoiceChips";
 import ContactButtons from "../components/ContactButtons";
+import SurveyList from "../../survey/components/SurveyList";
 import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { changeLeadStatus, getLead, listLeadCalls, logLeadCall, toggleLeadHot } from "../api/salesApi";
@@ -193,6 +194,8 @@ function LeadDetailScreen({ route, navigation }) {
           </View>
         ) : null}
       </Card>
+
+      <SurveyList target={{ leadId, name: record.name, phone: record.phone, address: record.siteAddress }} navigation={navigation} testID="lead-surveys" />
 
       <Text style={[typography.label, styles.section]}>{t("Calls")}</Text>
       <ListState
