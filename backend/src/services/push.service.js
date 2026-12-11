@@ -132,6 +132,10 @@ const PRESENTATION = {
   expense_approved: { title: "Expense approved", channelId: CHANNELS.GENERAL },
   expense_rejected: { title: "Expense rejected", channelId: CHANNELS.GENERAL },
   expense_paid_back: { title: "Expense paid back", channelId: CHANNELS.GENERAL },
+  // 2026-12-11 (owner, Parts 3 and 4): money due on a project, AMC renewal, warranty ending.
+  project_payment_due: { title: "Payment due", channelId: CHANNELS.REMINDERS },
+  amc_renewal_due: { title: "AMC renewal due", channelId: CHANNELS.REMINDERS },
+  warranty_ending: { title: "Warranty ending", channelId: CHANNELS.REMINDERS },
 };
 
 export function presentationFor(type) {
