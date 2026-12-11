@@ -8,7 +8,7 @@ import { LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { usePermission } from "../../../hooks/usePermission";
 import { listVisits } from "../api/visitApi";
-import { VISIT_STATUS, explainVisit } from "../constants/visit.constants";
+import { VISIT_STATUS, explainVisit, isLeadVisit, visitTargetName } from "../constants/visit.constants";
 import VisitDetailDrawer from "./VisitDetailDrawer";
 import AssignVisitModal from "./AssignVisitModal";
 
@@ -106,7 +106,8 @@ function VisitsPage() {
               >
                 <div className="min-w-0">
                   <div className="font-semibold text-ink-900">
-                    {visit.assignee.name} · {visit.customer.companyName}
+                    {visit.assignee.name} · {visitTargetName(visit)}
+                    {isLeadVisit(visit) && <Tag className="ml-2 align-middle">New lead</Tag>}
                   </div>
                   <div className="text-ink-600">{visit.purpose}{visit.siteAddress ? ` · ${visit.siteAddress}` : ""}</div>
                   <div className="text-sm text-ink-500">{explainVisit(visit)}</div>

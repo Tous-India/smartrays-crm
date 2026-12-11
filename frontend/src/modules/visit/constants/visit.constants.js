@@ -47,3 +47,13 @@ export const VISIT_MAP_COLORS = {
   done: tones.success.solid,
   photo: tones.teal.solid,
 };
+
+// Who a visit is for (11 Dec 2026): an existing customer or a new lead.
+// Older answers (and old visits) only carry `customer`, so fall back to it.
+export function visitTargetName(visit) {
+  return visit.target?.name ?? visit.customer?.companyName ?? "—";
+}
+
+export function isLeadVisit(visit) {
+  return visit.kind === "lead" || visit.target?.kind === "lead";
+}

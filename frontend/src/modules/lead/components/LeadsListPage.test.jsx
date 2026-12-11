@@ -123,9 +123,9 @@ describe("LeadsListPage — Table view", () => {
     const row = (await screen.findByText("Jane Doe")).closest("tr");
     const statusSelect = within(row).getByTitle("New");
     await userEvent.click(statusSelect);
-    await userEvent.click(await screen.findByTitle("Lost"));
+    await userEvent.click(await screen.findByTitle("Not eligible"));
 
-    expect(await screen.findByText('Mark "Jane Doe" as Lost')).toBeInTheDocument();
+    expect(await screen.findByText('Mark "Jane Doe" as Not eligible')).toBeInTheDocument();
     expect(leadApi.changeLeadStatus).not.toHaveBeenCalled();
   });
 

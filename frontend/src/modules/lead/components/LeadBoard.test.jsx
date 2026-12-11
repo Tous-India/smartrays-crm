@@ -29,7 +29,7 @@ describe("LeadBoard", () => {
   it("renders a column per pipeline stage", () => {
     renderBoard();
 
-    ["New", "Contacted", "Qualified", "Proposal Sent", "Negotiation", "Won", "Lost"].forEach(
+    ["New", "Contacted", "Qualified", "Proposal Sent", "Negotiation", "Won", "Not eligible"].forEach(
       (columnTitle) => {
         expect(screen.getByText(columnTitle)).toBeInTheDocument();
       }

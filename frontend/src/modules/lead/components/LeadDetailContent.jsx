@@ -20,6 +20,7 @@ import {
   CONNECTION_TYPE_LABELS,
   SITE_SURVEY_STATUS_LABELS,
   LEAD_STATUS_PASTEL_COLORS,
+  LEAD_STATUS_LABELS,
 } from "../constants/lead.constants";
 
 import { buildActivityTimeline } from "../utils/buildActivityTimeline";
@@ -137,7 +138,7 @@ function LeadDetailContent({
               }
               onClick={onLost}
             >
-              Lost
+              {LEAD_STATUS_LABELS.lost}
             </Button>
           </PermissionGate>
           <PermissionGate module="leads" action="edit">

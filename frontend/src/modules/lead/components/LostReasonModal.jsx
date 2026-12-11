@@ -27,21 +27,21 @@ function LostReasonModal({ open, leadName, onCancel, onConfirm, isSubmitting }) 
 
   return (
     <Modal
-      title={`Mark "${leadName}" as Lost`}
+      title={`Mark "${leadName}" as Not eligible`}
       open={open}
       onOk={handleOk}
       onCancel={handleCancel}
       confirmLoading={isSubmitting}
-      okText="Mark as Lost"
+      okText="Mark as Not eligible"
       okButtonProps={{ danger: true }}
     >
       <Form form={form} layout="vertical">
         <Form.Item
           label="Reason"
           name="lostReason"
-          rules={[{ required: true, message: "A reason is required to mark a lead as lost" }]}
+          rules={[{ required: true, message: "Please write why this lead is not eligible" }]}
         >
-          <Input.TextArea rows={3} placeholder="Why was this lead lost?" />
+          <Input.TextArea rows={3} placeholder="Why is this lead not eligible?" />
         </Form.Item>
       </Form>
     </Modal>

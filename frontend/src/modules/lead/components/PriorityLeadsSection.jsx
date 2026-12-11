@@ -191,12 +191,12 @@ function PriorityLeadsSection({
                         }}
                       />
                     </Tooltip>
-                    <Tooltip title="Lost">
+                    <Tooltip title="Not eligible">
                       <Button
                         type="text"
                         size="small"
                         icon={<CloseCircleOutlined />}
-                        aria-label="Lost"
+                        aria-label="Not eligible"
                         onClick={(event) => {
                           event.stopPropagation();
                           onRequestStatusChange(lead, "lost");

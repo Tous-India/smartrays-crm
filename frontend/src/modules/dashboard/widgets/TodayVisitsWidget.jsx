@@ -65,7 +65,7 @@ function TodayVisitsWidget() {
           <li key={visit._id} className="flex items-center justify-between gap-3 py-2.5" data-testid="dashboard-visit-row">
             <div className="min-w-0">
               <Link to={`${ROUTE_PATHS.VISITS}/${visit._id}`} className="block truncate font-medium">
-                {visit.customer?.companyName || "Customer"}
+                {visit.target?.name || visit.customer?.companyName || "Customer"}
               </Link>
               <div className="truncate text-xs text-ink-500">{[visit.assignee?.name, visit.purpose].filter(Boolean).join(" · ")}</div>
             </div>
