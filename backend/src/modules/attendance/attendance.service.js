@@ -14,7 +14,7 @@ import ShiftReminder from "./shiftReminder.model.js";
 import LocationPing from "../location/location.model.js";
 import { untrackedWindows } from "./untrackedTime.js";
 import { getAttendanceSettings } from "./attendanceSettings.model.js";
-import { FLAG_CODES, checkInFlags, isEarlyCheckOut, lateLevelAt, photoHash, workedHours } from "./attendanceRules.js";
+import { FLAG_CODES, checkInFlags, faceFlags, isEarlyCheckOut, lateLevelAt, photoHash, workedHours } from "./attendanceRules.js";
 
 /**
  * Opens a new attendance record for "now". Rejects (403) if the requesting
@@ -71,7 +71,13 @@ export async function checkIn(requestingUser, coords, photo, meta = {}) {
   const record = await Attendance.create({
     employeeId,
     date: startOfDay(now),
-    checkIn: { time: now, coords, photoUrl: upload?.secureUrl || null, photoPublicId: upload?.publicId || null },
+    checkIn: {
+      time: now,
+      coords,
+      photoUrl: upload?.secureUrl || null,
+      photoPublicId: upload?.publicId || null,
+      ...(meta.faceCheck ? { faceCheck: meta.faceCheck } : {}),
+    },
     // The check-in moment itself counts as the first "proof of life" —
     // see applyConnectivityGapIfNeeded.
     lastHeartbeatAt: now,
@@ -187,7 +193,16 @@ export async function checkOut(requestingUser, coords, photo, meta = {}) {
     coords,
     photoUrl: upload?.secureUrl || null,
     photoPublicId: upload?.publicId || null,
+    ...(meta.faceCheck ? { faceCheck: meta.faceCheck } : {}),
   };
+
+  // The check-out selfie's face count (flag only, never blocks): onto the
+  // same Suspicious list as the check-in's flags.
+  const checkOutFaceFlags = faceFlags({ faces: meta.faceCount, now, when: "check-out" });
+  if (checkOutFaceFlags.length) {
+    openRecord.flags = [...(openRecord.flags || []), ...checkOutFaceFlags];
+  }
+
   await settleWorkingHours(openRecord);
 
   // Owner, 2026-12-11: before 8.5 hours a reason is asked; the admin decides

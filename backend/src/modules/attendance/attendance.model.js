@@ -27,6 +27,19 @@ const ATTENDANCE_STATUSES = ["present", "absent", "half_day", "on_leave"];
 // state with no leave record behind it.
 const MARKABLE_STATUSES = ["absent", "half_day", "present"];
 
+// "Face check" on a check-in / check-out selfie (owner, 2026-12-11: free
+// on-device Google ML Kit, flag only, never block). `faces` is how many faces
+// ML Kit found when `checked`; `reason` says why it could not run otherwise.
+// It is a count, never an identity: nothing here says WHO is in the photo.
+const faceCheckSchema = new mongoose.Schema(
+  {
+    checked: { type: Boolean, required: true },
+    faces: { type: Number, min: 0 },
+    reason: { type: String, trim: true },
+  },
+  { _id: false }
+);
+
 const attendanceSchema = new mongoose.Schema(
   {
     employeeId: {
@@ -67,6 +80,9 @@ const attendanceSchema = new mongoose.Schema(
       // legitimate use for this value. The cron explicitly re-selects it
       // (`.select("+checkIn.photoPublicId +checkOut.photoPublicId")`).
       photoPublicId: { type: String, select: false },
+      // The app's on-device face count for this selfie (2026-12-11). Optional,
+      // no default: older records and older apps simply have none.
+      faceCheck: { type: faceCheckSchema, default: undefined },
     },
     checkOut: {
       time: { type: Date, default: null },
@@ -77,6 +93,7 @@ const attendanceSchema = new mongoose.Schema(
       },
       photoUrl: String,
       photoPublicId: { type: String, select: false },
+      faceCheck: { type: faceCheckSchema, default: undefined },
     },
     // Break In/Out (2026-07-31, §7.4c) — a single break per shift, not an
     // array (confirmed decision): this models "the one break" a shift gets,

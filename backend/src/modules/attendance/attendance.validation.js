@@ -61,11 +61,62 @@ function validatePhotoPresence(req) {
   }
 }
 
+export const MAX_FACE_COUNT = 50;
+const FACE_CHECK_REASON_MAX = 60;
+
+/**
+ * The app's on-device face count (owner, 2026-12-11: "face check at check-in
+ * ... flag only, never block"). Optional: `{ faces, checked: true }` or
+ * `{ checked: false, reason }`, JSON-stringified in a multipart body like
+ * `coords`. Anything else — absent, unparsable, wrong shape — is IGNORED
+ * (returns undefined), never a 400: it is supporting evidence for the admin,
+ * so a malformed value must not cost the employee a check-in, and an older
+ * app that sends none keeps working exactly as before.
+ */
+export function normalizeFaceCheck(raw) {
+  let value = raw;
+
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+
+  if (value.checked === true) {
+    const { faces } = value;
+    return Number.isInteger(faces) && faces >= 0 && faces <= MAX_FACE_COUNT ? { checked: true, faces } : undefined;
+  }
+
+  if (value.checked === false) {
+    const reason = typeof value.reason === "string" ? value.reason.trim().slice(0, FACE_CHECK_REASON_MAX) : "";
+    return reason ? { checked: false, reason } : { checked: false };
+  }
+
+  return undefined;
+}
+
+function applyFaceCheck(req) {
+  const faceCheck = normalizeFaceCheck(req.body.faceCheck);
+
+  if (faceCheck) {
+    req.body.faceCheck = faceCheck;
+  } else {
+    delete req.body.faceCheck;
+  }
+}
+
 export function validateCheckInInput(req, res, next) {
   const coords = extractCoords(req);
   validateCoords(coords);
   validatePhotoPresence(req);
   req.body.coords = coords;
+  applyFaceCheck(req);
   next();
 }
 
@@ -74,6 +125,7 @@ export function validateCheckOutInput(req, res, next) {
   validateCoords(coords);
   validatePhotoPresence(req);
   req.body.coords = coords;
+  applyFaceCheck(req);
   next();
 }
 
