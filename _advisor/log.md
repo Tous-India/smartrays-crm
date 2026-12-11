@@ -52,6 +52,77 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
   `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (e.g. `Smartrays <no-reply@smartrayssolutions.com>`).
   Options: (a) **Gmail App Password**: host `smtp.gmail.com`, port `587`, user = the Gmail address, password = a 16-letter App Password (needs 2-Step Verification on that Google account); free, about 500 emails/day, "from" must be that Gmail address. (b) **Brevo** (free 300/day) or **Resend** (free 3,000/month, 100/day): verify the smartrayssolutions.com domain (DNS records), then use their SMTP host/port/user/key; better delivery and a proper no-reply address.
 <!-- MORNING-SUMMARY-END -->
+## PART 1 — ATTENDANCE (owner's brief, 11 Dec 2026) — LIVE — REPORT (READ THIS FIRST) — STOPPED, waiting for "next"
+
+**Status:** built and tested; commits 61cad67 (backend), 0a354a9 (web + app), 75a38b5 (APK 2.1, phone-reset fix) on `ui-redesign-2026-12`. main untouched.
+**Deploy (11 Dec, ~12:45–13:00 IST, from clean `git archive` exports of 75a38b5):** backend `smartrays-crm-backend-dj45qcsx6` · web `smartrays-bfyc5mc2c` (crm.smartrayssolutions.com) with **APK 2.1 (build 12)** on /app: arm64 35,227,358 bytes sha256 745c2ed0…, armeabi-v7a 27,460,488 bytes; signer 6e01758e…, Firebase id inside, API host smartrays-crm-backend.vercel.app. Copy: `app/dist/Smartrays-2.1.apk`.
+**Vercel token:** used only inside commands (masked in output), file DELETED after the web deploy and confirmed gone (the file had arrived as `vercel-token.txt.docx`; it was plain text).
+
+**Data safety:** 0 writes to existing leads, customers, payments, expenses. How verified: `git diff de46854..HEAD` touches no lead, customer, payment or expense file; no added line calls create/update/save/delete on those models; no migration or seed script was added or run. The only live reads were GETs (view-only checks; every non-GET is failed in the browser before it leaves). No live data migration was needed for Part 1: every new field is optional with a safe default, so old records work as they are.
+
+**1. Check-in not showing in the CRM (bug)**
+- What the live records show (read only): the only December check-in was "Testing User 2" on 10 Dec, 16:36 IST. It was saved correctly (photo + location). That account was then deactivated and deleted while still checked in, so its shift stayed open forever and the Live Map counted 1 person at work who no longer exists.
+- Himanshu Rajput gave location consent in the app on 10 Dec (17:02 IST) but no check-in request from him ever reached the server.
+- Fixed: deactivating someone who is checked in now closes their shift (at their last sign of life), and the Live Map / "at work" count ignores removed or inactive people. Tests added for both.
+- Not proven: if a real employee saw "checked in" on the phone but nothing reached the server, I need the name and the time to look further (request logs need a Vercel token).
+
+**2. Department and work type**
+- Each user now has Department (Projects / Sales / Service / Accounts) and Work type (Office / Field, default Field), set on the user form (new and edit). No users were created or changed.
+- WAITING FOR OWNER: set Jyoti → Sales + Office, Himanshu → Accounts + Office, and everyone else's department, in Users → Edit. (I do not write live data.)
+
+**3. Timing**
+- Server time only. On time up to 10:00; 10:01–10:05 Orange (reason asked); from 10:06 Red (reason required; admins get a "Late check-in" notification with the reason).
+- Web and app (APK 2.1) ask for the reason on the check-in screen after 10:00 and will not check in without it.
+- OFFICE staff outside the office circle: flagged, not blocked. FIELD staff: anywhere, photo + location as before.
+- WAITING FOR OWNER: set the office location once (Attendance → Today → Office location: latitude, longitude, allowed distance). Until then no "outside office" flag can be raised.
+
+**4. Late deduction (only lates the admin confirms)**
+- Attendance → "Lates & early": each late with Confirm / Ignore; per month 0–2 nothing, 3 = ½ day, 4 = 1, 5 = 1½, 6 = 2, each more +½. Payroll uses only confirmed lates and shows the late deduction on its own.
+- WAITING FOR OWNER (extension): 5 and beyond (1½, 2, +½ each) was my reading of "each further +½". Confirm or give the table.
+
+**5. Early check-out**
+- Under 8½ worked hours (breaks excluded): the check-out screen asks why; the admin chooses Ignore or Half day. Only "Half day" changes pay.
+
+**6. Automatic 2-day deduction REMOVED**
+- A new unapproved absence is now one unpaid day, nothing more. Old marks keep their old flag and still show "2x, old rule" (nothing old rewritten).
+- The admin can mark any person/day Present / Half day / Absent / Leave with a note (required); it shows as "Marked by admin" on the day view, the monthly sheet and the downloads, and the employee is told.
+
+**7. Fake check-in detection (flag only, never deducts)** — the "Suspicious" tab with the evidence per flag; the admin marks Genuine or Fake (Fake needs a note):
+- Fake GPS: Android's own mock-location mark, sent by APK 2.1.
+- Phone clock changed: phone time more than 5 min off the server's; the server's time is always the one kept.
+- No movement: FIELD staff staying within 300 m for 60+ minutes after check-in.
+- Slow first visit: much longer to the first site than the distance needs (25 km/h + 30 min allowance); the longest stop is shown.
+- Location gaps (20+ min with no location), Location switched off, app killed (both show as gaps or switched-off events).
+- Impossible jump: over 150 km/h between two points at least 2 km apart.
+- Poor location: accuracy worse than 500 m.
+- Different phone: one phone per employee (the first one used is kept); a different one is flagged with "possible reinstall" in the text (reinstalling the app gives a new phone id). The admin's "Reset phone" on the user registers the next phone AND clears that person's open "Different phone" flags (kept stored as evidence, no longer shown or counted as Suspicious).
+- Shared phone: the same phone checked in someone else in the last 30 days.
+- Same photo again: an exact copy of an earlier check-in photo (file fingerprint). A re-taken photo of a photo is not caught.
+- Outside office: OFFICE staff only, once the office location is set.
+- No late reason / No early reason.
+- NOT done: "no face in the photo". Agreed for Part 6: free on-device Google ML Kit face detection; it only flags, never blocks. The server already accepts the count.
+
+**8. Attendance page**
+- Admin tabs: Today | Lates & early | Monthly sheet | Leave Requests | Live Map | Location History | Report.
+- Today: date and department pickers; count tabs (Everyone, Present, Late, Orange, Absent, On leave, Suspicious, Not checked in); one row per person (in, out, hours, colour, reason, flags) with the admin buttons; on a phone each row is a card.
+- Monthly sheet: a calendar per employee, coloured by day, ✎ marked by admin, ⚠ flagged.
+- Downloads (Excel and PDF): day, whole month, one employee's month; any of them by department.
+
+**Tests:** backend 1407/1407 (59 files, rerun after the phone-reset fix). App 342/342 (66 suites). Web: every file passes; 145 files, 1163 tests. In one full parallel run 18 files timed out under load, and each passed when rerun alone. That is the same pattern as before.
+**Live check (view only, signed-in admin Chrome; every non-GET call failed before leaving the browser):** 27/27 PASS — dashboard, leads, customers, complaints, expenses, live map, payroll, attendance Today, Lates & early, Monthly sheet and User Management (/settings/users) at 1440 and 390; public /complaint at 390 and 1440 (nothing sent); /app at 390: QR decodes to /app, downloads Smartrays.apk 35,227,358 bytes, shows 2.1 (12). (My first run used the wrong address /users for User Management — a 404 in the test itself; rechecked at /settings/users: PASS.) Backend: the new /attendance/settings answers 401 (sign-in needed) instead of 404.
+**Rollback (each undoes only this part):**
+- Web (back to APK 2.0 and the old attendance page): `npx vercel rollback smartrays-jhhdimylq-smartrays.vercel.app --scope smartrays`
+- Backend: `npx vercel rollback smartrays-crm-backend-5u7vhjxnd-smartrays.vercel.app --scope smartrays`
+- Roll back BOTH together: the new web page needs the new backend routes. The new attendance fields are optional, so the old backend ignores them; nothing to undo in the data.
+
+**WAITING FOR OWNER (Part 1)**
+- Set department + work type for each person (Jyoti and Himanshu Office) — the owner will do this in the live CRM.
+- Set the office location (Attendance → Today → Office location) — the owner will do this.
+- Late table from 5 lates on (5 = 1½, 6 = 2, +½ each further): DEPLOYED with this reading on the owner's instruction; waiting for Vinay to confirm.
+- The check-in that did not show: the owner is finding out which employee and when (not blocking).
+- Still open from before: the push test, SMTP for the welcome email.
+- Next: Part 2 (leave rules) after "next". Part 6 adds the face check.
+
 ## UI REDESIGN — OWNER'S DECISIONS 2026-12-10 — RESULTS (branch `ui-redesign-2026-12`, NOT deployed) (READ THIS FIRST)
 
 **Nothing is live.** Commits a6db044, 93b93e0, c190547 are pushed to `ui-redesign-2026-12`. main is untouched (5f6359e).
