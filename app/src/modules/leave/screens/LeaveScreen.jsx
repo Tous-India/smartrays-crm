@@ -23,7 +23,7 @@ import { t } from "../../../i18n";
  * made with its status. Nothing here computes a balance or a rule — the
  * figures are `GET /leave/balance`'s, the statuses `GET /leave`'s.
  */
-function LeaveScreen({ navigation }) {
+function LeaveScreen({ navigation, route }) {
   const isOnline = useIsOnline();
   const balance = useServerData(async () => (await getLeaveBalance()).data.data);
   const leaves = useServerData(async () => (await listMyLeaves()).data.data, { initialData: [] });
@@ -35,7 +35,8 @@ function LeaveScreen({ navigation }) {
 
   return (
     <Screen onRefresh={refetchAll} refreshing={balance.isRefreshing || leaves.isRefreshing} testID="leave-screen">
-      <ScreenHeader title={t("Leave")} subtitle={t("Your balance and requests")} />
+      {/* Opened from Me (2026-12-11, redesign B1): a back arrow to Me. */}
+      <ScreenHeader title={t("Leave")} subtitle={t("Your balance and requests")} onBack={route?.params?.fromMe ? () => navigation.goBack() : undefined} />
 
       <Card testID="leave-balance-card">
         <Text style={typography.label}>{t("Paid leave this month")}</Text>

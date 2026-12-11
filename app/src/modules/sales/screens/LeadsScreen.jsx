@@ -30,7 +30,7 @@ const NO_FILTERS = { status: "", followUp: "", clientType: "" };
  * client type are in a bottom sheet. Each card has a Call button; tap the
  * card for the lead.
  */
-function LeadsScreen({ navigation }) {
+function LeadsScreen({ navigation, route }) {
   const { permissions } = useMyPermissions();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
@@ -79,7 +79,7 @@ function LeadsScreen({ navigation }) {
       <ScreenHeader
         title={t("Leads")}
         subtitle={leads.isLoading ? undefined : t("{count} shown", { count: rows.length })}
-        onBack={() => navigation.goBack()}
+        onBack={route?.params?.asTab ? undefined : () => navigation.goBack()}
         right={
           can(permissions, "leads", "create") ? (
             <Pressable

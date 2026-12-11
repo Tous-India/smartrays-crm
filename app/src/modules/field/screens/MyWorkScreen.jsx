@@ -35,7 +35,7 @@ const STEP_LOOK = {
 };
 const STEP_INDEX = { [JOB_STEPS.ON_THE_WAY]: 1, [JOB_STEPS.WORKING]: 2, [JOB_STEPS.DONE]: 3 };
 
-function MyWorkScreen({ navigation }) {
+function MyWorkScreen({ navigation, route }) {
   const user = useSessionStore((state) => state.user);
   const work = useServerData(() => loadMyWork(user?._id), { initialData: { jobs: [], doneVisits: [] }, deps: [user?._id] });
   const jobs = { ...work, data: work.data.jobs };
@@ -88,7 +88,8 @@ function MyWorkScreen({ navigation }) {
 
   return (
     <Screen onRefresh={refetch} refreshing={jobs.isRefreshing} testID="my-work-screen">
-      <FieldHeader icon="clipboard" title={t("My Work")} color="#1565c0" onBack={() => navigation.goBack()} />
+      {/* As a tab (2026-12-11, redesign B1) there is no back arrow — the tab bar is the way out. */}
+      <FieldHeader icon="clipboard" title={t("My Work")} color="#1565c0" onBack={route?.params?.asTab ? undefined : () => navigation.goBack()} />
 
       {jobs.isLoading ? <ActivityIndicator size="large" color={colors.brandNavy} style={styles.loading} /> : null}
 

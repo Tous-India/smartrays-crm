@@ -1,6 +1,5 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import Ionicons from "@react-native-vector-icons/ionicons";
 import { SCREENS } from "../constants/screens.constants";
 import HomeScreen from "../modules/home/screens/HomeScreen";
 import ServicesScreen from "../modules/services/screens/ServicesScreen";
@@ -19,10 +18,18 @@ import TeamScreen from "../modules/team/screens/TeamScreen";
 import TeamMemberDayScreen from "../modules/team/screens/TeamMemberDayScreen";
 import ServiceFormScreen from "../modules/team/screens/ServiceFormScreen";
 import PersonDayScreen from "../modules/live/screens/PersonDayScreen";
-import { colors } from "../theme";
+import HubScreen from "../modules/home/screens/HubScreen";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import useMyPermissions from "../hooks/useMyPermissions";
+import { managerTabKeys } from "./tabs.config";
+import { HIDDEN_TAB, tabBarOptions, tabScreenLayout } from "./tabBarOptions";
 import { t } from "../i18n";
 
 /**
+ * 2026-12-11 (redesign B1): the tabs are now chosen per role and permission
+ * — see MainTabs below and tabs.config.js. The note under this one is the
+ * history of the stacks each tab owns.
+ *
  * The signed-in app's bottom tabs — Home · Services · Leave · Me for the
  * employee, with Team between Services and Leave for the manager
  * (app-plan.md §3.1; a manager checks in, has services and takes leave
@@ -37,6 +44,8 @@ const ServicesStack = createNativeStackNavigator();
 const TeamStack = createNativeStackNavigator();
 const LeaveStack = createNativeStackNavigator();
 const MeStack = createNativeStackNavigator();
+const SalesStack = createNativeStackNavigator();
+const MoneyStack = createNativeStackNavigator();
 
 const NO_HEADER = { headerShown: false };
 
@@ -49,6 +58,22 @@ function ServicesTab() {
       <ServicesStack.Screen name={SCREENS.COMPLAINT_DETAIL} component={ComplaintDetailScreen} />
       <ServicesStack.Screen name={SCREENS.ASSIGN_COMPLAINT} component={AssignComplaintScreen} />
     </ServicesStack.Navigator>
+  );
+}
+
+function SalesTab() {
+  return (
+    <SalesStack.Navigator screenOptions={NO_HEADER}>
+      <SalesStack.Screen name={SCREENS.SALES_HUB} component={HubScreen} initialParams={{ hub: "sales" }} />
+    </SalesStack.Navigator>
+  );
+}
+
+function MoneyTab() {
+  return (
+    <MoneyStack.Navigator screenOptions={NO_HEADER}>
+      <MoneyStack.Screen name={SCREENS.MONEY_HUB} component={HubScreen} initialParams={{ hub: "money" }} />
+    </MoneyStack.Navigator>
   );
 }
 
@@ -81,57 +106,52 @@ function MeTab() {
       <MeStack.Screen name={SCREENS.PAYSLIPS} component={PayslipsScreen} />
       <MeStack.Screen name={SCREENS.MY_EXPENSES} component={MyExpensesScreen} />
       <MeStack.Screen name={SCREENS.CLAIM_EXPENSE} component={ClaimExpenseScreen} />
+      {/* 2026-12-11 (redesign B1): Me → My leave, with Back to Me. */}
+      <MeStack.Screen name={SCREENS.LEAVE} component={LeaveScreen} />
+      <MeStack.Screen name={SCREENS.APPLY_LEAVE} component={ApplyLeaveScreen} />
     </MeStack.Navigator>
   );
 }
 
 const TAB_ICONS = {
   [SCREENS.HOME]: ["home", "home-outline"],
-  [SCREENS.SERVICES_TAB]: ["briefcase", "briefcase-outline"],
+  [SCREENS.SALES_TAB]: ["funnel", "funnel-outline"],
+  [SCREENS.SERVICES_TAB]: ["construct", "construct-outline"],
+  [SCREENS.MONEY_TAB]: ["wallet", "wallet-outline"],
   [SCREENS.TEAM_TAB]: ["people", "people-outline"],
   [SCREENS.LEAVE_TAB]: ["calendar", "calendar-outline"],
   [SCREENS.ME_TAB]: ["person", "person-outline"],
 };
 
-function tabIcon(routeName) {
-  return ({ focused, color, size }) => {
-    const [active, inactive] = TAB_ICONS[routeName];
+/**
+ * The office app's tabs (2026-12-11, redesign B1) — see tabs.config.js:
+ * Home · Sales · Service · Money · Team by permission, Me as a tab when there
+ * is room and always behind the header's person button. Leave (a manager
+ * takes leave too) and Me stay registered even when not drawn, so Me →
+ * "My leave", a leave or expense notification, and the person button land.
+ */
+function MainTabs() {
+  const { permissions } = useMyPermissions();
+  const insets = useSafeAreaInsets();
+  const keys = managerTabKeys(permissions);
+  const meIsTab = keys.includes("me");
 
-    return <Ionicons name={focused ? active : inactive} size={size} color={color} />;
-  };
-}
-
-function MainTabs({ withTeam = false }) {
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarIcon: tabIcon(route.name),
-        tabBarActiveTintColor: colors.brandNavy,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
-        // Each tab is its own stack; leaving and returning shows it where it was.
-        popToTopOnBlur: false,
-      })}
-    >
-      <Tab.Screen name={SCREENS.HOME} component={HomeScreen} options={{ title: t("Home"), tabBarTestID: "tab-home" }} />
-      <Tab.Screen name={SCREENS.SERVICES_TAB} component={ServicesTab} options={{ title: t("Services"), tabBarTestID: "tab-services" }} />
-      {withTeam ? <Tab.Screen name={SCREENS.TEAM_TAB} component={TeamTab} options={{ title: t("Team"), tabBarTestID: "tab-team" }} /> : null}
-      <Tab.Screen name={SCREENS.LEAVE_TAB} component={LeaveTab} options={{ title: t("Leave"), tabBarTestID: "tab-leave" }} />
-      <Tab.Screen name={SCREENS.ME_TAB} component={MeTab} options={{ title: t("Me"), tabBarTestID: "tab-me" }} />
+    <Tab.Navigator screenLayout={tabScreenLayout} screenOptions={tabBarOptions({ icons: TAB_ICONS, insets, meRoute: meIsTab ? null : SCREENS.ME_TAB })}>
+      <Tab.Screen name={SCREENS.HOME} component={HomeScreen} options={{ title: t("Home"), tabBarButtonTestID: "tab-home" }} />
+      {keys.includes("sales") ? <Tab.Screen name={SCREENS.SALES_TAB} component={SalesTab} options={{ title: t("Sales"), tabBarButtonTestID: "tab-sales" }} /> : null}
+      <Tab.Screen name={SCREENS.SERVICES_TAB} component={ServicesTab} options={{ title: t("Service"), tabBarButtonTestID: "tab-services" }} />
+      {keys.includes("money") ? <Tab.Screen name={SCREENS.MONEY_TAB} component={MoneyTab} options={{ title: t("Money"), tabBarButtonTestID: "tab-money" }} /> : null}
+      <Tab.Screen name={SCREENS.TEAM_TAB} component={TeamTab} options={{ title: t("Team"), tabBarButtonTestID: "tab-team" }} />
+      <Tab.Screen name={SCREENS.LEAVE_TAB} component={LeaveTab} options={{ title: t("Leave"), ...HIDDEN_TAB }} />
+      <Tab.Screen name={SCREENS.ME_TAB} component={MeTab} options={meIsTab ? { title: t("Me"), tabBarButtonTestID: "tab-me" } : { title: t("Me"), ...HIDDEN_TAB }} />
     </Tab.Navigator>
   );
 }
 
-/** The employee's tabs. */
-export function EmployeeTabs() {
-  return <MainTabs />;
-}
-
-/** The manager's tabs: the same, plus Team. */
+/** The office app's tabs, for managers and admins. */
 export function ManagerTabs() {
-  return <MainTabs withTeam />;
+  return <MainTabs />;
 }
 
 export default MainTabs;
