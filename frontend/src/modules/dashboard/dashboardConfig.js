@@ -138,6 +138,19 @@ export const DASHBOARD_WIDGETS_BY_ROLE = {
   // Each self-gates; with no grants at all the page shows its "no widgets"
   // message.
   employee: [side(MyDayWidget), wide(MyServicesWidget), side(MyLeaveWidget), side(MyClaimsWidget)],
+  // Accountant (owner, Part 3, 2026-12-11): money first — the in/out tiles
+  // and chart over project money, claims waiting to be checked, then
+  // payroll status ("Coming up") and their own day, leave and claims. Each
+  // widget self-gates on the accountant's own grants.
+  accountant: [
+    kpi(MoneyKpisWidget),
+    wide(MoneyInOutChartWidget),
+    side(ComingUpWidget),
+    wide(ExpenseClaimsPendingWidget),
+    side(MyDayWidget),
+    side(MyLeaveWidget),
+    side(MyClaimsWidget),
+  ],
   // The Customer Portal role never renders this page at all (`PortalLayout`
   // + `PortalHomePage` instead, see `RootRedirect`) — kept here for
   // completeness/documentation, not because it's reachable today.

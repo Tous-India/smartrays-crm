@@ -124,6 +124,10 @@ function MainLayout() {
   const canViewLeads = can(user, "leads", "view");
   // Employees get a narrower, self-service nav (§7.39).
   const isEmployee = user?.role === "employee";
+  // Leave link (app parity B0, 2026-12-11): every role whose Attendance page
+  // has no Leave tab — employee, sales associate, accountant — needs its own
+  // way to apply. Admin and team managers have Leave inside Attendance.
+  const needsOwnLeaveLink = Boolean(user) && user.role !== "admin" && !can(user, "attendance", "view_team");
   // Customer complaints: every staff member may be assigned one ("My
   // complaints"); assigners see them all ("Complaints").
   const canViewComplaints = Boolean(user) && user.role !== "customer";
@@ -194,7 +198,7 @@ function MainLayout() {
         items: [
           { key: ROUTE_PATHS.ATTENDANCE, label: "Attendance", icon: <CalendarOutlined />, show: true, badgeCount: pendingLeaveCount },
           // §7.39 employee-only destinations (Leave is a tab of Attendance for admin/manager).
-          { key: ROUTE_PATHS.LEAVE, label: "Leave", icon: <FileDoneOutlined />, show: isEmployee },
+          { key: ROUTE_PATHS.LEAVE, label: "Leave", icon: <FileDoneOutlined />, show: needsOwnLeaveLink },
           { key: ROUTE_PATHS.TEAM, label: "Team", icon: <TeamOutlined />, show: isEmployee },
           { key: ROUTE_PATHS.PROFILE, label: "Profile", icon: <IdcardOutlined />, show: isEmployee },
         ],
@@ -251,7 +255,7 @@ function MainLayout() {
         );
 
     return { menuItems: items, flatItems: flat };
-  }, [user, canViewLeads, canViewComplaints, canViewSettings, isComplaintAssigner, isEmployee, newLeadsCount, pendingLeaveCount, newComplaintsCount, isIconsOnly]);
+  }, [user, canViewLeads, canViewComplaints, canViewSettings, isComplaintAssigner, isEmployee, needsOwnLeaveLink, newLeadsCount, pendingLeaveCount, newComplaintsCount, isIconsOnly]);
 
   const selectedKey = resolveSelectedKey(
     location.pathname,

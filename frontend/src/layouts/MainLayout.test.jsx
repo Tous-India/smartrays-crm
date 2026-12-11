@@ -143,6 +143,22 @@ describe("MainLayout — nav composition and Settings gating", () => {
     expect(screen.getAllByText("Settings").length).toBeGreaterThan(0);
   });
 
+  // App parity B0 (2026-12-11): a sales associate's and an accountant's
+  // Attendance page has no Leave tab, so the sidebar must carry it.
+  it.each([
+    ["a sales associate", { _id: "s-2", name: "Sam", role: "sales_associate", permissions: { leave: { view: true, create: true } } }, true],
+    ["an accountant", { _id: "a-2", name: "Himanshu", role: "accountant", permissions: { leave: { view: true } } }, true],
+    ["an employee", { _id: "e-2", name: "Suresh", role: "employee", permissions: {} }, true],
+    ["a manager (Leave is a tab of Attendance)", { _id: "m-2", name: "Mgr", role: "manager", permissions: { attendance: { view_team: true } } }, false],
+    ["an admin (Leave Requests is a tab of Attendance)", ADMIN_USER, false],
+  ])("Leave nav link for %s: %s", async (_label, user, shown) => {
+    useSessionStore.setState({ user, isAuthenticated: true, isLoading: false });
+    renderLayout();
+    await screen.findByText("Dashboard Content");
+    const link = screen.queryAllByRole("link", { name: /^Leave$/, hidden: true })[0];
+    expect(Boolean(link)).toBe(shown);
+  }, 60000);
+
   it("marks the current page's nav item as selected", async () => {
     renderLayout("/leads");
 
