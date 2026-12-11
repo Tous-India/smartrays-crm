@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
@@ -10,11 +10,12 @@ import TextField from "../../../components/TextField";
 import BottomSheet from "../../../components/BottomSheet";
 import PrimaryButton from "../../../components/PrimaryButton";
 import ChoiceChips from "../../../components/ChoiceChips";
+import Button from "../../../components/Button";
 import { CallIconButton } from "../components/ContactButtons";
 import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { listLeads } from "../api/salesApi";
-import { CLIENT_TYPES, FOLLOW_UP_FILTERS, LEAD_STATUSES, clientTypeLabel, followUpState, leadStatusLabel, leadStatusTone, leadTitle } from "../sales.utils";
+import { CLIENT_TYPES, FOLLOW_UP_FILTERS, LEAD_STATUSES, crmUrl, clientTypeLabel, followUpState, leadStatusLabel, leadStatusTone, leadTitle } from "../sales.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { colors, radius, spacing, typography } from "../../../theme";
 import { INK, TONES } from "../../../theme/tones";
@@ -149,6 +150,22 @@ function LeadsScreen({ navigation, route }) {
         <LeadRow key={lead._id} lead={lead} onPress={() => navigation.navigate(SCREENS.LEAD_DETAIL, { leadId: lead._id })} />
       ))}
 
+      {/* 2026-12-11 (app parity B2): what does not fit a phone — the board,
+          Excel import / export, giving many leads at once — is one tap away. */}
+      {crmUrl("/leads") ? (
+        <>
+          <Button
+            title={t("Open in CRM")}
+            icon="open-outline"
+            variant="secondary"
+            onPress={() => Linking.openURL(crmUrl("/leads"))}
+            style={styles.crm}
+            testID="leads-open-crm"
+          />
+          <Text style={[typography.small, styles.crmHint]}>{t("Board, Excel import and export, and giving many leads at once are in the CRM.")}</Text>
+        </>
+      ) : null}
+
       <BottomSheet
         visible={sheetOpen}
         title={t("Filter leads")}
@@ -247,6 +264,8 @@ const styles = StyleSheet.create({
   clear: { minHeight: 52, paddingHorizontal: spacing.lg, justifyContent: "center" },
   clearText: { color: colors.brandNavy, fontWeight: "700" },
   apply: { flex: 1 },
+  crm: { marginTop: spacing.lg },
+  crmHint: { marginTop: spacing.xs, color: colors.textSecondary, textAlign: "center" },
 });
 
 export default LeadsScreen;
