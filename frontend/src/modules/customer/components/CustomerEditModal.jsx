@@ -267,12 +267,12 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
         <Row gutter={16}>
           <Col xs={24} md={12}>
             <Form.Item label="Inverter Warranty Expiry" name="inverterWarrantyExpiry">
-              <DatePicker style={{ width: "100%" }} />
+              <DatePicker style={{ width: "100%" }} format="DD MMM YYYY" />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
             <Form.Item label="Workmanship Warranty Expiry" name="workmanshipWarrantyExpiry">
-              <DatePicker style={{ width: "100%" }} />
+              <DatePicker style={{ width: "100%" }} format="DD MMM YYYY" />
             </Form.Item>
           </Col>
         </Row>

@@ -63,7 +63,7 @@ function LeavePendingRequestsWidget() {
   const pendingLeaves = data || [];
   // Admin's pending cards sit on the Attendance tab (next to the roster they
   // change); a manager's on the Leave tab.
-  const reviewPath = role === "admin" ? ROUTE_PATHS.ATTENDANCE : `${ROUTE_PATHS.ATTENDANCE}?tab=leave`;
+  const reviewPath = role === "admin" ? `${ROUTE_PATHS.ATTENDANCE}?tab=leave-requests` : `${ROUTE_PATHS.ATTENDANCE}?tab=leave`;
 
   function employeeName(employeeId) {
     return users.find((user) => user._id === employeeId)?.name || "Unknown employee";

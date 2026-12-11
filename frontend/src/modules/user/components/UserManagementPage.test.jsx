@@ -626,7 +626,27 @@ describe("UserManagementPage", () => {
       );
     });
 
-    it("Role dropdown offers only Manager and Executive, not Sales Associate or Customer", async () => {
+    // Owner walk-through (11 Dec 2026): the Accountant role existed but could
+    // not be picked here, so an accountant had to be made as a Manager or
+    // Executive and edited afterwards — keeping that role's permissions.
+    it("can create an Accountant directly", async () => {
+      userApi.createUser.mockResolvedValue({ data: {} });
+      renderPage();
+      await screen.findAllByText("Manager One");
+
+      await userEvent.click(screen.getByRole("button", { name: "New User" }));
+      const dialog = await screen.findByRole("dialog", { name: "New User" });
+      await userEvent.type(within(dialog).getByLabelText("Name"), "Accounts Probe");
+      await userEvent.type(within(dialog).getByLabelText("Email"), "accounts@test.local");
+      await userEvent.type(within(dialog).getByLabelText("Password"), "Password123");
+      await userEvent.click(within(dialog).getByLabelText("Role"));
+      await userEvent.click(await screen.findByTitle("Accountant"));
+      await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
+
+      await waitFor(() => expect(userApi.createUser).toHaveBeenCalledWith(expect.objectContaining({ role: "accountant" })));
+    });
+
+    it("Role dropdown offers Manager, Executive and Accountant, not Sales Associate or Customer", async () => {
       renderPage();
       await screen.findAllByText("Manager One");
 
@@ -637,6 +657,7 @@ describe("UserManagementPage", () => {
 
       expect(await screen.findByTitle("Manager")).toBeInTheDocument();
       expect(screen.getByTitle("Executive")).toBeInTheDocument();
+      expect(screen.getByTitle("Accountant")).toBeInTheDocument();
       expect(screen.queryByTitle("Sales Associate")).not.toBeInTheDocument();
       expect(screen.queryByTitle("Customer")).not.toBeInTheDocument();
       expect(screen.queryByTitle("Employee")).not.toBeInTheDocument();

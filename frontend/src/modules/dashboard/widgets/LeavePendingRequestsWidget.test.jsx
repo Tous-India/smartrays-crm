@@ -135,6 +135,7 @@ describe("LeavePendingRequestsWidget", () => {
 
     await waitFor(() => expect(leaveApi.approveLeave).toHaveBeenCalledWith("l1"));
     await waitFor(() => expect(leaveApi.listLeave).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole("link", { name: /Review or decline/ })).toHaveAttribute("href", "/attendance");
+    // Admin lands on Leave Requests, where the pending cards are (11 Dec 2026).
+    expect(screen.getByRole("link", { name: /Review or decline/ })).toHaveAttribute("href", "/attendance?tab=leave-requests");
   });
 });

@@ -386,6 +386,20 @@ describe("Contract automation", () => {
     expect(invoice).not.toBeNull();
   });
 
+  // Owner walk-through (11 Dec 2026): converting a lead with no contract
+  // label made a project called "E2E Rooftop Co — onetime".
+  it("names the auto-created project in plain words when the contract has no label", async () => {
+    const customer = await sales1Agent
+      .post("/api/v1/customers")
+      .send(buildCustomerPayload({ projectManagerId: manager1._id, companyName: "Gupta Rooftop" }));
+    const customerId = customer.body.data._id;
+
+    const response = await sales1Agent.post(`/api/v1/customers/${customerId}/contracts`).send({ type: "onetime", amount: 5000 });
+
+    const project = await Project.findOne({ customerId, linkedContractId: response.body.data._id });
+    expect(project.name).toBe("Gupta Rooftop — One-time");
+  });
+
   it("a yearly contract does not trigger project/invoice automation", async () => {
     const customer = await sales1Agent
       .post("/api/v1/customers")
@@ -613,5 +627,22 @@ describe("Activity log", () => {
       "edited",
       "created",
     ]);
+  });
+
+  // Owner walk-through (11 Dec 2026): the log read "Contract added: onetime".
+  it("names the contract type in plain words", async () => {
+    const customer = await sales1Agent
+      .post("/api/v1/customers")
+      .send(buildCustomerPayload({ projectManagerId: manager1._id }));
+    const customerId = customer.body.data._id;
+
+    await sales1Agent
+      .post(`/api/v1/customers/${customerId}/contracts`)
+      .send({ type: "onetime", amount: 500, label: "Rooftop" });
+
+    const response = await sales1Agent.get(`/api/v1/customers/${customerId}/activity`);
+    const added = response.body.data.find((entry) => entry.action === "contract_added");
+
+    expect(added.description).toBe("Contract added: One-time");
   });
 });

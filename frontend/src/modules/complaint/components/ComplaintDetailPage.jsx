@@ -158,6 +158,9 @@ function ComplaintDetailPage() {
   const nextSteps = complaint.canWork && current !== undefined && !resolved ? WORK_STEPS.filter((step) => STEP_INDEX[step.value] > current) : [];
   const priority = PRIORITY[complaint.priority];
   const assignerFirstName = complaint.assignedBy?.name?.split(" ")[0];
+  // The number typed with the complaint, else the linked customer's own (an office
+  // complaint for a known customer often has none typed — 11 Dec 2026).
+  const callPhone = complaint.contactPhone || complaint.matchedCustomer?.phone || null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -191,15 +194,15 @@ function ComplaintDetailPage() {
           Source: {complaintSourceLabel(complaint.complaintSource)}
         </p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          {complaint.contactPhone && (
+          {callPhone && (
             <Button
               type="primary"
               size="large"
               icon={<PhoneOutlined />}
-              href={`tel:${complaint.contactPhone.replace(/[^\d+]/g, "")}`}
+              href={`tel:${callPhone.replace(/[^\d+]/g, "")}`}
               className="sm:flex-1"
             >
-              Call {complaint.contactPhone}
+              Call {callPhone}
             </Button>
           )}
           <Button size="large" icon={<EnvironmentOutlined />} href={mapsHref(complaint)} target="_blank" rel="noopener noreferrer" className="sm:flex-1">

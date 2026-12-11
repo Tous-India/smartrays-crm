@@ -52,7 +52,7 @@ function CustomerMoneyView() {
       ) : visible.length === 0 ? (
         <EmptyState title="No customers here" description="Change the search or the filters." />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((row) => (
             <Link
               key={row.customerId}

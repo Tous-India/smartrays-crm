@@ -91,6 +91,10 @@ function resolveOwnerIdForCreate(requestedOwnerId, requestingUser) {
   return requestedOwnerId || requestingUser._id;
 }
 
+// Plain words for the activity log (owner walk-through, 11 Dec 2026): the log
+// used to read "Contract added: onetime". Only the text of new entries changes.
+const CONTRACT_TYPE_WORDS = { monthly: "Monthly", onetime: "One-time", yearly: "Yearly" };
+
 async function recordActivity(customerId, action, description, performedBy) {
   await CustomerActivity.create({ customerId, action, description, performedBy });
 }
@@ -442,7 +446,7 @@ export async function createContract(customerId, payload, requestingUser) {
   });
 
   await applyContractCreatedAutomation(customer, contract);
-  await recordActivity(customerId, "contract_added", `Contract added: ${contract.type}`, requestingUser._id);
+  await recordActivity(customerId, "contract_added", `Contract added: ${CONTRACT_TYPE_WORDS[contract.type] || contract.type}`, requestingUser._id);
 
   return contract;
 }
@@ -457,7 +461,7 @@ async function applyContractCreatedAutomation(customer, contract) {
 
 async function createProjectAndInvoiceForContract(customer, contract, projectType) {
   await Project.create({
-    name: `${customer.companyName} — ${contract.label || contract.type}`,
+    name: `${customer.companyName} — ${contract.label || CONTRACT_TYPE_WORDS[contract.type] || contract.type}`,
     customerId: customer._id,
     projectManagerId: customer.projectManagerId,
     teamMemberIds: [],
@@ -519,7 +523,7 @@ export async function deleteContract(customerId, contractId, requestingUser) {
   await completeLinkedProjectAndCancelInvoice(contract._id);
   await contract.deleteOne();
 
-  await recordActivity(customerId, "contract_removed", `Contract removed: ${contract.type}`, requestingUser._id);
+  await recordActivity(customerId, "contract_removed", `Contract removed: ${CONTRACT_TYPE_WORDS[contract.type] || contract.type}`, requestingUser._id);
 }
 
 async function completeLinkedProjectAndCancelInvoice(contractId) {

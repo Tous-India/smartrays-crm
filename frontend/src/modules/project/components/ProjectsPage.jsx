@@ -51,7 +51,7 @@ function ProjectsPage() {
       ) : projects.length === 0 ? (
         <EmptyState title="No projects here" description="Add one with New project, or change the filters." />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {projects.map((project) => (
             <ProjectCard key={project._id} project={project} />
           ))}

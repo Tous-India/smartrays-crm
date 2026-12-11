@@ -188,3 +188,19 @@ describe("ComplaintDetailPage — a caller the phone did not match", () => {
     expect(screen.queryByRole("button", { name: /Link to/ })).not.toBeInTheDocument();
   });
 });
+
+// Owner walk-through (11 Dec 2026): a complaint added from the office for an
+// existing customer (no phone typed, since the customer has one) showed no
+// Call button at all — the technician had no number to ring.
+describe("ComplaintDetailPage — office complaint for a known customer", () => {
+  it("offers to call the customer's own number when none was typed", async () => {
+    renderPage(ADMIN, {
+      ...BASE,
+      contactName: null,
+      contactPhone: null,
+      matchedCustomer: { ...BASE.matchedCustomer, phone: "98765 01811" },
+    });
+
+    expect(await screen.findByRole("link", { name: /Call 98765 01811/ })).toHaveAttribute("href", "tel:9876501811");
+  });
+});

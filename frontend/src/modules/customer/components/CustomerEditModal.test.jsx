@@ -64,3 +64,20 @@ describe("CustomerEditModal — system warranty, panel warranty hidden", () => {
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("panelWarrantyExpiry");
   });
 });
+
+// Owner walk-through (11 Dec 2026): Commissioning Date read "10 Dec 2026" but
+// the two warranty dates beside it read "2031-12-10", and typing a date the
+// way the box above shows it was silently dropped.
+describe("CustomerEditModal — warranty dates read like the other dates", () => {
+  it("shows inverter and workmanship warranty dates as DD MMM YYYY", async () => {
+    renderModal({
+      ...CUSTOMER,
+      inverterWarrantyExpiry: "2031-12-10T00:00:00.000Z",
+      workmanshipWarrantyExpiry: "2031-12-10T00:00:00.000Z",
+    });
+
+    expect(await screen.findByLabelText("Commissioning Date")).toHaveValue("15 Mar 2022");
+    expect(screen.getByLabelText("Inverter Warranty Expiry")).toHaveValue("10 Dec 2031");
+    expect(screen.getByLabelText("Workmanship Warranty Expiry")).toHaveValue("10 Dec 2031");
+  });
+});
