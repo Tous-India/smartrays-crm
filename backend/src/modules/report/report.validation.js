@@ -6,6 +6,7 @@ import { validateListQuery as validatePayrollListQuery } from "../payroll/payrol
 import { LEAD_STATUSES } from "../lead/lead.model.js";
 import { CUSTOMER_STATUSES } from "../customer/customer.model.js";
 import { validateListQuery as validateExpenseListQuery } from "../expense/expense.validation.js";
+import { readLeadDetailFilters } from "./leadDetail.service.js";
 
 // The exact six values §7.11 names — attendance, leave, payroll, transport
 // (TravelLog's module key, matching its folder name), leads, customers.
@@ -26,6 +27,8 @@ const SUPPORTED_MODULES = [
   "customers",
   "expenses",
   "moneyInOut",
+  // Lead detailed report (11 Dec 2026) - leadDetail.service.js.
+  "leadDetail",
 ];
 const SUPPORTED_FORMATS = ["pdf", "xlsx"];
 
@@ -68,6 +71,7 @@ const FILTER_VALIDATORS = {
   // 400 from the same place every other module's is.
   expenses: (filters) => validateExpenseListQuery({ query: filters }, null, noop),
   moneyInOut: (filters) => validateExpenseListQuery({ query: filters }, null, noop),
+  leadDetail: (filters) => readLeadDetailFilters(filters),
   payrollRun: (filters) => {
     const month = Number(filters.month);
     const year = Number(filters.year);
