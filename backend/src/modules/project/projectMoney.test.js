@@ -164,6 +164,10 @@ describe("Accountant role", () => {
     expect((await accountantAgent.get("/api/v1/projects")).status).toBe(200);
     expect((await accountantAgent.get("/api/v1/expenses?scope=all")).status).toBe(200);
     expect((await newProject(accountantAgent)).status).toBe(201);
+    const customers = await accountantAgent.get("/api/v1/customers");
+    expect(customers.status).toBe(200);
+    expect(JSON.stringify(customers.body.data)).toContain("Old Customer");
+    expect((await accountantAgent.post("/api/v1/customers").send({ companyName: "X" })).status).toBe(403);
     expect((await accountantAgent.get("/api/v1/leads")).status).toBe(403);
     expect((await accountantAgent.get("/api/v1/location/live")).status).not.toBe(200);
   });

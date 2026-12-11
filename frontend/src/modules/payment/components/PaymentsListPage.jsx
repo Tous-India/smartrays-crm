@@ -25,7 +25,7 @@ const PAGE_SIZE = 20;
  * Payment" button for `payments.create` specifically, since `view` and
  * `create` are separate grants.
  */
-function PaymentsListPage() {
+function PaymentsListPage({ embedded = false }) {
   const { message } = App.useApp();
   const canView = usePermission("payments", "view");
   const [activeFilter, setActiveFilter] = useState("today");
@@ -102,17 +102,27 @@ function PaymentsListPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Payments"
-        description="Every payment received from customers, by date."
-        extra={
+      {embedded ? (
+        <div className="mb-3 flex justify-end">
           <PermissionGate module="payments" action="create">
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
-              Record Payment
+            <Button icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
+              Record Payment (no project)
             </Button>
           </PermissionGate>
-        }
-      />
+        </div>
+      ) : (
+        <PageHeader
+          title="Payments"
+          description="Every payment received from customers, by date."
+          extra={
+            <PermissionGate module="payments" action="create">
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
+                Record Payment
+              </Button>
+            </PermissionGate>
+          }
+        />
+      )}
 
       {/* The date filter scrolls in its own box (index.css#app-segmented-scroll),
           so at 390 px it never pushes the page sideways. */}

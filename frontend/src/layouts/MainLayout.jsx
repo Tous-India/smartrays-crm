@@ -10,6 +10,7 @@ import {
   FileDoneOutlined,
   WalletOutlined,
   CreditCardOutlined,
+  ProjectOutlined,
   AccountBookOutlined,
   BarChartOutlined,
   IdcardOutlined,
@@ -170,10 +171,14 @@ function MainLayout() {
         key: "money",
         label: "Money",
         items: [
-          { key: ROUTE_PATHS.PAYMENTS, label: "Payments", icon: <CreditCardOutlined />, show: user?.role === "admin" },
+          // Projects tab (owner, Part 3, 2026-12-11).
+          { key: ROUTE_PATHS.PROJECTS, label: "Projects", icon: <ProjectOutlined />, show: can(user, "projects", "view") && (can(user, "projects", "create") || can(user, "payments", "view")) },
+          { key: ROUTE_PATHS.PAYMENTS, label: "Payments", icon: <CreditCardOutlined />, show: can(user, "payments", "view") },
           {
+            // The general Expenses tab is gone (owner, Part 3): spending is
+            // entered inside a project. What stays is staff claims.
             key: ROUTE_PATHS.EXPENSES,
-            label: "Expenses",
+            label: "Claims",
             icon: <AccountBookOutlined />,
             show: ["view", "view_team", "view_all", "create"].some((action) => can(user, "expenses", action)),
           },
@@ -205,7 +210,7 @@ function MainLayout() {
             label: "Settings",
             icon: <SettingOutlined />,
             show: canViewSettings,
-            to: isEmployee ? ROUTE_PATHS.SETTINGS_ACCOUNT : ROUTE_PATHS.SETTINGS_USERS,
+            to: isEmployee || user?.role === "accountant" ? ROUTE_PATHS.SETTINGS_ACCOUNT : ROUTE_PATHS.SETTINGS_USERS,
           },
         ],
       },

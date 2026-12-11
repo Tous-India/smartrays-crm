@@ -16,6 +16,7 @@ export const ROUTE_PATHS = {
   LEAD_DETAIL: "/leads/:id",
   CUSTOMERS: "/customers",
   CUSTOMER_DETAIL: "/customers/:id",
+  PROJECTS: "/projects",
   PROJECT_DETAIL: "/projects/:id",
   ATTENDANCE: "/attendance",
   ATTENDANCE_TEAM: "/attendance/team",

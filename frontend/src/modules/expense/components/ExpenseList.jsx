@@ -31,7 +31,7 @@ function Clipped({ text, max }) {
   );
 }
 
-function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null, onOpenHandled }) {
+function ExpenseList({ scope, kind = "", defaultStatus = "", refreshKey = 0, openId = null, onOpenHandled }) {
   const isPhone = useIsPhone();
   const [period, setPeriod] = useState("this_month");
   const [status, setStatus] = useState(defaultStatus);
@@ -41,7 +41,7 @@ function ExpenseList({ scope, defaultStatus = "", refreshKey = 0, openId = null,
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(null);
 
-  const filters = { scope, ...periodRange(period), ...(status && { status }), ...(category && { category }) };
+  const filters = { scope, ...(kind && { kind }), ...periodRange(period), ...(status && { status }), ...(category && { category }) };
   const filtersKey = JSON.stringify(filters);
 
   const load = useCallback(async () => {

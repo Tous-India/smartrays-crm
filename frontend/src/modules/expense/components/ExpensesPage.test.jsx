@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ExpensesPage from "./ExpensesPage";
+import MoneyInOutView from "./MoneyInOutView";
 import useSessionStore from "../../../store/sessionStore";
 import * as expenseApi from "../api/expenseApi";
 
@@ -103,14 +104,19 @@ describe("ExpensesPage — what each role sees", () => {
     );
   });
 
-  it("the admin: All expenses and Money In vs Out, and records company expenses", async () => {
+  // Owner, Part 3 (2026-12-11): the general Expenses tab is gone — this page
+  // is staff claims only; company spending goes inside a project, and Money
+  // In vs Out moved to Payments.
+  it("the admin: All claims only, no company expense button, and it asks for claims only", async () => {
     useSessionStore.setState({ user: ADMIN });
     renderPage();
 
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["All expenses", "Money In vs Out"]);
-    expect(screen.getByRole("button", { name: /Record company expense/ })).toBeInTheDocument();
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["All claims"]);
+    expect(screen.getByRole("heading", { name: "Claims" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Record company expense/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Claim an expense/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(expenseApi.listExpenses).toHaveBeenCalledWith(expect.objectContaining({ scope: "all", kind: "claim" })));
   });
 
   it("someone with no expense grant is told so", () => {
@@ -123,7 +129,7 @@ describe("ExpensesPage — what each role sees", () => {
 describe("Money In vs Out", () => {
   it("shows In, Out and Net, by month and customer", async () => {
     useSessionStore.setState({ user: ADMIN });
-    renderPage("/expenses?tab=money");
+    render(<MoneyInOutView />);
 
     const totals = await screen.findByTestId("money-totals");
     expect(within(totals).getByText("₹1,05,000")).toBeInTheDocument();

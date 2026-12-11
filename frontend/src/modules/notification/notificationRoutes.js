@@ -28,6 +28,8 @@ export const MODULE_ROUTES = {
   complaint_summary: () => "/complaints",
   // Expenses (2026-12-07): the list opens the claim itself.
   expenses: (id) => `/expenses?open=${id}`,
+  // Projects (owner, Part 3, 2026-12-11): a payment is due.
+  projects: (id) => `/projects/${id}`,
 };
 
 /**

@@ -141,6 +141,7 @@ const INITIAL_TEMPLATE_DEFAULTS = {
   // and Payroll — view and entry. No leads, no location tracking, no user
   // admin. Own leave/travel like any staff member.
   accountant: {
+    customers: { view: true },
     projects: { view: true, create: true, edit: true },
     payments: { view: true, create: true, edit: true },
     expenses: { view: true, create: true, view_all: true, record: true, approve: true },

@@ -1,0 +1,249 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import dayjs from "dayjs";
+import { App, Button, DatePicker, Form, Input, InputNumber, Modal, Result, Select, Table, Tag } from "antd";
+import { ArrowLeftOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import PageHeader from "../../../components/ui/PageHeader";
+import { ErrorState } from "../../../components/ui/SectionCard";
+import { usePermission } from "../../../hooks/usePermission";
+import { EXPENSE_CATEGORIES, PAYMENT_MODES, formatAmount, formatDay } from "../../expense/constants/expense.constants";
+import { addProjectExpense, addProjectReceipt, getProject } from "../api/projectApi";
+import { PROJECT_STATUS_COLORS, PROJECT_STATUS_LABELS, gstSummary } from "../projectMoney";
+import ProjectFormModal from "./ProjectFormModal";
+
+const MODE_LABEL = Object.fromEntries(PAYMENT_MODES.map((mode) => [mode.value, mode.label]));
+const CATEGORY_LABEL = Object.fromEntries(EXPENSE_CATEGORIES.map((category) => [category.value, category.label]));
+
+/** Add money received, or a project expense: date, amount, mode (+ category). */
+function MoneyEntryModal({ kind, projectId, onClose, onSaved }) {
+  const { message } = App.useApp();
+  const [form] = Form.useForm();
+  const [saving, setSaving] = useState(false);
+  const isExpense = kind === "expense";
+
+  async function handleSave() {
+    const values = await form.validateFields();
+    const payload = { ...values, date: values.date.format("YYYY-MM-DD") };
+    setSaving(true);
+    try {
+      const response = isExpense ? await addProjectExpense(projectId, payload) : await addProjectReceipt(projectId, payload);
+      message.success(isExpense ? "Expense added" : "Payment added");
+      onSaved(response.data.data);
+    } catch (error) {
+      message.error(error?.response?.data?.message || "Couldn't save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={Boolean(kind)}
+      title={isExpense ? "Add project expense" : "Add money received"}
+      okText="Add"
+      onOk={handleSave}
+      confirmLoading={saving}
+      onCancel={onClose}
+      destroyOnHidden
+    >
+      <Form form={form} layout="vertical" initialValues={{ date: dayjs() }} data-testid={`money-form-${kind}`}>
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <Form.Item name="date" label="Date" rules={[{ required: true }]}>
+            <DatePicker className="w-full" format="DD MMM YYYY" />
+          </Form.Item>
+          <Form.Item name="amount" label="Amount, ₹" rules={[{ required: true, message: "Enter the amount" }]}>
+            <InputNumber min={1} className="w-full" data-testid="money-amount" />
+          </Form.Item>
+          <Form.Item name="paymentMode" label="Mode" rules={[{ required: true, message: "Pick how it was paid" }]}>
+            <Select options={PAYMENT_MODES} placeholder="Cash, UPI…" />
+          </Form.Item>
+          {isExpense && (
+            <Form.Item name="category" label="Category" rules={[{ required: true, message: "Pick a category" }]}>
+              <Select options={EXPENSE_CATEGORIES} placeholder="Material, labour…" />
+            </Form.Item>
+          )}
+          {isExpense && (
+            <Form.Item name="paidTo" label="Paid to">
+              <Input />
+            </Form.Item>
+          )}
+          <Form.Item name="notes" label="Notes" className={isExpense ? "" : "sm:col-span-2"}>
+            <Input />
+          </Form.Item>
+        </div>
+      </Form>
+    </Modal>
+  );
+}
+
+function Line({ label, value, strong = false, danger = false }) {
+  return (
+    <div className="flex justify-between gap-4 py-0.5">
+      <span className="text-ink-600">{label}</span>
+      <span className={`${strong ? "font-semibold" : ""} ${danger ? "text-danger-fg" : ""}`}>{value}</span>
+    </div>
+  );
+}
+
+/** `/projects/:id` (owner, Part 3, 2026-12-11). */
+function ProjectDetailView() {
+  const { id } = useParams();
+  const canEdit = usePermission("projects", "edit");
+  const canSeeProjects = usePermission("projects", "view");
+  const canCreate = usePermission("projects", "create");
+  const canSeeMoney = usePermission("payments", "view");
+  const canView = canSeeProjects && (canCreate || canSeeMoney);
+  const canReceive = usePermission("payments", "create");
+  const canSpend = usePermission("expenses", "record");
+  const [project, setProject] = useState(null);
+  const [error, setError] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [entry, setEntry] = useState(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const response = await getProject(id);
+      setProject(response.data.data);
+    } catch (loadError) {
+      setError(loadError);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (canView) load();
+  }, [canView, load]);
+
+  if (!canView) {
+    return <Result status="403" title="Not authorized" subTitle="You do not have permission to see projects." />;
+  }
+  if (error) {
+    return <ErrorState message={error?.response?.status === 404 ? "Project not found" : "Couldn't load the project"} onRetry={load} />;
+  }
+  if (!project) {
+    return <div className="py-10 text-center text-ink-500">Loading…</div>;
+  }
+
+  const money = project.money;
+
+  return (
+    <div>
+      <Link to="/projects" className="mb-2 inline-flex items-center gap-1 text-sm">
+        <ArrowLeftOutlined /> All projects
+      </Link>
+      <PageHeader
+        title={project.name}
+        description={[project.customerId?.companyName, project.site, project.systemSizeKw ? `${project.systemSizeKw} kW` : null]
+          .filter(Boolean)
+          .join(" · ")}
+        extra={
+          canEdit && (
+            <Button icon={<EditOutlined />} onClick={() => setEditing(true)} data-testid="edit-project">
+              Edit
+            </Button>
+          )
+        }
+      />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-lg border border-ink-200 bg-white p-4 text-sm" data-testid="project-money">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <Tag color={PROJECT_STATUS_COLORS[project.status]}>{PROJECT_STATUS_LABELS[project.status] || project.status}</Tag>
+            <Tag>One-time</Tag>
+            <span className="text-ink-500">PM: {project.projectManagerId?.name || "—"}</span>
+            <span className="text-ink-500">Sales: {project.salesPersonId?.name || "—"}</span>
+          </div>
+          <Line label="Base amount (before GST)" value={formatAmount(money.base)} />
+          <div className="text-xs text-ink-500">{gstSummary(project.gst)}</div>
+          {money.lines.map((line) => (
+            <Line key={line.label} label={`GST ${line.label} on ${formatAmount(line.base)}`} value={formatAmount(line.tax)} />
+          ))}
+          <Line label="Total with GST" value={formatAmount(money.total)} strong />
+          <div className="my-2 border-t border-ink-100" />
+          <Line label="Received" value={formatAmount(money.received)} />
+          <Line
+            label={money.dueDate ? `Pending (due ${formatDay(money.dueDate)})` : "Pending"}
+            value={formatAmount(money.pending)}
+            strong
+            danger={money.overdue}
+          />
+          {money.overdue && <div className="text-xs font-semibold text-danger-fg">Overdue — follow up the payment.</div>}
+          <Line label="Expenses" value={formatAmount(money.expenses)} />
+          <Line label="Profit (received − expenses)" value={formatAmount(money.profit)} strong danger={money.profit < 0} />
+          {project.notes && <p className="mb-0 mt-2 text-ink-600">{project.notes}</p>}
+        </section>
+
+        <div className="flex flex-col gap-4">
+          <section className="rounded-lg border border-ink-200 bg-white p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="m-0 text-base font-semibold">Money received</h3>
+              {canReceive && (
+                <Button size="small" icon={<PlusOutlined />} onClick={() => setEntry("receipt")} data-testid="add-receipt">
+                  Add
+                </Button>
+              )}
+            </div>
+            <Table
+              size="small"
+              rowKey="_id"
+              pagination={false}
+              dataSource={project.receipts}
+              locale={{ emptyText: "Nothing received yet" }}
+              columns={[
+                { title: "Date", dataIndex: "date", render: formatDay },
+                { title: "Amount", dataIndex: "amount", align: "right", render: formatAmount },
+                { title: "Mode", dataIndex: "paymentMode", render: (mode) => MODE_LABEL[mode] || "—" },
+                { title: "Notes", dataIndex: "notes", render: (notes) => notes || "" },
+              ]}
+            />
+          </section>
+
+          <section className="rounded-lg border border-ink-200 bg-white p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="m-0 text-base font-semibold">Project expenses</h3>
+              {canSpend && (
+                <Button size="small" icon={<PlusOutlined />} onClick={() => setEntry("expense")} data-testid="add-expense">
+                  Add
+                </Button>
+              )}
+            </div>
+            <Table
+              size="small"
+              rowKey="_id"
+              pagination={false}
+              dataSource={project.expenses}
+              locale={{ emptyText: "No expenses yet" }}
+              columns={[
+                { title: "Date", dataIndex: "date", render: formatDay },
+                { title: "Category", dataIndex: "category", render: (category) => CATEGORY_LABEL[category] || category },
+                { title: "Amount", dataIndex: "amount", align: "right", render: formatAmount },
+                { title: "Paid to", dataIndex: "paidTo", render: (paidTo) => paidTo || "" },
+              ]}
+            />
+          </section>
+        </div>
+      </div>
+
+      <ProjectFormModal
+        open={editing}
+        project={project}
+        onClose={() => setEditing(false)}
+        onSaved={(saved) => {
+          setEditing(false);
+          setProject(saved);
+        }}
+      />
+      <MoneyEntryModal
+        kind={entry}
+        projectId={project._id}
+        onClose={() => setEntry(null)}
+        onSaved={(saved) => {
+          setEntry(null);
+          setProject(saved);
+        }}
+      />
+    </div>
+  );
+}
+
+export default ProjectDetailView;

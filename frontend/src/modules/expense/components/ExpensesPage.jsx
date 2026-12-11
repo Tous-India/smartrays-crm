@@ -7,7 +7,6 @@ import { can } from "../../../utils/permission.utils";
 import { useIsPhone } from "../../../hooks/useIsPhone";
 import ExpenseList from "./ExpenseList";
 import ExpenseFormModal from "./ExpenseFormModal";
-import MoneyInOutView from "./MoneyInOutView";
 import PageHeader from "../../../components/ui/PageHeader";
 
 /**
@@ -33,8 +32,11 @@ function ExpensesPage() {
   const canOwn = !isAdmin && (can(user, "expenses", "view") || can(user, "expenses", "create"));
   const canClaim = !isAdmin && can(user, "expenses", "create");
   const canTeam = !canAll && can(user, "expenses", "view_team");
-  const canRecord = can(user, "expenses", "record");
-  const canMoney = canAll && can(user, "payments", "view");
+  // Owner, Part 3 (2026-12-11): the general Expenses tab is gone. Company
+  // spending is entered inside a project (Projects tab), and Money In vs Out
+  // moved to Payments. This page keeps staff claims only; older company
+  // expenses that have no project are simply not listed (a view filter —
+  // nothing is changed on them).
 
   const openId = searchParams.get("open");
   const clearOpen = useCallback(() => {
@@ -48,7 +50,11 @@ function ExpensesPage() {
   }, [setSearchParams]);
 
   const items = [
-    canAll && { key: "all", label: "All expenses", children: <ExpenseList scope="all" refreshKey={refreshKey} openId={openId} onOpenHandled={clearOpen} /> },
+    canAll && {
+      key: "all",
+      label: "All claims",
+      children: <ExpenseList scope="all" kind="claim" refreshKey={refreshKey} openId={openId} onOpenHandled={clearOpen} />,
+    },
     canTeam && {
       key: "team",
       label: "Team claims",
@@ -59,7 +65,6 @@ function ExpensesPage() {
       label: "My claims",
       children: <ExpenseList scope="own" refreshKey={refreshKey} openId={canAll || canTeam ? null : openId} onOpenHandled={clearOpen} />,
     },
-    canMoney && { key: "money", label: "Money In vs Out", children: <MoneyInOutView key={refreshKey} /> },
   ].filter(Boolean);
 
   const requested = searchParams.get("tab");
@@ -95,22 +100,13 @@ function ExpensesPage() {
   return (
     <div>
       <PageHeader
-        title="Expenses"
-        description="Money paid out, and staff claims to approve."
+        title="Claims"
+        description="Money staff spent for work and asked back. Project spending is entered inside the project."
         extra={
-          (canClaim || canRecord) && (
-            <>
-              {canClaim && (
-                <Button type={canRecord ? "default" : "primary"} size={isPhone ? "large" : "middle"} icon={<PlusOutlined />} onClick={() => setFormMode("claim")}>
-                  Claim an expense
-                </Button>
-              )}
-              {canRecord && (
-                <Button type="primary" size={isPhone ? "large" : "middle"} icon={<PlusOutlined />} onClick={() => setFormMode("company")}>
-                  Record company expense
-                </Button>
-              )}
-            </>
+          canClaim && (
+            <Button type="primary" size={isPhone ? "large" : "middle"} icon={<PlusOutlined />} onClick={() => setFormMode("claim")}>
+              Claim an expense
+            </Button>
           )
         }
       />

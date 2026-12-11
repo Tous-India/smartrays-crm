@@ -23,7 +23,10 @@ import { listPaymentsForCustomer } from "../payment/payment.service.js";
  * reasoning AMC's existing scoping already established).
  */
 export async function resolveOwnershipFilter(requestingUser) {
-  if (requestingUser.role === "admin") {
+  // The accountant (owner, Part 3, 2026-12-11) handles every customer's money,
+  // so sees every customer; editing still needs customers.edit, which the
+  // accountant does not hold.
+  if (requestingUser.role === "admin" || requestingUser.role === "accountant") {
     return {};
   }
 

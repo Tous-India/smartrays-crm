@@ -27,6 +27,7 @@ const MODULE_ROUTES = {
   complaint_summary: () => "/complaints",
   // Expenses (2026-12-07): the list opens the claim itself.
   expenses: (id) => `/expenses?open=${id}`,
+  projects: (id) => `/projects/${id}`,
 };
 
 function routeForNotification(payload) {
