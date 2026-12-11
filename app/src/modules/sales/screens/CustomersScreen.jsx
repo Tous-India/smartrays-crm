@@ -8,6 +8,8 @@ import ListState from "../../../components/ListState";
 import TextField from "../../../components/TextField";
 import SegmentedControl from "../../../components/SegmentedControl";
 import { CallIconButton } from "../components/ContactButtons";
+import OpenInCrmButton from "../../../components/OpenInCrmButton";
+import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import useServerData from "../../../hooks/useServerData";
 import { listCustomers } from "../api/salesApi";
 import { customerStatus } from "../sales.utils";
@@ -20,8 +22,13 @@ import { t } from "../../../i18n";
  * Customers (2026-12-10, app redesign phase B): the same list the web shows
  * this person, newest first, each with its main contact and a Call button.
  * Search by company, phone or email; Active / Inactive / All.
+ *
+ * 2026-12-11 (app B3): also in the field app (sales associate, accountant —
+ * whoever has customers.view). New customers come from a won lead; the full
+ * add-customer form is on the web ("Open in CRM", customers.create).
  */
 function CustomersScreen({ navigation }) {
+  const { permissions } = useMyPermissions();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("active");
@@ -78,6 +85,10 @@ function CustomersScreen({ navigation }) {
       {rows.map((customer) => (
         <CustomerRow key={customer._id} customer={customer} onPress={() => navigation.navigate(SCREENS.CUSTOMER_DETAIL, { customerId: customer._id })} />
       ))}
+
+      {can(permissions, "customers", "create") ? (
+        <OpenInCrmButton path="/customers" title={t("Add a customer in the CRM")} style={styles.crm} testID="customers-add-crm" />
+      ) : null}
     </Screen>
   );
 }
@@ -112,6 +123,7 @@ function CustomerRow({ customer, onPress }) {
 
 const styles = StyleSheet.create({
   filters: { marginBottom: spacing.md },
+  crm: { marginTop: spacing.lg, marginBottom: spacing.lg },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   text: { flex: 1 },
   name: { fontWeight: "700" },

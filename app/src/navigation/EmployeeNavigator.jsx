@@ -29,6 +29,20 @@ import MoneyScreen from "../modules/money/screens/MoneyScreen";
 import ProjectsScreen from "../modules/money/screens/ProjectsScreen";
 import ProjectDetailScreen from "../modules/money/screens/ProjectDetailScreen";
 import CustomerDetailScreen from "../modules/sales/screens/CustomerDetailScreen";
+// Customers and service in the field app (2026-12-11, app B3).
+import CustomersScreen from "../modules/sales/screens/CustomersScreen";
+import CustomerEditScreen from "../modules/sales/screens/CustomerEditScreen";
+import ContactFormScreen from "../modules/sales/screens/ContactFormScreen";
+import AmcListScreen from "../modules/amc/screens/AmcListScreen";
+import AmcDetailScreen from "../modules/amc/screens/AmcDetailScreen";
+import ServicesScreen from "../modules/services/screens/ServicesScreen";
+import ServiceDetailScreen from "../modules/services/screens/ServiceDetailScreen";
+import ServiceFormScreen from "../modules/team/screens/ServiceFormScreen";
+import ComplaintsScreen from "../modules/complaints/screens/ComplaintsScreen";
+import ComplaintDetailScreen from "../modules/complaints/screens/ComplaintDetailScreen";
+import AssignComplaintScreen from "../modules/complaints/screens/AssignComplaintScreen";
+import ComplaintPhotoScreen from "../modules/complaints/screens/ComplaintPhotoScreen";
+import VisitPhotoScreen from "../modules/visits/screens/VisitPhotoScreen";
 import SiteSurveyScreen from "../modules/survey/screens/SiteSurveyScreen";
 import NewComplaintScreen from "../modules/complaints/screens/NewComplaintScreen";
 import HubScreen from "../modules/home/screens/HubScreen";
@@ -146,6 +160,23 @@ function EmployeeNavigator() {
       <Stack.Screen name={SCREENS.PROJECTS} component={ProjectsScreen} />
       <Stack.Screen name={SCREENS.PROJECT_DETAIL} component={ProjectDetailScreen} />
       <Stack.Screen name={SCREENS.CUSTOMER_DETAIL} component={CustomerDetailScreen} />
+      {/* 2026-12-11 (app B3): customers (customers.view), complaints for everyone (assigners
+          assign and share the link), services with their subtasks, and AMC (amc.view) —
+          opened from Me, from My Work's "Details", and from notifications. */}
+      <Stack.Screen name={SCREENS.CUSTOMERS} component={CustomersScreen} />
+      <Stack.Screen name={SCREENS.CUSTOMER_EDIT} component={CustomerEditScreen} />
+      <Stack.Screen name={SCREENS.CONTACT_FORM} component={ContactFormScreen} />
+      <Stack.Screen name={SCREENS.AMC_LIST} component={AmcListScreen} />
+      <Stack.Screen name={SCREENS.AMC_DETAIL} component={AmcDetailScreen} />
+      <Stack.Screen name={SCREENS.AMC_SERVICE_DETAIL} component={ServiceDetailScreen} />
+      <Stack.Screen name={SCREENS.SERVICES} component={ServicesScreen} initialParams={{ withBack: true }} />
+      <Stack.Screen name={SCREENS.SERVICE_DETAIL} component={ServiceDetailScreen} />
+      <Stack.Screen name={SCREENS.SERVICE_FORM} component={ServiceFormScreen} />
+      <Stack.Screen name={SCREENS.COMPLAINTS} component={ComplaintsScreen} />
+      <Stack.Screen name={SCREENS.COMPLAINT_DETAIL} component={ComplaintDetailScreen} />
+      <Stack.Screen name={SCREENS.ASSIGN_COMPLAINT} component={AssignComplaintScreen} />
+      <Stack.Screen name={SCREENS.COMPLAINT_PHOTO} component={ComplaintPhotoScreen} />
+      <Stack.Screen name={SCREENS.VISIT_PHOTO} component={VisitPhotoScreen} />
       {/* 2026-12-11: the site survey after a visit (My Work), and a new complaint (Service department, from Me). */}
       <Stack.Screen name={SCREENS.SITE_SURVEY} component={SiteSurveyScreen} />
       <Stack.Screen name={SCREENS.NEW_COMPLAINT} component={NewComplaintScreen} />

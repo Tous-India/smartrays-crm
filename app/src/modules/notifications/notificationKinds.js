@@ -6,6 +6,9 @@ const KINDS = [
   { prefix: "lead_", icon: "funnel", tone: "teal" },
   { prefix: "complaint_", icon: "alert-circle", tone: "danger" },
   { prefix: "service_", icon: "construct", tone: "info" },
+  // AMC renewal and system warranty reminders (2026-12-11, app B3).
+  { prefix: "amc_", icon: "shield-checkmark", tone: "success" },
+  { prefix: "warranty_", icon: "shield-half", tone: "warning" },
   { prefix: "leave_", icon: "calendar", tone: "accent" },
   { prefix: "expense_", icon: "receipt", tone: "warning" },
   { prefix: "attendance_", icon: "time", tone: "success" },

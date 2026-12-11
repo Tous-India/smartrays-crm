@@ -35,6 +35,7 @@ function FieldMeScreen({ navigation, route }) {
   const seesProjects = canSeeProjects(permissions);
   const seesOfficeExpenses = canAny(permissions, "expenses", ["view_all", "view_team"]);
   const seesMoney = can(permissions, "expenses", "view_all") && seesPayments;
+  const isComplaintAssigner = canAny(permissions, "complaints", ["assign", "view_all"]);
   const voiceOn = useVoiceStore((state) => state.enabled);
   const notifications = useServerData(async () => (await listNotifications()).data.data, { initialData: [], deps: [user?._id] });
   const unread = notifications.data.filter((notification) => !notification.isRead).length;
@@ -64,6 +65,17 @@ function FieldMeScreen({ navigation, route }) {
     canClaim && { key: "expenses", icon: "list", label: t("My expenses"), color: "#8e24aa", onPress: () => navigation.navigate(SCREENS.MY_EXPENSES) },
     // 2026-12-11: the Service department adds a complaint (a customer called, or they saw it themselves).
     canAddComplaint(user) && { key: "complaint", icon: "build", label: t("New complaint"), color: "#c62828", onPress: () => navigation.navigate(SCREENS.NEW_COMPLAINT) },
+    // 2026-12-11 (app B3): customers, complaints, services and AMC — the same rules as the web's menu.
+    can(permissions, "customers", "view") && { key: "customers", icon: "business", label: t("Customers"), color: "#2e7d32", onPress: () => navigation.navigate(SCREENS.CUSTOMERS) },
+    permissions !== null && {
+      key: "complaints",
+      icon: "alert-circle",
+      label: isComplaintAssigner ? t("Complaints") : t("My complaints"),
+      color: "#d84315",
+      onPress: () => navigation.navigate(SCREENS.COMPLAINTS),
+    },
+    can(permissions, "services", "view") && { key: "services", icon: "list", label: t("My services"), color: "#1565c0", onPress: () => navigation.navigate(SCREENS.SERVICES) },
+    can(permissions, "amc", "view") && { key: "amc", icon: "shield-checkmark", label: t("AMC"), color: "#00695c", onPress: () => navigation.navigate(SCREENS.AMC_LIST) },
     { key: "hours", icon: "time", label: t("My hours"), color: "teal", onPress: () => navigation.navigate(SCREENS.ATTENDANCE_HISTORY) },
     hasPayslips && { key: "payslips", icon: "document-text", label: t("Payslips"), color: "navy", onPress: () => navigation.navigate(SCREENS.PAYSLIPS) },
     { key: "notifications", icon: "notifications", label: t("Messages"), color: "orange", badge: unread, onPress: () => navigation.navigate(SCREENS.NOTIFICATIONS) },

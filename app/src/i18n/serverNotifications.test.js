@@ -81,6 +81,18 @@ describe("notifications in Hindi", () => {
     );
   });
 
+  it("translates the AMC, warranty and cleaning-visit reminders (app B3, 2026-12-11)", () => {
+    expect(localizeNotification({ title: "AMC renewal due" }).title).toBe("AMC रिन्यू करना है");
+    expect(localizeNotification({ title: "Warranty ending" }).title).toBe("वारंटी खत्म हो रही है");
+    expect(message("AMC for Sharma Residence ends on 5 Jan 2027 (in 25 days). Please renew it.")).toBe(
+      "Sharma Residence का AMC 5 जनवरी 2027 को खत्म हो रहा है (25 दिन में)। कृपया रिन्यू करें।"
+    );
+    expect(message("System warranty for Joshi Traders ends on 12 Dec 2026 (tomorrow).")).toBe("Joshi Traders के सिस्टम की वारंटी 12 दिसंबर 2026 को खत्म हो रही है (कल)।");
+    expect(message("AMC cleaning visit for Sharma Residence on 18 Dec 2026 has been added to your services.")).toBe(
+      "Sharma Residence की AMC सफ़ाई 18 दिसंबर 2026 को है — आपके कामों में जोड़ दी गई है।"
+    );
+  });
+
   it("leaves an unknown text as the server wrote it", () => {
     expect(message("Something new the server says")).toBe("Something new the server says");
   });

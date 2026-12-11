@@ -51,7 +51,8 @@ function ServiceDetailScreen({ navigation, route }) {
   const me = useSessionStore((state) => state.user);
   const { nameById } = useUserDirectory();
   const { permissions } = useMyPermissions();
-  const canEdit = can(permissions, "services", "edit");
+  // `hideEdit` (2026-12-11, app B3): opened from an AMC, where no edit form is registered.
+  const canEdit = can(permissions, "services", "edit") && !route.params?.hideEdit;
   const [busyKey, setBusyKey] = useState(null);
   const [actionError, setActionError] = useState(null);
 
