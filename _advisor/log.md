@@ -52,6 +52,26 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
   `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (e.g. `Smartrays <no-reply@smartrayssolutions.com>`).
   Options: (a) **Gmail App Password**: host `smtp.gmail.com`, port `587`, user = the Gmail address, password = a 16-letter App Password (needs 2-Step Verification on that Google account); free, about 500 emails/day, "from" must be that Gmail address. (b) **Brevo** (free 300/day) or **Resend** (free 3,000/month, 100/day): verify the smartrayssolutions.com domain (DNS records), then use their SMTP host/port/user/key; better delivery and a proper no-reply address.
 <!-- MORNING-SUMMARY-END -->
+## NEW PLAN 11 Dec 15:00 — PROGRESS (A, P2, P3…) — kept current (READ THIS FIRST)
+
+**Deploy status: NOT deployed yet — the Vercel token file is not in D:\Tools\keys (only the two private files are there).** Everything below is committed, tested and pushed to `ui-redesign-2026-12`; it goes live as soon as the token is back. Live is still Part 1: backend `dj45qcsx6`, web `bfyc5mc2c`, APK 2.1. Rollback targets for the next deploy = those two.
+
+Missing from this session: your "last message" (exact leave-revert text and app phases B0–B7) never arrived here, and there is no `wip/part2-leave` branch locally or on GitHub. I did not wait: A = everyone chooses Paid/Unpaid again (10 Dec rule undone); B will be built from Part 6 of the 11 Dec brief. Please resend B0–B7 if they differ.
+
+### A — commit 86ea140 (ready)
+- Everyone chooses Paid/Unpaid again (server, web, app). The approval preview stays.
+- Himanshu delay: the admin Today view (web) and the app office attendance screen now refresh quietly every 60 s while open, and on return to the tab. Assumption: the check-in itself reached the server; the admin simply was not re-loading. If it happens again, note the time on his phone vs the time shown.
+
+### P2 — Leave rules — commit def4594 (ready)
+- Short leave: 2 a month, up to 2 h each, needs approval; no day off written, never deducted; the Today view shows "Short leave from HH:MM for N h".
+- Comp-off: a Sunday with a check-in (or marked present) shows **Approve comp-off** on the Today view (admin). Approving adds 1 comp-off and tells the employee. Employees request type "Comp-off"; approval spends the oldest one; deleting the request gives it back.
+- 31 March lapse: comp-offs count only inside their April–March year, so they lapse on 31 March without any job or deletion. The balance card says "lapses on 31 Mar YYYY". (The existing 1-paid-day-per-month quota is per month and is unchanged.)
+- More than 5 days at one time: the form asks for a written reason (Hindi + English); the admin approves as usual. The reason shows in the lists.
+- Payroll table and payslip PDF: late days, early half days, comp-off days and short leaves (only when present, so old payslips look the same).
+- App: the app keeps Paid/Unpaid; short leave and comp-off in the app come in B.
+- Tests: backend leave/attendance/payroll/services/report 17 files 484 pass; web 11 files 115 pass.
+- 0 writes to existing leads, customers, payments, expenses: verified by reading the diff (only leave, comp-off, attendance and payroll code changed; no migration scripts run).
+
 ## PART 1 — ATTENDANCE (owner's brief, 11 Dec 2026) — LIVE — REPORT (READ THIS FIRST) — STOPPED, waiting for "next"
 
 **Status:** built and tested; commits 61cad67 (backend), 0a354a9 (web + app), 75a38b5 (APK 2.1, phone-reset fix) on `ui-redesign-2026-12`. main untouched.
