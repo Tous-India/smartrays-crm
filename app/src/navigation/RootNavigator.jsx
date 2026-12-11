@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import BootSplash from "react-native-bootsplash";
 import useSessionStore, { SESSION_STATUS } from "../store/sessionStore";
-import { ROLES } from "../constants/roles.constants";
+import { FIELD_APP_ROLES, ROLES } from "../constants/roles.constants";
 import { restoreSession } from "../modules/auth/session.service";
 import AuthNavigator from "./AuthNavigator";
 import EmployeeNavigator from "./EmployeeNavigator";
@@ -50,7 +50,9 @@ export const navigationRef = createNavigationContainerRef();
 export function navigatorForRole(role) {
   // Sales associates (2026-10-23): the employee screens — check-in,
   // tracking, services, leave, Me. Their leads and customers stay on the web.
-  if (role === ROLES.EMPLOYEE || role === ROLES.SALES_ASSOCIATE) {
+  // The accountant (2026-12-11) too: check-in, leave, payslips, and the
+  // money screens their permissions allow (from Me).
+  if (FIELD_APP_ROLES.includes(role)) {
     return <EmployeeNavigator />;
   }
 

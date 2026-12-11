@@ -133,6 +133,9 @@ export const PATTERNS = [
     /^Your Sunday work on (.+) was approved: 1 comp-off added\. Use it by (\d{4})-(\d{2})-(\d{2})\.$/,
     (m) => `${hindiDates(m[1])} (रविवार) के काम को मंज़ूरी मिली: 1 कॉम्प-ऑफ़ जुड़ा। इसे ${hindiDayKey(m[2], m[3], m[4])} तक इस्तेमाल करें।`,
   ],
+  // Project money due (2026-12-11, project.service.js runProjectDueReminders).
+  ["title", /^Payment due$/, () => "पेमेंट बाकी"],
+  ["body", /^Payment due: (₹[\d,.]+) pending on (.+) \((.+)\)\.$/, (m) => `पेमेंट बाकी: ${m[2]} (${m[3]}) पर ${m[1]} आना बाकी है।`],
   [
     "body",
     /^Your (paid|unpaid|comp_off|short_leave) leave request \((.+) to (.+)\) has been (approved|declined)(?: — (.+))?$/,

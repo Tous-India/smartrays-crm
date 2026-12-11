@@ -4,6 +4,7 @@ import { colors, radius, spacing, typography } from "../../../theme";
 import { INK, TONES } from "../../../theme/tones";
 import { can, canAny } from "../../../hooks/useMyPermissions";
 import { SCREENS } from "../../../constants/screens.constants";
+import { canSeeProjects } from "../../money/projects.utils";
 import { markT, t } from "../../../i18n";
 
 /**
@@ -44,6 +45,8 @@ export const SHORTCUTS = [
     screen: SCREENS.MONEY,
     allowed: (p) => can(p, "expenses", "view_all") && can(p, "payments", "view"),
   },
+  // Project money, read only (2026-12-11, owner Part 3).
+  { key: "projects", label: markT("Projects"), icon: "construct", tone: "info", screen: SCREENS.PROJECTS, allowed: (p) => canSeeProjects(p) },
   // People (phase E).
   { key: "attendance", label: markT("Attendance"), icon: "time", tone: "success", screen: SCREENS.ATTENDANCE_OFFICE, allowed: (p) => canAny(p, "attendance", ["view_team", "view_all"]) },
   { key: "leave", label: markT("Leave requests"), icon: "calendar", tone: "accent", screen: SCREENS.LEAVE_APPROVALS, allowed: (p) => canAny(p, "leave", ["view_team", "view_all"]) },

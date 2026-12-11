@@ -18,6 +18,8 @@ import { t } from "../../../i18n";
  * on a phone: payments received against approved expenses for a period,
  * month by month as paired bars (navy In, red Out, as on the web's chart),
  * where the money went, and the customers with the most movement. Read only.
+ * Since 2026-12-11 (owner Part 3) the server counts project money only; the
+ * answer's shape is unchanged (it adds byProject, not shown here).
  */
 function MoneyScreen({ navigation }) {
   const [period, setPeriod] = useState("this_month");
@@ -30,7 +32,7 @@ function MoneyScreen({ navigation }) {
 
   return (
     <Screen onRefresh={summary.refetch} refreshing={summary.isRefreshing} testID="money-screen">
-      <ScreenHeader title={t("Money In vs Out")} subtitle={t("Payments received and approved expenses")} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Money In vs Out")} subtitle={t("Project money: payments received and approved expenses")} onBack={() => navigation.goBack()} />
       <ChoiceChips options={PERIODS.map((p) => ({ value: p.value, label: t(p.label) }))} value={period} onChange={setPeriod} testID="money-period" />
 
       <ListState isLoading={summary.isLoading} error={summary.error} onRetry={summary.refetch} isEmpty={false} testID="money" />

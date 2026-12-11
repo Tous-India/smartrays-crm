@@ -74,6 +74,13 @@ describe("notifications in Hindi", () => {
     );
   });
 
+  it("translates a project's payment-due reminder (2026-12-11)", () => {
+    expect(localizeNotification({ title: "Payment due", body: "x" }).title).toBe("पेमेंट बाकी");
+    expect(message("Payment due: ₹1,20,000 pending on Sharma rooftop 5 kW (Sharma Residence).")).toBe(
+      "पेमेंट बाकी: Sharma rooftop 5 kW (Sharma Residence) पर ₹1,20,000 आना बाकी है।"
+    );
+  });
+
   it("leaves an unknown text as the server wrote it", () => {
     expect(message("Something new the server says")).toBe("Something new the server says");
   });

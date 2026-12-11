@@ -21,6 +21,12 @@ import ClaimExpenseScreen from "../modules/expenses/screens/ClaimExpenseScreen";
 import LeadsScreen from "../modules/sales/screens/LeadsScreen";
 import LeadDetailScreen from "../modules/sales/screens/LeadDetailScreen";
 import AddLeadScreen from "../modules/sales/screens/AddLeadScreen";
+import PaymentsScreen from "../modules/money/screens/PaymentsScreen";
+import ExpensesOfficeScreen from "../modules/money/screens/ExpensesOfficeScreen";
+import MoneyScreen from "../modules/money/screens/MoneyScreen";
+import ProjectsScreen from "../modules/money/screens/ProjectsScreen";
+import ProjectDetailScreen from "../modules/money/screens/ProjectDetailScreen";
+import CustomerDetailScreen from "../modules/sales/screens/CustomerDetailScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -69,6 +75,14 @@ function EmployeeNavigator() {
       <Stack.Screen name={SCREENS.LEADS} component={LeadsScreen} />
       <Stack.Screen name={SCREENS.LEAD_DETAIL} component={LeadDetailScreen} />
       <Stack.Screen name={SCREENS.ADD_LEAD} component={AddLeadScreen} />
+      {/* 2026-12-11: the accountant's money screens, opened from Me by permission
+          (payments.view, expenses.view_all, projects). Read only, as for managers. */}
+      <Stack.Screen name={SCREENS.PAYMENTS} component={PaymentsScreen} />
+      <Stack.Screen name={SCREENS.EXPENSES_OFFICE} component={ExpensesOfficeScreen} />
+      <Stack.Screen name={SCREENS.MONEY} component={MoneyScreen} />
+      <Stack.Screen name={SCREENS.PROJECTS} component={ProjectsScreen} />
+      <Stack.Screen name={SCREENS.PROJECT_DETAIL} component={ProjectDetailScreen} />
+      <Stack.Screen name={SCREENS.CUSTOMER_DETAIL} component={CustomerDetailScreen} />
     </Stack.Navigator>
   );
 }

@@ -20,6 +20,7 @@ export default {
   "sales associate": "सेल्स",
   "employee": "कर्मचारी",
   "customer": "ग्राहक",
+  "accountant": "अकाउंटेंट",
   "Home": "होम",
   "Services": "काम",
   "Team": "टीम",

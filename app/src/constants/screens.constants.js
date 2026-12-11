@@ -66,6 +66,9 @@ export const SCREENS = {
   PAYMENTS: "Payments",
   EXPENSES_OFFICE: "ExpensesOffice",
   MONEY: "Money",
+  // Project money, read only (2026-12-11, owner Part 3).
+  PROJECTS: "Projects",
+  PROJECT_DETAIL: "ProjectDetail",
   // Attendance, leave, payroll and reports for the office (2026-12-10, phase E).
   ATTENDANCE_OFFICE: "AttendanceOffice",
   LEAVE_APPROVALS: "LeaveApprovals",
