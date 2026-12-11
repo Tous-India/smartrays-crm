@@ -22,7 +22,8 @@ const INITIAL_TEMPLATE_DEFAULTS = {
     // vault (hosting/domain logins) to support their accounts.
     customers: { view: true, create: true, edit: true, delete: true },
     credentials: { view: true },
-    projects: { view: true, assign_team: true },
+    // create/edit added 2026-12-11 (owner, Part 3): a manager runs projects.
+    projects: { view: true, assign_team: true, create: true, edit: true },
     // Added 2026-07-13 (full Phase 3, §7.4/§7.5). A manager needs to see
     // their team's attendance — the same managerId-based "own team" scoping
     // as everywhere else.
@@ -136,6 +137,17 @@ const INITIAL_TEMPLATE_DEFAULTS = {
     // Expenses (2026-12-07): same as sales_associate.
     expenses: { view: true, create: true },
   },
+  // Owner, Part 3 (2026-12-11): Payments, project money, project expenses
+  // and Payroll — view and entry. No leads, no location tracking, no user
+  // admin. Own leave/travel like any staff member.
+  accountant: {
+    projects: { view: true, create: true, edit: true },
+    payments: { view: true, create: true, edit: true },
+    expenses: { view: true, create: true, view_all: true, record: true, approve: true },
+    payroll: { view: true, run: true },
+    leave: { view: true },
+    travelLogs: { view: true },
+  },
   // Added (§7.8, Phase 5) — a Customer Portal account's entire default grant:
   // raise their own tickets and see only their own company's ticket history.
   // Nothing else — no access to any other module (leads/customers/projects/
@@ -153,7 +165,7 @@ export function getRegistry() {
 // `admin` is deliberately excluded — its template is always `{}` (admin
 // bypasses `can()` entirely regardless of what's stored) and reconciling it
 // would be a meaningless no-op at best.
-export const RECONCILABLE_ROLES = ["manager", "sales_associate", "employee", "customer"];
+export const RECONCILABLE_ROLES = ["manager", "sales_associate", "employee", "customer", "accountant"];
 
 /**
  * Fixes `RolePermissionTemplate` drift (2026-08-03, discovered auditing the

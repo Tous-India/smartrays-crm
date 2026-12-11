@@ -29,7 +29,9 @@ export const PERMISSION_REGISTRY = {
   // by Manager/Admin only") — implemented as a real permission grant (manager
   // + admin get it by default) rather than a hardcoded role check, consistent
   // with this codebase's Single Source of Truth for Auth principle (§4.1).
-  projects: ["view", "assign_team"],
+  // create/edit added 2026-12-11 (owner, Part 3): the Projects tab — new
+  // projects with site, amounts, GST and due date.
+  projects: ["view", "assign_team", "create", "edit"],
   // Added 2026-07-13 (full Phase 3 build, §7.4). No plain "view" tier — same
   // reasoning as `users`: an employee's own attendance is always reachable
   // via GET /attendance/me with no gate at all, so a "view own" grant would

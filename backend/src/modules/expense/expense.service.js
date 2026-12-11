@@ -431,9 +431,12 @@ async function notifyDecision(expense, decider) {
 }
 
 /**
- * The owner's Money In vs Out (GET /expenses/summary). Money In = payments
- * recorded (not deleted). Money Out = approved expenses, company ones and
- * approved claims. Months are India months. Needs `expenses.view_all` AND
+ * The owner's Money In vs Out (GET /expenses/summary). Since Part 3
+ * (owner, 2026-12-11) it counts PROJECT money only: Money In = payments
+ * received against a project (not deleted); Money Out = approved expenses
+ * linked to a project. Older payments still show on their customer, and
+ * older non-project expenses are simply not counted here (nothing changed
+ * on those records). Months are India months. Needs `expenses.view_all` AND
  * `payments.view`, because it shows both.
  */
 export async function moneySummary({ from, to }, requestingUser) {
@@ -443,8 +446,8 @@ export async function moneySummary({ from, to }, requestingUser) {
 
   const range = dateRange(from, to);
   const month = { $dateToString: { format: "%Y-%m", date: "$date", timezone: INDIA } };
-  const outMatch = { ...range, isDeleted: { $ne: true }, status: "approved" };
-  const inMatch = { ...range, isDeleted: { $ne: true } };
+  const outMatch = { ...range, isDeleted: { $ne: true }, status: "approved", projectId: { $ne: null } };
+  const inMatch = { ...range, isDeleted: { $ne: true }, projectId: { $ne: null } };
 
   const [inByMonth, outByMonth, outByCategory, inByCustomer, outByCustomer, outByProject] = await Promise.all([
     Payment.aggregate([{ $match: inMatch }, { $group: { _id: month, total: { $sum: "$amount" } } }]),

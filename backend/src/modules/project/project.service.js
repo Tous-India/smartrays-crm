@@ -1,24 +1,92 @@
+import mongoose from "mongoose";
 import ApiError from "../../utils/ApiError.js";
+import { can } from "../../helpers/permission.helper.js";
+import { createNotification } from "../notification/notification.service.js";
 import Project from "./project.model.js";
+import Payment from "../payment/payment.model.js";
+import Expense from "../expense/expense.model.js";
+import Customer from "../customer/customer.model.js";
+import User from "../user/user.model.js";
+import { EXPENSE_CATEGORIES, PAYMENT_MODES } from "../expense/expense.constants.js";
+import { DEFAULT_GST, projectMoney } from "./projectMoney.js";
 
 /**
  * Projects have no org-hierarchy "own team" concept the way Leads/Customers
  * do (via managerId) — a project's own team IS teamMemberIds/projectManagerId,
  * so that's the scoping boundary: admin sees everything, everyone else sees
  * only projects where they're the manager or a listed team member.
+ *
+ * Owner, Part 3 (2026-12-11): whoever handles money (payments.view, e.g. the
+ * accountant) sees every project, and a project's sales person sees it too.
  */
 function resolveProjectVisibilityFilter(requestingUser) {
-  if (requestingUser.role === "admin") {
+  if (requestingUser.role === "admin" || can(requestingUser, "payments", "view")) {
     return {};
   }
 
-  return { $or: [{ projectManagerId: requestingUser._id }, { teamMemberIds: requestingUser._id }] };
+  return {
+    $or: [
+      { projectManagerId: requestingUser._id },
+      { teamMemberIds: requestingUser._id },
+      { salesPersonId: requestingUser._id },
+    ],
+  };
 }
 
-export async function listProjects(requestingUser) {
-  const filter = resolveProjectVisibilityFilter(requestingUser);
+const PEOPLE = "name";
+const isId = (value) => mongoose.Types.ObjectId.isValid(String(value || ""));
+const round2 = (value) => Math.round(value * 100) / 100;
 
-  return Project.find(filter).sort({ createdAt: -1 });
+/** Receipts and expenses of many projects at once, grouped by project id. */
+async function moneyRows(projectIds) {
+  const [receipts, expenses] = await Promise.all([
+    Payment.find({ projectId: { $in: projectIds }, isDeleted: { $ne: true } })
+      .select("projectId amount date paymentMode notes recordedBy")
+      .sort({ date: -1 })
+      .lean(),
+    Expense.find({ projectId: { $in: projectIds }, isDeleted: { $ne: true }, status: "approved" })
+      .select("projectId amount date category paidTo paymentMode notes kind")
+      .sort({ date: -1 })
+      .lean(),
+  ]);
+  const group = (rows) => {
+    const map = new Map();
+    rows.forEach((row) => {
+      const key = String(row.projectId);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(row);
+    });
+    return map;
+  };
+  return { receipts: group(receipts), expenses: group(expenses) };
+}
+
+function withMoney(project, rows, now = new Date()) {
+  const key = String(project._id);
+  return { ...project, money: projectMoney(project, rows.receipts.get(key) || [], rows.expenses.get(key) || [], now) };
+}
+
+/**
+ * Filters (all optional): status (active | completed | paused, or "ongoing"
+ * = active + paused), customerId, salesPersonId, projectManagerId.
+ */
+export async function listProjects(requestingUser, query = {}) {
+  const filter = { ...resolveProjectVisibilityFilter(requestingUser) };
+  if (query.status === "ongoing") filter.status = { $in: ["active", "paused"] };
+  else if (["active", "completed", "paused"].includes(query.status)) filter.status = query.status;
+  for (const field of ["customerId", "salesPersonId", "projectManagerId"]) {
+    if (query[field] && isId(query[field])) filter[field] = query[field];
+  }
+
+  const projects = await Project.find(filter)
+    .populate("customerId", "companyName")
+    .populate("projectManagerId", PEOPLE)
+    .populate("salesPersonId", PEOPLE)
+    .sort({ createdAt: -1 })
+    .lean();
+  const rows = await moneyRows(projects.map((project) => project._id));
+
+  return projects.map((project) => withMoney(project, rows));
 }
 
 /**
@@ -36,6 +104,274 @@ export async function getProjectById(projectId, requestingUser) {
   }
 
   return project;
+}
+
+/** One project with its receipts, expenses and money (the Projects tab). */
+export async function getProjectDetail(projectId, requestingUser) {
+  if (!isId(projectId)) throw new ApiError(404, "Project not found");
+  const project = await Project.findOne({ _id: projectId, ...resolveProjectVisibilityFilter(requestingUser) })
+    .populate("customerId", "companyName")
+    .populate("projectManagerId", PEOPLE)
+    .populate("salesPersonId", PEOPLE)
+    .populate("teamMemberIds", PEOPLE)
+    .lean();
+  if (!project) throw new ApiError(404, "Project not found");
+
+  const rows = await moneyRows([project._id]);
+  const key = String(project._id);
+  return {
+    ...withMoney(project, rows),
+    receipts: rows.receipts.get(key) || [],
+    expenses: rows.expenses.get(key) || [],
+  };
+}
+
+const STATUS_VALUES = ["active", "completed", "paused"];
+
+function cleanGst(gst) {
+  if (typeof gst !== "object" || gst === null || !["single", "split"].includes(gst.mode)) {
+    throw new ApiError(400, "GST must be single (one rate) or split");
+  }
+  const pct = (value, name) => {
+    if (value == null || value === "") return undefined;
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < 0 || number > 100) throw new ApiError(400, `${name} must be between 0 and 100`);
+    return number;
+  };
+  if (gst.mode === "single") {
+    const rate = pct(gst.rate, "GST rate");
+    if (rate === undefined) throw new ApiError(400, "GST rate is required");
+    return { mode: "single", rate };
+  }
+  return {
+    mode: "split",
+    splitLowPercent: pct(gst.splitLowPercent, "Split share") ?? DEFAULT_GST.splitLowPercent,
+    lowRate: pct(gst.lowRate, "Low GST rate") ?? DEFAULT_GST.lowRate,
+    highRate: pct(gst.highRate, "High GST rate") ?? DEFAULT_GST.highRate,
+  };
+}
+
+async function checkUser(id, label) {
+  if (!id) return null;
+  if (!isId(id) || !(await User.exists({ _id: id }))) throw new ApiError(400, `${label} not found`);
+  return id;
+}
+
+/** The fields a create or an edit may set, checked. Only fields that were sent. */
+async function projectFields(body, { creating }) {
+  const out = {};
+  if (creating || body.name !== undefined) {
+    if (!String(body.name || "").trim()) throw new ApiError(400, "Project name is required");
+    out.name = String(body.name).trim();
+  }
+  if (body.site !== undefined) out.site = String(body.site || "").trim();
+  if (body.notes !== undefined) out.notes = String(body.notes || "").trim();
+  if (body.systemSizeKw !== undefined && body.systemSizeKw !== null && body.systemSizeKw !== "") {
+    const size = Number(body.systemSizeKw);
+    if (!Number.isFinite(size) || size < 0) throw new ApiError(400, "System size must be a positive number");
+    out.systemSizeKw = size;
+  }
+  if (body.baseAmount !== undefined) {
+    const amount = Number(body.baseAmount);
+    if (body.baseAmount === null || body.baseAmount === "" || !Number.isFinite(amount) || amount < 0) {
+      throw new ApiError(400, "Base amount must be a positive number");
+    }
+    out.baseAmount = amount;
+  } else if (creating) {
+    throw new ApiError(400, "Base amount (before GST) is required");
+  }
+  if (body.gst !== undefined) out.gst = cleanGst(body.gst);
+  else if (creating) out.gst = { mode: "split", splitLowPercent: 70, lowRate: 5, highRate: 18 };
+  if (body.status !== undefined) {
+    if (!STATUS_VALUES.includes(body.status)) throw new ApiError(400, "Status must be active, paused or completed");
+    out.status = body.status;
+  }
+  if (body.pendingDueDate !== undefined) {
+    if (body.pendingDueDate === null || body.pendingDueDate === "") out.pendingDueDate = null;
+    else {
+      const due = new Date(body.pendingDueDate);
+      if (Number.isNaN(due.getTime())) throw new ApiError(400, "Due date is not a valid date");
+      out.pendingDueDate = due;
+    }
+  }
+  if (creating || body.projectManagerId !== undefined) {
+    if (!body.projectManagerId) throw new ApiError(400, "Project manager is required");
+    out.projectManagerId = await checkUser(body.projectManagerId, "Project manager");
+  }
+  if (body.salesPersonId !== undefined) out.salesPersonId = await checkUser(body.salesPersonId, "Sales person");
+  return out;
+}
+
+export async function createProject(body, requestingUser) {
+  if (!isId(body.customerId) || !(await Customer.exists({ _id: body.customerId }))) {
+    throw new ApiError(400, "Customer not found");
+  }
+  const fields = await projectFields(body, { creating: true });
+
+  const project = await Project.create({
+    ...fields,
+    customerId: body.customerId,
+    // Projects from the Projects tab are one-time jobs (the owner's
+    // "contract type: One-time"); AMC lives in its own tab.
+    type: "onetime",
+    createdBy: requestingUser._id,
+  });
+  return getProjectDetail(project._id, requestingUser);
+}
+
+async function visibleProject(projectId, requestingUser) {
+  if (!isId(projectId)) throw new ApiError(404, "Project not found");
+  const project = await Project.findOne({ _id: projectId, ...resolveProjectVisibilityFilter(requestingUser) });
+  if (!project) throw new ApiError(404, "Project not found");
+  return project;
+}
+
+export async function updateProject(projectId, body, requestingUser) {
+  const project = await visibleProject(projectId, requestingUser);
+  const fields = await projectFields(body, { creating: false });
+
+  // A new due date gets its own reminder.
+  if (fields.pendingDueDate !== undefined && String(fields.pendingDueDate) !== String(project.pendingDueDate)) {
+    project.dueReminderSentFor = null;
+  }
+  project.set(fields);
+  await project.save();
+  return getProjectDetail(project._id, requestingUser);
+}
+
+function cleanAmountDate(body) {
+  const amount = Number(body.amount);
+  if (!Number.isFinite(amount) || amount <= 0) throw new ApiError(400, "Amount must be more than 0");
+  const date = body.date ? new Date(body.date) : new Date();
+  if (Number.isNaN(date.getTime())) throw new ApiError(400, "Date is not a valid date");
+  if (!PAYMENT_MODES.includes(body.paymentMode)) {
+    throw new ApiError(400, `Mode must be one of: ${PAYMENT_MODES.join(", ")}`);
+  }
+  return { amount, date };
+}
+
+/** Money received for a project: a NEW Payment linked to the project. */
+export async function addReceipt(projectId, body, requestingUser) {
+  const project = await visibleProject(projectId, requestingUser);
+  const { amount, date } = cleanAmountDate(body);
+
+  await Payment.create({
+    customerId: project.customerId,
+    projectId: project._id,
+    paymentMode: body.paymentMode,
+    date,
+    amount,
+    notes: body.notes ? String(body.notes).trim() : undefined,
+    recordedBy: requestingUser._id,
+  });
+  return getProjectDetail(project._id, requestingUser);
+}
+
+/** Money spent on a project: a NEW company Expense linked to the project. */
+export async function addProjectExpense(projectId, body, requestingUser) {
+  const project = await visibleProject(projectId, requestingUser);
+  const { amount, date } = cleanAmountDate(body);
+  if (!EXPENSE_CATEGORIES.includes(body.category)) throw new ApiError(400, "Pick a category");
+
+  await Expense.create({
+    kind: "company",
+    date,
+    amount,
+    category: body.category,
+    paidTo: body.paidTo ? String(body.paidTo).trim() : null,
+    paymentMode: body.paymentMode,
+    customerId: project.customerId,
+    projectId: project._id,
+    notes: body.notes ? String(body.notes).trim() : null,
+    recordedBy: requestingUser._id,
+    status: "approved",
+    decidedBy: requestingUser._id,
+    decidedAt: new Date(),
+  });
+  return getProjectDetail(project._id, requestingUser);
+}
+
+/**
+ * Payments, customer-wise (owner, Part 3): every customer with their projects'
+ * money added up, plus payments recorded on the customer before projects
+ * existed ("earlier payments"), which keep showing exactly as they did.
+ * salesPersonId / projectManagerId narrow it to customers with such a project.
+ */
+export async function customerMoney(requestingUser, query = {}) {
+  const projects = await listProjects(requestingUser, query);
+  const narrowed = Boolean(query.salesPersonId || query.projectManagerId);
+  const customerFilter = narrowed
+    ? { _id: { $in: projects.map((project) => project.customerId?._id).filter(Boolean) } }
+    : {};
+  const customers = await Customer.find(customerFilter).select("companyName").sort({ companyName: 1 }).lean();
+
+  const earlier = await Payment.aggregate([
+    {
+      $match: {
+        customerId: { $in: customers.map((customer) => customer._id) },
+        projectId: { $in: [null] },
+        isDeleted: { $ne: true },
+      },
+    },
+    { $group: { _id: "$customerId", total: { $sum: "$amount" }, count: { $sum: 1 } } },
+  ]);
+
+  return customers.map((customer) => {
+    const own = projects.filter((project) => String(project.customerId?._id) === String(customer._id));
+    const sum = (field) => round2(own.reduce((total, project) => total + project.money[field], 0));
+    const before = earlier.find((row) => String(row._id) === String(customer._id));
+    return {
+      customerId: customer._id,
+      name: customer.companyName,
+      projects: own.length,
+      total: sum("total"),
+      received: sum("received"),
+      pending: sum("pending"),
+      expenses: sum("expenses"),
+      profit: sum("profit"),
+      overdue: own.some((project) => project.money.overdue),
+      earlierPayments: before?.total || 0,
+      earlierPaymentCount: before?.count || 0,
+    };
+  });
+}
+
+function rupees(value) {
+  return `₹${Math.round(value).toLocaleString("en-IN")}`;
+}
+
+/**
+ * Daily (cron): a project with money still pending on or after its due date
+ * tells the admins, the accountants and its project manager — once per due date.
+ */
+export async function runProjectDueReminders(now = new Date()) {
+  const candidates = await Project.find({ pendingDueDate: { $ne: null, $lte: now }, status: { $ne: "completed" } }).lean();
+  if (!candidates.length) return { checked: 0, sent: 0 };
+
+  const rows = await moneyRows(candidates.map((project) => project._id));
+  const moneyPeople = await User.find({ role: { $in: ["admin", "accountant"] }, isActive: { $ne: false } })
+    .select("_id")
+    .lean();
+  const customers = await Customer.find({ _id: { $in: candidates.map((project) => project.customerId) } })
+    .select("companyName")
+    .lean();
+  let sent = 0;
+
+  for (const project of candidates) {
+    if (project.dueReminderSentFor && String(project.dueReminderSentFor) === String(project.pendingDueDate)) continue;
+    const info = withMoney(project, rows, now).money;
+    if (!info.overdue) continue;
+
+    const customer = customers.find((item) => String(item._id) === String(project.customerId))?.companyName || "a customer";
+    const message = `Payment due: ${rupees(info.pending)} pending on ${project.name} (${customer}).`;
+    const people = new Set([...moneyPeople.map((user) => String(user._id)), String(project.projectManagerId)]);
+    for (const userId of people) {
+      await createNotification(userId, "project_payment_due", message, { module: "projects", id: project._id });
+    }
+    await Project.updateOne({ _id: project._id }, { $set: { dueReminderSentFor: project.pendingDueDate } });
+    sent += 1;
+  }
+  return { checked: candidates.length, sent };
 }
 
 /**

@@ -83,6 +83,10 @@ const paymentSchema = new mongoose.Schema(
     // a strict `false` match would silently exclude every payment recorded
     // before this change). See paymentAuditLog.model.js for the accompanying
     // edit/delete history this pairs with.
+    // Owner, Part 3 (2026-12-11): money received against a project, and how
+    // it was paid. Optional and never set on payments made before this.
+    projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", index: true },
+    paymentMode: { type: String, enum: ["cash", "upi", "bank_transfer", "card", "cheque", "other"] },
     isDeleted: {
       type: Boolean,
       default: false,

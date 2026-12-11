@@ -44,6 +44,31 @@ const projectSchema = new mongoose.Schema(
       ref: "Contract",
       default: null,
     },
+    // Owner, Part 3 (2026-12-11): the Projects tab. All optional with no
+    // defaults, so projects made before this read exactly as they did.
+    site: { type: String, trim: true },
+    systemSizeKw: { type: Number, min: 0 },
+    salesPersonId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    baseAmount: { type: Number, min: 0 },
+    gst: {
+      type: new mongoose.Schema(
+        {
+          mode: { type: String, enum: ["single", "split"], required: true },
+          rate: { type: Number, min: 0, max: 100 },
+          splitLowPercent: { type: Number, min: 0, max: 100 },
+          lowRate: { type: Number, min: 0, max: 100 },
+          highRate: { type: Number, min: 0, max: 100 },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    pendingDueDate: { type: Date },
+    // The day the "payment due" reminder last went out, so the daily run
+    // sends it once per due date (a new due date sends again).
+    dueReminderSentFor: { type: Date },
+    notes: { type: String, trim: true },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   {
     timestamps: true,

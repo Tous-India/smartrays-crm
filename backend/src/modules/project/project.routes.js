@@ -1,13 +1,29 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import { authorize } from "../../middlewares/authorize.middleware.js";
-import { list, getOne, updateTeam } from "./project.controller.js";
+import { verifyMachineToken } from "../../middlewares/machineToken.middleware.js";
+import { list, getOne, updateTeam, create, update, receipt, expense, byCustomer, dueReminders } from "./project.controller.js";
 import { validateTeamUpdateInput } from "./project.validation.js";
 
 const projectRouter = Router();
 
+// Daily cron (vercel.json): payment-due reminders. Same machine token as the
+// other crons. Before "/:id" so it is never read as a project id.
+const verifyProjectCronToken = verifyMachineToken({
+  notConfiguredMessage: "Project reminders are not configured",
+  invalidMessage: "Invalid or missing cron token",
+});
+projectRouter.get("/due-reminders/run", verifyProjectCronToken, dueReminders);
+projectRouter.post("/due-reminders/run", verifyProjectCronToken, dueReminders);
+
 projectRouter.get("/", authenticate, authorize("projects", "view"), list);
+projectRouter.post("/", authenticate, authorize("projects", "create"), create);
+// Payments, customer-wise (owner, Part 3): money people only.
+projectRouter.get("/customer-money", authenticate, authorize("payments", "view"), byCustomer);
 projectRouter.get("/:id", authenticate, authorize("projects", "view"), getOne);
+projectRouter.patch("/:id", authenticate, authorize("projects", "edit"), update);
+projectRouter.post("/:id/receipts", authenticate, authorize("payments", "create"), receipt);
+projectRouter.post("/:id/expenses", authenticate, authorize("expenses", "record"), expense);
 projectRouter.post(
   "/:id/team",
   authenticate,

@@ -1,15 +1,25 @@
 import asyncWrapper from "../../utils/asyncWrapper.js";
 import ApiResponse from "../../utils/ApiResponse.js";
-import { listProjects, getProjectById, updateProjectTeam } from "./project.service.js";
+import {
+  listProjects,
+  getProjectDetail,
+  updateProjectTeam,
+  createProject,
+  updateProject,
+  addReceipt,
+  addProjectExpense,
+  customerMoney,
+  runProjectDueReminders,
+} from "./project.service.js";
 
 export const list = asyncWrapper(async (req, res) => {
-  const projects = await listProjects(req.user);
+  const projects = await listProjects(req.user, req.query);
 
   res.status(200).json(new ApiResponse(200, projects, "Projects fetched successfully"));
 });
 
 export const getOne = asyncWrapper(async (req, res) => {
-  const project = await getProjectById(req.params.id, req.user);
+  const project = await getProjectDetail(req.params.id, req.user);
 
   res.status(200).json(new ApiResponse(200, project, "Project fetched successfully"));
 });
@@ -18,4 +28,40 @@ export const updateTeam = asyncWrapper(async (req, res) => {
   const project = await updateProjectTeam(req.params.id, req.body, req.user);
 
   res.status(200).json(new ApiResponse(200, project, "Project team updated successfully"));
+});
+
+export const create = asyncWrapper(async (req, res) => {
+  const project = await createProject(req.body || {}, req.user);
+
+  res.status(201).json(new ApiResponse(201, project, "Project created"));
+});
+
+export const update = asyncWrapper(async (req, res) => {
+  const project = await updateProject(req.params.id, req.body || {}, req.user);
+
+  res.status(200).json(new ApiResponse(200, project, "Project saved"));
+});
+
+export const receipt = asyncWrapper(async (req, res) => {
+  const project = await addReceipt(req.params.id, req.body || {}, req.user);
+
+  res.status(201).json(new ApiResponse(201, project, "Payment received added"));
+});
+
+export const expense = asyncWrapper(async (req, res) => {
+  const project = await addProjectExpense(req.params.id, req.body || {}, req.user);
+
+  res.status(201).json(new ApiResponse(201, project, "Project expense added"));
+});
+
+export const byCustomer = asyncWrapper(async (req, res) => {
+  const rows = await customerMoney(req.user, req.query);
+
+  res.status(200).json(new ApiResponse(200, rows, "Customer payments fetched"));
+});
+
+export const dueReminders = asyncWrapper(async (req, res) => {
+  const result = await runProjectDueReminders();
+
+  res.status(200).json(new ApiResponse(200, result, "Project due reminders run"));
 });

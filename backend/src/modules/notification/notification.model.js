@@ -48,6 +48,8 @@ const NOTIFICATION_TYPES = [
   // change or a send-back (to assigners); a reminder; the daily summary.
   // Expenses (2026-12-07): a claim waiting (to the manager and admins); the
   // decision and the pay-back (to the claimant).
+  // Owner, Part 3 (2026-12-11): a project payment is due or overdue.
+  "project_payment_due",
   "expense_claimed",
   "expense_approved",
   "expense_rejected",

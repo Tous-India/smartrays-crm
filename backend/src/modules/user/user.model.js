@@ -2,7 +2,9 @@ import mongoose from "mongoose";
 
 // Role and permission shape follow .context/final-plan.md §5/§6.1.
 // "Executive" is intentionally not a separate role — see final-plan.md §11.1.
-const USER_ROLES = ["admin", "manager", "sales_associate", "employee", "customer"];
+// "accountant" added 2026-12-11 (owner, Part 3): payments, project money and
+// expenses, payroll. No leads, no tracking, no user admin.
+const USER_ROLES = ["admin", "manager", "sales_associate", "employee", "customer", "accountant"];
 
 // Owner, 2026-12-11: every staff member belongs to one department and works
 // either at the OFFICE or in the FIELD.

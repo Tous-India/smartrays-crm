@@ -54,13 +54,13 @@ describe("GET /permissions/registry", () => {
 });
 
 describe("Template CRUD", () => {
-  it("lazily seeds and lists all 5 role templates", async () => {
+  it("lazily seeds and lists all 6 role templates (accountant added 2026-12-11)", async () => {
     const response = await adminAgent.get("/api/v1/permissions/templates");
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toHaveLength(5);
+    expect(response.body.data).toHaveLength(6);
     const roles = response.body.data.map((template) => template.role).sort();
-    expect(roles).toEqual(["admin", "customer", "employee", "manager", "sales_associate"].sort());
+    expect(roles).toEqual(["accountant", "admin", "customer", "employee", "manager", "sales_associate"].sort());
   });
 
   it("admin can view a role's template, seeded from the §5 permission matrix", async () => {
@@ -74,7 +74,7 @@ describe("Template CRUD", () => {
       users: { view_team: true },
       customers: { view: true, create: true, edit: true, delete: true },
       credentials: { view: true },
-      projects: { view: true, assign_team: true },
+      projects: { view: true, assign_team: true, create: true, edit: true },
       attendance: { view_team: true },
       leave: {
         view: true,
