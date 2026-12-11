@@ -20,7 +20,7 @@ function ResetPhoneButton({ user }) {
   function confirmReset() {
     modal.confirm({
       title: `Reset ${user.name}'s phone?`,
-      content: "Their next check-in will register the phone they use then.",
+      content: "Their next check-in will register the phone they use then, and their \"Different phone\" flags are cleared (for example after a reinstall).",
       okText: "Reset phone",
       onOk: async () => {
         try {

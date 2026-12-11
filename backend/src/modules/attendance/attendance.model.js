@@ -316,6 +316,11 @@ const attendanceSchema = new mongoose.Schema(
           code: { type: String, required: true },
           detail: { type: String, default: "" },
           at: { type: Date, required: true },
+          // Set when the admin clears the flag (e.g. "Reset phone" after a
+          // reinstall). The flag stays stored as evidence; it stops counting.
+          clearedAt: { type: Date },
+          clearedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+          clearedNote: { type: String },
         },
       ],
       default: undefined,

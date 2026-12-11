@@ -165,7 +165,7 @@ export function checkInFlags({ now, coords, meta = {}, context = {} }) {
   }
 
   if (meta.deviceId && context.boundDeviceId && meta.deviceId !== context.boundDeviceId) {
-    add(FLAG_CODES.NEW_DEVICE, "Checked in from a different phone than the one registered.");
+    add(FLAG_CODES.NEW_DEVICE, "Checked in from a different phone than the one registered (possible reinstall). If it is the same person, use Reset phone on the user.");
   }
 
   if (context.sharedWithName) {

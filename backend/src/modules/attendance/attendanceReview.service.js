@@ -312,7 +312,12 @@ export async function updateSettings({ office }, admin) {
 }
 
 /** Clears the registered phone; the next check-in registers the new one. */
-export async function resetDevice(userId) {
+/**
+ * "Reset phone": the next phone this person checks in from becomes theirs, and
+ * their open "Different phone" flags are cleared (owner, 2026-12-11 — a
+ * reinstall looks like a new phone). Cleared flags stay stored as evidence.
+ */
+export async function resetDevice(userId, admin) {
   const user = await User.findByIdAndUpdate(userId, { $set: { boundDeviceId: null, boundDeviceAt: null } }, { new: true }).select(
     "_id name boundDeviceId"
   );
@@ -321,7 +326,24 @@ export async function resetDevice(userId) {
     throw new ApiError(404, "User not found");
   }
 
-  return { _id: user._id, name: user.name, boundDeviceId: null };
+  const cleared = await Attendance.updateMany(
+    { employeeId: user._id, flags: { $elemMatch: { code: FLAG_CODES.NEW_DEVICE, clearedAt: { $exists: false } } } },
+    {
+      $set: {
+        "flags.$[phone].clearedAt": new Date(),
+        "flags.$[phone].clearedBy": admin?._id,
+        "flags.$[phone].clearedNote": "Phone reset by the admin",
+      },
+    },
+    { arrayFilters: [{ "phone.code": FLAG_CODES.NEW_DEVICE, "phone.clearedAt": { $exists: false } }] }
+  );
+
+  return { _id: user._id, name: user.name, boundDeviceId: null, clearedFlags: cleared.modifiedCount };
+}
+
+/** The flags still counting: a flag the admin cleared is kept but no longer shown. */
+function activeFlags(record) {
+  return (record?.flags || []).filter((flag) => !flag.clearedAt);
 }
 
 // --- The daily view -------------------------------------------------------------
@@ -428,7 +450,7 @@ export async function getDayView({ date, department }, requestingUser) {
           workType: person.workType || "field",
         })
       : [];
-    const flags = [...(record?.flags || []).map((flag) => (flag.toObject ? flag.toObject() : flag)), ...movement];
+    const flags = [...activeFlags(record).map((flag) => (flag.toObject ? flag.toObject() : flag)), ...movement];
     const hours = record?.checkIn?.time
       ? workedHours(record.checkIn.time, record.checkOut?.time || now, breakDurationMs(record))
       : null;
@@ -498,7 +520,7 @@ export async function getMonthSheet({ employeeId, month }, requestingUser) {
       hours: record?.workingHours ?? null,
       lateReason: record?.late?.reason || "",
       lateDecision: record?.late?.decision || null,
-      flagCount: (record?.flags || []).length,
+      flagCount: activeFlags(record).length,
       markedByAdmin: Boolean(record?.adminMark),
       note: record?.adminMark?.note || "",
     });

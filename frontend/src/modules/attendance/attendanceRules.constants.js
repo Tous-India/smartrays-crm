@@ -50,7 +50,7 @@ export const FLAG_LABELS = {
   mock_location: "Fake GPS",
   device_time_off: "Phone clock changed",
   poor_accuracy: "Poor location",
-  new_device: "Different phone",
+  new_device: "Different phone (possible reinstall)",
   shared_device: "Shared phone",
   photo_reused: "Same photo again",
   no_face: "No face in photo",

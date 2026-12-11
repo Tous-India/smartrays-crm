@@ -46,7 +46,7 @@ export const getSettings = asyncWrapper(async (req, res) => ok(res, await readSe
 
 export const putSettings = asyncWrapper(async (req, res) => ok(res, await updateSettings(req.body, req.user), "Attendance settings saved"));
 
-export const resetUserDevice = asyncWrapper(async (req, res) => ok(res, await resetDevice(req.params.id), "Phone reset"));
+export const resetUserDevice = asyncWrapper(async (req, res) => ok(res, await resetDevice(req.params.id, req.user), "Phone reset"));
 
 const CONTENT_TYPES = {
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -280,8 +280,22 @@ describe("Suspicious check-ins", () => {
     expect((await Attendance.findById(next.body.data._id)).flags.map((flag) => flag.code)).toContain("new_device");
 
     // The admin resets the phone; the next phone registers.
-    expect((await adminAgent.post(`/api/v1/users/${office._id}/reset-device`)).status).toBe(200);
+    const flagged = await Attendance.findById(next.body.data._id);
+    expect(flagged.flags.find((flag) => flag.code === "new_device").detail).toMatch(/possible reinstall/);
+    let day = await adminAgent.get("/api/v1/attendance/day?date=2026-11-17");
+    const rowFor = (response) => response.body.data.rows.find((row) => String(row.employee._id) === String(office._id));
+    expect(rowFor(day).flags.map((flag) => flag.code)).toContain("new_device");
+
+    const reset = await adminAgent.post(`/api/v1/users/${office._id}/reset-device`);
+    expect(reset.status).toBe(200);
+    expect(reset.body.data.clearedFlags).toBe(1);
     expect((await User.findById(office._id)).boundDeviceId).toBeNull();
+
+    // Reset clears the "Different phone" flag: kept as evidence, no longer shown or counted.
+    const stored = (await Attendance.findById(next.body.data._id)).flags.find((flag) => flag.code === "new_device");
+    expect(stored.clearedAt).toBeInstanceOf(Date);
+    day = await adminAgent.get("/api/v1/attendance/day?date=2026-11-17");
+    expect(rowFor(day).flags.map((flag) => flag.code)).not.toContain("new_device");
   });
 
   it("shows in the day view as Suspicious until the admin calls it genuine", async () => {
