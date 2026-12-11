@@ -42,7 +42,7 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 - `app/dist/Smartrays-1.0.apk` is now the final 2.0 APK (35,217,914 bytes, same sha256 as /app). The old `smartrays-production-signed-1.0.apk` is left as it was.
 - Vercel token `D:\Tools\keys\vercel-token.txt` DELETED after the last deploy (web jhhdimylq).
 - Stays on the web only (read only in the app): recording payments, payroll approve/pay, attendance corrections.
-- The emulator is still running with the 2.0 test build (production backend), ready for the push test.
+- The emulator closed after the checks; the 2.0 test build is still installed on it. For the push test, start it (AVD smartrays_api35) and sign in as the admin.
 
 **Noticed:** after every web deploy, /leads at 1440 is still loading after the smoke test's first wait (passes on a second look). Not broken, but the first load of Leads is slow; worth a look later.
 
