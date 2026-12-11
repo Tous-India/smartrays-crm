@@ -53,7 +53,9 @@ export const FLAG_LABELS = {
   new_device: "Different phone (possible reinstall)",
   shared_device: "Shared phone",
   photo_reused: "Same photo again",
-  no_face: "No face in photo",
+  // The app's on-device face count (2026-12-11): flags only, never a block.
+  no_face: "No face in the selfie",
+  multiple_faces: "More than one face in the selfie",
   outside_office: "Outside office",
   late_no_reason: "No late reason",
   no_movement: "Did not move",
