@@ -21,6 +21,7 @@ import setup from "./setup";
 import work from "./work";
 import update from "./update";
 import sales from "./sales";
+import customers from "./customers";
 import money from "./money";
 import office from "./office";
 import survey from "./survey";
@@ -45,6 +46,7 @@ export default {
   ...work,
   ...update,
   ...sales,
+  ...customers,
   ...money,
   ...office,
   ...survey,

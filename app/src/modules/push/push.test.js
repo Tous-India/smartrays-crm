@@ -152,8 +152,10 @@ describe("every notification type lands somewhere useful", () => {
   });
 
   test("field staff and sales associates", () => {
-    expect(rootRouteForNotification({ type: "service_assigned", id: "s1" }, "employee")).toEqual({ name: "MyWork" });
-    expect(rootRouteForNotification({ type: "complaint_assigned", id: "c1" }, "employee")).toEqual({ name: "MyWork" });
+    // 2026-12-11 (app B3): the field app opens the service or complaint itself.
+    expect(rootRouteForNotification({ type: "service_assigned", id: "s1" }, "employee")).toEqual({ name: "ServiceDetail", params: { serviceId: "s1" } });
+    expect(rootRouteForNotification({ type: "complaint_assigned", id: "c1" }, "employee")).toEqual({ name: "ComplaintDetail", params: { ticketId: "c1" } });
+    expect(rootRouteForNotification({ type: "complaint_assigned" }, "employee")).toEqual({ name: "MyWork" });
     expect(rootRouteForNotification({ type: "leave_declined" }, "employee")).toEqual({ name: "FieldLeave" });
     expect(rootRouteForNotification({ type: "expense_rejected" }, "employee")).toEqual({ name: "MyExpenses" });
     expect(rootRouteForNotification({ type: "lead_follow_up_due", id: "L2" }, "sales_associate")).toEqual({ name: "LeadDetail", params: { leadId: "L2" } });
@@ -162,5 +164,36 @@ describe("every notification type lands somewhere useful", () => {
     const ref = { isReady: () => true, navigate: jest.fn() };
     navigateForNotification(ref, { type: "leave_approved" }, "employee");
     expect(ref.navigate).toHaveBeenCalledWith("FieldLeave", undefined);
+  });
+});
+
+// App B3 (2026-12-11): complaints, services and AMC reminders open their own screen in both apps.
+describe("complaint, service and AMC notifications (app B3)", () => {
+  const { rootRouteForNotification, fieldRouteForNotification } = jest.requireActual("./pushNavigation");
+
+  test("field app: a service or complaint opens it; the summary opens the list; without an id, My Work", () => {
+    expect(fieldRouteForNotification({ type: "service_assigned", id: "s9" })).toEqual({ name: "ServiceDetail", params: { serviceId: "s9" } });
+    expect(fieldRouteForNotification({ type: "service_assigned" })).toEqual({ name: "MyWork" });
+    for (const type of ["complaint_new", "complaint_assigned", "complaint_status", "complaint_sent_back", "complaint_reminder"]) {
+      expect(fieldRouteForNotification({ type, id: "t1" })).toEqual({ name: "ComplaintDetail", params: { ticketId: "t1" } });
+    }
+    expect(fieldRouteForNotification({ type: "complaint_daily_summary", id: "" })).toEqual({ name: "Complaints" });
+    expect(rootRouteForNotification({ type: "complaint_new", id: "t2" }, "sales_associate")).toEqual({ name: "ComplaintDetail", params: { ticketId: "t2" } });
+  });
+
+  test("AMC renewal due opens the contract; warranty ending opens the customer", () => {
+    expect(rootRouteForNotification({ type: "amc_renewal_due", module: "amc", id: "a1" }, "admin")).toEqual({ name: "AmcDetail", params: { amcId: "a1" } });
+    expect(rootRouteForNotification({ type: "amc_renewal_due" }, "manager")).toEqual({ name: "AmcList", params: undefined });
+    expect(rootRouteForNotification({ type: "warranty_ending", module: "customers", id: "k1" }, "admin")).toEqual({ name: "CustomerDetail", params: { customerId: "k1" } });
+    expect(rootRouteForNotification({ type: "warranty_ending" }, "admin")).toEqual({ name: "MainTabs", params: { screen: "Home", params: undefined } });
+
+    expect(fieldRouteForNotification({ type: "amc_renewal_due", id: "a1" })).toEqual({ name: "AmcDetail", params: { amcId: "a1" } });
+    expect(fieldRouteForNotification({ type: "amc_renewal_due" })).toEqual({ name: "AmcList" });
+    expect(fieldRouteForNotification({ type: "warranty_ending", id: "k1" })).toEqual({ name: "CustomerDetail", params: { customerId: "k1" } });
+    expect(fieldRouteForNotification({ type: "warranty_ending" })).toEqual({ name: "FieldHome" });
+
+    const ref = { isReady: () => true, navigate: jest.fn() };
+    navigateForNotification(ref, { type: "amc_renewal_due", id: "a2" }, "admin");
+    expect(ref.navigate).toHaveBeenCalledWith("AmcDetail", { amcId: "a2" });
   });
 });

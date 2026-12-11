@@ -35,6 +35,8 @@ export const API_PATHS = {
   // Leads and customers (2026-12-10, app redesign phase B): the web's endpoints.
   LEADS: "/leads",
   CUSTOMERS: "/customers",
+  // AMC contracts (2026-12-11, app B3): the web's /amc endpoints.
+  AMC: "/amc",
   // Payments, read only (2026-12-10, app redesign phase D).
   PAYMENTS: "/payments",
   // Project money, read only (2026-12-11, owner Part 3).

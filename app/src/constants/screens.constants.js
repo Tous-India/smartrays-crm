@@ -59,6 +59,15 @@ export const SCREENS = {
   ADD_LEAD: "AddLead",
   CUSTOMERS: "Customers",
   CUSTOMER_DETAIL: "CustomerDetail",
+  // Customers and service on the phone (2026-12-11, app B3): edit a
+  // customer, add or edit a contact, and the AMC contracts.
+  CUSTOMER_EDIT: "CustomerEdit",
+  CONTACT_FORM: "ContactForm",
+  AMC_LIST: "AmcList",
+  AMC_DETAIL: "AmcDetail",
+  // A cleaning visit opened from an AMC — ServiceDetailScreen under its own
+  // name in the role stack (as TEAM_SERVICE_DETAIL is in the Team tab).
+  AMC_SERVICE_DETAIL: "AmcServiceDetail",
   // Site visits for a day, for the office (2026-12-10, redesign phase C).
   SITE_VISITS: "SiteVisits",
   SITE_VISIT_DETAIL: "SiteVisitDetail",

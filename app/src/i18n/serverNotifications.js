@@ -47,10 +47,15 @@ const COMPLAINT_SOURCE_WORDS = {
 };
 
 const word = (map, value) => map[value] || value;
+// "today" / "tomorrow" / "in 12 days" (the AMC reminders) → आज / कल / 12 दिन में.
+const hindiWhen = (text) => (text === "today" ? "आज" : text === "tomorrow" ? "कल" : text.replace(/^in (\d+) days$/, "$1 दिन में"));
 const reasonSuffix = (reason) => (reason ? ` — ${reason}` : "");
 
 const TITLES = {
   "New service assigned": "नया काम मिला",
+  // AMC and system warranty reminders (2026-12-11, app B3).
+  "AMC renewal due": "AMC रिन्यू करना है",
+  "Warranty ending": "वारंटी खत्म हो रही है",
   "Leave request": "छुट्टी की अर्ज़ी",
   "Leave approved": "छुट्टी मंज़ूर",
   "Leave declined": "छुट्टी नामंज़ूर",
@@ -162,6 +167,10 @@ export const PATTERNS = [
   ],
 
   // Services and site visits
+  // AMC (2026-12-11, app B3 — amc/amcReminders.service.js): renewal, system warranty, a cleaning visit.
+  ["body", /^AMC for (.+) ends on (.+?) \((today|tomorrow|in \d+ days)\)\. Please renew it\.$/, (m) => `${m[1]} का AMC ${hindiDates(m[2])} को खत्म हो रहा है (${hindiWhen(m[3])})। कृपया रिन्यू करें।`],
+  ["body", /^System warranty for (.+) ends on (.+?) \((today|tomorrow|in \d+ days)\)\.$/, (m) => `${m[1]} के सिस्टम की वारंटी ${hindiDates(m[2])} को खत्म हो रही है (${hindiWhen(m[3])})।`],
+  ["body", /^AMC cleaning visit for (.+) on (.+) has been added to your services\.$/, (m) => `${m[1]} की AMC सफ़ाई ${hindiDates(m[2])} को है — आपके कामों में जोड़ दी गई है।`],
   ["body", /^(.+) assigned you: (.+)$/, (m) => `${m[1]} ने आपको काम दिया: ${m[2]}`],
 
   // Complaints

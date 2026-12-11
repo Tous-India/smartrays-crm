@@ -16,6 +16,12 @@ import LeadDetailScreen from "../modules/sales/screens/LeadDetailScreen";
 import AddLeadScreen from "../modules/sales/screens/AddLeadScreen";
 import CustomersScreen from "../modules/sales/screens/CustomersScreen";
 import CustomerDetailScreen from "../modules/sales/screens/CustomerDetailScreen";
+// Customers and AMC (2026-12-11, app B3).
+import CustomerEditScreen from "../modules/sales/screens/CustomerEditScreen";
+import ContactFormScreen from "../modules/sales/screens/ContactFormScreen";
+import AmcListScreen from "../modules/amc/screens/AmcListScreen";
+import AmcDetailScreen from "../modules/amc/screens/AmcDetailScreen";
+import ServiceDetailScreen from "../modules/services/screens/ServiceDetailScreen";
 import SiteVisitsScreen from "../modules/visits/screens/SiteVisitsScreen";
 import SiteVisitDetailScreen from "../modules/visits/screens/SiteVisitDetailScreen";
 import PaymentsScreen from "../modules/money/screens/PaymentsScreen";
@@ -73,6 +79,13 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.ADD_LEAD} component={AddLeadScreen} />
       <Stack.Screen name={SCREENS.CUSTOMERS} component={CustomersScreen} />
       <Stack.Screen name={SCREENS.CUSTOMER_DETAIL} component={CustomerDetailScreen} />
+      {/* 2026-12-11 (app B3): edit a customer and its contacts; the AMC list (from the
+          Service tab) and one contract, with its cleaning visits. */}
+      <Stack.Screen name={SCREENS.CUSTOMER_EDIT} component={CustomerEditScreen} />
+      <Stack.Screen name={SCREENS.CONTACT_FORM} component={ContactFormScreen} />
+      <Stack.Screen name={SCREENS.AMC_LIST} component={AmcListScreen} />
+      <Stack.Screen name={SCREENS.AMC_DETAIL} component={AmcDetailScreen} />
+      <Stack.Screen name={SCREENS.AMC_SERVICE_DETAIL} component={ServiceDetailScreen} />
       <Stack.Screen name={SCREENS.SITE_VISITS} component={SiteVisitsScreen} />
       <Stack.Screen name={SCREENS.SITE_VISIT_DETAIL} component={SiteVisitDetailScreen} />
       <Stack.Screen name={SCREENS.PAYMENTS} component={PaymentsScreen} />

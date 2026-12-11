@@ -34,6 +34,16 @@ export function routeForNotification(data = {}) {
     return { name: SCREENS.SERVICES_TAB, params: { screen: SCREENS.COMPLAINTS, initial: false } };
   }
 
+  // AMC and system warranty reminders (2026-12-11, app B3): that contract /
+  // that customer, on the role stack.
+  if (kind === "amc_renewal_due") {
+    return id ? { name: SCREENS.AMC_DETAIL, params: { amcId: id }, root: true } : { name: SCREENS.AMC_LIST, root: true };
+  }
+
+  if (kind === "warranty_ending" && id) {
+    return { name: SCREENS.CUSTOMER_DETAIL, params: { customerId: id }, root: true };
+  }
+
   // Live status (2026-10-23): someone's location is off / disconnected →
   // the Team tab's Live list, filtered to who needs attention.
   if (kind === "staff_location_alert") {
@@ -85,8 +95,31 @@ export function fieldRouteForNotification(data = {}) {
   const { type, id } = data;
   const kind = typeof type === "string" ? type : "";
 
+  // 2026-12-11 (app B3): the field app has the complaint and service screens
+  // now — a notification about one opens it; the daily summary opens the
+  // list; one without an id still opens My Work.
+  if (kind === "service_assigned" && id) {
+    return { name: SCREENS.SERVICE_DETAIL, params: { serviceId: id } };
+  }
+
+  if (kind === "complaint_daily_summary") {
+    return { name: SCREENS.COMPLAINTS };
+  }
+
+  if (kind.startsWith("complaint_") && id) {
+    return { name: SCREENS.COMPLAINT_DETAIL, params: { ticketId: id } };
+  }
+
   if (kind === "service_assigned" || kind.startsWith("complaint_")) {
     return { name: SCREENS.MY_WORK };
+  }
+
+  if (kind === "amc_renewal_due") {
+    return id ? { name: SCREENS.AMC_DETAIL, params: { amcId: id } } : { name: SCREENS.AMC_LIST };
+  }
+
+  if (kind === "warranty_ending" && id) {
+    return { name: SCREENS.CUSTOMER_DETAIL, params: { customerId: id } };
   }
 
   if (kind.startsWith("leave_")) {

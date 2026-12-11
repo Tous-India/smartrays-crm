@@ -27,6 +27,10 @@ import { colors, spacing } from "../../../theme";
  * three picture buttons in order: On the way (vehicle) → Working (tool) →
  * Done (tick). Done opens the camera; the photo goes with it. Nothing to
  * type. Which buttons a job has is field.utils.js's (the server's own steps).
+ *
+ * 2026-12-11 (app B3): a complaint or a service also has "Details" — the
+ * full screen (what the customer said, photos, a note, send back; a
+ * service's subtasks).
  */
 const STEP_LOOK = {
   [JOB_STEPS.ON_THE_WAY]: { icon: "car", color: "#1565c0", label: () => t("On the way") },
@@ -115,6 +119,7 @@ function MyWorkScreen({ navigation, route }) {
           busyKey={busyKey}
           onStep={(step) => act(job, step)}
           onSurvey={job.kind === JOB_KINDS.VISIT && job.stepIndex >= 2 && surveyTargetOfVisit(job.raw) ? () => openSurvey(job.raw) : undefined}
+          onDetails={detailsFor(job)}
         />
       ))}
 
@@ -142,6 +147,12 @@ function MyWorkScreen({ navigation, route }) {
     </Screen>
   );
 
+  function detailsFor(job) {
+    if (job.kind === JOB_KINDS.COMPLAINT) return () => navigation.navigate(SCREENS.COMPLAINT_DETAIL, { ticketId: job.id });
+    if (job.kind === JOB_KINDS.SERVICE) return () => navigation.navigate(SCREENS.SERVICE_DETAIL, { serviceId: job.id });
+    return undefined;
+  }
+
   function openSurvey(visit) {
     navigation.navigate(SCREENS.SITE_SURVEY, { visitId: visit._id, ...surveyTargetOfVisit(visit) });
   }
@@ -163,7 +174,7 @@ function SurveyButton({ onPress, testID }) {
   );
 }
 
-function JobCard({ job, busyKey, onStep, onSurvey }) {
+function JobCard({ job, busyKey, onStep, onSurvey, onDetails }) {
   const kindIcon = job.kind === JOB_KINDS.COMPLAINT ? "build" : job.kind === JOB_KINDS.VISIT ? "home" : "list";
 
   return (
@@ -256,11 +267,25 @@ function JobCard({ job, busyKey, onStep, onSurvey }) {
       </View>
 
       {onSurvey ? <SurveyButton onPress={onSurvey} testID={`job-survey-${job.key}`} /> : null}
+      {onDetails ? (
+        <Pressable
+          onPress={onDetails}
+          accessibilityRole="button"
+          accessibilityLabel={t("Details")}
+          style={({ pressed }) => [styles.details, pressed && styles.pressed]}
+          testID={`job-details-${job.key}`}
+        >
+          <Ionicons name="document-text" size={30} color={colors.brandNavy} />
+          <Text style={styles.detailsText}>{t("Details")}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  details: { minHeight: 60, borderRadius: 16, borderWidth: 2, borderColor: colors.brandNavy, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  detailsText: { fontSize: 20, fontWeight: "800", color: colors.brandNavy },
   survey: { minHeight: 64, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.brandNavy },
   doneHeading: { fontSize: 20, fontWeight: "800", color: colors.textPrimary, marginTop: spacing.md, marginBottom: spacing.md },
   doneCard: { borderColor: "#1d8343" },
