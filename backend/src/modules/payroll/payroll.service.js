@@ -593,6 +593,8 @@ async function computePayrollFields(employee, month, year) {
     lateAmount: computed.lateAmount,
     markedByAdminDays: computed.markedByAdminDays,
     earlyHalfDays: computed.earlyHalfDays,
+    compOffDays: computed.compOffDays,
+    shortLeaves: computed.shortLeaves,
     workingHoursTotal: computed.workingHoursTotal,
     grossAmount: computed.grossAmount,
     deduction: computed.deduction,
@@ -712,6 +714,16 @@ export async function generatePayslipPdf(payrollId, requestingUser) {
       { field: "Present days", value: payroll.presentDays },
       { field: "Paid leave days", value: payroll.paidLeaveDays },
       { field: "Unpaid deduction days", value: payroll.unpaidDeductionDays },
+      // Part 2 lines (owner, 2026-12-11): only on payslips that carry them,
+      // so older months print exactly as before.
+      ...[
+        ["  of which: late deduction days", payroll.lateDeductionDays],
+        ["  of which: early check-out half days", payroll.earlyHalfDays],
+        ["Comp-off days taken (paid)", payroll.compOffDays],
+        ["Short leaves (not deducted)", payroll.shortLeaves],
+      ]
+        .filter(([, value]) => value)
+        .map(([field, value]) => ({ field, value })),
       { field: "Working hours total", value: payroll.workingHoursTotal },
       { field: "Mileage reimbursement", value: payroll.mileageReimbursement },
       ...adjustmentRows(payroll),

@@ -5,6 +5,7 @@ import { tones } from "../../../theme/tokens";
 import { CheckOutlined, CloseOutlined, ExclamationCircleOutlined, DeleteOutlined } from "@ant-design/icons";
 import { LEAVE_TYPE_LABELS } from "../constants/leave.constants";
 import LeaveApprovalPreview from "./LeaveApprovalPreview";
+import { leaveExtraNote } from "../leaveOutcome";
 
 const { Text } = Typography;
 
@@ -89,9 +90,10 @@ function LeaveApprovalCards({
                 text is a hover away. `min-w-0` is what actually lets a flex
                 child shrink below its content width — without it `truncate`
                 silently does nothing. */}
-            <Tooltip title={leave.reason || "No reason given"}>
+            <Tooltip title={[leave.reason || "No reason given", leaveExtraNote(leave)].filter(Boolean).join(" — ")}>
               <span className="min-w-0 flex-1 truncate text-sm" data-testid={`leave-reason-${leave._id}`}>
                 {leave.reason || <Text type="secondary">No reason given</Text>}
+                {leaveExtraNote(leave) && <span className="text-ink-500"> — {leaveExtraNote(leave)}</span>}
               </span>
             </Tooltip>
 

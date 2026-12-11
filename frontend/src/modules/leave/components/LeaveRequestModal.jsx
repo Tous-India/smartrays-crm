@@ -1,6 +1,11 @@
 import { useEffect } from "react";
-import { Modal, Form, DatePicker, Select, Input, Checkbox, Button, Row, Col } from "antd";
-import { REQUESTABLE_LEAVE_TYPES, LEAVE_TYPE_LABELS } from "../constants/leave.constants";
+import { Modal, Form, DatePicker, Select, Input, Checkbox, Button, Row, Col, TimePicker } from "antd";
+import {
+  REQUESTABLE_LEAVE_TYPES,
+  LEAVE_TYPE_LABELS,
+  SHORT_LEAVE_HOURS,
+  MAX_DAYS_WITHOUT_REASON,
+} from "../constants/leave.constants";
 import { choosesLeaveType } from "../leaveOutcome";
 import useSessionStore from "../../../store/sessionStore";
 
@@ -26,6 +31,15 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
   const role = useSessionStore((state) => state.user?.role);
   const showType = choosesLeaveType(role);
   const isHalfDay = Form.useWatch("isHalfDay", form);
+  const type = Form.useWatch("type", form);
+  const startDate = Form.useWatch("startDate", form);
+  const endDate = Form.useWatch("endDate", form);
+  const isShort = showType && type === "short_leave";
+  const isCompOff = showType && type === "comp_off";
+  // A single day (short leave or half day) shows no End Date.
+  const singleDay = isHalfDay || isShort;
+  const days = !singleDay && startDate && endDate ? endDate.startOf("day").diff(startDate.startOf("day"), "day") + 1 : 0;
+  const needsLongReason = days > MAX_DAYS_WITHOUT_REASON;
 
   // Every opening starts from a blank form. Cancel already reset it, but a
   // successful submit closes from the parent, and the next request then
@@ -67,12 +81,16 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
       return;
     }
 
+    const oneDay = values.isHalfDay || isShort;
+
     onSubmit({
       startDate: values.startDate.toISOString(),
-      endDate: (values.isHalfDay ? values.startDate : values.endDate).toISOString(),
+      endDate: (oneDay ? values.startDate : values.endDate).toISOString(),
       ...(showType ? { type: values.type } : {}),
       reason: values.reason,
-      isHalfDay: Boolean(values.isHalfDay),
+      isHalfDay: isShort || isCompOff ? false : Boolean(values.isHalfDay),
+      ...(isShort ? { shortLeaveFrom: values.shortLeaveFrom.format("HH:mm"), shortLeaveHours: values.shortLeaveHours } : {}),
+      ...(needsLongReason ? { longLeaveReason: values.longLeaveReason } : {}),
     });
   }
 
@@ -113,7 +131,7 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
           {/* A half day is a single date, so End Date is not rendered at all —
               Start Date then takes the full row rather than leaving a gap where
               a field used to be. */}
-          {!isHalfDay && (
+          {!singleDay && (
             <Col xs={24} sm={12}>
               <Form.Item
                 label="End Date"
@@ -146,6 +164,7 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
               </Form.Item>
             </Col>
           )}
+          {!isShort && !isCompOff && (
           <Col xs={24} sm={showType ? 12 : 24}>
             {/* Deliberately NO `label` here. Adding one re-computes the
                 checkbox's accessible name from the label instead of its own
@@ -157,7 +176,49 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
               <Checkbox onChange={handleHalfDayChange}>Half Day</Checkbox>
             </Form.Item>
           </Col>
+          )}
         </Row>
+
+        {isShort && (
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item label="From" name="shortLeaveFrom" rules={[{ required: true, message: "Give the start time" }]}>
+                <TimePicker className="w-full" format="HH:mm" minuteStep={15} needConfirm={false} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item label="Hours" name="shortLeaveHours" rules={[{ required: true, message: "Choose the hours" }]}>
+                <Select options={SHORT_LEAVE_HOURS.map((hours) => ({ value: hours, label: `${hours} h` }))} />
+              </Form.Item>
+            </Col>
+            <p className="mb-4 px-2 text-xs text-ink-600" data-testid="short-leave-note">
+              Up to 2 hours, 2 short leaves a month, needs approval. · ज़्यादा से ज़्यादा 2 घंटे, महीने में 2 बार, मंज़ूरी ज़रूरी।
+            </p>
+          </Row>
+        )}
+
+        {isCompOff && (
+          <p className="mb-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700" data-testid="comp-off-note">
+            A comp-off is a paid day off you earned by working a Sunday. Comp-offs lapse on 31 March.
+            <span className="mt-1 block text-ink-600">रविवार को काम करने पर मिली पेड छुट्टी। 31 मार्च को खत्म हो जाती है।</span>
+          </p>
+        )}
+
+        {needsLongReason && (
+          <Form.Item
+            label={`More than ${MAX_DAYS_WITHOUT_REASON} days — why? / ${MAX_DAYS_WITHOUT_REASON} दिन से ज़्यादा — क्यों?`}
+            name="longLeaveReason"
+            extra={
+              <span data-testid="long-leave-note">
+                Leave of more than {MAX_DAYS_WITHOUT_REASON} days at one time needs a written reason and the admin&apos;s approval. ·{" "}
+                एक बार में {MAX_DAYS_WITHOUT_REASON} दिन से ज़्यादा की छुट्टी के लिए लिखित कारण और एडमिन की मंज़ूरी चाहिए।
+              </span>
+            }
+            rules={[{ required: true, whitespace: true, min: 10, message: "Write the reason (at least 10 letters)" }]}
+          >
+            <Input.TextArea rows={2} maxLength={500} />
+          </Form.Item>
+        )}
 
         {!showType && (
           <p className="mb-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700" data-testid="leave-paid-note">

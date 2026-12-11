@@ -25,6 +25,7 @@ vi.mock("../api/attendanceApi", () => ({
   getAttendanceSettings: vi.fn(),
   saveAttendanceSettings: vi.fn(),
   downloadAttendance: vi.fn(),
+  approveSundayCompOff: vi.fn(),
 }));
 
 vi.mock("../../../hooks/useUserDirectory", () => ({
@@ -246,5 +247,42 @@ describe("MonthlySheetView", () => {
     expect(attendanceApi.getAttendanceMonthSheet).toHaveBeenCalledWith("emp-1", expect.stringMatching(/^\d{4}-\d{2}$/));
     expect(screen.getByTestId("sheet-day-3")).toHaveTextContent("✎");
     expect(screen.getByText("1 confirmed lates")).toBeInTheDocument();
+  });
+});
+
+describe("Part 2 on the day view (owner, 2026-12-11)", () => {
+  const SUNDAY = {
+    ...ON_TIME,
+    employee: { _id: "emp-4", name: "Sunday Worker", department: "service", workType: "field" },
+    record: { ...ON_TIME.record, _id: "rec-4" },
+    sundayWorked: true,
+    compOffCredited: false,
+  };
+  const SHORT = {
+    ...NOT_IN,
+    employee: { _id: "emp-5", name: "Short Leaver", department: "sales", workType: "office" },
+    shortLeave: { from: "14:00", hours: 2, reason: "Bank" },
+  };
+
+  it("offers Approve comp-off on a worked Sunday and shows a short leave", async () => {
+    attendanceApi.getAttendanceDay.mockResolvedValue({ data: { data: { date: "2026-11-08", rows: [SUNDAY, SHORT] } } });
+    attendanceApi.approveSundayCompOff.mockResolvedValue({ data: { data: {} } });
+    render(<DailyAttendanceView />);
+
+    await userEvent.click(await screen.findByTestId("sunday-approve-emp-4"));
+    await waitFor(() => expect(attendanceApi.approveSundayCompOff).toHaveBeenCalledWith("rec-4"));
+
+    await userEvent.click(screen.getByTestId("day-tab-not_checked_in"));
+    expect(screen.getByTestId("short-leave-emp-5")).toHaveTextContent("Short leave from 14:00 for 2 h: Bank");
+  });
+
+  it("hides the button once the comp-off is given", async () => {
+    attendanceApi.getAttendanceDay.mockResolvedValue({
+      data: { data: { date: "2026-11-08", rows: [{ ...SUNDAY, compOffCredited: true }] } },
+    });
+    render(<DailyAttendanceView />);
+
+    expect(await screen.findByTestId("day-row-emp-4")).toHaveTextContent("Comp-off given");
+    expect(screen.queryByTestId("sunday-approve-emp-4")).not.toBeInTheDocument();
   });
 });

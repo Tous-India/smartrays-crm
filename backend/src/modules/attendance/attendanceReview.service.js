@@ -5,6 +5,8 @@ import Attendance from "./attendance.model.js";
 import AttendanceSettings, { getAttendanceSettings } from "./attendanceSettings.model.js";
 import User from "../user/user.model.js";
 import Leave from "../leave/leave.model.js";
+import CompOff from "../leave/compOff.model.js";
+import { compOffYear } from "../leave/leave.service.js";
 import LocationPing from "../location/location.model.js";
 import Visit from "../visit/visit.model.js";
 import { LocationStatusEvent } from "../location/liveStatus.model.js";
@@ -142,6 +144,44 @@ export async function giveEarlyReason(recordId, reason, user) {
 
 async function tellEmployee(record, message) {
   await createNotification(record.employeeId, "attendance_decision", message, { module: "attendance", id: record._id });
+}
+
+/** Sunday on the India calendar, for an attendance day (stored as that day's start). */
+export function isIndiaSunday(date) {
+  return new Date(new Date(date).getTime() + 330 * 60 * 1000).getUTCDay() === 0;
+}
+
+/**
+ * Sunday worked → 1 comp-off (owner, 2026-12-11), credited only when the
+ * admin approves that Sunday's attendance. Once per record.
+ */
+export async function approveSunday(recordId, admin) {
+  const record = await Attendance.findById(recordId);
+
+  if (!record) {
+    throw new ApiError(404, "Attendance record not found");
+  }
+
+  if (!isIndiaSunday(record.date)) {
+    throw new ApiError(400, "A comp-off is earned only for a Sunday's work.");
+  }
+
+  if (!record.checkIn?.time && record.adminMark?.status !== "present") {
+    throw new ApiError(400, "Nobody worked this Sunday: there is no check-in.");
+  }
+
+  if (await CompOff.exists({ attendanceId: record._id })) {
+    throw new ApiError(409, "This Sunday already gave a comp-off.");
+  }
+
+  const credit = await CompOff.create({ employeeId: record.employeeId, workedDate: record.date, attendanceId: record._id, approvedBy: admin._id });
+
+  await tellEmployee(
+    record,
+    `Your Sunday work on ${dayLabel(record.date)} was approved: 1 comp-off added. Use it by ${compOffYear(record.date).lapsesOn}.`
+  );
+
+  return credit;
 }
 
 /** Confirm (counts toward the monthly late deduction) or Ignore (genuine reason). */
@@ -403,10 +443,18 @@ export async function getDayView({ date, department }, requestingUser) {
   const staff = await staffInScope(requestingUser, { department });
   const ids = staff.map((person) => person._id);
 
-  const [records, leaves] = await Promise.all([
+  const [records, allLeaves] = await Promise.all([
     Attendance.find({ employeeId: { $in: ids }, date: day }).select("+checkIn.photoPublicId +checkOut.photoPublicId"),
     Leave.find({ employeeId: { $in: ids }, status: "approved", startDate: { $lt: nextDay }, endDate: { $gte: day } }).lean(),
   ]);
+  // A short leave is a couple of hours inside the day: shown on the row, it
+  // does not make the person "On leave" (Part 2, 2026-12-11).
+  const leaves = allLeaves.filter((leave) => leave.type !== "short_leave");
+  const shortLeaveBy = new Map(allLeaves.filter((leave) => leave.type === "short_leave").map((leave) => [String(leave.employeeId), leave]));
+  const sunday = isIndiaSunday(day);
+  const creditedIds = sunday
+    ? new Set((await CompOff.find({ attendanceId: { $in: records.map((record) => record._id) } }).select("attendanceId").lean()).map((credit) => String(credit.attendanceId)))
+    : new Set();
 
   const checkedIn = records.filter((record) => record.checkIn?.time);
   const windowStart = checkedIn.length ? new Date(Math.min(...checkedIn.map((record) => new Date(record.checkIn.time).getTime()))) : day;
@@ -471,6 +519,12 @@ export async function getDayView({ date, department }, requestingUser) {
       stillOpen: Boolean(record?.checkIn?.time && !record?.checkOut?.time),
       flags,
       leave: leave ? { _id: leave._id, type: leave.type, isHalfDay: Boolean(leave.isHalfDay), reason: leave.reason || "" } : null,
+      shortLeave: shortLeaveBy.has(key)
+        ? { from: shortLeaveBy.get(key).shortLeaveFrom, hours: shortLeaveBy.get(key).shortLeaveHours, reason: shortLeaveBy.get(key).reason || "" }
+        : null,
+      // A worked Sunday the admin can turn into a comp-off.
+      sundayWorked: sunday && Boolean(record?.checkIn?.time || record?.adminMark?.status === "present"),
+      compOffCredited: Boolean(record && creditedIds.has(String(record._id))),
     };
   });
 
@@ -498,7 +552,7 @@ export async function getMonthSheet({ employeeId, month }, requestingUser) {
 
   const [records, leaves] = await Promise.all([
     Attendance.find({ employeeId, date: { $gte: start, $lt: end } }).lean(),
-    Leave.find({ employeeId, status: "approved", startDate: { $lt: end }, endDate: { $gte: start } }).lean(),
+    Leave.find({ employeeId, status: "approved", type: { $ne: "short_leave" }, startDate: { $lt: end }, endDate: { $gte: start } }).lean(),
   ]);
 
   const recordByDay = new Map(records.map((record) => [new Date(record.date).getDate(), record]));

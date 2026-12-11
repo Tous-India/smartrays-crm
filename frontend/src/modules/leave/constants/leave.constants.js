@@ -7,14 +7,19 @@ import { statusTagColors } from "../../../theme/status";
  * exclusion `leave.validation.js#validateLeaveRequestInput` already enforces
  * server-side.
  */
-export const LEAVE_TYPES = ["paid", "unpaid", "unapproved_absence"];
-export const REQUESTABLE_LEAVE_TYPES = ["paid", "unpaid"];
+export const LEAVE_TYPES = ["paid", "unpaid", "unapproved_absence", "comp_off", "short_leave"];
+// comp_off and short_leave: owner's leave rules, Part 2 (2026-12-11).
+export const REQUESTABLE_LEAVE_TYPES = ["paid", "unpaid", "comp_off", "short_leave"];
+export const SHORT_LEAVE_HOURS = [0.5, 1, 1.5, 2];
+export const MAX_DAYS_WITHOUT_REASON = 5;
 export const LEAVE_STATUSES = ["pending", "approved", "rejected"];
 
 export const LEAVE_TYPE_LABELS = {
   paid: "Paid",
   unpaid: "Unpaid",
   unapproved_absence: "Unapproved Absence",
+  comp_off: "Comp-off",
+  short_leave: "Short leave",
 };
 
 export const LEAVE_STATUS_LABELS = {

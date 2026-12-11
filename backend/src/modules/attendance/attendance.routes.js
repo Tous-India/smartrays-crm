@@ -45,6 +45,7 @@ import {
   monthSheet,
   putSettings,
   suspicionReview,
+  sundayApprove,
 } from "./attendanceReview.controller.js";
 
 const upload = multer({ storage: multer.memoryStorage() });
@@ -108,6 +109,8 @@ attendanceRouter.patch("/:id/late-decision", authenticate, requireAdmin, lateDec
 attendanceRouter.patch("/:id/early-decision", authenticate, requireAdmin, earlyDecision);
 attendanceRouter.patch("/:id/suspicion-review", authenticate, requireAdmin, suspicionReview);
 attendanceRouter.post("/admin-mark", authenticate, requireAdmin, adminMark);
+// Part 2: a worked Sunday becomes a comp-off when the admin approves it.
+attendanceRouter.patch("/:id/sunday-approve", authenticate, requireAdmin, sundayApprove);
 attendanceRouter.get("/settings", authenticate, requireAdmin, getSettings);
 attendanceRouter.put("/settings", authenticate, requireAdmin, putSettings);
 

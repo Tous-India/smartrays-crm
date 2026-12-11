@@ -122,6 +122,11 @@ export function saveAttendanceSettings(settings) {
   return apiClient.put("/attendance/settings", settings);
 }
 
+/** Admin approves a worked Sunday: the employee gets 1 comp-off (owner, Part 2). */
+export function approveSundayCompOff(id) {
+  return apiClient.patch(`/attendance/${id}/sunday-approve`);
+}
+
 export function resetUserDevice(userId) {
   return apiClient.post(`/users/${userId}/reset-device`);
 }

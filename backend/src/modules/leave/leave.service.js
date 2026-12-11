@@ -4,11 +4,133 @@ import { createNotification } from "../notification/notification.service.js";
 import Leave from "./leave.model.js";
 import User from "../user/user.model.js";
 import Attendance from "../attendance/attendance.model.js";
+import CompOff from "./compOff.model.js";
 
 // One paid leave day per calendar month (§11.7) — exported so `getLeaveBalance`
 // below and the frontend can both reference the same number rather than a
 // magic `1` living in two places.
 export const PAID_LEAVE_MONTHLY_LIMIT = 1;
+
+// Owner's leave rules, Part 2 (2026-12-11).
+export const SHORT_LEAVE_MONTHLY_LIMIT = 2;
+export const SHORT_LEAVE_MAX_HOURS = 2;
+export const MAX_DAYS_WITHOUT_REASON = 5;
+const LONG_REASON_MIN_LENGTH = 10;
+const IST_OFFSET_MS = 330 * 60 * 1000;
+
+/**
+ * The April–March year a comp-off belongs to: comp-offs lapse on 31 March
+ * (owner, 2026-12-11). Boundaries are India midnights. Comp-offs only — the
+ * paid-leave year (salaryCalculation's LEAVE_YEAR_START_MONTH) is unchanged.
+ */
+export function compOffYear(date = new Date()) {
+  const india = new Date(new Date(date).getTime() + IST_OFFSET_MS);
+  const startYear = india.getUTCMonth() >= 3 ? india.getUTCFullYear() : india.getUTCFullYear() - 1;
+
+  return {
+    start: new Date(Date.UTC(startYear, 3, 1) - IST_OFFSET_MS),
+    end: new Date(Date.UTC(startYear + 1, 3, 1) - IST_OFFSET_MS),
+    lapsesOn: `${startYear + 1}-03-31`,
+  };
+}
+
+/** Comp-offs earned in the April–March year containing `date` and not yet used. */
+export async function availableCompOffs(employeeId, date = new Date()) {
+  const { start, end } = compOffYear(date);
+
+  return CompOff.countDocuments({ employeeId, usedByLeaveId: null, workedDate: { $gte: start, $lt: end } });
+}
+
+async function pendingCompOffDays(employeeId, excludeLeaveId = null) {
+  const filter = { employeeId, type: "comp_off", status: "pending" };
+
+  if (excludeLeaveId) {
+    filter._id = { $ne: excludeLeaveId };
+  }
+
+  const pending = await Leave.find(filter);
+
+  return pending.reduce((total, leave) => total + computeLeaveDays(leave), 0);
+}
+
+async function shortLeavesInMonth(employeeId, date, excludeLeaveId = null) {
+  const { start, end } = resolveMonthRange(date);
+  const filter = { employeeId, type: "short_leave", status: { $ne: "rejected" }, startDate: { $gte: start, $lt: end } };
+
+  if (excludeLeaveId) {
+    filter._id = { $ne: excludeLeaveId };
+  }
+
+  return Leave.countDocuments(filter);
+}
+
+const dayKey = (date) => new Date(new Date(date).getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+
+/**
+ * The Part 2 checks on a new request, by type:
+ *   short_leave — one day, a start time, at most 2 hours, at most 2 a month
+ *   comp_off    — full days only, no more than the comp-offs still available
+ *   any leave over 5 days at one time needs a written reason (approval as usual)
+ */
+async function assertLeaveRules(payload, type, employeeId) {
+  if (type === "short_leave") {
+    if (dayKey(payload.startDate) !== dayKey(payload.endDate) || payload.isHalfDay) {
+      throw new ApiError(400, "A short leave is for part of one day only.");
+    }
+
+    const hours = Number(payload.shortLeaveHours);
+
+    if (!(hours > 0 && hours <= SHORT_LEAVE_MAX_HOURS)) {
+      throw new ApiError(400, `A short leave can be at most ${SHORT_LEAVE_MAX_HOURS} hours.`);
+    }
+
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(payload.shortLeaveFrom || ""))) {
+      throw new ApiError(400, "Give the time the short leave starts (HH:MM).");
+    }
+
+    if ((await shortLeavesInMonth(employeeId, payload.startDate)) >= SHORT_LEAVE_MONTHLY_LIMIT) {
+      throw new ApiError(409, `Only ${SHORT_LEAVE_MONTHLY_LIMIT} short leaves are allowed in a month.`);
+    }
+
+    return;
+  }
+
+  const days = countInclusiveDays(payload.startDate, payload.endDate);
+
+  if (days > MAX_DAYS_WITHOUT_REASON && String(payload.longLeaveReason || "").trim().length < LONG_REASON_MIN_LENGTH) {
+    throw new ApiError(
+      400,
+      `Leave of more than ${MAX_DAYS_WITHOUT_REASON} days at one time needs a written reason and the admin's approval.`
+    );
+  }
+
+  if (type === "comp_off") {
+    if (payload.isHalfDay) {
+      throw new ApiError(400, "A comp-off is a full day off.");
+    }
+
+    const available = (await availableCompOffs(employeeId, payload.startDate)) - (await pendingCompOffDays(employeeId));
+
+    if (days > available) {
+      throw new ApiError(409, `Not enough comp-offs: ${Math.max(0, available)} available for these dates.`);
+    }
+  }
+}
+
+/** On approval, a comp_off leave uses the oldest unused comp-offs of its year. */
+async function spendCompOffs(leave) {
+  const { start, end } = compOffYear(leave.startDate);
+  const days = computeLeaveDays(leave);
+  const credits = await CompOff.find({ employeeId: leave.employeeId, usedByLeaveId: null, workedDate: { $gte: start, $lt: end } })
+    .sort({ workedDate: 1 })
+    .limit(days);
+
+  if (credits.length < days) {
+    throw new ApiError(409, `Not enough comp-offs: ${credits.length} available, ${days} needed.`);
+  }
+
+  await CompOff.updateMany({ _id: { $in: credits.map((credit) => credit._id) } }, { $set: { usedByLeaveId: leave._id } });
+}
 
 // Owner decision 2026-12-10: these roles never choose Paid or Unpaid. Their
 // requests are stored as unpaid, whatever the browser or app sends; approval
@@ -48,6 +170,8 @@ function resolveRequestedType(payload, requestingUser) {
  * passing their own id would otherwise slip through the same self-request
  * this check exists to block.
  */
+const LEAVE_TYPE_WORDS = { paid: "paid", unpaid: "unpaid", comp_off: "comp-off" };
+
 export async function requestLeave(payload, requestingUser) {
   const employeeId = requestingUser.role === "admin" && payload.employeeId ? payload.employeeId : requestingUser._id;
 
@@ -60,13 +184,18 @@ export async function requestLeave(payload, requestingUser) {
 
   await assertNoOverlappingLeave(employeeId, payload.startDate, payload.endDate, String(employeeId) === String(requestingUser._id));
 
+  const type = resolveRequestedType(payload, requestingUser);
+  await assertLeaveRules(payload, type, employeeId);
+
   const leave = await Leave.create({
     employeeId,
     startDate: payload.startDate,
     endDate: payload.endDate,
-    type: resolveRequestedType(payload, requestingUser),
+    type,
     reason: payload.reason,
     isHalfDay: Boolean(payload.isHalfDay),
+    ...(type === "short_leave" ? { shortLeaveFrom: payload.shortLeaveFrom, shortLeaveHours: Number(payload.shortLeaveHours) } : {}),
+    ...(String(payload.longLeaveReason || "").trim() ? { longLeaveReason: String(payload.longLeaveReason).trim() } : {}),
   });
 
   await notifyLeaveRequested(leave, employeeId);
@@ -145,7 +274,10 @@ async function notifyLeaveRequested(leave, employeeId) {
   recipientIds.delete(String(employeeId));
 
   const halfDaySuffix = leave.isHalfDay ? " (half day)" : "";
-  const message = `${employee.name} requested ${leave.type} leave${halfDaySuffix} from ${formatDate(leave.startDate)} to ${formatDate(leave.endDate)}`;
+  const message =
+    leave.type === "short_leave"
+      ? `${employee.name} requested a short leave on ${formatDate(leave.startDate)} from ${leave.shortLeaveFrom} for ${leave.shortLeaveHours} h`
+      : `${employee.name} requested ${LEAVE_TYPE_WORDS[leave.type] || leave.type} leave${halfDaySuffix} from ${formatDate(leave.startDate)} to ${formatDate(leave.endDate)}`;
 
   await Promise.all(
     Array.from(recipientIds).map((userId) =>
@@ -285,7 +417,9 @@ export async function approveLeave(leaveId, requestingUser) {
 
   if (leave.type === "paid") {
     await ensureWithinMonthlyPaidLeaveQuota(leave);
-  } else {
+  } else if (leave.type === "comp_off") {
+    await spendCompOffs(leave);
+  } else if (leave.type !== "short_leave") {
     await applyFreeMonthlyPaidDay(leave);
   }
 
@@ -328,6 +462,12 @@ export async function approveLeave(leaveId, requestingUser) {
  * from the roster, which is the only place that decision belongs.
  */
 async function writeApprovedLeaveAttendance(leave, requestingUser) {
+  // A short leave is a couple of hours inside a working day: the day keeps
+  // its own check-in, so no "on leave" record is written.
+  if (leave.type === "short_leave") {
+    return [];
+  }
+
   const status = leave.isHalfDay ? "half_day" : "on_leave";
   const conflicts = [];
 
@@ -476,7 +616,7 @@ async function applyFreeMonthlyPaidDay(leave) {
  * (2026-12-10; the rule itself is unchanged, only split out).
  */
 async function wouldGrantFreeMonthlyPaidDay(leave) {
-  if (leave.type === "unapproved_absence" || leave.isDoubleDeduction) {
+  if (["unapproved_absence", "comp_off", "short_leave"].includes(leave.type) || leave.isDoubleDeduction) {
     return false;
   }
 
@@ -593,8 +733,27 @@ export async function getLeaveBalance(employeeIdParam, requestingUser) {
 
   const paidLeaveUsed = await getApprovedPaidLeaveDaysForMonth(employeeId, new Date());
   const paidLeaveRemaining = Math.max(0, PAID_LEAVE_MONTHLY_LIMIT - paidLeaveUsed);
+  const now = new Date();
+  const [compOffEarned, compOffPending, shortLeavesUsed] = await Promise.all([
+    availableCompOffs(employeeId, now),
+    pendingCompOffDays(employeeId),
+    shortLeavesInMonth(employeeId, now),
+  ]);
 
-  return { paidLeaveUsed, paidLeaveLimit: PAID_LEAVE_MONTHLY_LIMIT, paidLeaveRemaining };
+  return {
+    paidLeaveUsed,
+    paidLeaveLimit: PAID_LEAVE_MONTHLY_LIMIT,
+    paidLeaveRemaining,
+    // Part 2 (2026-12-11): comp-offs still to use (pending requests held back),
+    // when they lapse, and this month's short leaves.
+    compOffAvailable: Math.max(0, compOffEarned - compOffPending),
+    compOffPending,
+    compOffLapsesOn: compOffYear(now).lapsesOn,
+    shortLeavesUsed,
+    shortLeaveLimit: SHORT_LEAVE_MONTHLY_LIMIT,
+    shortLeaveMaxHours: SHORT_LEAVE_MAX_HOURS,
+    maxDaysWithoutReason: MAX_DAYS_WITHOUT_REASON,
+  };
 }
 
 function countInclusiveDays(startDate, endDate) {
@@ -693,6 +852,11 @@ export async function deleteLeave(leaveId, requestingUser) {
   }
 
   await ensureCanActOnLeave(leave, requestingUser);
+
+  // A deleted comp-off leave gives its comp-offs back.
+  if (leave.type === "comp_off") {
+    await CompOff.updateMany({ usedByLeaveId: leave._id }, { $set: { usedByLeaveId: null } });
+  }
 
   await leave.deleteOne();
 }

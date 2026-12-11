@@ -16,6 +16,7 @@ import {
   resetDevice,
   reviewSuspicion,
   updateSettings,
+  approveSunday,
 } from "./attendanceReview.service.js";
 
 const ok = (res, data, message) => res.status(200).json(new ApiResponse(200, data, message));
@@ -29,6 +30,8 @@ export const lateDecision = asyncWrapper(async (req, res) => ok(res, await decid
 export const earlyDecision = asyncWrapper(async (req, res) => ok(res, await decideEarly(req.params.id, req.body.decision, req.user), "Decision saved"));
 
 export const suspicionReview = asyncWrapper(async (req, res) => ok(res, await reviewSuspicion(req.params.id, req.body, req.user), "Review saved"));
+
+export const sundayApprove = asyncWrapper(async (req, res) => ok(res, await approveSunday(req.params.id, req.user), "Comp-off added"));
 
 export const adminMark = asyncWrapper(async (req, res) => {
   const record = await markByAdmin(req.body, req.user);

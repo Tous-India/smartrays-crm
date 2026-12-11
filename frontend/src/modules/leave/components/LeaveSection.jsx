@@ -12,7 +12,7 @@ import { tones } from "../../../theme/tokens";
 import { useIsPhone } from "../../../hooks/useIsPhone";
 import MyLeaveCards from "./MyLeaveCards";
 import LeaveApprovalPreview from "./LeaveApprovalPreview";
-import { choosesLeaveType, isUnapprovedAbsence, leaveOutcomeLabel } from "../leaveOutcome";
+import { choosesLeaveType, isUnapprovedAbsence, leaveExtraNote, leaveOutcomeLabel } from "../leaveOutcome";
 import LeaveAdminStats from "./LeaveAdminStats";
 import {
   DATE_RANGE_OPTIONS,
@@ -464,11 +464,14 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
       title: "Reason",
       dataIndex: "reason",
       width: 220,
-      render: (reason) => (
-        <Text ellipsis={{ tooltip: reason }} style={{ maxWidth: 200 }}>
-          {reason}
-        </Text>
-      ),
+      render: (reason, leave) => {
+        const full = [reason, leaveExtraNote(leave)].filter(Boolean).join(" — ");
+        return (
+          <Text ellipsis={{ tooltip: full }} style={{ maxWidth: 200 }}>
+            {full}
+          </Text>
+        );
+      },
     },
     effectiveScope !== "own" && {
       title: "Paid Leave Balance",

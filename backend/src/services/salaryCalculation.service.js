@@ -169,14 +169,29 @@ export function computeEmployeeMonth({
   //
   // "Absent" is leave days taken; Paid and Unpaid Leave decompose it.
   const absentByDate = new Map();
+  // Part 2 (2026-12-11): a comp-off day is a PAID day off (earned by working
+  // a Sunday) and a short leave is a couple of approved hours — neither is an
+  // absent day. Both are counted on their own lines; their dates still count
+  // as "covered by a leave" so an admin mark on the same day is not charged.
+  const compOffByDate = new Map();
+  const coveredDates = new Set();
+  let shortLeaves = 0;
 
   leaves
     .filter((leave) => leave.status === "approved")
     .forEach((leave) => {
+      if (leave.type === "short_leave") {
+        shortLeaves += leaveDateKeys(leave, year, month).length > 0 ? 1 : 0;
+        return;
+      }
+
       leaveDateKeys(leave, year, month).forEach((key) => {
-        absentByDate.set(key, leave.isHalfDay ? HALF : 1);
+        coveredDates.add(key);
+        (leave.type === "comp_off" ? compOffByDate : absentByDate).set(key, leave.isHalfDay ? HALF : 1);
       });
     });
+
+  const compOffDays = [...compOffByDate.values()].reduce((total, weight) => total + weight, 0);
 
   const leaveAbsentDays = [...absentByDate.values()].reduce((total, weight) => total + weight, 0);
 
@@ -195,7 +210,7 @@ export function computeEmployeeMonth({
   let earlyHalfDays = 0;
 
   attendance.forEach((record) => {
-    if (absentByDate.has(dateKey(record.date))) {
+    if (coveredDates.has(dateKey(record.date))) {
       return;
     }
 
@@ -350,6 +365,8 @@ export function computeEmployeeMonth({
     lateAmount,
     markedByAdminDays: markedAbsentDays + markedLeaveDays,
     earlyHalfDays,
+    compOffDays,
+    shortLeaves,
     deduction,
     surchargeAmount,
     absenceAmount,

@@ -703,7 +703,7 @@ describe("GET /leave/balance", () => {
     const response = await sales1Agent.get("/api/v1/leave/balance");
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toEqual({ paidLeaveUsed: 0, paidLeaveLimit: 1, paidLeaveRemaining: 1 });
+    expect(response.body.data).toMatchObject({ paidLeaveUsed: 0, paidLeaveLimit: 1, paidLeaveRemaining: 1 });
   });
 
   it("reflects a full-day approved paid leave as fully used", async () => {
@@ -715,7 +715,7 @@ describe("GET /leave/balance", () => {
     const response = await sales1Agent.get("/api/v1/leave/balance");
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toEqual({ paidLeaveUsed: 1, paidLeaveLimit: 1, paidLeaveRemaining: 0 });
+    expect(response.body.data).toMatchObject({ paidLeaveUsed: 1, paidLeaveLimit: 1, paidLeaveRemaining: 0 });
   });
 
   it("reflects a half-day approved paid leave as 0.5 used, 0.5 remaining", async () => {
@@ -727,7 +727,7 @@ describe("GET /leave/balance", () => {
     const response = await sales1Agent.get("/api/v1/leave/balance");
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toEqual({ paidLeaveUsed: 0.5, paidLeaveLimit: 1, paidLeaveRemaining: 0.5 });
+    expect(response.body.data).toMatchObject({ paidLeaveUsed: 0.5, paidLeaveLimit: 1, paidLeaveRemaining: 0.5 });
   });
 
   it("ignores a pending (not yet approved) paid leave", async () => {

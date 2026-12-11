@@ -19,6 +19,7 @@ import {
   markByAdmin,
   reviewSuspicion,
   saveAttendanceSettings,
+  approveSundayCompOff,
 } from "../api/attendanceApi";
 import { triggerBlobDownload } from "../../../services/reportApi";
 import { StatusTag } from "../../../components/ui/StatusTag";
@@ -219,6 +220,7 @@ function DailyAttendanceView({ isAdmin = true }) {
               onGenuine={() => act(row.record._id, () => reviewSuspicion(row.record._id, "genuine", ""), "Marked genuine")}
               onFake={() => setFakeFor(row)}
               onMark={() => setMarkFor(row)}
+              onSunday={() => act(row.record._id, () => approveSundayCompOff(row.record._id), "Comp-off added")}
             />
           ))}
         </div>
@@ -275,7 +277,7 @@ function CountTab({ label, count, active, onClick, tone, testId }) {
   );
 }
 
-function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark }) {
+function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark, onSunday }) {
   const { employee, record, state, flags, hours } = row;
   const late = record?.late;
   const early = record?.earlyCheckOut;
@@ -338,6 +340,17 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
           </div>
         )}
         {row.leave && <div className="text-ink-700">On leave{row.leave.reason ? `: ${row.leave.reason}` : ""}</div>}
+        {row.shortLeave && (
+          <div className="text-ink-700" data-testid={`short-leave-${employee._id}`}>
+            <span className="text-ink-500">Short leave from {row.shortLeave.from} for {row.shortLeave.hours} h</span>
+            {row.shortLeave.reason ? `: ${row.shortLeave.reason}` : ""}
+          </div>
+        )}
+        {row.sundayWorked && (
+          <div className="text-ink-700">
+            Worked on Sunday{row.compOffCredited ? <Tag className="ml-2" color="green">Comp-off given</Tag> : ""}
+          </div>
+        )}
         {flags.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-1">
             {flags.map((flag, index) => (
@@ -391,6 +404,11 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
               Fake
             </Button>
           </>
+        )}
+        {isAdmin && row.sundayWorked && !row.compOffCredited && record?._id && (
+          <Button size="small" type="primary" loading={busy} onClick={onSunday} data-testid={`sunday-approve-${employee._id}`}>
+            Approve comp-off
+          </Button>
         )}
         {isAdmin && (
           <Button size="small" icon={<EditOutlined />} onClick={onMark} data-testid={`mark-${employee._id}`}>

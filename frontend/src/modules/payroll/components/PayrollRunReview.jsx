@@ -247,7 +247,26 @@ function PayrollRunReview({ month: monthProp, year: yearProp, onChanged }) {
       dataIndex: "unpaidDeductionDays",
       key: "unpaidDeductionDays",
       align: "right",
-      render: (value) => (value == null ? "—" : value),
+      render: (value, row) => {
+        // Part 2 (owner, 2026-12-11): what is inside the LOP days, plus the
+        // comp-offs and short leaves that were NOT deducted.
+        const notes = [
+          row.lateDeductionDays ? `late ${row.lateDeductionDays}` : null,
+          row.earlyHalfDays ? `early ½×${row.earlyHalfDays}` : null,
+          row.compOffDays ? `comp-off ${row.compOffDays}` : null,
+          row.shortLeaves ? `short leave ${row.shortLeaves}` : null,
+        ].filter(Boolean);
+        return (
+          <span className="inline-flex flex-col items-end leading-tight">
+            <span>{value == null ? "—" : value}</span>
+            {notes.length > 0 && (
+              <Text type="secondary" className="whitespace-nowrap text-[11px]" data-testid={`payroll-extra-${row._id}`}>
+                {notes.join(" · ")}
+              </Text>
+            )}
+          </span>
+        );
+      },
     },
     {
       // The split is ALWAYS shown where a surcharge exists, never a bare "×2".

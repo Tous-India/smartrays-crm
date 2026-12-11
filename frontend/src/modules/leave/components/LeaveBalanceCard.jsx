@@ -1,5 +1,29 @@
 import { Card, Statistic } from "antd";
 import useLeaveBalance from "../hooks/useLeaveBalance";
+import dayjs from "dayjs";
+
+/**
+ * Comp-offs and short leaves (owner, Part 2, 2026-12-11) under any balance:
+ * comp-offs left and when they lapse, short leaves used this month.
+ */
+export function LeaveExtras({ balance }) {
+  if (!balance || balance.compOffAvailable === undefined) {
+    return null;
+  }
+
+  return (
+    <div className="mt-2 space-y-0.5 border-t border-ink-100 pt-2 text-sm text-ink-600" data-testid="leave-extras">
+      <div>
+        Comp-off: <span className="font-semibold text-ink-900">{balance.compOffAvailable}</span>
+        {balance.compOffPending ? ` (+${balance.compOffPending} requested)` : ""} · lapses on{" "}
+        {dayjs(balance.compOffLapsesOn).format("D MMM YYYY")}
+      </div>
+      <div>
+        Short leave: <span className="font-semibold text-ink-900">{balance.shortLeavesUsed}</span> / {balance.shortLeaveLimit} this month
+      </div>
+    </div>
+  );
+}
 
 /**
  * Prominent "own balance always" card at the top of the Leave page — reuses
@@ -27,6 +51,7 @@ function LeaveBalanceCard({ employeeId, title = "Your Paid Leave Balance This Mo
       <div className="mt-1 text-sm text-ink-500">
         {balance?.paidLeaveRemaining ?? 1} remaining this month
       </div>
+      <LeaveExtras balance={balance} />
     </Card>
   );
 }

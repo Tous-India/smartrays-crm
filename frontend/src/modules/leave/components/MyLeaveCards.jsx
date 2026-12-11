@@ -3,7 +3,7 @@ import { Skeleton, Tag } from "antd";
 import { EmptyState } from "../../../components/ui/SectionCard";
 import { tones } from "../../../theme/tokens";
 import { LEAVE_TYPE_LABELS, LEAVE_STATUS_COLORS } from "../constants/leave.constants";
-import { isUnapprovedAbsence, leaveOutcomeLabel } from "../leaveOutcome";
+import { isUnapprovedAbsence, leaveExtraNote, leaveOutcomeLabel } from "../leaveOutcome";
 
 function formatRange(leave) {
   const start = dayjs(leave.startDate);
@@ -65,6 +65,7 @@ function MyLeaveCards({ requests, isLoading }) {
           </div>
 
           {leave.reason && <p className="mb-0 mt-2 break-words text-sm text-ink-700">{leave.reason}</p>}
+          {leaveExtraNote(leave) && <p className="mb-0 mt-1 break-words text-xs text-ink-600">{leaveExtraNote(leave)}</p>}
 
           {leave.status === "rejected" && leave.declineReason && (
             <p className="mb-0 mt-1 text-xs text-ink-600">Declined: {leave.declineReason}</p>

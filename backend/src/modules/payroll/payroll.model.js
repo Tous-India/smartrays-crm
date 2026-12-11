@@ -91,6 +91,9 @@ const payrollSchema = new mongoose.Schema(
     lateAmount: { type: Number, default: undefined },
     markedByAdminDays: { type: Number, default: undefined },
     earlyHalfDays: { type: Number, default: undefined },
+    // Part 2 (2026-12-11): paid comp-off days and approved short leaves (no deduction).
+    compOffDays: { type: Number, default: undefined },
+    shortLeaves: { type: Number, default: undefined },
     netAmount: {
       type: Number,
       required: true,

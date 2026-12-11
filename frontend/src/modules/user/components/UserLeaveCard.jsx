@@ -3,6 +3,7 @@ import { Statistic } from "antd";
 import useLeaveBalance from "../../leave/hooks/useLeaveBalance";
 import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
 import WidgetCard from "../../dashboard/widgets/WidgetCard";
+import { LeaveExtras } from "../../leave/components/LeaveBalanceCard";
 
 /**
  * Current paid-leave balance — reuses `useLeaveBalance`/`GET /leave/balance`
@@ -25,6 +26,7 @@ function UserLeaveCard({ user }) {
             valueStyle={{ fontSize: 20 }}
           />
           <div className="mt-1 text-xs text-ink-500">{balance.paidLeaveUsed} used this year</div>
+          <LeaveExtras balance={balance} />
         </>
       )}
       <div className="mt-2 text-right text-sm">

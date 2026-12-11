@@ -34,3 +34,19 @@ export function leaveOutcomeLabel(leave) {
 export function isUnapprovedAbsence(leave) {
   return leave?.type === "unapproved_absence" || Boolean(leave?.isDoubleDeduction);
 }
+
+/**
+ * The extra facts a leave carries since Part 2 (owner, 2026-12-11): a short
+ * leave says when and how long; a leave of more than 5 days shows the written
+ * reason it needed. Empty string when there is nothing extra.
+ */
+export function leaveExtraNote(leave) {
+  const parts = [];
+  if (leave?.type === "short_leave" && leave.shortLeaveFrom) {
+    parts.push(`From ${leave.shortLeaveFrom} for ${leave.shortLeaveHours} h`);
+  }
+  if (leave?.longLeaveReason) {
+    parts.push(`Why more than 5 days: ${leave.longLeaveReason}`);
+  }
+  return parts.join(" · ");
+}

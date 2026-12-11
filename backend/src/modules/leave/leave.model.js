@@ -1,6 +1,9 @@
 import mongoose from "mongoose";
 
-const LEAVE_TYPES = ["paid", "unpaid", "unapproved_absence"];
+// comp_off and short_leave added 2026-12-11 (owner, Part 2). Existing records
+// keep their stored type; the new fields below are optional with no default,
+// so nothing old is rewritten or re-saved.
+const LEAVE_TYPES = ["paid", "unpaid", "unapproved_absence", "comp_off", "short_leave"];
 // Not in §6.5's terse field list, but required to support the request→approve
 // workflow §7.5's endpoints imply (a leave has to start somewhere before an
 // admin can "approve" it) — see leave.service.js for the full state machine.
@@ -76,6 +79,11 @@ const leaveSchema = new mongoose.Schema(
       trim: true,
       default: null,
     },
+    // Short leave (type short_leave): one day, from a time, up to 2 hours.
+    shortLeaveFrom: { type: String },
+    shortLeaveHours: { type: Number },
+    // More than 5 days at one time needs a written reason (owner, 2026-12-11).
+    longLeaveReason: { type: String, trim: true },
   },
   {
     timestamps: true,
