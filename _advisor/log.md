@@ -52,7 +52,11 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
   `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (e.g. `Smartrays <no-reply@smartrayssolutions.com>`).
   Options: (a) **Gmail App Password**: host `smtp.gmail.com`, port `587`, user = the Gmail address, password = a 16-letter App Password (needs 2-Step Verification on that Google account); free, about 500 emails/day, "from" must be that Gmail address. (b) **Brevo** (free 300/day) or **Resend** (free 3,000/month, 100/day): verify the smartrayssolutions.com domain (DNS records), then use their SMTP host/port/user/key; better delivery and a proper no-reply address.
 <!-- MORNING-SUMMARY-END -->
-## EVENING SUMMARY — 11 Dec 2026 (READ THIS FIRST)
+## UPDATE 11 Dec, after the evening summary (READ THIS FIRST)
+- Owner answers: late table CONFIRMED (no longer waiting); "Claims" instead of removing Expenses accepted for now (owner checks with Vinay); crons: if Vercel refuses 5 jobs, merge the two new 09:30 reminders into one existing daily job (never drop a reminder).
+- **Deploy (STEP 1) and Resend SMTP (STEP 2) still BLOCKED:** only `smtp-key.txt` arrived in D:\Tools\keys; `vercel-token.txt` is not there (also searched Downloads, Desktop, Documents, D:\Tools by name). The SMTP key is kept untouched until it can be set on Vercel, then deleted.
+- STEP 3 (app B0–B7) started meanwhile.
+
 
 **Live right now: still Part 1 only** (backend `dj45qcsx6`, web `bfyc5mc2c`, APK 2.1).
 **Nothing from tonight could be deployed:** the Vercel token file `D:\Tools\keys\vercel-token.txt` was never there (checked several times; only the two private files are in that folder). Everything below is finished, tested, committed and pushed to `ui-redesign-2026-12` (head after this entry). It goes live in one deploy as soon as the token file is back.
@@ -86,7 +90,7 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 - **Deploy + live view-only check:** blocked on the missing token.
 - **App redesign phases "B0–B7":** your "last message" with them (and the exact leave-revert wording) never reached this session. B was built from Part 6 of the 11 Dec brief. Please resend if B0–B7 ask for more.
 - **Face check (free ML Kit, flag only):** not started.
-- **Late table (5 lates = 1½ days, 6 = 2, then +½):** still WAITING FOR VINAY to confirm.
+- ~~Late table~~ CONFIRMED by Vinay (3 = ½, 4 = 1, 5 = 1½, 6 = 2, then +½ each) — the code already does exactly this (`lateDeductionDays`). Removed from WAITING FOR OWNER.
 - **Two notes:**
   - The Vercel project now has 5 daily crons (projects due 09:30 IST, AMC/warranty 09:30 IST, plus the 3 old ones). If Vercel refuses the deploy over the cron count, drop one of the two new ones.
   - Please delete the stray folder `D:\c` if it is still there.
@@ -236,7 +240,7 @@ Missing from this session: your "last message" (exact leave-revert text and app 
 
 **4. Late deduction (only lates the admin confirms)**
 - Attendance → "Lates & early": each late with Confirm / Ignore; per month 0–2 nothing, 3 = ½ day, 4 = 1, 5 = 1½, 6 = 2, each more +½. Payroll uses only confirmed lates and shows the late deduction on its own.
-- WAITING FOR OWNER (extension): 5 and beyond (1½, 2, +½ each) was my reading of "each further +½". Confirm or give the table.
+- Confirmed by Vinay (11 Dec): 3 = ½, 4 = 1, 5 = 1½, 6 = 2, +½ each further.
 
 **5. Early check-out**
 - Under 8½ worked hours (breaks excluded): the check-out screen asks why; the admin chooses Ignore or Half day. Only "Half day" changes pay.
@@ -276,7 +280,7 @@ Missing from this session: your "last message" (exact leave-revert text and app 
 **WAITING FOR OWNER (Part 1)**
 - Set department + work type for each person (Jyoti and Himanshu Office) — the owner will do this in the live CRM.
 - Set the office location (Attendance → Today → Office location) — the owner will do this.
-- Late table from 5 lates on (5 = 1½, 6 = 2, +½ each further): DEPLOYED with this reading on the owner's instruction; waiting for Vinay to confirm.
+- Late table: CONFIRMED by Vinay on 11 Dec (3 = ½, 4 = 1, 5 = 1½, 6 = 2, +½ each) — matches what is deployed. Done.
 - The check-in that did not show: the owner is finding out which employee and when (not blocking).
 - Still open from before: the push test, SMTP for the welcome email.
 - Next: Part 2 (leave rules) after "next". Part 6 adds the face check.
