@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Modal, Form, DatePicker, InputNumber, Select, Input } from "antd";
+import dayjs from "dayjs";
 import { validatedValues } from "../../../utils/form.utils";
 import { CALL_OUTCOMES, CALL_OUTCOME_LABELS } from "../constants/lead.constants";
 
@@ -16,6 +18,14 @@ const OUTCOME_OPTIONS = CALL_OUTCOMES.map((outcome) => ({
  */
 function LogCallModal({ open, onCancel, onSubmit, isSubmitting }) {
   const [form] = Form.useForm();
+
+  // A call is nearly always logged just after it ended, so start at "now"
+  // (owner walk-through, 11 Dec 2026). Still editable for an older call.
+  useEffect(() => {
+    if (open && !form.getFieldValue("calledAt")) {
+      form.setFieldsValue({ calledAt: dayjs() });
+    }
+  }, [open, form]);
 
   async function handleOk() {
     const values = await validatedValues(form);
@@ -53,7 +63,12 @@ function LogCallModal({ open, onCancel, onSubmit, isSubmitting }) {
           name="calledAt"
           rules={[{ required: true, message: "Call date/time is required" }]}
         >
-          <DatePicker showTime needConfirm={false} style={{ width: "100%" }} />
+          <DatePicker
+            showTime={{ format: "h:mm A", use12Hours: true }}
+            format="DD MMM YYYY, h:mm A"
+            needConfirm={false}
+            style={{ width: "100%" }}
+          />
         </Form.Item>
 
         <Form.Item label="Duration (minutes)" name="durationMinutes">
