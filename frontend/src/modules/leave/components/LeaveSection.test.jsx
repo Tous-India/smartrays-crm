@@ -331,7 +331,7 @@ describe("LeaveSection — approve/decline/mark-unapproved-absence/delete, permi
     expect(screen.getByRole("button", { name: "Approve" })).toHaveTextContent("Approve");
   });
 
-  it("shows the 2x-deduction consequence directly in the confirm prompt, not a tooltip, before an admin confirms", async () => {
+  it("shows the consequence (an unpaid day, no 2x since 2026-12-11) directly in the confirm prompt, not a tooltip, before an admin confirms", async () => {
     useSessionStore.setState({
       user: { _id: "admin-1", role: "admin", permissions: {} },
       isAuthenticated: true,
@@ -344,16 +344,16 @@ describe("LeaveSection — approve/decline/mark-unapproved-absence/delete, permi
     await userEvent.click(screen.getByRole("button", { name: "Mark Unapproved Absence" }));
 
     expect(
-      await screen.findByText(/DOUBLE \(2x\) deduction/)
+      await screen.findByText(/The day becomes unpaid/)
     ).toBeInTheDocument();
     expect(leaveApi.markUnapprovedAbsence).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole("button", { name: "Mark Absence (2x)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mark Absence" }));
 
     await waitFor(() => {
       expect(leaveApi.markUnapprovedAbsence).toHaveBeenCalledWith("leave-1");
     });
-    expect(message.success).toHaveBeenCalledWith(expect.stringContaining("2x deduction"));
+    expect(message.success).toHaveBeenCalledWith(expect.stringContaining("the day is unpaid"));
   });
 
   it("lets an admin approve a pending leave request", async () => {
@@ -482,7 +482,7 @@ describe("LeaveSection — action failures are surfaced, not swallowed (BUG 9/10
     await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     await userEvent.click(screen.getByRole("button", { name: "Mark Unapproved Absence" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Mark Absence (2x)" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Mark Absence" }));
 
     await waitFor(() => {
       expect(message.error).toHaveBeenCalledWith("You can only act on leave requests from your own direct reports");
@@ -695,6 +695,26 @@ describe("LeaveSection — Admin filters (§7.5c/§7.5e, 2026-07-31)", () => {
     expect(await screen.findByText("Employee Two")).toBeInTheDocument();
     expect(screen.queryByText("Employee One")).not.toBeInTheDocument();
   });
+
+  it("still finds an unapproved absence marked after the 2x rule ended (type only, no flag) — owner, 2026-12-11", async () => {
+    leaveApi.listLeave.mockResolvedValue({
+      data: {
+        data: [
+          { ...PENDING_LEAVE, status: "approved", isDoubleDeduction: false },
+          { ...OTHER_LEAVE, status: "approved", type: "unapproved_absence", isDoubleDeduction: false },
+        ],
+      },
+    });
+
+    render(<LeaveSection />);
+    await screen.findByText("Employee One");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
+    await userEvent.click(await screen.findByTitle("Unapproved Absence"));
+
+    expect(await screen.findByText("Employee Two")).toBeInTheDocument();
+    expect(screen.queryByText("Employee One")).not.toBeInTheDocument();
+  });
 });
 
 describe("LeaveSection — leave balance", () => {
@@ -805,7 +825,7 @@ describe("LeaveSection — a decision dismisses that request's notification", ()
 
   it.each([
     ["Approve", "Confirm Approval", () => leaveApi.approveLeave],
-    ["Mark Unapproved Absence", "Mark Absence (2x)", () => leaveApi.markUnapprovedAbsence],
+    ["Mark Unapproved Absence", "Mark Absence", () => leaveApi.markUnapprovedAbsence],
   ])("%s dismisses ONLY that request's notification", async (label, okText, apiFor) => {
     apiFor().mockResolvedValue({ data: { data: {} } });
 
@@ -813,7 +833,7 @@ describe("LeaveSection — a decision dismisses that request's notification", ()
     await screen.findAllByText(/^(Paid|Pending|Approved · Paid)$/);
 
     // Both actions sit behind a Popconfirm — the destructive one states the
-    // 2x deduction before the admin commits.
+    // unpaid day before the admin commits.
     await userEvent.click(screen.getByRole("button", { name: label }));
     await userEvent.click(await screen.findByRole("button", { name: okText }));
 

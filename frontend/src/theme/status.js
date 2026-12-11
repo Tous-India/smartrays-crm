@@ -33,6 +33,10 @@ export const STATUS_TONES = {
     absent: "danger",
     half_day: "orange",
     on_leave: "accent",
+    // Owner's rules (2026-12-11): late after 10:05 is RED, 10:01–10:05 ORANGE.
+    late: "danger",
+    orange: "warning",
+    not_checked_in: "neutral",
   },
   // Live staff (the server sends a colour too; the web uses these so the
   // dashboard, the live map list and the legend agree).

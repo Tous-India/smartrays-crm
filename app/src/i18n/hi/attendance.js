@@ -64,4 +64,9 @@ export default {
   "No connection — check-in needs the server.": "इंटरनेट नहीं है — चेक इन के लिए इंटरनेट चाहिए।",
   "Not checked in": "चेक इन नहीं हुआ",
   "Check in with a photo and your location to start your shift.": "ड्यूटी शुरू करने के लिए फ़ोटो और लोकेशन से चेक इन करें।",
+  "Why are you late?": "देर क्यों हुई?",
+  "Reason for being late": "देर होने का कारण",
+  "Write why you are late to continue.": "आगे बढ़ने के लिए देर का कारण लिखें।",
+  "Leaving early? (optional)": "जल्दी जा रहे हैं? (ज़रूरी नहीं)",
+  "If you leave before 8½ hours, say why": "साढ़े 8 घंटे से पहले जा रहे हैं तो कारण लिखें",
 };

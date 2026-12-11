@@ -12,7 +12,7 @@ import { tones } from "../../../theme/tokens";
 import { useIsPhone } from "../../../hooks/useIsPhone";
 import MyLeaveCards from "./MyLeaveCards";
 import LeaveApprovalPreview from "./LeaveApprovalPreview";
-import { choosesLeaveType, leaveOutcomeLabel } from "../leaveOutcome";
+import { choosesLeaveType, isUnapprovedAbsence, leaveOutcomeLabel } from "../leaveOutcome";
 import LeaveAdminStats from "./LeaveAdminStats";
 import {
   DATE_RANGE_OPTIONS,
@@ -218,7 +218,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
 
   // §B5 (2026-08-05) — replaces the removed "Leave History" tab. "Unapproved
   // Absence" is NOT a `status` value (see leave.constants.js: the enum is
-  // pending/approved/rejected); it's the derived `isDoubleDeduction` flag,
+  // pending/approved/rejected); it's the `unapproved_absence` type (or, before 2026-12-11, the 2x flag),
   // which is why it's filtered separately below rather than added to the enum.
   const statusFilterOptions = useMemo(
     () => [
@@ -248,7 +248,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
       }
 
       if (adminFilters.status === UNAPPROVED_ABSENCE_FILTER) {
-        if (!leave.isDoubleDeduction) {
+        if (!isUnapprovedAbsence(leave)) {
           return false;
         }
       } else if (adminFilters.status && leave.status !== adminFilters.status) {
@@ -366,7 +366,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
   async function handleMarkAbsence(leave) {
     try {
       await markUnapprovedAbsenceApi(leave._id);
-      message.success("Marked as an unapproved absence — 2x deduction applied");
+      message.success("Marked as an unapproved absence — the day is unpaid");
       await markNotificationsForEntity("leave", leave._id);
       refetch();
     } catch (error) {
@@ -447,10 +447,12 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
       ),
     },
     {
-      title: "Double Deduction",
-      dataIndex: "isDoubleDeduction",
+      title: "Unapproved",
+      key: "unapproved",
       width: 150,
-      render: (isDoubleDeduction) => (isDoubleDeduction ? <Tag color={tones.danger.tag}>Yes (2x)</Tag> : "No"),
+      // Marks from before 2026-12-11 were charged twice; they still say so.
+      render: (_, leave) =>
+        isUnapprovedAbsence(leave) ? <Tag color={tones.danger.tag}>{leave.isDoubleDeduction ? "Yes (2x, old rule)" : "Yes"}</Tag> : "No",
     },
     {
       // A real column now, not an expandable row (§7.5f, 2026-08-04) — the
@@ -528,8 +530,8 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
           {canMarkAbsence && (
             <Popconfirm
               title="Mark as an unapproved absence?"
-              description="This counts as a DOUBLE (2x) deduction against this employee's leave balance, regardless of the request's current status."
-              okText="Mark Absence (2x)"
+              description="The day becomes unpaid, whatever the request's current status. Nothing more is deducted automatically."
+              okText="Mark Absence"
               okType="danger"
               onConfirm={() => handleMarkAbsence(leave)}
             >

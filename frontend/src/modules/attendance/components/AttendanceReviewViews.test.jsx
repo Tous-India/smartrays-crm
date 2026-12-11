@@ -1,0 +1,229 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import DailyAttendanceView from "./DailyAttendanceView";
+import LateReviewView from "./LateReviewView";
+import MonthlySheetView from "./MonthlySheetView";
+import * as attendanceApi from "../api/attendanceApi";
+import { countRows, rowMatchesTab } from "../attendanceRules.constants";
+
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal();
+  const mockMessage = { success: vi.fn(), error: vi.fn() };
+  actual.App.useApp = () => ({ message: mockMessage });
+  return { ...actual, message: mockMessage };
+});
+
+vi.mock("../api/attendanceApi", () => ({
+  getAttendanceDay: vi.fn(),
+  getLateReview: vi.fn(),
+  getAttendanceMonthSheet: vi.fn(),
+  decideLate: vi.fn(),
+  decideEarly: vi.fn(),
+  reviewSuspicion: vi.fn(),
+  markByAdmin: vi.fn(),
+  getAttendanceSettings: vi.fn(),
+  saveAttendanceSettings: vi.fn(),
+  downloadAttendance: vi.fn(),
+}));
+
+vi.mock("../../../hooks/useUserDirectory", () => ({
+  default: () => ({ users: STAFF }),
+  useUserDirectory: () => ({ users: STAFF }),
+}));
+
+const STAFF = [
+  { _id: "admin-1", name: "Owner", role: "admin" },
+  { _id: "emp-1", name: "Ravi Field", role: "employee" },
+];
+
+const ON_TIME = {
+  employee: { _id: "emp-1", name: "Ravi Field", department: "service", workType: "field" },
+  record: { _id: "rec-1", checkIn: { time: "2026-11-10T04:00:00Z" }, late: { level: "on_time", minutesLate: 0 } },
+  state: "present",
+  flags: [],
+  hours: 8.6,
+  suspicious: false,
+};
+
+const RED_LATE = {
+  employee: { _id: "emp-2", name: "Jyoti Office", department: "sales", workType: "office" },
+  record: {
+    _id: "rec-2",
+    checkIn: { time: "2026-11-10T05:00:00Z" },
+    late: { level: "red", minutesLate: 30, reason: "Bus was late" },
+  },
+  state: "late",
+  flags: [{ code: "outside_office", detail: "1.2 km from the office" }],
+  hours: null,
+  stillOpen: true,
+  suspicious: true,
+};
+
+const NOT_IN = {
+  employee: { _id: "emp-3", name: "Himanshu Rajput", department: "accounts", workType: "office" },
+  record: null,
+  state: "not_checked_in",
+  flags: [],
+  hours: null,
+  suspicious: false,
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  attendanceApi.getAttendanceDay.mockResolvedValue({
+    data: { data: { date: "2026-11-10", rows: [ON_TIME, RED_LATE, NOT_IN] } },
+  });
+  attendanceApi.decideLate.mockResolvedValue({ data: { data: {} } });
+  attendanceApi.reviewSuspicion.mockResolvedValue({ data: { data: {} } });
+  attendanceApi.markByAdmin.mockResolvedValue({ data: { data: {} } });
+});
+
+describe("attendance day tabs", () => {
+  it("puts a suspicious late person under both Late and Suspicious, and counts each tab", () => {
+    expect(rowMatchesTab(RED_LATE, "late")).toBe(true);
+    expect(rowMatchesTab(RED_LATE, "suspicious")).toBe(true);
+    expect(rowMatchesTab(RED_LATE, "present")).toBe(false);
+    expect(countRows([ON_TIME, RED_LATE, NOT_IN])).toMatchObject({
+      present: 1,
+      late: 1,
+      orange: 0,
+      suspicious: 1,
+      not_checked_in: 1,
+    });
+  });
+});
+
+describe("DailyAttendanceView", () => {
+  it("shows one row per person with the count tabs, and filters by tab", async () => {
+    render(<DailyAttendanceView />);
+
+    expect(await screen.findByTestId("day-row-emp-1")).toBeInTheDocument();
+    expect(screen.getByTestId("day-row-emp-2")).toHaveTextContent("Bus was late");
+    expect(screen.getByTestId("day-row-emp-2")).toHaveTextContent("Outside office");
+    expect(screen.getByTestId("day-tab-late")).toHaveTextContent("1");
+    expect(screen.getByTestId("day-tab-not_checked_in")).toHaveTextContent("1");
+
+    await userEvent.click(screen.getByTestId("day-tab-not_checked_in"));
+
+    expect(screen.getByTestId("day-row-emp-3")).toBeInTheDocument();
+    expect(screen.queryByTestId("day-row-emp-1")).not.toBeInTheDocument();
+  });
+
+  it("shows Confirm/Ignore only on a late that is waiting, and sends the decision", async () => {
+    render(<DailyAttendanceView />);
+    await screen.findByTestId("day-row-emp-2");
+
+    expect(screen.queryByTestId("late-confirm-emp-1")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("late-confirm-emp-2"));
+
+    await waitFor(() => expect(attendanceApi.decideLate).toHaveBeenCalledWith("rec-2", "confirmed"));
+    // Reloads the day after a decision.
+    expect(attendanceApi.getAttendanceDay).toHaveBeenCalledTimes(2);
+  });
+
+  it("marks a suspicious check-in genuine in one tap", async () => {
+    render(<DailyAttendanceView />);
+    await screen.findByTestId("day-row-emp-2");
+
+    await userEvent.click(screen.getByTestId("suspicion-genuine-emp-2"));
+
+    await waitFor(() => expect(attendanceApi.reviewSuspicion).toHaveBeenCalledWith("rec-2", "genuine", ""));
+  });
+
+  it("will not save an admin mark without a note", async () => {
+    render(<DailyAttendanceView />);
+    await screen.findByTestId("day-row-emp-3");
+
+    await userEvent.click(screen.getByTestId("mark-emp-3"));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Save mark/ }));
+
+    expect(await within(dialog).findByText(/Write a note/)).toBeInTheDocument();
+    expect(attendanceApi.markByAdmin).not.toHaveBeenCalled();
+
+    await userEvent.type(within(dialog).getByLabelText("Note"), "Was at the bank for the company");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Save mark/ }));
+
+    await waitFor(() =>
+      expect(attendanceApi.markByAdmin).toHaveBeenCalledWith(
+        expect.objectContaining({ employeeId: "emp-3", status: "present", note: "Was at the bank for the company" })
+      )
+    );
+  });
+
+  it("hides every admin button from a non-admin", async () => {
+    render(<DailyAttendanceView isAdmin={false} />);
+    await screen.findByTestId("day-row-emp-2");
+
+    expect(screen.queryByTestId("late-confirm-emp-2")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("mark-emp-2")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Office location/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("LateReviewView", () => {
+  it("lists each person's lates with the deduction, and confirms a waiting late", async () => {
+    attendanceApi.getLateReview.mockResolvedValue({
+      data: {
+        data: [
+          {
+            employeeId: "emp-2",
+            name: "Jyoti Office",
+            confirmedLates: 3,
+            lateDeductionDays: 0.5,
+            waiting: 1,
+            lates: [
+              { recordId: "rec-9", date: "2026-11-12", checkIn: "2026-11-12T05:00:00Z", level: "red", minutesLate: 30, reason: "Rain" },
+            ],
+            earlyCheckOuts: [],
+          },
+        ],
+      },
+    });
+
+    render(<LateReviewView />);
+    const person = await screen.findByTestId("late-person-emp-2");
+
+    expect(person).toHaveTextContent("3 confirmed");
+    expect(person).toHaveTextContent("Deduction: 0.5 days");
+    expect(person).toHaveTextContent("1 waiting for you");
+
+    await userEvent.click(within(person).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(attendanceApi.decideLate).toHaveBeenCalledWith("rec-9", "confirmed"));
+  });
+
+  it("says so when nobody was late", async () => {
+    attendanceApi.getLateReview.mockResolvedValue({ data: { data: [] } });
+
+    render(<LateReviewView />);
+
+    expect(await screen.findByText("No lates or early check-outs")).toBeInTheDocument();
+  });
+});
+
+describe("MonthlySheetView", () => {
+  it("loads the first staff member (never an admin) and colours each day", async () => {
+    attendanceApi.getAttendanceMonthSheet.mockResolvedValue({
+      data: {
+        data: {
+          employee: { _id: "emp-1", name: "Ravi Field", department: "service", workType: "field" },
+          confirmedLates: 1,
+          lateDeductionDays: 0,
+          days: [
+            { day: 1, weekday: 0, state: "present", checkIn: "2026-11-01T04:00:00Z" },
+            { day: 2, weekday: 1, state: "late", checkIn: "2026-11-02T05:00:00Z", lateReason: "Traffic" },
+            { day: 3, weekday: 2, state: "absent", markedByAdmin: true, note: "No show" },
+          ],
+        },
+      },
+    });
+
+    render(<MonthlySheetView />);
+
+    expect(await screen.findByTestId("sheet-day-2")).toHaveAttribute("data-state", "late");
+    expect(attendanceApi.getAttendanceMonthSheet).toHaveBeenCalledWith("emp-1", expect.stringMatching(/^\d{4}-\d{2}$/));
+    expect(screen.getByTestId("sheet-day-3")).toHaveTextContent("✎");
+    expect(screen.getByText("1 confirmed lates")).toBeInTheDocument();
+  });
+});

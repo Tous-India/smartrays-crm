@@ -68,3 +68,16 @@ export function formatAccuracy(accuracy) {
 
   return `±${Math.round(accuracy)} m`;
 }
+
+/** Minutes past midnight on the India clock (UTC+5:30, no daylight saving). */
+function indiaMinutes(now) {
+  return (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % (24 * 60);
+}
+
+/**
+ * After 10:00 India time a check-in needs a reason (owner, 2026-12-11). Only
+ * decides whether to ASK; the server sets the late band from its own clock.
+ */
+export function isLateNow(now = new Date()) {
+  return indiaMinutes(now) > 10 * 60;
+}

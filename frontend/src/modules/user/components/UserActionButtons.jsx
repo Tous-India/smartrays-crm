@@ -1,5 +1,45 @@
-import { Button, Tooltip, Space } from "antd";
-import { EditOutlined, LockOutlined, StopOutlined, CheckCircleOutlined, DeleteOutlined } from "@ant-design/icons";
+import { useState } from "react";
+import { App, Button, Tooltip, Space } from "antd";
+import { EditOutlined, LockOutlined, StopOutlined, CheckCircleOutlined, DeleteOutlined, MobileOutlined } from "@ant-design/icons";
+import { resetUserDevice } from "../../attendance/api/attendanceApi";
+
+/**
+ * One phone per employee (owner, 2026-12-11): the first app check-in
+ * registers the phone; a check-in from another phone is flagged. When someone
+ * really changes phones, the admin clears the registered one here and the
+ * next check-in registers the new phone.
+ */
+function ResetPhoneButton({ user }) {
+  const { message, modal } = App.useApp();
+  const [cleared, setCleared] = useState(false);
+
+  if (!user.boundDeviceId || cleared) {
+    return null;
+  }
+
+  function confirmReset() {
+    modal.confirm({
+      title: `Reset ${user.name}'s phone?`,
+      content: "Their next check-in will register the phone they use then.",
+      okText: "Reset phone",
+      onOk: async () => {
+        try {
+          await resetUserDevice(user._id);
+          setCleared(true);
+          message.success("Phone reset");
+        } catch {
+          message.error("Could not reset the phone — please try again.");
+        }
+      },
+    });
+  }
+
+  return (
+    <Tooltip title="Reset registered phone">
+      <Button type="text" size="small" icon={<MobileOutlined />} aria-label="Reset phone" onClick={confirmReset} />
+    </Tooltip>
+  );
+}
 
 /**
  * The Edit/Reset Password/Deactivate/Reactivate/Delete icon+Tooltip button
@@ -44,6 +84,7 @@ function UserActionButtons({
           />
         </Tooltip>
       )}
+      {isAdmin && <ResetPhoneButton user={user} />}
       {isAdmin && user.isActive && user._id !== currentUser?._id && (
         <Tooltip title="Deactivate">
           <Button

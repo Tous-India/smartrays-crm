@@ -73,6 +73,9 @@ function toFix(position) {
     lat: position.coords.latitude,
     lng: position.coords.longitude,
     accuracy: position.coords.accuracy,
+    // Android marks a fix from a fake-GPS app; the server flags it (owner,
+    // 2026-12-11). Sent only when true, so a normal fix is unchanged.
+    ...(position.mocked === true ? { mocked: true } : {}),
   };
 }
 

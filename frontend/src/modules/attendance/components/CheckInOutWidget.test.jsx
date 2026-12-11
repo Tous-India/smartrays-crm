@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CheckInOutWidget from "./CheckInOutWidget";
+import { isLateNow } from "../attendanceRules.constants";
 import * as attendanceApi from "../api/attendanceApi";
 import * as locationApi from "../../location/api/locationApi";
 
@@ -78,6 +79,12 @@ beforeEach(() => {
 describe("CheckInOutWidget — not checked in", () => {
   beforeEach(() => {
     attendanceApi.getMyAttendance.mockResolvedValue({ data: { data: [] } });
+    // 09:00 India time — on time, so no late reason is asked.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T03:30:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("shows the Not Checked In state after fetching current status", async () => {
@@ -128,6 +135,7 @@ describe("CheckInOutWidget — not checked in", () => {
       expect(attendanceApi.checkIn).toHaveBeenCalledWith({
         coords: { lat: 12.34, lng: 56.78 },
         photo: "data:image/jpeg;base64,FAKE_PHOTO_DATA",
+        deviceTime: expect.any(String),
       });
     });
 
@@ -194,6 +202,7 @@ describe("CheckInOutWidget — already checked in (page loaded mid-shift)", () =
       expect(attendanceApi.checkOut).toHaveBeenCalledWith({
         coords: { lat: 12.34, lng: 56.78 },
         photo: "data:image/jpeg;base64,FAKE_PHOTO_DATA",
+        deviceTime: expect.any(String),
       });
     });
     expect(attendanceApi.checkIn).not.toHaveBeenCalled();
@@ -341,5 +350,41 @@ describe("CheckInOutWidget — Break In/Out (§7.4c)", () => {
 
     expect(screen.queryByRole("button", { name: "Break In" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Break Out" })).not.toBeInTheDocument();
+  });
+});
+
+describe("CheckInOutWidget — late check-in reason (owner rules, 2026-12-11)", () => {
+  beforeEach(() => {
+    attendanceApi.getMyAttendance.mockResolvedValue({ data: { data: [] } });
+    attendanceApi.checkIn.mockResolvedValue({ data: { data: {} } });
+    // 10:20 India time — late, so a reason is required.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T04:50:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("isLateNow uses the India clock: 10:00 is on time, 10:01 is late", () => {
+    expect(isLateNow(new Date("2026-11-10T04:30:00Z"))).toBe(false);
+    expect(isLateNow(new Date("2026-11-10T04:31:00Z"))).toBe(true);
+  });
+
+  it("keeps Confirm disabled until a reason is typed, then sends it", async () => {
+    render(<CheckInOutWidget />);
+    await screen.findByText("Not Checked In");
+
+    await userEvent.click(screen.getByRole("button", { name: "Check In" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Capture Photo/ }));
+    const reason = await screen.findByLabelText("Reason for being late");
+    expect(screen.getByRole("button", { name: /Confirm Check In/ })).toBeDisabled();
+
+    await userEvent.type(reason, "Traffic jam");
+    await waitFor(() => expect(screen.getByRole("button", { name: /Confirm Check In/ })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: /Confirm Check In/ }));
+
+    await waitFor(() => {
+      expect(attendanceApi.checkIn).toHaveBeenCalledWith(expect.objectContaining({ lateReason: "Traffic jam" }));
+    });
   });
 });

@@ -9,6 +9,7 @@ import * as leaveApi from "../modules/leave/api/leaveApi";
 
 vi.mock("../hooks/useUserDirectory", () => ({
   default: () => ({ users: [] }),
+  useUserDirectory: () => ({ users: [] }),
 }));
 vi.mock("../modules/team/hooks/useTeams", () => ({
   default: () => ({ teams: [] }),
@@ -21,7 +22,13 @@ vi.mock("../modules/attendance/hooks/useTeamAttendance", () => ({
 }));
 vi.mock("../modules/attendance/api/attendanceApi", async (importOriginal) => {
   const actual = await importOriginal();
-  return { ...actual, getTeamAttendance: vi.fn() };
+  return {
+    ...actual,
+    getTeamAttendance: vi.fn(),
+    getAttendanceDay: vi.fn(),
+    getLateReview: vi.fn(),
+    getAttendanceMonthSheet: vi.fn(),
+  };
 });
 vi.mock("../modules/user/api/userApi", () => ({
   listUsers: vi.fn(),
@@ -43,6 +50,9 @@ function setUser(user) {
 beforeEach(() => {
   vi.clearAllMocks();
   attendanceApi.getTeamAttendance.mockResolvedValue({ data: { data: [] } });
+  attendanceApi.getAttendanceDay.mockResolvedValue({ data: { data: { date: "2026-12-11", rows: [], counts: {} } } });
+  attendanceApi.getLateReview.mockResolvedValue({ data: { data: [] } });
+  attendanceApi.getAttendanceMonthSheet.mockResolvedValue({ data: { data: null } });
   userApi.listUsers.mockResolvedValue({ data: { data: [] } });
   leaveApi.listLeave.mockResolvedValue({ data: { data: [] } });
   leaveApi.getLeaveBalance.mockResolvedValue({
@@ -83,12 +93,14 @@ describe("AttendancePage — role-based tabs", () => {
     expect(screen.queryByRole("tab", { name: "Leave Requests" })).not.toBeInTheDocument();
   });
 
-  it("gives an admin Attendance | Leave Requests, with no separate History tab", () => {
+  it("gives an admin Today | Lates & early | Monthly sheet | Leave Requests, with no separate History tab", () => {
     setUser({ _id: "admin-1", role: "admin", permissions: {} });
 
     render(<AttendancePage />);
 
-    expect(screen.getByRole("tab", { name: "Attendance" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Today" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Lates & early" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Monthly sheet" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Leave Requests" })).toBeInTheDocument();
     // §B5 — the separate History tab is gone; a Status filter replaces it.
     expect(screen.queryByRole("tab", { name: "Leave History" })).not.toBeInTheDocument();
@@ -164,13 +176,14 @@ describe("AttendancePage — role-based tabs", () => {
     expect(await screen.findByRole("combobox", { name: "Status" })).toBeInTheDocument();
   });
 
-  it("the admin Attendance tab renders the org-wide view with its Team filter", async () => {
+  it("the admin Today tab renders the daily view with its Department filter and count tabs", async () => {
     setUser({ _id: "admin-1", role: "admin", permissions: {} });
 
     render(<AttendancePage />);
 
-    expect(await screen.findByRole("combobox", { name: "Team" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Date range" })).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: "Department" })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "Attendance counts" })).toBeInTheDocument();
+    expect(attendanceApi.getAttendanceDay).toHaveBeenCalled();
   });
 });
 
@@ -198,10 +211,10 @@ describe("AttendancePage — narrow screens", () => {
       setUser({ _id: "admin-1", role: "admin", permissions: {} });
       render(<AttendancePage />);
 
-      for (const name of ["Attendance", "Leave Requests", "Live Map", "Location History", "Report"]) {
+      for (const name of ["Today", "Lates & early", "Monthly sheet", "Leave Requests", "Live Map", "Location History", "Report"]) {
         expect(screen.getByRole("radio", { name })).toBeInTheDocument();
       }
-      expect(screen.getByRole("radio", { name: "Attendance" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "Today" })).toBeChecked();
 
       await userEvent.click(screen.getByRole("radio", { name: "Leave Requests" }).closest("label"));
       expect(screen.getByRole("radio", { name: "Leave Requests" })).toBeChecked();

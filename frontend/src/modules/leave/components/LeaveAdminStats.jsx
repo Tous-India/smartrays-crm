@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import { Tooltip } from "antd";
 import { CalendarOutlined, ClockCircleOutlined, ExclamationCircleOutlined, ScheduleOutlined } from "@ant-design/icons";
 import KpiCard from "../../../components/ui/KpiCard";
+import { isUnapprovedAbsence } from "../leaveOutcome";
 
 /**
  * Admin-facing leave stats for the Leave Requests tab (§B3, 2026-08-05).
@@ -18,7 +19,7 @@ import KpiCard from "../../../components/ui/KpiCard";
  * - **On Leave Today** — who is absent as you read this, named, because
  *   "3 people" is not actionable but "Priya, Sam, Dev" is.
  * - **Upcoming This Week** — staffing visibility before it bites.
- * - **Unapproved Absences (month)** — feeds the 2x payroll deduction rule,
+ * - **Unapproved Absences (month)** — each one is an unpaid day (the 2x rule ended 2026-12-11),
  *   so it belongs in front of the person who applies it.
  */
 function LeaveAdminStats({ leaveRequests, employeeNameById }) {
@@ -49,7 +50,7 @@ function LeaveAdminStats({ leaveRequests, employeeNameById }) {
 
     const unapprovedAbsences = leaveRequests.filter(
       (leave) =>
-        leave.isDoubleDeduction &&
+        isUnapprovedAbsence(leave) &&
         !dayjs(leave.startDate).isBefore(monthStart, "day") &&
         !dayjs(leave.startDate).isAfter(monthEnd, "day")
     );
@@ -101,7 +102,7 @@ function LeaveAdminStats({ leaveRequests, employeeNameById }) {
         label="Unapproved Absences"
         value={stats.unapprovedAbsences.length}
         highlightTone={stats.unapprovedAbsences.length > 0 ? "danger" : "neutral"}
-        highlight="this month · 2× deduction"
+        highlight="this month · unpaid"
       />
     </div>
   );

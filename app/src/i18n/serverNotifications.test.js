@@ -43,6 +43,22 @@ describe("notifications in Hindi", () => {
     expect(message("Amit Singh: complaint C-0042 is now Working")).toBe('Amit Singh: शिकायत C-0042 अब "काम चालू" है');
   });
 
+  it("translates the late, early and admin-mark messages (owner, 2026-12-11)", () => {
+    expect(message("Ravi Kumar checked in late (10:23 am) — reason: traffic")).toBe("Ravi Kumar ने देर से चेक इन किया (10:23 am) — कारण: traffic");
+    expect(message("Ravi Kumar checked in a little late (10:03 am) — no reason given yet")).toBe(
+      "Ravi Kumar ने थोड़ी देर से चेक इन किया (10:03 am) — अभी कारण नहीं दिया"
+    );
+    expect(message("Your late check-in on 10 Dec was counted as late.")).toBe("10 दिसंबर का आपका देर से चेक इन देरी में गिना गया।");
+    expect(message("Your early check-out on 10 Dec was made a half day.")).toBe("10 दिसंबर का आपका जल्दी चेक आउट आधा दिन माना गया।");
+    expect(message("Your attendance on 10 Dec was marked half day by the admin: Left for bank")).toBe(
+      '10 दिसंबर की आपकी हाज़िरी एडमिन ने "आधा दिन" लगाई: Left for bank'
+    );
+    expect(message("Your leave (10 Dec 2026 to 10 Dec 2026) has been recorded as an unapproved absence — the day is unpaid")).toBe(
+      "आपकी छुट्टी (10 दिसंबर 2026 से 10 दिसंबर 2026) बिना मंज़ूरी की गैरहाज़िरी मानी गई — उस दिन का वेतन नहीं मिलेगा"
+    );
+    expect(localizeNotification({ title: "Late check-in" }).title).toBe("देर से चेक इन");
+  });
+
   it("leaves an unknown text as the server wrote it", () => {
     expect(message("Something new the server says")).toBe("Something new the server says");
   });

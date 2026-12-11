@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { Radio, Tabs } from "antd";
 import PersonalAttendanceView from "../modules/attendance/components/PersonalAttendanceView";
 import TeamAttendanceView from "../modules/attendance/components/TeamAttendanceView";
-import AdminAttendanceView from "../modules/attendance/components/AdminAttendanceView";
+import DailyAttendanceView from "../modules/attendance/components/DailyAttendanceView";
+import LateReviewView from "../modules/attendance/components/LateReviewView";
+import MonthlySheetView from "../modules/attendance/components/MonthlySheetView";
 import LeaveSection from "../modules/leave/components/LeaveSection";
 import LiveTrackingMap from "../modules/location/components/LiveTrackingMap";
 import LocationConsentPanel from "../modules/location/components/LocationConsentPanel";
@@ -64,7 +66,11 @@ function AttendancePage() {
   const items = useMemo(() => {
     if (isAdmin) {
       return [
-        { key: "attendance", label: "Attendance", children: <AdminAttendanceView /> },
+        // Owner, 2026-12-11: one simple daily view, the month's lates to
+        // confirm or ignore, and each person's month as a calendar.
+        { key: "attendance", label: "Today", children: <DailyAttendanceView /> },
+        { key: "lates", label: "Lates & early", children: <LateReviewView /> },
+        { key: "sheet", label: "Monthly sheet", children: <MonthlySheetView /> },
         // §B5 (2026-08-05) — the separate "Leave History" tab is gone. One
         // Leave Requests tab now covers the whole queue, with a Status filter
         // (Pending / Approved / Declined / Unapproved Absence / All) deciding

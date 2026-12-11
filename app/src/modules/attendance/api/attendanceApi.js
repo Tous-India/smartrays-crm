@@ -1,6 +1,7 @@
 import apiClient from "../../../api/apiClient";
 import { API_PATHS } from "../../../constants/api.constants";
 import { sendOnce } from "../../../api/sendOnce";
+import { getDeviceId } from "../../../store/tokenStorage";
 
 /**
  * The attendance endpoints the app uses — the web's own, over Bearer auth.
@@ -17,13 +18,40 @@ export function getMyAttendance(month) {
   return apiClient.get(API_PATHS.MY_ATTENDANCE, { params: { month } });
 }
 
-function buildCaptureForm({ coords, photoUri, fileName }) {
+/**
+ * The fake-check-in evidence (owner, 2026-12-11): which install sent it, the
+ * phone's own clock (the server keeps its own time and only compares), and
+ * Android's mock-location mark. Plus the late / early reason when given.
+ */
+async function captureExtras({ coords, reason, reasonField }) {
+  const { mocked, ...plainCoords } = coords || {};
+  let deviceId = null;
+
+  try {
+    deviceId = await getDeviceId();
+  } catch {
+    // The keychain can fail on a few phones; check-in must still work.
+  }
+
+  return {
+    coords: plainCoords,
+    fields: {
+      ...(deviceId ? { deviceId } : {}),
+      deviceTime: new Date().toISOString(),
+      ...(mocked ? { mocked: "true" } : {}),
+      ...(reason && reason.trim() ? { [reasonField]: reason.trim() } : {}),
+    },
+  };
+}
+
+function buildCaptureForm({ coords, photoUri, fileName, fields = {} }) {
   const form = new FormData();
 
   form.append("photo", { uri: photoUri, name: fileName, type: "image/jpeg" });
   // `accuracy` rides along with lat/lng (mobile-backend-plan.md §3.6). The
   // server ignores it until that item lands; it never fails validation.
   form.append("coords", JSON.stringify(coords));
+  Object.entries(fields).forEach(([name, value]) => form.append(name, value));
 
   return form;
 }
@@ -33,8 +61,9 @@ function buildCaptureForm({ coords, photoUri, fileName }) {
 const multipart = (config) => ({ ...config, headers: { ...config.headers, "Content-Type": "multipart/form-data" } });
 
 // `requestKey` (sendOnce.js): retried by itself on a weak connection, never checked in twice.
-export function checkIn({ coords, photoUri }, { requestKey } = {}) {
-  return sendOnce((config) => apiClient.post(API_PATHS.CHECK_IN, buildCaptureForm({ coords, photoUri, fileName: "check-in.jpg" }), multipart(config)), requestKey);
+export async function checkIn({ coords, photoUri, lateReason }, { requestKey } = {}) {
+  const extras = await captureExtras({ coords, reason: lateReason, reasonField: "lateReason" });
+  return sendOnce((config) => apiClient.post(API_PATHS.CHECK_IN, buildCaptureForm({ ...extras, photoUri, fileName: "check-in.jpg" }), multipart(config)), requestKey);
 }
 
 /**
@@ -46,6 +75,7 @@ export function heartbeat() {
   return apiClient.post(API_PATHS.HEARTBEAT);
 }
 
-export function checkOut({ coords, photoUri }, { requestKey } = {}) {
-  return sendOnce((config) => apiClient.post(API_PATHS.CHECK_OUT, buildCaptureForm({ coords, photoUri, fileName: "check-out.jpg" }), multipart(config)), requestKey);
+export async function checkOut({ coords, photoUri, earlyReason }, { requestKey } = {}) {
+  const extras = await captureExtras({ coords, reason: earlyReason, reasonField: "earlyReason" });
+  return sendOnce((config) => apiClient.post(API_PATHS.CHECK_OUT, buildCaptureForm({ ...extras, photoUri, fileName: "check-out.jpg" }), multipart(config)), requestKey);
 }

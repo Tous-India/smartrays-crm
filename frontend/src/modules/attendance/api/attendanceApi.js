@@ -13,12 +13,13 @@ import apiClient from "../../../services/apiClient";
  * snapshot, which is already a data URI from `canvas.toDataURL()`).
  */
 
-export function checkIn({ coords, photo }) {
-  return apiClient.post("/attendance/check-in", { coords, photo });
+// lateReason / earlyReason / deviceTime are optional (owner, 2026-12-11).
+export function checkIn({ coords, photo, lateReason, deviceTime }) {
+  return apiClient.post("/attendance/check-in", { coords, photo, lateReason, deviceTime });
 }
 
-export function checkOut({ coords, photo }) {
-  return apiClient.post("/attendance/check-out", { coords, photo });
+export function checkOut({ coords, photo, earlyReason, deviceTime }) {
+  return apiClient.post("/attendance/check-out", { coords, photo, earlyReason, deviceTime });
 }
 
 // Break In/Out (§7.4c) — no photo, unlike check-in/check-out.
@@ -75,6 +76,61 @@ export function markAttendanceStatus(payload) {
  * path; `mark-status` itself 409s once a record exists, so corrections cannot
  * go through it.
  */
+// --- Owner's attendance rules (2026-12-11) ---
+
+export function getAttendanceDay(date, department) {
+  return apiClient.get("/attendance/day", { params: { date, ...(department ? { department } : {}) } });
+}
+
+export function getAttendanceMonthSheet(employeeId, month) {
+  return apiClient.get("/attendance/month-sheet", { params: { employeeId, month } });
+}
+
+export function getLateReview(month) {
+  return apiClient.get("/attendance/lates", { params: { month } });
+}
+
+export function decideLate(id, decision) {
+  return apiClient.patch(`/attendance/${id}/late-decision`, { decision });
+}
+
+export function decideEarly(id, decision) {
+  return apiClient.patch(`/attendance/${id}/early-decision`, { decision });
+}
+
+export function reviewSuspicion(id, decision, note) {
+  return apiClient.patch(`/attendance/${id}/suspicion-review`, { decision, note });
+}
+
+export function markByAdmin(payload) {
+  return apiClient.post("/attendance/admin-mark", payload);
+}
+
+export function giveLateReason(id, reason) {
+  return apiClient.patch(`/attendance/${id}/late-reason`, { reason });
+}
+
+export function giveEarlyReason(id, reason) {
+  return apiClient.patch(`/attendance/${id}/early-reason`, { reason });
+}
+
+export function getAttendanceSettings() {
+  return apiClient.get("/attendance/settings");
+}
+
+export function saveAttendanceSettings(settings) {
+  return apiClient.put("/attendance/settings", settings);
+}
+
+export function resetUserDevice(userId) {
+  return apiClient.post(`/users/${userId}/reset-device`);
+}
+
+/** scope: day | month | employee; format: xlsx | pdf. Resolves to a Blob. */
+export function downloadAttendance(params) {
+  return apiClient.get("/attendance/export", { params, responseType: "blob" });
+}
+
 export function correctRosterStatus(id, status, reason) {
   return apiClient.patch(`/attendance/${id}/roster-status`, { status, reason });
 }

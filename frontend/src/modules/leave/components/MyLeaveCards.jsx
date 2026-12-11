@@ -3,7 +3,7 @@ import { Skeleton, Tag } from "antd";
 import { EmptyState } from "../../../components/ui/SectionCard";
 import { tones } from "../../../theme/tokens";
 import { LEAVE_TYPE_LABELS, LEAVE_STATUS_COLORS } from "../constants/leave.constants";
-import { leaveOutcomeLabel } from "../leaveOutcome";
+import { isUnapprovedAbsence, leaveOutcomeLabel } from "../leaveOutcome";
 
 function formatRange(leave) {
   const start = dayjs(leave.startDate);
@@ -14,7 +14,7 @@ function formatRange(leave) {
 /**
  * The viewer's own leave requests as cards on a phone (2026-12-10). The
  * desktop table needs ~1,200px; at 390 it was cut off. Same fields, stacked:
- * dates and status on top, type/half day/2x tags, then the reason and any
+ * dates and status on top, type/half day/unapproved tags, then the reason and any
  * decline reason. No actions — the table shows none on your own requests
  * either (the backend never lets anyone act on their own).
  */
@@ -57,9 +57,9 @@ function MyLeaveCards({ requests, isLoading }) {
                 Half Day
               </Tag>
             )}
-            {leave.isDoubleDeduction && (
+            {isUnapprovedAbsence(leave) && (
               <Tag className="!me-0" color={tones.danger.tag}>
-                Double deduction (2x)
+                {leave.isDoubleDeduction ? "Double deduction (2x, old rule)" : "Unapproved absence"}
               </Tag>
             )}
           </div>

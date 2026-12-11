@@ -24,3 +24,12 @@ export function leaveOutcomeLabel(leave) {
 
   return LEAVE_STATUS_LABELS[leave.status] || leave.status;
 }
+
+/**
+ * An unapproved absence the admin marked. Known by its type; records marked
+ * before 2026-12-11 also carry the old 2x flag. The 2x charge itself is gone
+ * for new marks (owner, 2026-12-11), so the flag alone no longer finds them.
+ */
+export function isUnapprovedAbsence(leave) {
+  return leave?.type === "unapproved_absence" || Boolean(leave?.isDoubleDeduction);
+}

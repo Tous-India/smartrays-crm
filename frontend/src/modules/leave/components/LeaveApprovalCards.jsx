@@ -130,8 +130,8 @@ function LeaveApprovalCards({
                   {canMarkAbsence && (
                     <Popconfirm
                       title="Mark as an unapproved absence?"
-                      description="This counts as a DOUBLE (2x) deduction against this employee's leave balance, regardless of the request's current status."
-                      okText="Mark Absence (2x)"
+                      description="The day becomes unpaid, whatever the request's current status. Nothing more is deducted automatically."
+                      okText="Mark Absence"
                       okType="danger"
                       onConfirm={() => onMarkAbsence(leave)}
                     >

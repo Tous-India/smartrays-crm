@@ -32,3 +32,18 @@ test("formatElapsed and formatAccuracy read as the card shows them", () => {
   expect(formatAccuracy(12.4)).toBe("±12 m");
   expect(formatAccuracy(undefined)).toBe("");
 });
+
+describe("isLateNow — the India clock (owner, 2026-12-11)", () => {
+  const { isLateNow } = require("./attendance.utils");
+
+  test("10:00 IST is on time, 10:01 is late, whatever the phone's own zone", () => {
+    expect(isLateNow(new Date("2026-11-10T04:30:00Z"))).toBe(false);
+    expect(isLateNow(new Date("2026-11-10T04:31:00Z"))).toBe(true);
+    expect(isLateNow(new Date("2026-11-10T03:00:00Z"))).toBe(false);
+  });
+
+  test("late evening still counts as late; just after midnight IST does not", () => {
+    expect(isLateNow(new Date("2026-11-10T17:00:00Z"))).toBe(true);
+    expect(isLateNow(new Date("2026-11-10T18:45:00Z"))).toBe(false);
+  });
+});

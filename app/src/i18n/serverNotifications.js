@@ -47,6 +47,9 @@ const TITLES = {
   "Absence recorded": "गैरहाज़िरी दर्ज",
   "Check-in": "चेक इन",
   "Check-out": "चेक आउट",
+  "Late check-in": "देर से चेक इन",
+  "Early check-out": "जल्दी चेक आउट",
+  "Attendance decision": "हाज़िरी पर फ़ैसला",
   "Hours changed after payroll": "सैलरी के बाद घंटे बदले",
   Break: "ब्रेक",
   "Break over": "ब्रेक खत्म",
@@ -78,6 +81,22 @@ export const PATTERNS = [
 
   // Attendance
   ["body", /^(.+) checked in$/, (m) => `${m[1]} ने चेक इन किया`],
+  [
+    "body",
+    /^(.+) checked in (late|a little late) \((.+)\)(?: — reason: (.+)| — no reason given yet)$/,
+    (m) => `${m[1]} ने ${m[2] === "late" ? "देर से" : "थोड़ी देर से"} चेक इन किया (${m[3]})${m[4] ? ` — कारण: ${m[4]}` : " — अभी कारण नहीं दिया"}`,
+  ],
+  ["body", /^(.+) gave a reason for checking in late on (.+?): (.+)$/, (m) => `${m[1]} ने ${hindiDates(m[2])} को देर से आने का कारण दिया: ${m[3]}`],
+  ["body", /^(.+) checked out early on (.+?) \(([\d.]+) h\): (.+)$/, (m) => `${m[1]} ने ${hindiDates(m[2])} को जल्दी चेक आउट किया (${m[3]} घंटे): ${m[4]}`],
+  ["body", /^Your late check-in on (.+) was counted as late\.$/, (m) => `${hindiDates(m[1])} का आपका देर से चेक इन देरी में गिना गया।`],
+  ["body", /^Your late check-in on (.+) was excused\.$/, (m) => `${hindiDates(m[1])} का आपका देर से चेक इन माफ़ किया गया।`],
+  ["body", /^Your early check-out on (.+) was made a half day\.$/, (m) => `${hindiDates(m[1])} का आपका जल्दी चेक आउट आधा दिन माना गया।`],
+  ["body", /^Your early check-out on (.+) was excused\.$/, (m) => `${hindiDates(m[1])} का आपका जल्दी चेक आउट माफ़ किया गया।`],
+  [
+    "body",
+    /^Your attendance on (.+?) was marked (present|half day|absent|on leave) by the admin: (.+)$/,
+    (m) => `${hindiDates(m[1])} की आपकी हाज़िरी एडमिन ने "${{ present: "हाज़िर", "half day": "आधा दिन", absent: "गैरहाज़िर", "on leave": "छुट्टी" }[m[2]]}" लगाई: ${m[3]}`,
+  ],
   ["body", /^(.+) checked out$/, (m) => `${m[1]} ने चेक आउट किया`],
   ["body", /^(.+) started a break$/, (m) => `${m[1]} ब्रेक पर गए`],
   ["body", /^(.+) ended their break$/, (m) => `${m[1]} का ब्रेक खत्म हुआ`],
@@ -110,6 +129,11 @@ export const PATTERNS = [
     "body",
     /^Your leave \((.+) to (.+)\) has been recorded as an unapproved absence — this is deducted at double rate$/,
     (m) => `आपकी छुट्टी (${hindiDates(m[1])} से ${hindiDates(m[2])}) बिना मंज़ूरी की गैरहाज़िरी मानी गई — इसकी दोगुनी कटौती होगी`,
+  ],
+  [
+    "body",
+    /^Your leave \((.+) to (.+)\) has been recorded as an unapproved absence — the day is unpaid$/,
+    (m) => `आपकी छुट्टी (${hindiDates(m[1])} से ${hindiDates(m[2])}) बिना मंज़ूरी की गैरहाज़िरी मानी गई — उस दिन का वेतन नहीं मिलेगा`,
   ],
 
   // Services and site visits

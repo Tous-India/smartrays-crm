@@ -6,11 +6,12 @@ import Screen from "../../../components/Screen";
 import PrimaryButton from "../../../components/PrimaryButton";
 import ErrorBanner from "../../../components/ErrorBanner";
 import LinkText from "../../../components/LinkText";
+import TextField from "../../../components/TextField";
 import useIsOnline from "../../../hooks/useIsOnline";
 import useLocationFix, { FIX_STATUS } from "../hooks/useLocationFix";
 import { checkIn, checkOut } from "../api/attendanceApi";
 import { compressPhoto, formatBytes } from "../photo.utils";
-import { formatAccuracy } from "../attendance.utils";
+import { formatAccuracy, isLateNow } from "../attendance.utils";
 import { CAPTURE_MODES } from "../../../constants/screens.constants";
 import { LOCATION_FIX_MAX_WAIT_MS } from "../../../constants/attendance.constants";
 import { openLocationAccuracySettings, openLocationSettings } from "../../../utils/location.utils";
@@ -76,6 +77,10 @@ function CaptureScreen({ navigation, route }) {
   const [isCapturing, setIsCapturing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [reason, setReason] = useState("");
+  // Decided once, when the screen opens: after 10:00 a check-in needs a reason.
+  const [needsLateReason] = useState(() => mode !== CAPTURE_MODES.CHECK_OUT && isLateNow());
+  const isCheckOut = mode === CAPTURE_MODES.CHECK_OUT;
 
   const askForCamera = useCallback(async () => {
     setCameraPermission(await requestPermission(CAMERA_PERMISSION));
@@ -119,7 +124,8 @@ function CaptureScreen({ navigation, route }) {
   }
 
   const hasLocation = location.status === FIX_STATUS.FOUND && Boolean(location.coords);
-  const canConfirm = Boolean(photo) && hasLocation && isOnline && !isSubmitting;
+  const hasReason = !needsLateReason || Boolean(reason.trim());
+  const canConfirm = Boolean(photo) && hasLocation && isOnline && hasReason && !isSubmitting;
 
   async function handleConfirm() {
     if (!canConfirm) {
@@ -130,7 +136,12 @@ function CaptureScreen({ navigation, route }) {
     setErrorMessage(null);
 
     try {
-      const payload = { coords: location.coords, photoUri: photo.uri };
+      const typed = reason.trim();
+      const payload = {
+        coords: location.coords,
+        photoUri: photo.uri,
+        ...(typed ? (isCheckOut ? { earlyReason: typed } : { lateReason: typed }) : {}),
+      };
 
       if (mode === CAPTURE_MODES.CHECK_OUT) {
         await checkOut(payload, { requestKey: keyFor(`${mode}:${photo.uri}`) });
@@ -161,6 +172,10 @@ function CaptureScreen({ navigation, route }) {
 
     if (!hasLocation) {
       return t("Waiting for your location.");
+    }
+
+    if (!hasReason) {
+      return t("Write why you are late to continue.");
     }
 
     return null;
@@ -212,6 +227,38 @@ function CaptureScreen({ navigation, route }) {
       {/* --- Location --- */}
       <Text style={[typography.label, styles.sectionLabel]}>{t("Location")}</Text>
       <LocationStatus location={location} />
+
+      {/* --- Reason (owner, 2026-12-11) --- */}
+      {needsLateReason && (
+        <TextField
+          label={t("Why are you late?")}
+          value={reason}
+          onChangeText={setReason}
+          placeholder={t("Reason for being late")}
+          multiline
+          maxLength={500}
+          autoCapitalize="sentences"
+          autoCorrect
+          containerStyle={styles.reasonField}
+          style={styles.reasonInput}
+          testID="capture-late-reason"
+        />
+      )}
+      {isCheckOut && (
+        <TextField
+          label={t("Leaving early? (optional)")}
+          value={reason}
+          onChangeText={setReason}
+          placeholder={t("If you leave before 8½ hours, say why")}
+          multiline
+          maxLength={500}
+          autoCapitalize="sentences"
+          autoCorrect
+          containerStyle={styles.reasonField}
+          style={styles.reasonInput}
+          testID="capture-early-reason"
+        />
+      )}
 
       {/* --- Confirm --- */}
       <PrimaryButton
@@ -441,6 +488,8 @@ const styles = StyleSheet.create({
   },
   secondaryText: { ...typography.body, color: colors.brandNavy, fontWeight: "600" },
   confirm: { marginTop: spacing.xxl },
+  reasonField: { marginTop: spacing.xl, marginBottom: 0 },
+  reasonInput: { minHeight: 72, textAlignVertical: "top" },
   reason: { ...typography.small, color: colors.danger, marginTop: spacing.sm, textAlign: "center" },
   footer: { marginTop: spacing.lg, alignItems: "center" },
 });

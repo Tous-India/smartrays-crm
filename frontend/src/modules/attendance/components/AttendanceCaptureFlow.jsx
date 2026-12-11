@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, App } from "antd";
+import { Alert, Button, App, Input } from "antd";
 import { EnvironmentOutlined, ReloadOutlined } from "@ant-design/icons";
 import useGeolocation from "../hooks/useGeolocation";
 import CameraCapture from "./CameraCapture";
 import { checkIn, checkOut } from "../api/attendanceApi";
 import { notifyAttendanceChanged } from "../utils/attendanceEvents.js";
+import { isLateNow } from "../attendanceRules.constants";
 
 /**
  * The camera + geolocation capture step shared by both entry points into
@@ -25,6 +26,9 @@ function AttendanceCaptureFlow({ isCheckedIn, onCancel, onDone }) {
   const geolocation = useGeolocation();
   const [photo, setPhoto] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [reason, setReason] = useState("");
+  // Asked once, when the flow opens: after 10:00 a check-in needs a reason.
+  const [askLateReason] = useState(() => !isCheckedIn && isLateNow());
 
   const action = isCheckedIn ? "check-out" : "check-in";
 
@@ -37,7 +41,12 @@ function AttendanceCaptureFlow({ isCheckedIn, onCancel, onDone }) {
     setIsSubmitting(true);
 
     try {
-      const payload = { coords: geolocation.coords, photo };
+      const payload = {
+        coords: geolocation.coords,
+        photo,
+        deviceTime: new Date().toISOString(),
+        ...(reason.trim() ? (isCheckedIn ? { earlyReason: reason.trim() } : { lateReason: reason.trim() }) : {}),
+      };
 
       if (isCheckedIn) {
         await checkOut(payload);
@@ -66,7 +75,7 @@ function AttendanceCaptureFlow({ isCheckedIn, onCancel, onDone }) {
     onCancel();
   }
 
-  const canConfirm = Boolean(photo) && Boolean(geolocation.coords);
+  const canConfirm = Boolean(photo) && Boolean(geolocation.coords) && (!askLateReason || Boolean(reason.trim()));
 
   return (
     <div className="flex flex-col gap-4">
@@ -91,6 +100,30 @@ function AttendanceCaptureFlow({ isCheckedIn, onCancel, onDone }) {
           </Button>
         )}
       </div>
+
+      {askLateReason && (
+        <div>
+          <Alert type="warning" showIcon message="You are checking in after 10:00 — please say why." className="mb-2" />
+          <Input.TextArea
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            rows={2}
+            maxLength={500}
+            placeholder="Reason for being late"
+            aria-label="Reason for being late"
+          />
+        </div>
+      )}
+      {isCheckedIn && (
+        <Input.TextArea
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          rows={2}
+          maxLength={500}
+          placeholder="Leaving before 8½ hours? Say why (optional otherwise)"
+          aria-label="Reason for leaving early"
+        />
+      )}
 
       <div className="flex gap-2">
         <Button onClick={handleCancel}>Cancel</Button>

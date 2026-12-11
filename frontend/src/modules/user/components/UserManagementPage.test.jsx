@@ -557,6 +557,34 @@ describe("UserManagementPage", () => {
       );
     });
 
+    it("sends the attendance department and work type (owner, 2026-12-11); work type defaults to Field", async () => {
+      userApi.createUser.mockResolvedValue({ data: {} });
+      renderPage();
+      await screen.findAllByText("Manager One");
+
+      await userEvent.click(screen.getByRole("button", { name: "New User" }));
+      const dialog = await screen.findByRole("dialog", { name: "New User" });
+
+      await userEvent.type(within(dialog).getByLabelText("Name"), "Office Probe");
+      await userEvent.type(within(dialog).getByLabelText("Email"), "office@test.local");
+      await userEvent.type(within(dialog).getByLabelText("Password"), "Password123");
+      await userEvent.click(within(dialog).getByLabelText("Role"));
+      await userEvent.click(await screen.findByTitle("Executive"));
+      expect(within(dialog).getByLabelText("Work type").closest(".ant-select")).toHaveTextContent("Field");
+
+      await userEvent.click(within(dialog).getByLabelText("Department"));
+      await userEvent.click(await screen.findByTitle("Accounts"));
+      await userEvent.click(within(dialog).getByLabelText("Work type"));
+      await userEvent.click(await screen.findByTitle("Office — checks in at the office"));
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
+
+      await waitFor(() => expect(userApi.createUser).toHaveBeenCalled());
+      expect(userApi.createUser).toHaveBeenCalledWith(
+        expect.objectContaining({ department: "accounts", workType: "office" })
+      );
+    });
+
     it.each([
       [true, "success", "Welcome email sent"],
       [false, "warning", "Email could not be sent. Use “Resend welcome email” on the user's page."],
@@ -614,20 +642,20 @@ describe("UserManagementPage", () => {
       expect(screen.queryByTitle("Employee")).not.toBeInTheDocument();
     });
 
-    it("Department dropdown lists real teams with name and type", async () => {
+    it("Team dropdown lists real teams with name and type", async () => {
       renderPage();
       await screen.findAllByText("Manager One");
 
       await userEvent.click(screen.getByRole("button", { name: "New User" }));
       const dialog = await screen.findByRole("dialog", { name: "New User" });
 
-      await userEvent.click(within(dialog).getByLabelText("Department"));
+      await userEvent.click(within(dialog).getByLabelText("Team"));
 
       expect(await screen.findByTitle("North Sales Team (Sales)")).toBeInTheDocument();
       expect(screen.getByTitle("Install Crew")).toBeInTheDocument();
     });
 
-    it("selecting a Department sets managerId to that team's headManagerId on submit", async () => {
+    it("selecting a Team sets managerId to that team's headManagerId on submit", async () => {
       userApi.createUser.mockResolvedValue({ data: {} });
       renderPage();
       await screen.findAllByText("Manager One");
@@ -642,7 +670,7 @@ describe("UserManagementPage", () => {
       await userEvent.click(within(dialog).getByLabelText("Role"));
       await userEvent.click(await screen.findByTitle("Executive"));
 
-      await userEvent.click(within(dialog).getByLabelText("Department"));
+      await userEvent.click(within(dialog).getByLabelText("Team"));
       await userEvent.click(await screen.findByTitle("North Sales Team (Sales)"));
 
       await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));

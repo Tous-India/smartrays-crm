@@ -5,6 +5,29 @@ import { Modal, Form, Input, Select, InputNumber, DatePicker, Row, Col, Divider 
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useTeams from "../../team/hooks/useTeams";
 import { USER_ROLES, USER_ROLE_LABELS, ROLE_PICKER_LABELS } from "../constants/user.constants";
+import { DEPARTMENT_OPTIONS, WORK_TYPE_OPTIONS } from "../../attendance/attendanceRules.constants";
+
+/**
+ * Department and work type (owner, 2026-12-11). Work type decides the
+ * attendance rule: OFFICE staff are expected at the office (a check-in
+ * outside it is flagged), FIELD staff check in anywhere with a photo.
+ */
+function WorkFields() {
+  return (
+    <Row gutter={16}>
+      <Col xs={24} sm={12}>
+        <Form.Item label="Department" name="department">
+          <Select allowClear placeholder="No department yet" options={DEPARTMENT_OPTIONS} />
+        </Form.Item>
+      </Col>
+      <Col xs={24} sm={12}>
+        <Form.Item label="Work type" name="workType" initialValue="field">
+          <Select options={WORK_TYPE_OPTIONS} />
+        </Form.Item>
+      </Col>
+    </Row>
+  );
+}
 
 // Create-mode-only role options (2026-07-30 rework) — "Customer" is removed
 // entirely (customer accounts are only ever created via the existing self-
@@ -275,6 +298,8 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitti
             </Col>
           </Row>
 
+          <WorkFields />
+
           <HrProfileSections />
         </Form>
       ) : (
@@ -323,18 +348,22 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitti
               </Form.Item>
             </Col>
             <Col {...NARROW}>
-              <Form.Item label="Department" name="departmentTeamId">
+              {/* A Team sets the manager (its head). Renamed from "Department"
+                  on 2026-12-11, when the owner's real Department field arrived. */}
+              <Form.Item label="Team" name="departmentTeamId">
                 <Select
                   allowClear
                   showSearch
                   optionFilterProp="label"
                   options={teamOptions}
-                  placeholder="No department"
+                  placeholder="No team"
                   onChange={handleDepartmentChange}
                 />
               </Form.Item>
             </Col>
           </Row>
+
+          <WorkFields />
 
           {/* Hidden — not user-facing, just carries the derived managerId
               (set by handleDepartmentChange above) through to submit. */}
