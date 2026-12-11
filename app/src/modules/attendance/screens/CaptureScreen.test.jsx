@@ -71,8 +71,45 @@ test("check-in sends the compressed photo and the coords WITH accuracy, then goe
   expect(checkIn).toHaveBeenCalledWith({
     coords: { lat: 28.61, lng: 77.2, accuracy: 9 },
     photoUri: "file:///tmp/photo-small.jpg",
+    faceCheck: { faces: 1, checked: true },
   }, { requestKey: expect.any(String) });
   expect(checkOut).not.toHaveBeenCalled();
+});
+
+test("no face in the selfie still checks in — the count goes along as a flag, nothing blocks", async () => {
+  global.mockFaceDetection.next = [];
+  global.mockGeolocationNext({ coords: { latitude: 28.61, longitude: 77.2, accuracy: 9 } });
+  checkIn.mockResolvedValueOnce({ data: { data: {} } });
+  const screen = await render(<CaptureScreen navigation={navigation} route={checkInRoute} />);
+
+  try {
+    await takePhoto(screen);
+    await waitFor(() => expect(screen.getByTestId("capture-confirm").props.accessibilityState.disabled).toBe(false));
+    await fireEvent.press(screen.getByTestId("capture-confirm"));
+
+    await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+    expect(checkIn.mock.calls[0][0].faceCheck).toEqual({ faces: 0, checked: true });
+  } finally {
+    global.mockFaceDetection.next = null;
+  }
+});
+
+test("a face check that fails is sent as checked: false and the check-out goes through", async () => {
+  global.mockFaceDetection.next = new Error("not linked");
+  global.mockGeolocationNext({ coords: { latitude: 28.61, longitude: 77.2, accuracy: 9 } });
+  checkOut.mockResolvedValueOnce({ data: { data: {} } });
+  const screen = await render(<CaptureScreen navigation={navigation} route={checkOutRoute} />);
+
+  try {
+    await takePhoto(screen);
+    await waitFor(() => expect(screen.getByTestId("capture-confirm").props.accessibilityState.disabled).toBe(false));
+    await fireEvent.press(screen.getByTestId("capture-confirm"));
+
+    await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+    expect(checkOut.mock.calls[0][0].faceCheck).toEqual({ checked: false, reason: "failed" });
+  } finally {
+    global.mockFaceDetection.next = null;
+  }
 });
 
 test("check-out mode calls the check-out endpoint and shows the server's refusal", async () => {

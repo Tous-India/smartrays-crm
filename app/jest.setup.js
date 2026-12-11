@@ -164,6 +164,23 @@ jest.mock("@bam.tech/react-native-image-resizer", () => ({
   },
 }));
 
+// On-device face detection (Google ML Kit, faceCheck.js): one face unless a
+// test sets `global.mockFaceDetection.next` to an array, an Error (rejects)
+// or "pending" (never answers).
+const mockFaceDetection = { next: null };
+global.mockFaceDetection = mockFaceDetection;
+jest.mock("@react-native-ml-kit/face-detection", () => ({
+  __esModule: true,
+  default: {
+    detect: jest.fn(() => {
+      const next = mockFaceDetection.next;
+      if (next === "pending") return new Promise(() => {});
+      if (next instanceof Error) return Promise.reject(next);
+      return Promise.resolve(next || [{ frame: { width: 400, height: 400, top: 100, left: 100 } }]);
+    }),
+  },
+}));
+
 // The tracking engine's native module (TrackingModule.kt), as an in-memory
 // twin: a queue array and a flags map, plus the service's start/stop state;
 // `events` is the "location off / on" queue (2026-10-23).
