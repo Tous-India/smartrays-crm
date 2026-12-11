@@ -41,6 +41,11 @@ import NewComplaintScreen from "../modules/complaints/screens/NewComplaintScreen
 import LeadFormScreen from "../modules/sales/screens/LeadFormScreen";
 import ConvertLeadScreen from "../modules/sales/screens/ConvertLeadScreen";
 import AssignVisitScreen from "../modules/visits/screens/AssignVisitScreen";
+import MonthSheetScreen from "../modules/hr/screens/MonthSheetScreen";
+import UsersScreen from "../modules/hr/screens/UsersScreen";
+import UserDetailScreen from "../modules/hr/screens/UserDetailScreen";
+import AddUserScreen from "../modules/hr/screens/AddUserScreen";
+import MyTeamScreen from "../modules/hr/screens/MyTeamScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -104,6 +109,12 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.EDIT_LEAD} component={LeadFormScreen} />
       <Stack.Screen name={SCREENS.CONVERT_LEAD} component={ConvertLeadScreen} />
       <Stack.Screen name={SCREENS.ASSIGN_VISIT} component={AssignVisitScreen} />
+      {/* Team & HR (2026-12-11, app parity B5): opened from the Team tab. */}
+      <Stack.Screen name={SCREENS.MONTH_SHEET} component={MonthSheetScreen} />
+      <Stack.Screen name={SCREENS.USERS} component={UsersScreen} />
+      <Stack.Screen name={SCREENS.USER_DETAIL} component={UserDetailScreen} />
+      <Stack.Screen name={SCREENS.ADD_USER} component={AddUserScreen} />
+      <Stack.Screen name={SCREENS.MY_TEAM} component={MyTeamScreen} />
     </Stack.Navigator>
   );
 }

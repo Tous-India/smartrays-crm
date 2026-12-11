@@ -77,6 +77,8 @@ function FieldMeScreen({ navigation, route }) {
     can(permissions, "services", "view") && { key: "services", icon: "list", label: t("My services"), color: "#1565c0", onPress: () => navigation.navigate(SCREENS.SERVICES) },
     can(permissions, "amc", "view") && { key: "amc", icon: "shield-checkmark", label: t("AMC"), color: "#00695c", onPress: () => navigation.navigate(SCREENS.AMC_LIST) },
     { key: "hours", icon: "time", label: t("My hours"), color: "teal", onPress: () => navigation.navigate(SCREENS.ATTENDANCE_HISTORY) },
+    // 2026-12-11 (app parity B5): who leads my team and who else is on it.
+    { key: "team", icon: "people", label: t("My team"), color: "#3949ab", onPress: () => navigation.navigate(SCREENS.MY_TEAM) },
     hasPayslips && { key: "payslips", icon: "document-text", label: t("Payslips"), color: "navy", onPress: () => navigation.navigate(SCREENS.PAYSLIPS) },
     { key: "notifications", icon: "notifications", label: t("Messages"), color: "orange", badge: unread, onPress: () => navigation.navigate(SCREENS.NOTIFICATIONS) },
     { key: "language", icon: "language", label: t("Language"), color: "blue", onPress: () => navigation.navigate(SCREENS.LANGUAGE) },

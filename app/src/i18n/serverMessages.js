@@ -318,6 +318,36 @@ export const EXACT = {
   "No matching company found for this email domain — please contact your account manager.": "इस ईमेल की कंपनी नहीं मिली। ऑफ़िस से बात करें।",
   "Your profile name and phone are managed by your manager. Ask them to enable self-editing.":
     "आपका नाम और फ़ोन आपके मैनेजर बदलते हैं। उनसे बात करें।",
+
+  // --- Team & HR on the phone (2026-12-11, app parity B5) -------------------
+  "month must be YYYY-MM": APP_PROBLEM,
+  "Please write the reason": "वजह लिखें।",
+  "This check-in was on time — no reason is needed.": "यह चेक इन समय पर था — वजह की ज़रूरत नहीं।",
+  "The admin has already decided on this late check-in.": "इस देर से चेक इन पर एडमिन फ़ैसला कर चुके हैं।",
+  "This day was a full day — no reason is needed.": "यह पूरा दिन था — वजह की ज़रूरत नहीं।",
+  "The admin has already decided on this early check-out.": "इस जल्दी चेक आउट पर एडमिन फ़ैसला कर चुके हैं।",
+  "A comp-off is earned only for a Sunday's work.": "कॉम्प-ऑफ़ सिर्फ़ रविवार के काम पर मिलता है।",
+  "Nobody worked this Sunday: there is no check-in.": "इस रविवार किसी ने काम नहीं किया: कोई चेक इन नहीं है।",
+  "This Sunday already gave a comp-off.": "इस रविवार का कॉम्प-ऑफ़ पहले ही मिल चुका है।",
+  "decision must be confirmed or ignored": APP_PROBLEM,
+  "This check-in was not late.": "यह चेक इन देर से नहीं था।",
+  "decision must be ignored or half_day": APP_PROBLEM,
+  "This day was not an early check-out.": "इस दिन जल्दी चेक आउट नहीं हुआ था।",
+  "decision must be genuine or fake": APP_PROBLEM,
+  "Please write a note saying what was wrong": "नोट में लिखें कि क्या गलत था।",
+  "A note is required when marking attendance": "हाज़िरी लगाते समय नोट ज़रूरी है।",
+  "A future day cannot be marked": "आगे के दिन की हाज़िरी नहीं लग सकती।",
+  "Office location must be a valid latitude and longitude": "ऑफ़िस की लोकेशन सही नहीं है।",
+  "Office radius must be between 25 and 5000 metres": "दूरी 25 से 5000 मीटर के बीच रखें।",
+  "scope must be day, month or employee": APP_PROBLEM,
+  "Name cannot be empty": "नाम खाली नहीं हो सकता।",
+  "Email must be a valid email address": "सही ईमेल डालें।",
+  "isActive must be a boolean": APP_PROBLEM,
+  "managerId must be a string id or null": APP_PROBLEM,
+  "baseSalary must be a non-negative number or null": APP_PROBLEM,
+  "customerId must be a string id or null": APP_PROBLEM,
+  "newPassword must be a string of at least 8 characters": "नया पासवर्ड कम से कम 8 अक्षर का हो।",
+  "This account is deactivated. Reactivate it before sending the welcome email.": "यह खाता बंद है। वेलकम ईमेल भेजने से पहले इसे फिर चालू करें।",
 };
 
 // Hindi month names for the dates the server writes in English ("10 Dec 2026").
@@ -418,6 +448,9 @@ export const PATTERNS = [
 
   // Services
   [/^Only the assignee or someone who can edit services can .+$/, () => "यह काम सिर्फ़ वही कर सकता है जिसे काम दिया गया है।"],
+
+  // Deactivating someone who still leads a team or owns open leads (user.service.js)
+  [/^Cannot deactivate: this person .+$/, () => "अभी खाता बंद नहीं हो सकता: यह व्यक्ति किसी टीम के हेड हैं या इनके पास खुली लीड हैं। पहले CRM वेबसाइट पर इन्हें किसी और को सौंपें।"],
 
   // Payroll
   [/^No payroll records for (\d+)\/(\d+)$/, (m) => `${m[1]}/${m[2]} की सैलरी नहीं बनी है।`],

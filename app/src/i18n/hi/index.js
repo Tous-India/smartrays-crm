@@ -26,6 +26,7 @@ import money from "./money";
 import office from "./office";
 import survey from "./survey";
 import leads from "./leads";
+import hr from "./hr";
 
 export default {
   ...common,
@@ -51,4 +52,5 @@ export default {
   ...office,
   ...survey,
   ...leads,
+  ...hr,
 };

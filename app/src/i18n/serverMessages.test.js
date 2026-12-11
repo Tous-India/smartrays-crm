@@ -21,6 +21,11 @@ const APP_FILES = [
   "modules/auth/twoFactor.service.js",
   "modules/attendance/attendance.service.js",
   "modules/attendance/attendance.validation.js",
+  // Team & HR on the phone (2026-12-11, app parity B5): the admin's
+  // attendance decisions, and adding / editing people.
+  "modules/attendance/attendanceReview.service.js",
+  "modules/user/user.validation.js",
+  "modules/user/welcomeEmail.service.js",
   "modules/location/location.controller.js",
   "modules/location/location.service.js",
   "modules/location/location.validation.js",
@@ -59,10 +64,9 @@ const APP_FILES = [
 //   modules/transport/travelLog.*         travel logs (web only)
 //   modules/payroll/payroll.routes.js     the payroll cron's token check
 //   modules/team/team.validation.js       team editing (web only)
-//   modules/user/user.validation.js       user editing (web only)
 //   modules/permission/permission.validation.js  permission editing (web only)
 //   middlewares/machineToken.middleware.js       cron tokens
-const SKIPPED_FILES = 9;
+const SKIPPED_FILES = 8;
 
 // Messages built from a variable at the call site, found by hand.
 const BY_HAND = [
@@ -100,7 +104,7 @@ describe("server messages in Hindi", () => {
       if (!Object.prototype.hasOwnProperty.call(EXACT, message)) missing.push(`(by hand): ${message}`);
     }
     expect(missing).toEqual([]);
-    expect(SKIPPED_FILES).toBe(9);
+    expect(SKIPPED_FILES).toBe(8);
   });
 
   it("writes every entry in Hindi", () => {

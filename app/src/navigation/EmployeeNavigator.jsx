@@ -53,6 +53,7 @@ import LeadFormScreen from "../modules/sales/screens/LeadFormScreen";
 import ConvertLeadScreen from "../modules/sales/screens/ConvertLeadScreen";
 import AssignVisitScreen from "../modules/visits/screens/AssignVisitScreen";
 import HubScreen from "../modules/home/screens/HubScreen";
+import MyTeamScreen from "../modules/hr/screens/MyTeamScreen";
 import useMyPermissions from "../hooks/useMyPermissions";
 import useSessionStore from "../store/sessionStore";
 import { fieldTabKeys } from "./tabs.config";
@@ -194,6 +195,8 @@ function EmployeeNavigator() {
       <Stack.Screen name={SCREENS.EDIT_LEAD} component={LeadFormScreen} />
       <Stack.Screen name={SCREENS.CONVERT_LEAD} component={ConvertLeadScreen} />
       <Stack.Screen name={SCREENS.ASSIGN_VISIT} component={AssignVisitScreen} />
+      {/* 2026-12-11 (app parity B5): Me → My team. */}
+      <Stack.Screen name={SCREENS.MY_TEAM} component={MyTeamScreen} />
     </Stack.Navigator>
   );
 }
