@@ -52,6 +52,105 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
   `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (e.g. `Smartrays <no-reply@smartrayssolutions.com>`).
   Options: (a) **Gmail App Password**: host `smtp.gmail.com`, port `587`, user = the Gmail address, password = a 16-letter App Password (needs 2-Step Verification on that Google account); free, about 500 emails/day, "from" must be that Gmail address. (b) **Brevo** (free 300/day) or **Resend** (free 3,000/month, 100/day): verify the smartrayssolutions.com domain (DNS records), then use their SMTP host/port/user/key; better delivery and a proper no-reply address.
 <!-- MORNING-SUMMARY-END -->
+## APP PARITY B0 — INVENTORY (11 Dec night, read from code at c686295)
+
+# B0 INVENTORY — CRM (web) vs Android app, per role
+
+Branch `ui-redesign-2026-12` @ c686295. Read from code, not docs.
+Roles: **A** admin, **M** manager, **S** sales_associate, **E** employee, **Acc** accountant.
+App navigators: **MGR** = `app/src/navigation/ManagerNavigator.jsx` + `MainTabs.jsx` (A, M; tabs Home / Services / Team / Leave / Me); **FLD** = `EmployeeNavigator.jsx` (S, E, Acc; tap-only home: Check in/out, My Work, Leave, Me).
+Web role grants = `INITIAL_TEMPLATE_DEFAULTS` (DB template can differ later); admin bypasses all. App uses the server's `GET /users/me/permissions` (admin = everything, `app/src/hooks/useMyPermissions.js`).
+Paths below: web under `frontend/src/`, app under `app/src/modules/`.
+
+Gap: **none** / **partial** / **missing**. Phase: B1 nav+home, B2 sales, B3 customers & service, B4 money, B5 team & HR, B6 tracking/push/face. Fit: **full** (do it on the phone) / **RO+CRM** (read-only + "Open in CRM").
+
+| Area | Screen / action | Web: who can | App today: who + file | Gap | Phase | Fit |
+|---|---|---|---|---|---|---|
+| Home | Dashboard KPI cards (web `modules/dashboard/dashboardConfig.js`) | A: money, new leads, open complaints, checked-in, money chart, live staff, leave pending, visits, claims, pipeline, follow-ups, team services. M: same minus leave widget (money self-gated off, no payments.view). S: new leads, pipeline, follow-ups, hot, customers, my services/day/leave/claims. E: my day, services, leave, claims. **Acc: no widgets at all** | A/M: `home/screens/HomeScreen.jsx` (shift card, live glance, CRM shortcut tiles `home/components/WorkShortcuts.jsx`, services due, complaints card) — no money/lead KPIs. S/E/Acc: `field/screens/FieldHomeScreen.jsx` 4 big tiles, no numbers | partial (A/M), missing (S/Acc) | B1 | full (cards) |
+| Home | Role-correct entry points (tiles to each module the role has) | sidebar by `can()` (`layouts/MainLayout.jsx`) | MGR: WorkShortcuts by permission. FLD: only Check in, My Work, Leave, Me; money tiles for Acc inside Me (`field/screens/FieldMeScreen.jsx`). **S has no Leads/Customers tile** | partial | B1 | full |
+| Notifications | List, mark read, bell badge | all | all: `notifications/screens/NotificationsScreen.jsx` (MGR bell, FLD "Messages" tile) | none | — | full |
+| Notifications | Phone push + tap-to-open | n/a | all: `push/usePushMessages`, `push/pushNavigation.js` (leads, complaints, leave…) | none (extend per new screen) | B6 | full |
+| Leads | List + search + filters (status, follow-up, type) | A M S | A M: `sales/screens/LeadsScreen.jsx` (tile). S: same screen registered in FLD but **reachable only from a lead push** | partial (S) | B1/B2 | full |
+| Leads | Board (kanban) view | A M S | none | missing | — | RO+CRM (list is enough) |
+| Leads | Add lead | A M S | A M (S via push only): `sales/screens/AddLeadScreen.jsx` — name, phone, type, company, note only | partial | B2 | full |
+| Leads | Edit lead (budget, solar, follow-up date/note, site-survey status) / delete | A M S (edit/delete) | none | missing | B2 | full (edit), delete RO+CRM |
+| Leads | Change status incl. "Not eligible" (stored `lost`, reason required) | A M S | A M (S via push): `sales/screens/LeadDetailScreen.jsx` — works, but label still "Lost" (`sales/sales.utils.js`), web says "Not eligible" | partial | B2 | full |
+| Leads | Assign / bulk-assign owner | A M (not S: `LeadFormModal` canAssignOwner) | none | missing | B2 | full (single); bulk RO+CRM |
+| Leads | Call / WhatsApp | A M S | A M (S via push): `sales/components/ContactButtons.jsx` | none (S reach) | B2 | full |
+| Leads | Log call (outcome + notes) / hot flag | A M S | A M (S via push): LeadDetailScreen | none (S reach) | B2 | full |
+| Leads | Follow-ups (see due, set next date/note) | A M S | see + filter only (LeadsScreen, LeadDetailScreen); cannot set | partial | B2 | full |
+| Leads | Notes / activity timeline | A M S (`LeadDetailContent` timeline) | notes read-only + call list only | partial | B2 | full |
+| Leads | Convert to customer | A M S | none | missing | B2 | full |
+| Leads | Import / export Excel | A M S | none | missing | — | RO+CRM |
+| Site visits | Visits list for a day, proof status, map (lead or customer) | A M (S E see own; nav = services.view) | A M: `visits/screens/SiteVisitsScreen.jsx`, `SiteVisitDetailScreen.jsx` | none (A/M) | — | full |
+| Site visits | Assign a visit (customer or new lead) | A M (services.create, `visit/components/AssignVisitModal.jsx`) | none (no create in `visits/api/visitApi.js`) | missing | B3 | full |
+| Site visits | Do the visit: arrive, photo, complete | assignee (web read) | S E Acc: `field/screens/MyWorkScreen.jsx` + `JobPhotoScreen.jsx`; A M: `visits/screens/VisitPhotoScreen.jsx` | none | — | full |
+| Site survey | Fill / edit survey (lead or customer, roof photo) | whoever sees the lead/customer (`siteSurvey/components/SiteSurveysSection`) | all: `survey/screens/SiteSurveyScreen.jsx` from MyWork, visit detail, lead & customer detail (`SurveyList`) | none | — | full |
+| Customers | List + search | A M S Acc(view) | A M: `sales/screens/CustomersScreen.jsx`. S Acc: **no list** (detail only via payment/visit link) | partial | B3 | full |
+| Customers | Detail (site, system, warranty, commissioning, AMC, contacts, contracts, payments, activity) | A M S Acc | A M (Acc via payment): `sales/screens/CustomerDetailScreen.jsx` read-only; no system/warranty/commissioning, AMC, contracts, activity | partial | B3 | RO+CRM for contracts/activity |
+| Customers | Add (wizard) / edit incl. system/warranty/commissioning, contacts, active toggle | A M S | none | missing | B3 | edit full; full wizard RO+CRM |
+| Services | My services list + detail + subtasks + status | all assignees (services.view) | A M: `services/screens/ServicesScreen.jsx`, `ServiceDetailScreen.jsx`. S E Acc: MyWork card, Done only (no subtasks/detail) | partial (FLD) | B3 | full |
+| Services | Create / edit / reassign service | A M | A M: `team/screens/ServiceFormScreen.jsx` (Team tab) | none | — | full |
+| Complaints | List (all for assigner, "My complaints" for others) | all staff; all-view = A (+ grant) | A M: `complaints/screens/ComplaintsScreen.jsx` (Services tab). S E Acc: assigned ones as MyWork cards only | partial (FLD) | B3 | full |
+| Complaints | New complaint with source | A + Service dept (`canCreateComplaint`) | same rule: `complaints/screens/NewComplaintScreen.jsx` (MGR list button, FLD Me tile) | none | — | full |
+| Complaints | Assign with priority + visit date | complaints.assign (A by default) | same: `complaints/screens/AssignComplaintScreen.jsx` (MGR only — an assigner in FLD can't) | partial (FLD assigner) | B3 | full |
+| Complaints | Technician steps On the way / Working / Resolved, send back | assignee | A M: `ComplaintDetailScreen.jsx`; S E Acc: MyWork (no send-back, no detail) | partial (FLD) | B3 | full |
+| Complaints | Photos | assignee | A M: `ComplaintPhotoScreen.jsx`; FLD: JobPhotoScreen on Done | none | — | full |
+| Complaints | Share public complaint link | complaints.assign | A M: `complaints/components/ShareComplaintLink.jsx` in ComplaintsScreen | none | — | full |
+| AMC | AMC list, add/edit/renew, expiring, auto-cleaning setting (A) | A M S (amc.view/edit) | none (no AMC code in app) | missing | B3 | list full; add/renew RO+CRM |
+| AMC | Cleaning visits (generated services) | assignee | appear as services in MyWork / Services | none | — | full |
+| Projects | List + detail: GST, received, pending, expenses, profit | A M Acc (projects.view && (create or payments.view)) | A M: `money/screens/ProjectsScreen.jsx`, `ProjectDetailScreen.jsx`; Acc via Me tile — read-only | partial | B4 | RO+CRM |
+| Projects | Create/edit project, record receipt, record expense | A M Acc (edit); receipt A Acc; expense A Acc | none | missing | B4 | receipt/expense full; create RO+CRM |
+| Payments | Payments list (project / customer-wise) | A Acc | A: `money/screens/PaymentsScreen.jsx` (tile); Acc: Me tile — read-only, period list | partial | B4 | RO+CRM |
+| Payments | Record / edit / delete payment | A Acc | none | missing | B4 | record full; edit/delete RO+CRM |
+| Claims | Submit claim with receipt, my claims, withdraw | M S E Acc (not A) | M: `expenses/screens/ClaimExpenseScreen.jsx`, `MyExpensesScreen.jsx` (Me tab); S E Acc: `field/screens/QuickClaimScreen.jsx` + MyExpenses | none | — | full |
+| Claims | Approve / reject claims | M (team) Acc (all) A | A M: `team/components/TeamClaimsSection.jsx` (Team tab, view_team). **Acc: `money/screens/ExpensesOfficeScreen.jsx` read-only** | partial (Acc) | B4 | full |
+| Claims | Mark paid back / company expense | A Acc (record) | none | missing | B4 | full |
+| Money | Money In vs Out | A Acc (expenses.view_all + payments.view) | A Acc: `money/screens/MoneyScreen.jsx` | none | — | full (read) |
+| Attendance | Check-in / check-out (selfie + GPS) | M S E Acc (header control, not A) | M: `attendance/screens/CaptureScreen.jsx`; S E Acc: `field/screens/FieldCaptureScreen.jsx` | none | — | full |
+| Attendance | My attendance / hours history | M S E Acc | all: `me/screens/AttendanceHistoryScreen.jsx` | none | — | full |
+| Attendance | Today view with count tabs (Present/Late/Orange/Absent/Leave/Suspicious/Not in) | A only (`attendance/components/DailyAttendanceView.jsx`); M gets Team Attendance table | A M: `office/screens/AttendanceOfficeScreen.jsx` (4 statuses only, read-only) + Team "Today" `team/components/TeamTodaySection.jsx` | partial | B5 | full |
+| Attendance | Lates & early: confirm / ignore | A | none | missing | B5 | full |
+| Attendance | Monthly sheet (per person calendar) | A | none | missing | B5 | RO+CRM |
+| Attendance | Mark / correct attendance | A | none | missing | B5 | full |
+| Attendance | Suspicious: genuine / fake | A | none | missing | B5 | full |
+| Attendance | Sunday comp-off approval | A | none | missing | B5 | full |
+| Attendance | Reset registered phone | A (`user/components/UserActionButtons.jsx`) | none | missing | B5 | full |
+| Attendance | Monthly leave+attendance report | A (payroll.run) | none | missing | — | RO+CRM |
+| Leave | Apply: paid / unpaid / comp-off / short leave, balance | E via /leave nav; M via Attendance Leave tab. **S Acc: no nav link on web** (route exists) | M: `leave/screens/ApplyLeaveScreen.jsx`, `LeaveScreen.jsx`; S E Acc: `field/screens/FieldLeaveScreen.jsx` (all 4 types) | none | — | full |
+| Leave | Approve / decline (team / all) | M (team) A (all) | A M: `office/screens/LeaveApprovalsScreen.jsx` + Team tab `team/components/TeamLeaveSection.jsx` | none | — | full |
+| Payroll | Run / review / approve / pay | A Acc (payroll.run) | A only: `office/screens/PayrollScreen.jsx`, `PayrollMonthScreen.jsx` read-only. **Acc: nothing** | partial (A), missing (Acc) | B4 | RO+CRM |
+| Payroll | My payslips | E Acc (payroll.view); M S none by default | E Acc: `me/screens/PayslipsScreen.jsx` (FLD Me); M via MeScreen if granted | none | — | full |
+| Users | List users (team / all), user detail | A (all), M (team) | none (M sees own team only via Team tab) | missing | B5 | RO+CRM |
+| Users | Add/edit with department + work type, resend welcome email, deactivate, reset password, delete | A | none | missing | B5 | add/edit/resend/deactivate full; delete RO+CRM |
+| Users | Teams, permissions templates | A (M view team) | none | missing | — | RO+CRM |
+| Live map | Live staff map, status counts | A M (location.view_team/all) | A M: `live/components/TeamLiveSection.jsx` (Team tab "Live"), Home glance + admin LiveMapTile | none | — | full |
+| Live map | Location history (person's day) | A M | A M: `live/screens/PersonDayScreen.jsx`, `team/screens/TeamMemberDayScreen.jsx` | none | — | full |
+| Tracking | Background tracking + disclosure + battery | M S E Acc | `tracking/screens/*`, `tracking/tracking.service.js` | none | B6 | full |
+| Tracking | Face match on check-in | not built on web either (photo only) | none (selfie only, `attendance/photo.utils.js`) | missing (both) | B6 | full |
+| Reports | Charts (pipeline, conversion, attendance, payroll cost…) | all (sections by permission) | A M: `office/screens/ReportsScreen.jsx` (tile needs leads.view or attendance team) | partial (S/Acc) | B1 | RO+CRM |
+| Reports | Excel exports, lead detail report | by permission (`reports/components/ExportForm.jsx`) | none | missing | — | RO+CRM |
+| Settings | Language Hindi/English, voice | n/a (web English only) | all: `setup/screens/LanguageScreen.jsx`, `i18n/hi` | none | — | full |
+| Settings | Profile view / edit, change password, 2FA setup | all (Settings > Account; E Profile page) | view only: `me/screens/MeScreen.jsx` (M), FieldMe name+role; 2FA only at login (`auth/screens/TwoFactorScreen.jsx`) | partial | B1 | view full; password/2FA RO+CRM |
+| Settings | My team (who is on my team) | E (`/team`), M | M: MeScreen team line; FLD none | partial | B5 | full |
+
+## Notes
+- **Admin is routed to MGR but has no check-in on web or app (by design); admin's Home is the live-map tile.** Admin gets every WorkShortcuts tile because the app treats admin as "everything".
+- **The S role is badly served in the app:** Leads/LeadDetail/AddLead are registered in `EmployeeNavigator` but nothing in the field UI opens them — only a lead push notification does (`push/pushNavigation.js`). No customers list either.
+- **Acc is served by Me tiles only** (Projects, Payments, Office expenses, Money In vs Out — all read-only). No payroll, no claim approval, no payment entry in the app.
+- **FLD complaint handling is card-only** (MyWork: On the way / Working / Done + photo). No complaint detail, no send-back, no assign — a Service-department assigner on the field app cannot assign.
+- **Web inconsistencies found (not app gaps):** accountant has an empty web dashboard (`dashboardConfig.js` has no `accountant` key); S and Acc have no Leave link on web (`MainLayout.jsx` shows Leave only for `employee`; they can still open `/leave` by URL).
+- The app's "Lost" label differs from the web's "Not eligible" (web `lead/constants/lead.constants.js` line 25 vs app `sales/sales.utils.js`).
+- Admin attendance tools (Today count tabs, lates/early, mark, suspicious, comp-off, reset phone) are all admin-only web features with no app equivalent; the app's AttendanceOfficeScreen is a read-only day list with 4 statuses.
+
+## Biggest gaps per role
+- **Admin:** attendance admin actions (lates confirm/ignore, mark, suspicious, comp-off, reset phone); users (add/edit/department/work type/resend/deactivate); AMC; payment/receipt entry; lead assign/edit/convert; KPI cards (money, new leads, open complaints) on Home.
+- **Manager:** lead edit/assign/follow-up date/convert; customer add/edit; assign site visits; AMC; project edit; KPI cards on Home; team user list.
+- **Sales associate:** no way into Leads from the app's home (push only); no customers list; no lead edit/follow-up/convert; no add/edit customer; no AMC; no KPI home (new leads, follow-ups due, hot leads).
+- **Employee:** service detail/subtasks; complaint detail + send-back; "my team" view; otherwise mostly covered (check-in, My Work, visits, survey, leave, claims, payslips).
+- **Accountant:** claim approve/reject + mark paid back; record payments/receipts/project expenses; payroll (run/review, even read-only); customers list; a Home with money KPIs (web has none either).
+
+
 ## UPDATE 11 Dec, after the evening summary (READ THIS FIRST)
 - Owner answers: late table CONFIRMED (no longer waiting); "Claims" instead of removing Expenses accepted for now (owner checks with Vinay); crons: if Vercel refuses 5 jobs, merge the two new 09:30 reminders into one existing daily job (never drop a reminder).
 - **Deploy (STEP 1) and Resend SMTP (STEP 2) still BLOCKED:** only `smtp-key.txt` arrived in D:\Tools\keys; `vercel-token.txt` is not there (also searched Downloads, Desktop, Documents, D:\Tools by name). The SMTP key is kept untouched until it can be set on Vercel, then deleted.
