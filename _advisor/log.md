@@ -205,14 +205,26 @@ Gap: **none** / **partial** / **missing**. Phase: B1 nav+home, B2 sales, B3 cust
 4. Run the live view-only smoke check (`D:/Tools/verify/deploy-smoke-part1-2026-12-11.mjs`). Add `/projects`, `/payments`, `/expenses` (now Claims), `/amc` and `/reports/leads` to its page list. Check that /app shows 2.2.
 5. Log the new deployment ids, then delete the token file and confirm it is gone.
 
-### WAITING FOR OWNER — Resend domain (11 Dec, evening)
-- Asked: check that the Resend domain is "Verified" before the test send. **Not checked:** this session has no Resend login or API key (keys are not read), so the dashboard status can't be seen. No test send was done. It is also unclear which "test send" is meant; the welcome email still uses the backend's SMTP settings.
-- Public DNS for smartrayssolutions.com (via 8.8.8.8):
-  - DKIM: `resend._domainkey` TXT is present (key `p=MIGfMA0…`).
-  - `send` is a CNAME to `send.forge.rmta.net`, which carries the MX (`feedback.forge.rmta.net`) and SPF (`v=spf1 ip4:52.3.252.119 ip4:44.222.39.36 ip4:199.249.231.0/24 ~all`).
-  - `_dmarc` TXT is present.
-- **Possible problem:** Resend normally asks for an MX + SPF TXT directly on `send`; a CNAME there blocks other records on that name. If Resend shows the MX/SPF lines unverified, that is the likely cause.
-- **Needed from the owner:** the status shown in Resend → Domains (or a read-only API key placed for use inside commands), and which test send to do (to which address, from which part).
+### Email (Resend SMTP) — RESOLVED, tested locally (11 Dec, night)
+- The owner confirmed the domain smartrayssolutions.com is **Verified** in Resend, so the earlier DNS question is closed.
+- **No code change is needed.** `email.service.js` reads only SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASSWORD / SMTP_FROM. With port 587 it connects without TLS and then upgrades with STARTTLS automatically; 465 would use TLS from the start.
+- **Values to set on the backend Vercel project tomorrow:**
+  - SMTP_HOST = `smtp.resend.com`
+  - SMTP_PORT = `587`
+  - SMTP_USER = `resend`
+  - SMTP_PASSWORD = the key in smtp-key.txt (read inside the command only)
+  - SMTP_FROM = `Smartrays Solutions <noreply@smartrayssolutions.com>`
+  - Then redeploy the backend, because env changes only apply to a new deployment.
+- **Local test, with no real email sent:**
+  - Setup: a mail catcher on 127.0.0.1:2587 that behaves like Resend (STARTTLS required, AUTH only as user "resend"). The backend ran on the LOCAL database with throwaway keys and without loading any project .env file.
+  - All checks passed:
+    - The admin creates a user and the welcome email goes out over STARTTLS with AUTH user "resend". The sender is "Smartrays Solutions <noreply@smartrayssolutions.com>". The subject is "Your Smartrays account is ready / आपका Smartrays अकाउंट तैयार है".
+    - The welcome link (welcome=1) sets the password, and the user can log in. The same link can't be used twice (400).
+    - "Resend welcome email" sends a new link.
+    - Forgot password sends the email "Reset your Smartrays CMS password". The link resets the password; the old password gets 401 and the new one logs in.
+    - Forgot password for an unknown email answers 200 and sends nothing, so it doesn't reveal which emails have accounts.
+  - Scripts are in the session scratchpad (catcher.cjs, run-backend.cjs, flow.cjs). The only data written was one test user, in the LOCAL database.
+- Small wording note: the reset email says "Smartrays **CMS**", the same name as on the login page. Left unchanged; tell me if it should say CRM.
 
 ### What the owner should check on a phone (after the deploy)
 - **Install app 2.2 from /app** (it should offer the update over 2.1).
