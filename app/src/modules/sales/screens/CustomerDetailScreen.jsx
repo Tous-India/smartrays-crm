@@ -5,6 +5,7 @@ import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import ContactButtons from "../components/ContactButtons";
+import SurveyList from "../../survey/components/SurveyList";
 import useServerData from "../../../hooks/useServerData";
 import { getCustomer, listCustomerContacts, listCustomerPayments } from "../api/salesApi";
 import { clientTypeLabel, customerStatus } from "../sales.utils";
@@ -75,6 +76,12 @@ function CustomerDetailScreen({ route, navigation }) {
           ))}
         </Card>
       ) : null}
+
+      <SurveyList
+        target={{ customerId, name: record.companyName, phone: record.phone, address: record.billingAddress || record.siteAddress }}
+        navigation={navigation}
+        testID="customer-surveys"
+      />
 
       <Text style={[typography.label, styles.section]}>{t("Contacts")}</Text>
       <ListState

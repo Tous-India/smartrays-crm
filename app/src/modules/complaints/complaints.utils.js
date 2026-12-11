@@ -44,6 +44,30 @@ export const CALLBACK_LABEL = {
   anytime: markT("Any time"),
 };
 
+/**
+ * How a complaint reached us (2026-12-11, `complaintSource`). Older
+ * complaints have none, and show nothing.
+ */
+export const COMPLAINT_SOURCES = [
+  { value: "customer_call", label: markT("Customer call") },
+  { value: "self_observed", label: markT("Self observed") },
+  { value: "customer_filled", label: markT("Customer filled") },
+  { value: "online", label: markT("Online") },
+  { value: "manual", label: markT("Manual") },
+];
+
+/** The source in the app's language, or null when there is none. */
+export function complaintSourceLabel(source) {
+  if (!source) return null;
+  const known = COMPLAINT_SOURCES.find((item) => item.value === source);
+  return known ? t(known.label) : source;
+}
+
+/** Admin, or anyone in the Service department (the server's canCreateComplaint). */
+export function canAddComplaint(user) {
+  return Boolean(user) && (user.role === "admin" || user.department === "service");
+}
+
 export function isResolved(complaint) {
   return complaint.status === "resolved" || complaint.status === "closed";
 }

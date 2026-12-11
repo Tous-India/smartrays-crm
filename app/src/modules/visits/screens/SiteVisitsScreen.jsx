@@ -10,7 +10,7 @@ import DayBar from "../../../components/DayBar";
 import { CallIconButton } from "../../sales/components/ContactButtons";
 import useServerData from "../../../hooks/useServerData";
 import { listVisitsForDay } from "../api/visitApi";
-import { VISIT_STATUS_TONE, visitStatusLabel } from "../visits.utils";
+import { NEW_LEAD_TAG, VISIT_STATUS_TONE, isLeadVisit, visitStatusLabel, visitTargetName, visitTargetPhone } from "../visits.utils";
 import { todayKey } from "../../live/live.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatTime } from "../../../utils/date.utils";
@@ -39,7 +39,7 @@ function SiteVisitsScreen({ navigation }) {
   const needle = query.trim().toLowerCase();
   const rows = all
     .filter((visit) => !status || visit.status === status)
-    .filter((visit) => !needle || [visit.assignee?.name, visit.customer?.companyName, visit.purpose].some((text) => String(text || "").toLowerCase().includes(needle)))
+    .filter((visit) => !needle || [visit.assignee?.name, visitTargetName(visit), visit.purpose].some((text) => String(text || "").toLowerCase().includes(needle)))
     .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
 
   const changeDay = (key) => {
@@ -111,16 +111,17 @@ function VisitRow({ visit, onPress }) {
       <View style={styles.row}>
         <View style={styles.text}>
           <Text style={[typography.body, styles.name]} numberOfLines={1}>
-            {visit.customer?.companyName || t("Customer")}
+            {visitTargetName(visit) || t("Customer")}
           </Text>
           <Text style={[typography.small, styles.sub]} numberOfLines={2}>
             {line.join(" · ")}
           </Text>
           <View style={styles.pills}>
             <StatusPill label={visitStatusLabel(visit.status)} tone={VISIT_STATUS_TONE[visit.status]} testID={`visit-status-${visit._id}`} />
+            {isLeadVisit(visit) ? <StatusPill label={t(NEW_LEAD_TAG)} tone="info" testID={`visit-lead-${visit._id}`} /> : null}
           </View>
         </View>
-        <CallIconButton phone={visit.customer?.phone} testID={`visit-call-${visit._id}`} />
+        <CallIconButton phone={visitTargetPhone(visit)} testID={`visit-call-${visit._id}`} />
       </View>
     </Card>
   );
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   text: { flex: 1 },
   name: { fontWeight: "700" },
   sub: { marginTop: 2, color: colors.textSecondary },
-  pills: { flexDirection: "row", marginTop: spacing.sm },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm },
 });
 
 export default SiteVisitsScreen;

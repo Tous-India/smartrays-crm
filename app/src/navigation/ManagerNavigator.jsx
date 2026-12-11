@@ -26,6 +26,8 @@ import LeaveApprovalsScreen from "../modules/office/screens/LeaveApprovalsScreen
 import PayrollScreen from "../modules/office/screens/PayrollScreen";
 import PayrollMonthScreen from "../modules/office/screens/PayrollMonthScreen";
 import ReportsScreen from "../modules/office/screens/ReportsScreen";
+import SiteSurveyScreen from "../modules/survey/screens/SiteSurveyScreen";
+import NewComplaintScreen from "../modules/complaints/screens/NewComplaintScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -74,6 +76,8 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.PAYROLL_OFFICE} component={PayrollScreen} />
       <Stack.Screen name={SCREENS.PAYROLL_MONTH} component={PayrollMonthScreen} />
       <Stack.Screen name={SCREENS.REPORTS} component={ReportsScreen} />
+      <Stack.Screen name={SCREENS.SITE_SURVEY} component={SiteSurveyScreen} />
+      <Stack.Screen name={SCREENS.NEW_COMPLAINT} component={NewComplaintScreen} />
     </Stack.Navigator>
   );
 }

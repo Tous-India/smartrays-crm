@@ -15,6 +15,20 @@ export function listComplaints() {
   return apiClient.get(API_PATHS.COMPLAINTS);
 }
 
+/**
+ * `POST /complaints` (2026-12-11) — a complaint added by staff: admin or the
+ * Service department. `complaintSource` is required; a customer from the
+ * list (`customerId`) or a typed name. Sent with an Idempotency-Key.
+ */
+export function createComplaint(body, { requestKey } = {}) {
+  return sendOnce((config) => apiClient.post(API_PATHS.COMPLAINTS, body, config), requestKey);
+}
+
+/** `GET /complaints/customer-options?search=` — up to 10 customers by name (2+ letters). */
+export function searchComplaintCustomers(search) {
+  return apiClient.get(`${API_PATHS.COMPLAINTS}/customer-options`, { params: { search } });
+}
+
 /** `GET /complaints/:id` — everything about one; 404 when out of scope. */
 export function getComplaint(ticketId) {
   return apiClient.get(`${API_PATHS.COMPLAINTS}/${ticketId}`);

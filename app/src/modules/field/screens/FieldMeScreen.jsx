@@ -13,6 +13,7 @@ import { signOut } from "../../auth/session.service";
 import { askConfirm, confirmDone, setVoiceEnabled, useVoiceStore } from "../../../feedback/feedback";
 import { SCREENS } from "../../../constants/screens.constants";
 import { roleLabel } from "../../../constants/roles.constants";
+import { canAddComplaint } from "../../complaints/complaints.utils";
 import { t } from "../../../i18n";
 import { colors, spacing } from "../../../theme";
 
@@ -51,6 +52,8 @@ function FieldMeScreen({ navigation }) {
   const tiles = [
     canClaim && { key: "claim", icon: "receipt", label: t("Expense"), color: "purple", onPress: () => navigation.navigate(SCREENS.QUICK_CLAIM) },
     canClaim && { key: "expenses", icon: "list", label: t("My expenses"), color: "#8e24aa", onPress: () => navigation.navigate(SCREENS.MY_EXPENSES) },
+    // 2026-12-11: the Service department adds a complaint (a customer called, or they saw it themselves).
+    canAddComplaint(user) && { key: "complaint", icon: "build", label: t("New complaint"), color: "#c62828", onPress: () => navigation.navigate(SCREENS.NEW_COMPLAINT) },
     { key: "hours", icon: "time", label: t("My hours"), color: "teal", onPress: () => navigation.navigate(SCREENS.ATTENDANCE_HISTORY) },
     hasPayslips && { key: "payslips", icon: "document-text", label: t("Payslips"), color: "navy", onPress: () => navigation.navigate(SCREENS.PAYSLIPS) },
     { key: "notifications", icon: "notifications", label: t("Messages"), color: "orange", badge: unread, onPress: () => navigation.navigate(SCREENS.NOTIFICATIONS) },

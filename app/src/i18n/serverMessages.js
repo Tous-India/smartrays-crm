@@ -172,6 +172,14 @@ export const EXACT = {
   "You do not have permission to link complaints to customers": "आप शिकायत को ग्राहक से नहीं जोड़ सकते।",
   "You do not have permission to save contacts": "आप नंबर सेव नहीं कर सकते।",
   "Complaint not found": "शिकायत नहीं मिली।",
+  // New complaint from the staff side (2026-12-11)
+  "Only an admin or the Service department can add a complaint": "शिकायत सिर्फ़ एडमिन या सर्विस विभाग जोड़ सकता है।",
+  "Please choose the source: Online, Manual, Customer call, Customer filled or Self observed.": "चुनें कि शिकायत कैसे आई।",
+  "Please describe the problem.": "समस्या लिखें।",
+  "Please choose a customer from the list.": "सूची से ग्राहक चुनें।",
+  "Please choose the customer, or type a name.": "ग्राहक चुनें, या नाम लिखें।",
+  "Please enter a valid phone number.": "सही फ़ोन नंबर डालें।",
+  "Please choose a time from the list.": "सूची से समय चुनें।",
 
   // --- Site visits ---------------------------------------------------------------
   "Your location is needed. Please allow location and try again.": "लोकेशन चाहिए। लोकेशन चालू करके फिर से करें।",
@@ -191,6 +199,26 @@ export const EXACT = {
   "Tap Arrived at the site first.": "पहले साइट पर 'पहुँच गया' दबाएँ।",
   "This photo was not taken just now. Please take a new photo at the site.": "यह फ़ोटो अभी की नहीं है। साइट पर नई फ़ोटो लें।",
   "This visit is already done.": "यह विज़िट पहले ही पूरी हो चुकी है।",
+  // Visits for a new lead (2026-12-11)
+  "Choose either a customer or a new lead for the visit — one of the two.": "विज़िट के लिए ग्राहक या नया लीड — दोनों में से एक चुनें।",
+  "Choose one of the leads you look after.": "अपने लीड में से चुनें।",
+
+  // --- Site surveys (2026-12-11) ---------------------------------------------------
+  "A survey is for a lead or a customer — send exactly one of leadId or customerId.": APP_PROBLEM,
+  "Send exactly one of leadId, customerId or visitId.": APP_PROBLEM,
+  "A survey stays with the lead or customer it was made for.": "सर्वे उसी लीड या ग्राहक का रहता है जिसके लिए बना था।",
+  "Email is not valid.": "ईमेल सही नहीं है।",
+  "For a Hybrid system, choose the battery: Lead acid or Lithium.": "हाइब्रिड सिस्टम के लिए बैटरी चुनें: लेड एसिड या लिथियम।",
+  "For a Hybrid system, say whether backup is required.": "हाइब्रिड सिस्टम के लिए बताएँ कि बैकअप चाहिए या नहीं।",
+  "Only photos (JPG, PNG or WebP) can be added.": "सिर्फ़ फ़ोटो (JPG, PNG या WebP) लग सकती है।",
+  "That visit was not found.": "वह विज़िट नहीं मिली।",
+  "The roof photo could not be read. Please take it again.": "छत की फ़ोटो नहीं खुली। फिर से लें।",
+  "Write the name of the Discom.": "डिस्कॉम का नाम लिखें।",
+  "Only the person who did the visit, a manager or the admin can change a survey.": "सर्वे सिर्फ़ विज़िट करने वाला, मैनेजर या एडमिन बदल सकता है।",
+  "Only the person who did the visit, a manager or the admin can fill in a survey.": "सर्वे सिर्फ़ विज़िट करने वाला, मैनेजर या एडमिन भर सकता है।",
+  "Survey not found": "सर्वे नहीं मिला।",
+  "Lead not found": "लीड नहीं मिला।",
+  "Customer not found": "ग्राहक नहीं मिला।",
 
   // --- Expenses --------------------------------------------------------------------
   "The receipt photo could not be read. Please take it again.": "बिल की फ़ोटो नहीं खुली। फिर से लें।",
@@ -342,6 +370,17 @@ export const PATTERNS = [
   [/^This complaint is already (.+)\.$/, (m) => `यह शिकायत पहले से "${STATUS_WORDS[m[1]] || m[1]}" है।`],
   [/^Please keep the note under (\d+) characters\.$/, (m) => `नोट ${m[1]} अक्षर से छोटा रखें।`],
   [/^Please keep the reason under (\d+) characters\.$/, (m) => `कारण ${m[1]} अक्षर से छोटा रखें।`],
+
+  [/^Please keep (?:the description|names|the address) under (\d+) characters\.$/, (m) => `इसे ${m[1]} अक्षर से छोटा रखें।`],
+
+  // Site surveys (siteSurvey.service.js) — before the catch-all below, which
+  // would read "Mobile must be …" as an app bug.
+  [/^Please fill in: (.+)\.$/, (m) => `ये भरें: ${m[1]}।`],
+  [/^That visit is not for this (lead|customer)\.$/, (m) => `यह विज़िट इस ${m[1] === "lead" ? "लीड" : "ग्राहक"} की नहीं है।`],
+  [/^(.+) must be a phone number of at least 10 digits\.$/, (m) => `${m[1]}: कम से कम 10 अंकों का फ़ोन नंबर लिखें।`],
+  [/^(.+) must be a number \(0 or more\)\.$/, (m) => `${m[1]}: संख्या लिखें (0 या ज़्यादा)।`],
+  [/^(.+) must be Yes or No\.$/, (m) => `${m[1]}: हाँ या नहीं चुनें।`],
+  [/^(.+) is not a valid date\.$/, (m) => `${m[1]}: तारीख सही नहीं है।`],
 
   // Expenses
   [/^This claim was already (\w+)\.$/, (m) => `यह खर्चा पहले से ${STATUS_WORDS[m[1]] || m[1]} है।`],

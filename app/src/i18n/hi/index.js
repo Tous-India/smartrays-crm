@@ -23,6 +23,7 @@ import update from "./update";
 import sales from "./sales";
 import money from "./money";
 import office from "./office";
+import survey from "./survey";
 
 export default {
   ...common,
@@ -45,4 +46,5 @@ export default {
   ...sales,
   ...money,
   ...office,
+  ...survey,
 };

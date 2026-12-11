@@ -24,7 +24,7 @@ const time = (iso) => formatTime(iso);
  * reads exactly that. The phone also shows how far the site is after a fix.
  * Only the assignee sees the buttons (`canAct`).
  */
-function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto }) {
+function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto, onFillSurvey }) {
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState(null);
   const [lastDistance, setLastDistance] = useState(null);
@@ -101,6 +101,11 @@ function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto }) {
             testID="visit-done"
           />
         </>
+      ) : null}
+
+      {/* 2026-12-11: after the visit, the site survey (anyone who can open the visit; the server decides who may save). */}
+      {done && onFillSurvey ? (
+        <PrimaryButton title={t("Fill site survey")} icon="clipboard" onPress={onFillSurvey} disabled={!isOnline} style={styles.button} testID="visit-survey" />
       ) : null}
 
       {canAct && !done && !isOnline ? <OfflineNote what={t("recording the visit")} /> : null}

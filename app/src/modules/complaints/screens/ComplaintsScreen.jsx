@@ -10,7 +10,9 @@ import { CallIconButton } from "../../sales/components/ContactButtons";
 import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { listComplaints } from "../api/complaintApi";
-import { PRIORITY, STATUS_TONE, isActive, isResolved, isVisitOverdue, statusLabel, timeAgo } from "../complaints.utils";
+import { PRIORITY, STATUS_TONE, canAddComplaint, complaintSourceLabel, isActive, isResolved, isVisitOverdue, statusLabel, timeAgo } from "../complaints.utils";
+import PrimaryButton from "../../../components/PrimaryButton";
+import useSessionStore from "../../../store/sessionStore";
 import ShareComplaintLink from "../components/ShareComplaintLink";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatDate } from "../../../utils/date.utils";
@@ -47,6 +49,7 @@ function ComplaintsScreen({ navigation }) {
   const { permissions } = useMyPermissions();
   const isAssigner = can(permissions, "complaints", "assign") || can(permissions, "complaints", "view_all");
   const complaints = useServerData(async () => (await listComplaints()).data.data, { initialData: [] });
+  const canAdd = canAddComplaint(useSessionStore((state) => state.user));
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
 
@@ -73,6 +76,10 @@ function ComplaintsScreen({ navigation }) {
         subtitle={isAssigner ? t("From the public complaint form") : t("Assigned to you")}
         onBack={() => navigation.goBack()}
       />
+
+      {canAdd ? (
+        <PrimaryButton title={t("New complaint")} icon="add-circle" onPress={() => navigation.navigate(SCREENS.NEW_COMPLAINT)} style={styles.newButton} testID="complaint-new" />
+      ) : null}
 
       {isAssigner ? (
         <>
@@ -148,6 +155,7 @@ function ComplaintRow({ row, onPress }) {
   const unassigned = row.status === "open";
   const priority = PRIORITY[row.priority];
   const overdue = isVisitOverdue(row);
+  const source = complaintSourceLabel(row.complaintSource);
 
   return (
     <Card onPress={onPress} style={unassigned && styles.unassigned} testID={`complaint-row-${row._id}`}>
@@ -159,6 +167,7 @@ function ComplaintRow({ row, onPress }) {
           <View style={styles.pills}>
             <StatusPill label={statusLabel(row.status)} tone={STATUS_TONE[row.status]} testID={unassigned ? `complaint-unassigned-${row._id}` : undefined} />
             {priority ? <StatusPill label={t(priority.label)} tone={priority.tone} /> : null}
+            {source ? <StatusPill label={source} tone="neutral" testID={`complaint-source-${row._id}`} /> : null}
           </View>
         </View>
         <CallIconButton phone={row.contactPhone} testID={`complaint-call-${row._id}`} />
@@ -179,6 +188,7 @@ function ComplaintRow({ row, onPress }) {
 }
 
 const styles = StyleSheet.create({
+  newButton: { marginBottom: spacing.md },
   filters: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
   count: { flex: 1, minHeight: 64, borderRadius: radius.lg, borderWidth: 1, padding: spacing.sm, justifyContent: "center" },
   countSelected: { borderWidth: 2 },

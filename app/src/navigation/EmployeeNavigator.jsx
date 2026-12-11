@@ -21,6 +21,8 @@ import ClaimExpenseScreen from "../modules/expenses/screens/ClaimExpenseScreen";
 import LeadsScreen from "../modules/sales/screens/LeadsScreen";
 import LeadDetailScreen from "../modules/sales/screens/LeadDetailScreen";
 import AddLeadScreen from "../modules/sales/screens/AddLeadScreen";
+import SiteSurveyScreen from "../modules/survey/screens/SiteSurveyScreen";
+import NewComplaintScreen from "../modules/complaints/screens/NewComplaintScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -69,6 +71,9 @@ function EmployeeNavigator() {
       <Stack.Screen name={SCREENS.LEADS} component={LeadsScreen} />
       <Stack.Screen name={SCREENS.LEAD_DETAIL} component={LeadDetailScreen} />
       <Stack.Screen name={SCREENS.ADD_LEAD} component={AddLeadScreen} />
+      {/* 2026-12-11: the site survey after a visit (My Work), and a new complaint (Service department, from Me). */}
+      <Stack.Screen name={SCREENS.SITE_SURVEY} component={SiteSurveyScreen} />
+      <Stack.Screen name={SCREENS.NEW_COMPLAINT} component={NewComplaintScreen} />
     </Stack.Navigator>
   );
 }

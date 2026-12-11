@@ -6,7 +6,10 @@ import Screen from "../../../components/Screen";
 import FieldHeader from "../components/FieldHeader";
 import useServerData from "../../../hooks/useServerData";
 import useSessionStore from "../../../store/sessionStore";
-import { JOB_KINDS, JOB_STEPS, loadMyJobs, telUrl } from "../field.utils";
+import { JOB_KINDS, JOB_STEPS, loadMyWork, telUrl } from "../field.utils";
+import { surveyTargetOfVisit } from "../../survey/survey.utils";
+import { NEW_LEAD_TAG, isLeadVisit, visitTargetName } from "../../visits/visits.utils";
+import { formatShortDate } from "../../../utils/date.utils";
 import { changeComplaintStatus } from "../../complaints/api/complaintApi";
 import { setServiceStatus } from "../../services/api/serviceApi";
 import { arriveAtVisit } from "../../visits/api/visitApi";
@@ -34,8 +37,10 @@ const STEP_INDEX = { [JOB_STEPS.ON_THE_WAY]: 1, [JOB_STEPS.WORKING]: 2, [JOB_STE
 
 function MyWorkScreen({ navigation }) {
   const user = useSessionStore((state) => state.user);
-  const jobs = useServerData(() => loadMyJobs(user?._id), { initialData: [], deps: [user?._id] });
-  const { refetch } = jobs;
+  const work = useServerData(() => loadMyWork(user?._id), { initialData: { jobs: [], doneVisits: [] }, deps: [user?._id] });
+  const jobs = { ...work, data: work.data.jobs };
+  const doneVisits = work.data.doneVisits || [];
+  const { refetch } = work;
   const [busyKey, setBusyKey] = useState(null);
   // "On the way" to a site visit is not recorded on the server — remembered here for the screen.
   const [onTheWay, setOnTheWay] = useState({});
@@ -108,13 +113,56 @@ function MyWorkScreen({ navigation }) {
           job={{ ...job, stepIndex: Math.max(job.stepIndex, onTheWay[job.key] ? 1 : 0) }}
           busyKey={busyKey}
           onStep={(step) => act(job, step)}
+          onSurvey={job.kind === JOB_KINDS.VISIT && job.stepIndex >= 2 && surveyTargetOfVisit(job.raw) ? () => openSurvey(job.raw) : undefined}
         />
       ))}
+
+      {doneVisits.length > 0 ? (
+        <View testID="my-work-done-visits">
+          <Text style={styles.doneHeading}>{t("Visits done — fill the site survey")}</Text>
+          {doneVisits.map((visit) => (
+            <View key={visit._id} style={[styles.card, styles.doneCard]} testID={`done-visit-${visit._id}`}>
+              <View style={styles.cardTop}>
+                <Ionicons name="checkmark-circle" size={36} color="#1d8343" />
+                <View style={styles.who}>
+                  <Text style={styles.title} numberOfLines={2}>
+                    {visitTargetName(visit) || t("Site visit")}
+                  </Text>
+                  <Text style={styles.detail} numberOfLines={1}>
+                    {[isLeadVisit(visit) ? t(NEW_LEAD_TAG) : null, t("Done {time}", { time: formatShortDate(visit.completion.at) })].filter(Boolean).join(" · ")}
+                  </Text>
+                </View>
+              </View>
+              {surveyTargetOfVisit(visit) ? <SurveyButton onPress={() => openSurvey(visit)} testID={`done-visit-survey-${visit._id}`} /> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
     </Screen>
+  );
+
+  function openSurvey(visit) {
+    navigation.navigate(SCREENS.SITE_SURVEY, { visitId: visit._id, ...surveyTargetOfVisit(visit) });
+  }
+}
+
+/** The big "Site survey" button on a visit (2026-12-11). */
+function SurveyButton({ onPress, testID }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t("Fill site survey")}
+      style={({ pressed }) => [styles.survey, pressed && styles.pressed]}
+      testID={testID}
+    >
+      <Ionicons name="clipboard" size={34} color={colors.textOnBrand} />
+      <Text style={styles.contactText}>{t("Fill site survey")}</Text>
+    </Pressable>
   );
 }
 
-function JobCard({ job, busyKey, onStep }) {
+function JobCard({ job, busyKey, onStep, onSurvey }) {
   const kindIcon = job.kind === JOB_KINDS.COMPLAINT ? "build" : job.kind === JOB_KINDS.VISIT ? "home" : "list";
 
   return (
@@ -125,6 +173,11 @@ function JobCard({ job, busyKey, onStep }) {
           <Text style={styles.title} numberOfLines={2}>
             {job.title}
           </Text>
+          {job.isLead ? (
+            <Text style={styles.leadTag} testID={`job-lead-${job.key}`}>
+              {t(NEW_LEAD_TAG)}
+            </Text>
+          ) : null}
           {job.detail ? (
             <Text style={styles.detail} numberOfLines={2}>
               {job.detail}
@@ -200,11 +253,17 @@ function JobCard({ job, busyKey, onStep }) {
           );
         })}
       </View>
+
+      {onSurvey ? <SurveyButton onPress={onSurvey} testID={`job-survey-${job.key}`} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  survey: { minHeight: 64, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.brandNavy },
+  doneHeading: { fontSize: 20, fontWeight: "800", color: colors.textPrimary, marginTop: spacing.md, marginBottom: spacing.md },
+  doneCard: { borderColor: "#1d8343" },
+  leadTag: { alignSelf: "flex-start", fontSize: 14, fontWeight: "800", color: "#1565c0", backgroundColor: "#e3f2fd", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
   loading: { marginTop: spacing.xxl },
   empty: { alignItems: "center", gap: spacing.lg, paddingVertical: spacing.xxxl },
   emptyText: { fontSize: 22, fontWeight: "700", color: colors.textPrimary, textAlign: "center" },

@@ -25,6 +25,8 @@ jest.mock("./api/salesApi", () => ({
   listCustomerPayments: jest.fn(),
 }));
 jest.mock("@react-navigation/native", () => ({ useFocusEffect: jest.fn() }));
+// Site surveys on a lead or customer (2026-12-11) are tested in survey/survey.test.jsx.
+jest.mock("../survey/api/siteSurveyApi", () => ({ listSiteSurveys: jest.fn(() => Promise.resolve({ data: { data: [] } })) }));
 
 /**
  * App redesign phase B (2026-12-10): leads and customers on the phone, on
