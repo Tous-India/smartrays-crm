@@ -52,6 +52,51 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
   `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (e.g. `Smartrays <no-reply@smartrayssolutions.com>`).
   Options: (a) **Gmail App Password**: host `smtp.gmail.com`, port `587`, user = the Gmail address, password = a 16-letter App Password (needs 2-Step Verification on that Google account); free, about 500 emails/day, "from" must be that Gmail address. (b) **Brevo** (free 300/day) or **Resend** (free 3,000/month, 100/day): verify the smartrayssolutions.com domain (DNS records), then use their SMTP host/port/user/key; better delivery and a proper no-reply address.
 <!-- MORNING-SUMMARY-END -->
+## APP PARITY B1–B6 — BUILT (11–12 Dec night, branch ui-redesign-2026-12, NOT deployed)
+
+All merged into ui-redesign-2026-12 and pushed. The full app suite after all merges: **84 suites, 520 tests pass** (`cd app && npx jest --maxWorkers=2`). Emulator walkthrough and APK: see the next section.
+
+- **B1 Design + navigation (merge bc04cc1):**
+  - One design system: Button, ListItem, KpiCard, EmptyState, ErrorState with a big "Try again", Tag, AppHeader; 48dp tap targets, 64dp tab bar, navy, colour logo.
+  - Tabs per role, from server permissions: Admin Home · Sales · Service · Money · Team (Me from the header); Manager by permission; Employee Home · Leave · Me; Sales associate Home · Leads · My Work · Me; Accountant Home · Money · Me.
+  - Home KPI cards as on the web: Money In/Out, New leads, Open complaints, Staff checked in.
+  - The bell with the unread count is on every tab.
+  - Admin: no Check In, "Open Live Map" plus "Open in CRM".
+- **B2 Sales (merge, branch app-b2-sales):**
+  - Lead add/edit with every field of the web form.
+  - "Not eligible" label (stored value stays `lost`; display only), reason required.
+  - Assign owner (not for sales associates), follow-up sheet, notes, activity timeline, call/WhatsApp/log call reachable for sales associates.
+  - Convert lead → customer, with a one-time contract, in the web's order; it never retries the convert (so no duplicate customer).
+  - Assign a site visit for a lead or a customer.
+  - Lead create is now a single attempt: the server has no duplicate guard, so the old auto-retry could create duplicates.
+- **B3 Customers & service (merge, branch app-b3-customers-service):**
+  - Customer list for everyone with customers.view (incl. sales associate, accountant).
+  - Customer detail: an "Installed system" card (system, kW, commissioning, system warranty + end date); **panel warranty never shown**.
+  - AMC section on customer detail; customer edit and contacts.
+  - Field staff: complaint detail (steps, photos, send back, assign for assigners), service detail with subtasks, new complaint and share link where the web allows.
+  - AMC list/detail/renew.
+  - Push: amc_renewal_due → AMC, warranty_ending → customer, field complaint/service push → that item.
+- **B4 Money (merge, branch app-b4-money):**
+  - Project detail: Record receipt and Add expense (each only with the web's permission, confirm sheet, single attempt).
+  - Payments: All / By project / By customer.
+  - Claims screen; the accountant's payroll (read only) in the field app.
+  - Create/edit project and run payroll → Open in CRM.
+  - **Bug found and fixed:** the accountant could not approve/reject claims (server allowed only the claimant's own manager). Now whoever holds expenses.view_all (by default only the accountant) decides any claim except their own; managers unchanged. Test first.
+- **B5 Team & HR (merge, branch app-b5-team-hr):**
+  - Admin attendance day view with the web's count tabs and decisions: confirm/ignore late, half day/ignore early, genuine/fake, comp-off approve, mark attendance.
+  - Each decision has a confirm sheet saying what it does to pay; managers see it read only.
+  - A person's month (list); People (search, details, department/work type, resend welcome, reset phone, deactivate/reactivate); Add person (server sends the welcome email); My team.
+  - Leave approvals already showed Paid/Unpaid/short leave — no change.
+- **B6 Tracking + push + face check:**
+  - Push when the app is closed: already built — every CRM notification also goes out as an FCM notification message (Android shows it with the app killed); a tap opens the screen via getInitialNotification.
+  - Tracking off: the **employee** now gets their own "Tracking is off" push (Hindi too), and the admins are told as well as the manager, once each per episode.
+  - Tracking survival: the foreground service is `stopWithTask=false` + START_STICKY, with a BootReceiver on boot/update — checked on the emulator, see next section.
+  - Face check: `@react-native-ml-kit/face-detection` 2.0.1 (free, on-device, model bundled). It counts faces on the check-in/out selfie, with a 3 s cap, and never blocks.
+  - The server stores `faceCheck` (optional) and flags "No face in the selfie" / "More than one face in the selfie" in the existing Suspicious list. **It cannot tell WHO is in the photo** (ML Kit only detects faces).
+- **Things left to the CRM** (each has an "Open in CRM" button): lead board, Excel import/export, bulk assign, delete lead; the add-customer wizard, contracts, activity, billing, owner/PM reassignment; AMC add/edit and the auto-cleaning switch; create/edit project; run/approve payroll; edit/delete payments and expenses; downloads, office location; delete user, salary, permissions, teams/templates.
+- **Web gaps from B0 fixed:** Leave link for sales associate + accountant; accountant dashboard.
+- 0 writes to existing leads, customers, payments, expenses: the app only calls existing endpoints, through the same user actions as the web. No migration or bulk code was added; the backend changes (claims decide rule, faceCheck field, tracking alert) touch expenses decisions made by a user, attendance and notifications only.
+
 ## APP PARITY B0 — INVENTORY (11 Dec night, read from code at c686295)
 
 # B0 INVENTORY — CRM (web) vs Android app, per role
