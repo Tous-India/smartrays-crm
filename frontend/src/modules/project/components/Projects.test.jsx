@@ -172,6 +172,34 @@ describe("Project detail", () => {
     await waitFor(() => expect(mockMessage.success).toHaveBeenCalledWith("Payment added"));
     expect(mockMessage.error).not.toHaveBeenCalled();
   }, 60000);
+
+  // Owner walk-through (11 Dec 2026): after adding ₹50,000 received by
+  // cheque, "Add project expense" opened already filled with ₹50,000, Cheque
+  // and the receipt's note — one click from saving a wrong expense.
+  it("opens the expense form empty after money received was added", async () => {
+    const user = userEvent.setup();
+    useSessionStore.setState({ user: ACCOUNTANT });
+    renderAt("/projects/p-1", <ProjectDetailView />, "/projects/:id");
+
+    await user.click(await screen.findByTestId("add-receipt"));
+    let dialog = await screen.findByRole("dialog");
+    const amount = within(dialog).getByTestId("money-amount");
+    await user.type(amount.querySelector("input") || amount, "5000");
+    await user.type(within(dialog).getByLabelText("Notes"), "second instalment");
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByTitle("UPI"));
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(mockMessage.success).toHaveBeenCalledWith("Payment added"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await user.click(screen.getByTestId("add-expense"));
+    dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Add project expense")).toBeInTheDocument();
+    const expenseAmount = within(dialog).getByTestId("money-amount");
+    expect(expenseAmount.querySelector("input") || expenseAmount).toHaveValue("");
+    expect(within(dialog).getByLabelText("Notes")).toHaveValue("");
+    expect(within(dialog).queryByTitle("UPI")).not.toBeInTheDocument();
+  }, 60000);
 });
 
 describe("Payments page", () => {

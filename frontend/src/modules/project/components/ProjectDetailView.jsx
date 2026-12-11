@@ -233,7 +233,10 @@ function ProjectDetailView() {
           setProject(saved);
         }}
       />
+      {/* Keyed by kind: a fresh, empty form each time (owner walk-through,
+          11 Dec 2026 — the expense form opened with the last receipt filled in). */}
       <MoneyEntryModal
+        key={entry || "closed"}
         kind={entry}
         projectId={project._id}
         onClose={() => setEntry(null)}
