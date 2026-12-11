@@ -71,7 +71,8 @@ test("the list: ongoing by default, a card per project with its money; Completed
   // Two loads and a filter change: give a busy shared machine room.
 }, 20000);
 
-test("the detail: GST lines in the app's words, receipts and expenses, read only", async () => {
+test("the detail: GST lines in the app's words, receipts and expenses; no entry buttons without the grants", async () => {
+  signedInAs("manager", { projects: { view: true } });
   getProject.mockResolvedValue({
     data: {
       data: {
@@ -100,7 +101,9 @@ test("the detail: GST lines in the app's words, receipts and expenses, read only
   expect(screen.getByText("Advance", { exact: false })).toBeTruthy();
   expect(screen.getByText("Expenses (1)")).toBeTruthy();
   expect(screen.getByText("Solar Mart")).toBeTruthy();
-  expect(screen.getByText("Receipts and expenses are entered on the web.")).toBeTruthy();
+  expect(screen.queryByTestId("project-record-receipt")).toBeNull();
+  expect(screen.queryByTestId("project-add-expense")).toBeNull();
+  expect(screen.queryByTestId("project-edit-in-crm")).toBeNull();
 });
 
 test("the accountant's Me: Projects, Payments, office Expenses and Money In vs Out, by permission", async () => {

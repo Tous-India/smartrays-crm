@@ -69,6 +69,8 @@ export const SCREENS = {
   // Project money, read only (2026-12-11, owner Part 3).
   PROJECTS: "Projects",
   PROJECT_DETAIL: "ProjectDetail",
+  // Money received or a project expense, entered from the phone (2026-12-11, B4).
+  PROJECT_ENTRY: "ProjectEntry",
   // Attendance, leave, payroll and reports for the office (2026-12-10, phase E).
   ATTENDANCE_OFFICE: "AttendanceOffice",
   LEAVE_APPROVALS: "LeaveApprovals",

@@ -6,6 +6,8 @@ import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
+import OpenInCrmButton from "../../money/components/OpenInCrmButton";
+import { CRM_PAGES } from "../../money/crmLink";
 import useServerData from "../../../hooks/useServerData";
 import { getPayrollPeriods } from "../api/officeApi";
 import { payrollStatus } from "../payroll.utils";
@@ -22,6 +24,9 @@ import { t } from "../../../i18n";
  * people and the net pay — and a month opens person by person. Running,
  * approving and paying payroll stay on the web, where each step has its
  * checks; nothing here changes pay or how it is worked out.
+ *
+ * 2026-12-11 (app parity B4): also in the accountant's field app (Money
+ * tab), and "Run or approve in CRM" opens the web's payroll page.
  */
 function PayrollScreen({ navigation }) {
   const [year, setYear] = useState(new Date().getFullYear());
@@ -32,6 +37,7 @@ function PayrollScreen({ navigation }) {
   return (
     <Screen onRefresh={periods.refetch} refreshing={periods.isRefreshing} testID="payroll-screen">
       <ScreenHeader title={t("Payroll")} subtitle={t("Approve and pay on the website")} onBack={() => navigation.goBack()} />
+      <OpenInCrmButton path={CRM_PAGES.payroll} title={t("Run or approve in CRM")} style={styles.crm} testID="payroll-open-in-crm" />
       <View style={styles.yearBar}>
         <Pressable onPress={() => setYear(year - 1)} disabled={year <= Math.min(...years)} accessibilityRole="button" accessibilityLabel={t("Year before")} style={styles.arrow} testID="payroll-year-prev">
           <Ionicons name="chevron-back" size={24} color={colors.brandNavy} />
@@ -79,6 +85,7 @@ const styles = StyleSheet.create({
   yearBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md, padding: spacing.xs, borderRadius: radius.lg, borderWidth: 1, borderColor: INK[200], backgroundColor: "#ffffff" },
   arrow: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: INK[100] },
   year: { color: colors.textPrimary },
+  crm: { marginBottom: spacing.md },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   name: { flex: 1, fontWeight: "700" },
   net: { marginTop: spacing.xs },

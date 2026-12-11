@@ -28,6 +28,9 @@ import ExpensesOfficeScreen from "../modules/money/screens/ExpensesOfficeScreen"
 import MoneyScreen from "../modules/money/screens/MoneyScreen";
 import ProjectsScreen from "../modules/money/screens/ProjectsScreen";
 import ProjectDetailScreen from "../modules/money/screens/ProjectDetailScreen";
+import ProjectEntryScreen from "../modules/money/screens/ProjectEntryScreen";
+import PayrollScreen from "../modules/office/screens/PayrollScreen";
+import PayrollMonthScreen from "../modules/office/screens/PayrollMonthScreen";
 import CustomerDetailScreen from "../modules/sales/screens/CustomerDetailScreen";
 import SiteSurveyScreen from "../modules/survey/screens/SiteSurveyScreen";
 import NewComplaintScreen from "../modules/complaints/screens/NewComplaintScreen";
@@ -145,6 +148,10 @@ function EmployeeNavigator() {
       <Stack.Screen name={SCREENS.MONEY} component={MoneyScreen} />
       <Stack.Screen name={SCREENS.PROJECTS} component={ProjectsScreen} />
       <Stack.Screen name={SCREENS.PROJECT_DETAIL} component={ProjectDetailScreen} />
+      {/* 2026-12-11 (app parity B4): money received / a project expense, and payroll read only (payroll.run). */}
+      <Stack.Screen name={SCREENS.PROJECT_ENTRY} component={ProjectEntryScreen} />
+      <Stack.Screen name={SCREENS.PAYROLL_OFFICE} component={PayrollScreen} />
+      <Stack.Screen name={SCREENS.PAYROLL_MONTH} component={PayrollMonthScreen} />
       <Stack.Screen name={SCREENS.CUSTOMER_DETAIL} component={CustomerDetailScreen} />
       {/* 2026-12-11: the site survey after a visit (My Work), and a new complaint (Service department, from Me). */}
       <Stack.Screen name={SCREENS.SITE_SURVEY} component={SiteSurveyScreen} />

@@ -91,9 +91,10 @@ describe("which tabs each role gets", () => {
     expect(fieldTabKeys("accountant", {})).toEqual(["home", "me"]);
   });
 
-  test("the hub lists follow permissions — payroll only for whoever runs it, never in the field app", () => {
+  test("the hub lists follow permissions — payroll only for whoever runs it", () => {
     expect(hubItems("money", ADMIN).map((item) => item.key)).toEqual(["payments", "expenses", "money", "projects", "payroll"]);
-    expect(hubItems("fieldMoney", ADMIN).map((item) => item.key)).toEqual(["payments", "expenses", "money", "projects"]);
+    // 2026-12-11 (app parity B4): payroll is registered in the field app too (the accountant).
+    expect(hubItems("fieldMoney", ADMIN).map((item) => item.key)).toEqual(["payments", "expenses", "money", "projects", "payroll"]);
     expect(hubItems("sales", MANAGER).map((item) => item.key)).toEqual(["leads", "customers"]);
   });
 });

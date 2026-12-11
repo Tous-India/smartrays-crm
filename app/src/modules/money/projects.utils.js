@@ -35,3 +35,31 @@ export function projectStatusTone(status) {
 export function gstLineLabel(line, formatAmount) {
   return t("GST {rate}% on {base}", { rate: line.rate, base: formatAmount(line.base) });
 }
+
+/**
+ * How project money was paid (2026-12-11, app parity B4) — every mode the
+ * server takes (expense.constants.js PAYMENT_MODES), cheque included: a
+ * customer's payment often comes by cheque.
+ */
+export const PROJECT_PAYMENT_MODES = [
+  { value: "upi", label: markT("UPI") },
+  { value: "bank_transfer", label: markT("Bank transfer") },
+  { value: "cash", label: markT("Cash") },
+  { value: "cheque", label: markT("Cheque") },
+  { value: "card", label: markT("Card") },
+  { value: "other", label: markT("Other") },
+];
+
+/**
+ * Who may enter money on a project — the web's own checks
+ * (ProjectDetailView: payments.create for money received, expenses.record
+ * for a project expense, projects.edit for the edit form).
+ */
+export function projectActions(permissions) {
+  return {
+    canReceive: can(permissions, "payments", "create"),
+    canSpend: can(permissions, "expenses", "record"),
+    canEdit: can(permissions, "projects", "edit"),
+    canCreate: can(permissions, "projects", "create"),
+  };
+}

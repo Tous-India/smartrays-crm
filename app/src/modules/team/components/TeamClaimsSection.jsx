@@ -25,8 +25,11 @@ import { confirmDone } from "../../../feedback/feedback";
  * shows the amount and the person in a sheet before anything is sent — and
  * with expenses.record (`canRecord`) an approved claim can be marked paid
  * back, confirmed the same way.
+ *
+ * 2026-12-11 (app parity B4): optional `canDecide(expense)` narrows Approve /
+ * Reject per claim, as the web does (never on your own claim, unless admin).
  */
-function TeamClaimsSection({ claims, canApprove = false, canRecord = false, isOnline = true }) {
+function TeamClaimsSection({ claims, canApprove = false, canRecord = false, isOnline = true, canDecide }) {
   const [busy, setBusy] = useState(null);
   const [rejecting, setRejecting] = useState(null);
   const [reason, setReason] = useState("");
@@ -67,7 +70,7 @@ function TeamClaimsSection({ claims, canApprove = false, canRecord = false, isOn
         return (
           <ExpenseCard key={expense._id} expense={expense} showName testID={`team-claim-${expense._id}`}>
             {error?.id === expense._id ? <ErrorBanner message={error.message} /> : null}
-            {pending && canApprove && rejecting !== expense._id ? (
+            {pending && canApprove && (!canDecide || canDecide(expense)) && rejecting !== expense._id ? (
               <View style={styles.actions}>
                 <PrimaryButton
                   title={t("Approve")}
