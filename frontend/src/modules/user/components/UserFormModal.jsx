@@ -46,6 +46,10 @@ function WorkFields() {
 const CREATE_ROLE_OPTIONS = [
   { value: "manager", label: ROLE_PICKER_LABELS.manager },
   { value: "employee", label: ROLE_PICKER_LABELS.employee },
+  // Accountant (owner, Part 3, 2026-12-11) — creatable directly, so the new
+  // user starts with the accountant template rather than a manager's or
+  // executive's (owner walk-through, 11 Dec 2026).
+  { value: "accountant", label: ROLE_PICKER_LABELS.accountant },
 ];
 
 /**
