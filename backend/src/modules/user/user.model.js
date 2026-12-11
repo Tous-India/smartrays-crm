@@ -4,6 +4,11 @@ import mongoose from "mongoose";
 // "Executive" is intentionally not a separate role — see final-plan.md §11.1.
 const USER_ROLES = ["admin", "manager", "sales_associate", "employee", "customer"];
 
+// Owner, 2026-12-11: every staff member belongs to one department and works
+// either at the OFFICE or in the FIELD.
+const USER_DEPARTMENTS = ["projects", "sales", "service", "accounts"];
+const WORK_TYPES = ["office", "field"];
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -151,6 +156,32 @@ const userSchema = new mongoose.Schema(
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "PushSubscription" }],
       default: [],
     },
+    // --- Attendance rules (owner, 2026-12-11) ---
+    // Department and work type are set by the admin on the user form. Both are
+    // optional with safe defaults, so existing users work without a re-save:
+    // no department yet, and FIELD (check in from anywhere with a photo).
+    // OFFICE staff are expected at the office; a check-in outside the office
+    // fence is flagged, never blocked.
+    department: {
+      type: String,
+      enum: [...USER_DEPARTMENTS, null],
+      default: null,
+    },
+    workType: {
+      type: String,
+      enum: WORK_TYPES,
+      default: "field",
+    },
+    // One phone per employee: the first app check-in binds the phone's id; a
+    // check-in from another phone is flagged for the admin, who can reset it.
+    boundDeviceId: {
+      type: String,
+      default: null,
+    },
+    boundDeviceAt: {
+      type: Date,
+      default: null,
+    },
     // Added for the self-service forgot/reset-password flow (§7.17). Only
     // ever the SHA-256 hash of the token emailed to the user, never the raw
     // token itself — same "never store the real secret" reasoning as
@@ -261,4 +292,4 @@ const userSchema = new mongoose.Schema(
 const User = mongoose.model("User", userSchema);
 
 export default User;
-export { USER_ROLES };
+export { USER_ROLES, USER_DEPARTMENTS, WORK_TYPES };

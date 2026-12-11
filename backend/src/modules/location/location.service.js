@@ -289,11 +289,24 @@ export async function getLiveLocations(requestingUser) {
   const visibleEmployeeIds = await resolveVisibleEmployeeIds(requestingUser);
   const employeeFilter = buildEmployeeFilter(visibleEmployeeIds);
 
-  const openAttendanceRecords = await Attendance.find({
+  const allOpenRecords = await Attendance.find({
     ...employeeFilter,
     "checkIn.time": { $ne: null },
     "checkOut.time": null,
   });
+
+  // Only people who still have an active account (2026-12-11). A test user
+  // deleted while checked in left a shift that can never close; it counted
+  // as "1 open shift" with nobody behind it. Read-side only: the record
+  // itself stays as it was.
+  const activeIds = new Set(
+    (
+      await User.find({ _id: { $in: allOpenRecords.map((record) => record.employeeId) }, isActive: true })
+        .select("_id")
+        .lean()
+    ).map((user) => String(user._id))
+  );
+  const openAttendanceRecords = allOpenRecords.filter((record) => activeIds.has(String(record.employeeId)));
 
   const built = await Promise.all(
     openAttendanceRecords.map(async (attendance) => ({

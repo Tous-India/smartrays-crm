@@ -553,3 +553,65 @@ describe("an employee with nothing recorded", () => {
     expect(result.netPayable).toBe(30000);
   });
 });
+
+// Owner's attendance rules (2026-12-11): only the NEW fields reach pay.
+describe("Late, early check-out and marked-by-admin deductions", () => {
+  const day = (dayOfMonth, extra = {}) => ({ status: "present", date: new Date(2026, 7, dayOfMonth), ...extra });
+  const lateOn = (dayOfMonth, decision) => day(dayOfMonth, { late: { level: "red", minutesLate: 20, decision } });
+  const month = (attendance, leaves = []) => computeEmployeeMonth({ user: user({ baseSalary: 31000 }), attendance, leaves, year: 2026, month: 8 });
+
+  it("counts only CONFIRMED lates, by the table (3 → ½ day, 4 → 1 day)", () => {
+    const three = month([lateOn(3, "confirmed"), lateOn(4, "confirmed"), lateOn(5, "confirmed"), lateOn(6, "ignored"), lateOn(7, null)]);
+
+    expect(three.confirmedLates).toBe(3);
+    expect(three.lateDeductionDays).toBe(0.5);
+    // ₹31,000 over 31 days = ₹1,000 a day.
+    expect(three.lateAmount).toBe(500);
+    expect(three.deduction).toBe(500);
+    // A late day is still a day worked: no paid day is lost.
+    expect(three.paidDays).toBe(31);
+
+    const four = month([3, 4, 5, 6].map((d) => lateOn(d, "confirmed")));
+    expect(four.lateDeductionDays).toBe(1);
+    expect(four.netPayable).toBe(30000);
+  });
+
+  it("makes an early check-out a half day only when the admin decided so", () => {
+    const result = month([
+      day(3, { earlyCheckOut: { hours: 5, decision: "half_day" } }),
+      day(4, { earlyCheckOut: { hours: 6, decision: "ignored" } }),
+      day(5, { earlyCheckOut: { hours: 6, decision: null } }),
+    ]);
+
+    expect(result.earlyHalfDays).toBe(0.5);
+    expect(result.deduction).toBe(500);
+  });
+
+  it("charges an admin-marked absence one day — not two — and lets a marked leave use the free day", () => {
+    const result = month([
+      day(3, { status: "absent", adminMark: { status: "absent", note: "No call" } }),
+      day(4, { status: "on_leave", adminMark: { status: "on_leave", note: "Wedding" } }),
+    ]);
+
+    expect(result.markedByAdminDays).toBe(2);
+    expect(result.paidLeave).toBe(1);
+    expect(result.unpaidLeave).toBe(1);
+    expect(result.deduction).toBe(1000);
+  });
+
+  it("never charges a day twice when an approved leave covers it", () => {
+    const result = month([day(10, { status: "absent", adminMark: { status: "absent", note: "x" } })], [leaveOn(10, { type: "unpaid" })]);
+
+    expect(result.absentDays).toBe(1);
+    expect(result.deduction).toBe(1000);
+  });
+
+  it("leaves a month with only OLD-style records exactly as before", () => {
+    // Roster marks made before 2026-12-11 carry no adminMark and still do not reach pay.
+    const result = month([day(3, { status: "absent", isManuallyAdjusted: true }), day(4, { status: "half_day" })]);
+
+    expect(result.deduction).toBe(0);
+    expect(result.confirmedLates).toBe(0);
+    expect(result.lateAmount).toBe(0);
+  });
+});

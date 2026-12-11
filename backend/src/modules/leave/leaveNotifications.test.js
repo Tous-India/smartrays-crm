@@ -192,7 +192,7 @@ describe("Leave decisions — the employee is told which one", () => {
 
     const [row] = await Notification.find({ userId: employee._id }).lean();
     expect(row.message).toMatch(/unapproved absence/i);
-    expect(row.message).toMatch(/double/i);
+    expect(row.message).toMatch(/unpaid/i);
     // Calling this "approved" would be worse than saying nothing.
     expect(row.message).not.toMatch(/\bhas been approved\b/i);
   });

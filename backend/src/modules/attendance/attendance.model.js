@@ -235,11 +235,111 @@ const attendanceSchema = new mongoose.Schema(
       ],
       default: [],
     },
+
+    // --- Owner's attendance rules, 2026-12-11 (attendanceRules.js) ---
+    // Every field below is optional with no default value written, so records
+    // made before this change read exactly as before and are never re-saved
+    // just to gain them.
+
+    // Lateness, from the SERVER time of check-in on the India clock. ORANGE
+    // (10:01–10:05) and RED (from 10:06) ask for a reason. Only a late the
+    // admin CONFIRMS counts toward the monthly deduction; IGNORED is a genuine
+    // reason and costs nothing.
+    late: {
+      type: new mongoose.Schema(
+        {
+          level: { type: String, enum: ["on_time", "orange", "red"], required: true },
+          minutesLate: { type: Number, default: 0 },
+          reason: { type: String, trim: true, default: "" },
+          reasonAt: { type: Date, default: null },
+          decision: { type: String, enum: ["confirmed", "ignored", null], default: null },
+          decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+          decidedAt: { type: Date, default: null },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    // Checking out before FULL_DAY_HOURS (8.5) asks for a reason; the admin
+    // then IGNORES it or makes the day a HALF DAY (½ day deducted).
+    earlyCheckOut: {
+      type: new mongoose.Schema(
+        {
+          hours: { type: Number, required: true },
+          reason: { type: String, trim: true, default: "" },
+          reasonAt: { type: Date, default: null },
+          decision: { type: String, enum: ["ignored", "half_day", null], default: null },
+          decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+          decidedAt: { type: Date, default: null },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    // "Marked by admin" (replaces the automatic 2-day charge for an
+    // unannounced absence): the admin marks a day present / half day /
+    // absent / leave with a note. This is what payroll reads; the older
+    // `isManuallyAdjusted` roster marks keep their old meaning and pay effect.
+    adminMark: {
+      type: new mongoose.Schema(
+        {
+          status: { type: String, enum: ["present", "half_day", "absent", "on_leave"], required: true },
+          note: { type: String, trim: true, required: true },
+          by: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+          at: { type: Date, required: true },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    // What the phone said about the check-in (all optional: older app
+    // versions send none of it). Kept as evidence for the Suspicious list.
+    checkInDevice: {
+      type: new mongoose.Schema(
+        {
+          deviceId: { type: String, default: null },
+          deviceTime: { type: Date, default: null },
+          mocked: { type: Boolean, default: null },
+          faceCount: { type: Number, default: null },
+          photoHash: { type: String, default: null },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    // Suspicious-check-in evidence found when the check-in arrived. Flags
+    // never deduct anything; the admin reviews them and decides.
+    flags: {
+      type: [
+        {
+          _id: false,
+          code: { type: String, required: true },
+          detail: { type: String, default: "" },
+          at: { type: Date, required: true },
+        },
+      ],
+      default: undefined,
+    },
+    suspicionReview: {
+      type: new mongoose.Schema(
+        {
+          decision: { type: String, enum: ["genuine", "fake"], required: true },
+          note: { type: String, trim: true, default: "" },
+          by: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+          at: { type: Date, required: true },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
   },
   {
     timestamps: true,
   }
 );
+
+attendanceSchema.index({ "checkInDevice.photoHash": 1 }, { sparse: true });
+attendanceSchema.index({ "checkInDevice.deviceId": 1, date: 1 }, { sparse: true });
 
 /**
  * Backstop: no record may be saved with a check-out at or before its check-in

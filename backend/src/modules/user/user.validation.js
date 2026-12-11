@@ -1,5 +1,20 @@
 import ApiError from "../../utils/ApiError.js";
-import { USER_ROLES } from "./user.model.js";
+import { USER_ROLES, USER_DEPARTMENTS, WORK_TYPES } from "./user.model.js";
+
+/**
+ * Department and work type (owner, 2026-12-11) — both optional; a department
+ * may be cleared with null, a work type may not (every person is office or field).
+ * Shared by POST /auth/register and PATCH /users/:id.
+ */
+export function assertDepartmentAndWorkType({ department, workType }) {
+  if (department !== undefined && department !== null && !USER_DEPARTMENTS.includes(department)) {
+    throw new ApiError(400, `Department must be one of: ${USER_DEPARTMENTS.join(", ")}`);
+  }
+
+  if (workType !== undefined && !WORK_TYPES.includes(workType)) {
+    throw new ApiError(400, `Work type must be one of: ${WORK_TYPES.join(", ")}`);
+  }
+}
 import { PRIVILEGED_FIELDS } from "./user.service.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -42,6 +57,8 @@ export function validateUpdateUserInput(req, res, next) {
   if (customerId !== undefined && customerId !== null && typeof customerId !== "string") {
     throw new ApiError(400, "customerId must be a string id or null");
   }
+
+  assertDepartmentAndWorkType(req.body);
 
   const isSelf = String(req.params.id) === String(req.user._id);
   const isAdmin = req.user.role === "admin";

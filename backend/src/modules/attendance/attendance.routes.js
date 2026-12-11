@@ -32,6 +32,20 @@ import {
   validateRosterStatusInput,
 } from "./attendance.validation.js";
 import { verifyMachineToken } from "../../middlewares/machineToken.middleware.js";
+import {
+  adminMark,
+  dayView,
+  earlyDecision,
+  earlyReason,
+  exportAttendance,
+  getSettings,
+  lateDecision,
+  lateReason,
+  lateReview,
+  monthSheet,
+  putSettings,
+  suspicionReview,
+} from "./attendanceReview.controller.js";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -78,6 +92,24 @@ attendanceRouter.get(
   validateReportQuery,
   report
 );
+
+// --- Owner's attendance rules (2026-12-11) ---
+// Reading: anyone who may see others' attendance (scoped in the service).
+attendanceRouter.get("/day", authenticate, authorizeAny("attendance", VIEW_ACTIONS), dayView);
+attendanceRouter.get("/month-sheet", authenticate, authorizeAny("attendance", VIEW_ACTIONS), monthSheet);
+attendanceRouter.get("/lates", authenticate, authorizeAny("attendance", VIEW_ACTIONS), lateReview);
+attendanceRouter.get("/export", authenticate, authorizeAny("attendance", VIEW_ACTIONS), exportAttendance);
+// The employee's own reason, given after the check-in/out (own record only).
+attendanceRouter.patch("/:id/late-reason", authenticate, lateReason);
+attendanceRouter.patch("/:id/early-reason", authenticate, earlyReason);
+// Decisions that change pay, the "marked by admin" marking, the suspicious
+// review and the office location are the admin's alone.
+attendanceRouter.patch("/:id/late-decision", authenticate, requireAdmin, lateDecision);
+attendanceRouter.patch("/:id/early-decision", authenticate, requireAdmin, earlyDecision);
+attendanceRouter.patch("/:id/suspicion-review", authenticate, requireAdmin, suspicionReview);
+attendanceRouter.post("/admin-mark", authenticate, requireAdmin, adminMark);
+attendanceRouter.get("/settings", authenticate, requireAdmin, getSettings);
+attendanceRouter.put("/settings", authenticate, requireAdmin, putSettings);
 
 // Admin manual-correction — no `attendance.*` permission tier for this
 // (view_team/view_all are both about VIEWING others' records, not editing),

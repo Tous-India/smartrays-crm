@@ -501,7 +501,7 @@ describe("PATCH /leave/:id/approve", () => {
 });
 
 describe("PATCH /leave/:id/mark-unapproved-absence", () => {
-  it("admin marks a leave record as an unapproved absence with double deduction", async () => {
+  it("admin marks a leave record as an unapproved absence (no 2x charge since 2026-12-11)", async () => {
     const created = await adminAgent
       .post("/api/v1/leave/request")
       .send({ startDate: isoDate(-1), endDate: isoDate(-1), reason: "Test reason", employeeId: String(sales1._id) });
@@ -512,7 +512,7 @@ describe("PATCH /leave/:id/mark-unapproved-absence", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.type).toBe("unapproved_absence");
-    expect(response.body.data.isDoubleDeduction).toBe(true);
+    expect(response.body.data.isDoubleDeduction).toBe(false); // the 2x charge was removed (owner, 2026-12-11)
     expect(response.body.data.status).toBe("approved");
   });
 
@@ -527,7 +527,7 @@ describe("PATCH /leave/:id/mark-unapproved-absence", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.type).toBe("unapproved_absence");
-    expect(response.body.data.isDoubleDeduction).toBe(true);
+    expect(response.body.data.isDoubleDeduction).toBe(false);
   });
 
   it("blocks a manager from marking an unapproved absence outside their own team", async () => {
@@ -954,7 +954,7 @@ describe("The free monthly paid day is spent at approval (§7.56)", () => {
 
     expect(marked.status).toBe(200);
     expect(marked.body.data.type).toBe("unapproved_absence");
-    expect(marked.body.data.isDoubleDeduction).toBe(true);
+    expect(marked.body.data.isDoubleDeduction).toBe(false);
 
     // ...and the allowance is still there for a later, genuine request.
     const later = await sales1Agent.post("/api/v1/leave/request").send({

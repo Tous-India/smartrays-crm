@@ -84,6 +84,13 @@ const payrollSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    // Owner's attendance rules (2026-12-11). Optional: payroll documents made
+    // before them simply have none of these lines.
+    confirmedLates: { type: Number, default: undefined },
+    lateDeductionDays: { type: Number, default: undefined },
+    lateAmount: { type: Number, default: undefined },
+    markedByAdminDays: { type: Number, default: undefined },
+    earlyHalfDays: { type: Number, default: undefined },
     netAmount: {
       type: Number,
       required: true,

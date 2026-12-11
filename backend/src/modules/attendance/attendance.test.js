@@ -8,6 +8,10 @@ import Attendance from "./attendance.model.js";
 import User from "../user/user.model.js";
 import Notification from "../notification/notification.model.js";
 
+// A check-in after 10:05 IST arrives as "attendance_late" (owner, 2026-12-11);
+// these tests run at any time of day, so either form counts as the check-in.
+const CHECK_IN_TYPES = { $in: ["attendance_check_in", "attendance_late"] };
+
 const FAKE_PHOTO_URL = "https://fake.cloudinary.test/photo.jpg";
 const FAKE_PHOTO_PUBLIC_ID = "fake-public-id";
 // What a permitted viewer must now receive: signed from the publicId at read
@@ -366,9 +370,9 @@ describe("Attendance event notifications (§7.4c, 2026-07-31)", () => {
 
     const attendanceId = response.body.data._id;
 
-    const employeeNotification = await Notification.findOne({ userId: sales1._id, type: "attendance_check_in" });
-    const managerNotification = await Notification.findOne({ userId: manager1Id, type: "attendance_check_in" });
-    const adminNotification = await Notification.findOne({ userId: admin._id, type: "attendance_check_in" });
+    const employeeNotification = await Notification.findOne({ userId: sales1._id, type: CHECK_IN_TYPES });
+    const managerNotification = await Notification.findOne({ userId: manager1Id, type: CHECK_IN_TYPES });
+    const adminNotification = await Notification.findOne({ userId: admin._id, type: CHECK_IN_TYPES });
 
     expect(employeeNotification).not.toBeNull();
     expect(managerNotification).not.toBeNull();
@@ -393,8 +397,8 @@ describe("Attendance event notifications (§7.4c, 2026-07-31)", () => {
     // should be notified, no manager notification since there is none.
     await sales3Agent.post("/api/v1/attendance/check-in").send({ coords: buildCoords(), photo: TEST_PHOTO });
 
-    expect(await Notification.countDocuments({ userId: sales3._id, type: "attendance_check_in" })).toBe(1);
-    expect(await Notification.countDocuments({ userId: admin._id, type: "attendance_check_in" })).toBe(1);
+    expect(await Notification.countDocuments({ userId: sales3._id, type: CHECK_IN_TYPES })).toBe(1);
+    expect(await Notification.countDocuments({ userId: admin._id, type: CHECK_IN_TYPES })).toBe(1);
   });
 });
 

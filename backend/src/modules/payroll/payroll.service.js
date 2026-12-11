@@ -586,8 +586,13 @@ async function computePayrollFields(employee, month, year) {
     paidLeaveDays: computed.paidLeave,
     // The calculator returns the surcharge separately so a payslip can mark it;
     // the model stores the total number of days actually charged.
-    unpaidDeductionDays: computed.unpaidLeave + computed.doubleDeductionDays,
+    unpaidDeductionDays: computed.unpaidLeave + computed.doubleDeductionDays + computed.lateDeductionDays,
     doubleDeductionDays: computed.doubleDeductionDays,
+    confirmedLates: computed.confirmedLates,
+    lateDeductionDays: computed.lateDeductionDays,
+    lateAmount: computed.lateAmount,
+    markedByAdminDays: computed.markedByAdminDays,
+    earlyHalfDays: computed.earlyHalfDays,
     workingHoursTotal: computed.workingHoursTotal,
     grossAmount: computed.grossAmount,
     deduction: computed.deduction,

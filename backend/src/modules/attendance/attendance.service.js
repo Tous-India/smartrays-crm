@@ -13,6 +13,8 @@ import AttendanceRetentionLog from "./attendanceRetentionLog.model.js";
 import ShiftReminder from "./shiftReminder.model.js";
 import LocationPing from "../location/location.model.js";
 import { untrackedWindows } from "./untrackedTime.js";
+import { getAttendanceSettings } from "./attendanceSettings.model.js";
+import { FLAG_CODES, checkInFlags, isEarlyCheckOut, lateLevelAt, photoHash, workedHours } from "./attendanceRules.js";
 
 /**
  * Opens a new attendance record for "now". Rejects (403) if the requesting
@@ -38,7 +40,7 @@ import { untrackedWindows } from "./untrackedTime.js";
  * (§7.4c) with no carve-out for the instant they submit it; the frontend
  * already has both locally anyway, from its own camera/geolocation capture.
  */
-export async function checkIn(requestingUser, coords, photo) {
+export async function checkIn(requestingUser, coords, photo, meta = {}) {
   if (requestingUser.role === "admin") {
     throw new ApiError(403, "Admin accounts do not track attendance");
   }
@@ -50,7 +52,20 @@ export async function checkIn(requestingUser, coords, photo) {
     throw new ApiError(409, "You are already checked in — check out before checking in again.");
   }
 
+  // SERVER time, always (owner, 2026-12-11) — the phone's clock is only
+  // compared with it, never used.
   const now = new Date();
+  const late = lateLevelAt(now);
+  const lateReason = typeof meta.lateReason === "string" ? meta.lateReason.trim() : "";
+  const evidence = await gatherCheckInEvidence(requestingUser, photo, meta);
+  const flags = checkInFlags({ now, coords, meta, context: evidence.context });
+
+  // A late check-in WITHOUT a reason still goes through (an older app cannot
+  // ask for one); it is flagged and the employee can add the reason later.
+  if (late.level !== "on_time" && !lateReason) {
+    flags.push({ code: FLAG_CODES.LATE_NO_REASON, detail: "Late, and no reason was given yet.", at: now });
+  }
+
   const upload = photo ? await uploadAttendancePhoto(photo) : null;
 
   const record = await Attendance.create({
@@ -60,11 +75,76 @@ export async function checkIn(requestingUser, coords, photo) {
     // The check-in moment itself counts as the first "proof of life" —
     // see applyConnectivityGapIfNeeded.
     lastHeartbeatAt: now,
+    late: { ...late, reason: lateReason, reasonAt: lateReason ? now : null },
+    checkInDevice: {
+      deviceId: meta.deviceId || null,
+      deviceTime: meta.deviceTime ? new Date(meta.deviceTime) : null,
+      mocked: typeof meta.mocked === "boolean" ? meta.mocked : null,
+      faceCount: Number.isInteger(meta.faceCount) ? meta.faceCount : null,
+      photoHash: evidence.photoHash,
+    },
+    ...(flags.length ? { flags } : {}),
   });
 
-  await notifyAttendanceEvent(requestingUser, "attendance_check_in", `${requestingUser.name} checked in`, record._id);
+  // One phone per employee: the first phone to check in is registered.
+  if (meta.deviceId && !evidence.context.boundDeviceId) {
+    await User.updateOne({ _id: employeeId, boundDeviceId: null }, { $set: { boundDeviceId: meta.deviceId, boundDeviceAt: now } });
+  }
+
+  // RED (after 10:05) is "sent to admin" as its own Late check-in pop-up.
+  const type = late.level === "red" ? "attendance_late" : "attendance_check_in";
+  await notifyAttendanceEvent(requestingUser, type, checkInMessage(requestingUser, late, lateReason, now), record._id);
 
   return applyVisibilityRules(record, SELF_VIEW_VISIBILITY);
+}
+
+/** "Asha checked in" · "Asha checked in late (10:23) — reason: traffic". */
+function checkInMessage(employee, late, reason, now) {
+  if (late.level === "on_time") {
+    return `${employee.name} checked in`;
+  }
+
+  const time = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
+  const label = late.level === "red" ? "late" : "a little late";
+
+  return `${employee.name} checked in ${label} (${time})${reason ? ` — reason: ${reason}` : " — no reason given yet"}`;
+}
+
+/**
+ * What the server already knows that bears on a new check-in: the office
+ * fence (OFFICE staff only), the registered phone, whether this exact photo
+ * was used before, and whether the same phone checked someone else in during
+ * the last 30 days. All read-only.
+ */
+async function gatherCheckInEvidence(employee, photo, meta) {
+  const hash = photoHash(photo);
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+
+  const [settings, fresh, photoBefore, sharedRecord] = await Promise.all([
+    employee.workType === "office" ? getAttendanceSettings() : null,
+    User.findById(employee._id).select("boundDeviceId workType"),
+    hash ? Attendance.findOne({ "checkInDevice.photoHash": hash }).select("date employeeId") : null,
+    meta.deviceId
+      ? Attendance.findOne({
+          "checkInDevice.deviceId": meta.deviceId,
+          employeeId: { $ne: employee._id },
+          date: { $gte: thirtyDaysAgo },
+        })
+          .populate("employeeId", "name")
+          .select("employeeId")
+      : null,
+  ]);
+
+  return {
+    photoHash: hash,
+    context: {
+      workType: fresh?.workType || employee.workType || "field",
+      office: settings?.office || null,
+      boundDeviceId: fresh?.boundDeviceId || null,
+      photoSeenBefore: photoBefore ? new Date(photoBefore.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : null,
+      sharedWithName: sharedRecord?.employeeId?.name || null,
+    },
+  };
 }
 
 /**
@@ -85,7 +165,7 @@ export async function checkIn(requestingUser, coords, photo) {
  * mean no log gets created), so checkout itself can never fail because
  * travel logging failed.
  */
-export async function checkOut(requestingUser, coords, photo) {
+export async function checkOut(requestingUser, coords, photo, meta = {}) {
   const employeeId = requestingUser._id;
   const openRecord = await findOpenAttendance(employeeId);
 
@@ -109,6 +189,20 @@ export async function checkOut(requestingUser, coords, photo) {
     photoPublicId: upload?.publicId || null,
   };
   await settleWorkingHours(openRecord);
+
+  // Owner, 2026-12-11: before 8.5 hours a reason is asked; the admin decides
+  // (Ignore / Half day). Without a reason it still checks out — the employee
+  // can add it later — so an older app is never stuck.
+  const hours = workedHours(openRecord.checkIn.time, now, breakDurationMs(openRecord));
+
+  if (isEarlyCheckOut(hours)) {
+    const earlyReason = typeof meta.earlyReason === "string" ? meta.earlyReason.trim() : "";
+    openRecord.earlyCheckOut = {
+      hours: Math.round(hours * 100) / 100,
+      reason: earlyReason,
+      reasonAt: earlyReason ? now : null,
+    };
+  }
 
   await openRecord.save();
 
@@ -187,7 +281,7 @@ export async function breakOut(requestingUser, coords) {
  * the break was started but never ended, which `checkOut` above already
  * rejects before this could ever be called with an open break).
  */
-function breakDurationMs(attendance) {
+export function breakDurationMs(attendance) {
   if (!attendance.breakIn?.time || !attendance.breakOut?.time) {
     return 0;
   }
@@ -910,7 +1004,7 @@ function buildPdfReport(records, subtitle) {
  * admin (permission.helper.js), so an admin viewer naturally gets both here
  * with no separate admin-specific branch needed.
  */
-function viewerVisibility(requestingUser) {
+export function viewerVisibility(requestingUser) {
   return {
     canSeePhotos: can(requestingUser, "attendance", "view_photos"),
     canSeeLocation: can(requestingUser, "attendance", "view_location"),
@@ -947,7 +1041,7 @@ const SELF_VIEW_VISIBILITY = { canSeePhotos: false, canSeeLocation: false };
  * loaded by the queries that feed this, and it is an internal reference, not
  * something any response should carry.
  */
-function applyVisibilityRules(record, { canSeePhotos, canSeeLocation }) {
+export function applyVisibilityRules(record, { canSeePhotos, canSeeLocation }) {
   const obj = typeof record.toObject === "function" ? record.toObject() : { ...record };
 
   ["checkIn", "checkOut"].forEach((kind) => {
@@ -985,7 +1079,7 @@ function applyVisibilityRules(record, { canSeePhotos, canSeeLocation }) {
  * itself already never throws on a push-delivery failure, only a real
  * database error would propagate here, same as every other caller of it.
  */
-async function notifyAttendanceEvent(employee, type, message, attendanceId) {
+export async function notifyAttendanceEvent(employee, type, message, attendanceId) {
   const recipientIds = new Set([String(employee._id)]);
 
   if (employee.managerId) {
@@ -1099,7 +1193,7 @@ function findOpenAttendance(employeeId) {
  * keeps its old form, midnight of that day on the server's clock, so every
  * record made before this fix still matches.
  */
-function startOfDay(date) {
+export function startOfDay(date) {
   if (Number.isNaN(date.getTime())) {
     return new Date(NaN);
   }

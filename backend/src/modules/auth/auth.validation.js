@@ -1,5 +1,5 @@
 import ApiError from "../../utils/ApiError.js";
-import { USER_ROLES } from "../user/user.model.js";
+import { USER_ROLES, USER_DEPARTMENTS, WORK_TYPES } from "../user/user.model.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,6 +23,17 @@ export function validateRegisterInput(req, res, next) {
 
   if (!role || !USER_ROLES.includes(role)) {
     throw new ApiError(400, `Role must be one of: ${USER_ROLES.join(", ")}`);
+  }
+
+  // Optional (2026-12-11) — same rule as PATCH /users/:id.
+  const { department, workType } = req.body;
+
+  if (department !== undefined && department !== null && !USER_DEPARTMENTS.includes(department)) {
+    throw new ApiError(400, `Department must be one of: ${USER_DEPARTMENTS.join(", ")}`);
+  }
+
+  if (workType !== undefined && !WORK_TYPES.includes(workType)) {
+    throw new ApiError(400, `Work type must be one of: ${WORK_TYPES.join(", ")}`);
   }
 
   next();

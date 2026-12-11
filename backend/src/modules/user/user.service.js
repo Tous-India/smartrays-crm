@@ -8,6 +8,7 @@ import User from "./user.model.js";
 import Team from "../team/team.model.js";
 import Lead from "../lead/lead.model.js";
 import DeletedUserAuditLog from "./deletedUserAuditLog.model.js";
+import Attendance from "../attendance/attendance.model.js";
 import { revokeAllRefreshTokens } from "../auth/mobileSession.service.js";
 
 // Leads in either of these statuses are historically closed — they don't
@@ -27,7 +28,7 @@ const SALT_ROUNDS = 10;
  * normally set automatically via self-signup (`createCustomerSelfSignupUser`
  * below), this admin-facing path just lets an admin set/fix it manually too.
  */
-export async function createUser({ name, email, phone, password, role, managerId, customerId }) {
+export async function createUser({ name, email, phone, password, role, managerId, customerId, department, workType }) {
   const existingUser = await User.findOne({ email });
 
   if (existingUser) {
@@ -50,6 +51,9 @@ export async function createUser({ name, email, phone, password, role, managerId
     managerId: managerId || null,
     customerId: customerId || null,
     permissions,
+    // Optional (2026-12-11): omitted → no department yet, FIELD work.
+    ...(department !== undefined ? { department: department || null } : {}),
+    ...(workType ? { workType } : {}),
   });
 
   return user;
@@ -276,6 +280,10 @@ export const PRIVILEGED_FIELDS = [
   "address",
   "emergencyContactName",
   "emergencyContactPhone",
+  // Owner, 2026-12-11 — set by the admin on the user form; they decide the
+  // attendance rules applied to this person (office fence, field photo).
+  "department",
+  "workType",
 ];
 const SELF_EDITABLE_FIELDS = ["name", "email", "phone"];
 
@@ -470,9 +478,31 @@ export async function setUserActiveStatus(targetId, isActive, reassignments = {}
   // does. A no-op for a user who has never signed in on the app.
   if (!isActive) {
     await revokeAllRefreshTokens(user._id);
+    // A deactivated account can never check out again (2026-12-11): close any
+    // open shift at the last moment the phone was heard from, so it does not
+    // stay "checked in" for ever.
+    await closeOpenShiftOnDeactivation(user._id);
   }
 
   return user;
+}
+
+/** Closes a deactivated person's still-open shift, with a note saying why. */
+export async function closeOpenShiftOnDeactivation(employeeId, now = new Date()) {
+  const open = await Attendance.findOne({ employeeId, "checkIn.time": { $ne: null }, "checkOut.time": null });
+
+  if (!open) {
+    return null;
+  }
+
+  const checkInMs = new Date(open.checkIn.time).getTime();
+  const lastHeard = open.lastHeartbeatAt ? new Date(open.lastHeartbeatAt).getTime() : now.getTime();
+  // The schema refuses a check-out at or before the check-in.
+  open.checkOut = { time: new Date(Math.max(lastHeard, checkInMs + 60 * 1000)), coords: undefined, photoUrl: null };
+  open.adjustmentReason = "Shift closed automatically: the account was deactivated while checked in.";
+  await open.save();
+
+  return open;
 }
 
 /**

@@ -31,9 +31,9 @@ import {
 } from "./trustedDevice.service.js";
 
 export const register = asyncWrapper(async (req, res) => {
-  const { name, email, phone, password, role, managerId, customerId } = req.body;
+  const { name, email, phone, password, role, managerId, customerId, department, workType } = req.body;
 
-  const user = await createUser({ name, email, phone, password, role, managerId, customerId });
+  const user = await createUser({ name, email, phone, password, role, managerId, customerId, department, workType });
   // The welcome email (2026-12-10) never fails the creation: the admin is
   // told whether it went ({ sent }), and can resend it from the user's page.
   const welcomeEmail = await sendWelcomeToUser(user, req.user?.name);

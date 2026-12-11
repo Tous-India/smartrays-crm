@@ -634,7 +634,11 @@ export async function markUnapprovedAbsence(leaveId, requestingUser) {
   await ensureCanActOnLeave(leave, requestingUser);
 
   leave.type = "unapproved_absence";
-  leave.isDoubleDeduction = true;
+  // Owner, 2026-12-11: the automatic 2-day charge is REMOVED. An unapproved
+  // absence now costs the day itself (it is unpaid), nothing more; the admin
+  // marks attendance by hand when more is needed. Records already marked
+  // before this change keep their flag — nothing old is rewritten.
+  leave.isDoubleDeduction = false;
   leave.status = "approved";
   leave.approvedBy = requestingUser._id;
   await leave.save();
@@ -663,7 +667,7 @@ async function notifyUnapprovedAbsence(leave, actingUser) {
     return;
   }
 
-  const message = `Your leave (${formatDate(leave.startDate)} to ${formatDate(leave.endDate)}) has been recorded as an unapproved absence — this is deducted at double rate`;
+  const message = `Your leave (${formatDate(leave.startDate)} to ${formatDate(leave.endDate)}) has been recorded as an unapproved absence — the day is unpaid`;
 
   await createNotification(leave.employeeId, "leave_unapproved_absence", message, {
     module: "leave",

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import { requireAdmin } from "../../middlewares/authorize.middleware.js";
+import { resetUserDevice } from "../attendance/attendanceReview.controller.js";
 import {
   list,
   dropdown,
@@ -60,6 +61,9 @@ userRouter.patch("/:id/deactivate", authenticate, requireAdmin, deactivate);
 userRouter.patch("/:id/reactivate", authenticate, requireAdmin, reactivate);
 // The welcome email again (2026-12-10), with a fresh set-password link.
 userRouter.post("/:id/welcome-email", authenticate, requireAdmin, resendWelcomeEmail);
+// One phone per employee (2026-12-11): clears the registered phone so the
+// next check-in registers a new one.
+userRouter.post("/:id/reset-device", authenticate, requireAdmin, resetUserDevice);
 userRouter.patch("/:id/manager", authenticate, requireAdmin, validateAssignManagerInput, changeManager);
 userRouter.patch(
   "/:id/reset-password",

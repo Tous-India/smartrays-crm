@@ -1,6 +1,7 @@
 import Attendance from "../modules/attendance/attendance.model.js";
 import Leave from "../modules/leave/leave.model.js";
 import User from "../modules/user/user.model.js";
+import { lateDeductionDays } from "../modules/attendance/attendanceRules.js";
 
 /**
  * THE salary calculator (§7.47, 2026-08-11) — one place, deliberately.
@@ -177,7 +178,43 @@ export function computeEmployeeMonth({
       });
     });
 
-  const absentDays = [...absentByDate.values()].reduce((total, weight) => total + weight, 0);
+  const leaveAbsentDays = [...absentByDate.values()].reduce((total, weight) => total + weight, 0);
+
+  // OWNER'S ATTENDANCE RULES (2026-12-11) — the only attendance facts that
+  // reach pay, and only through fields the new flows write, so every record
+  // made before this change contributes nothing new:
+  //   - `adminMark` ("marked by admin"): absent = 1 day, half day = ½, leave =
+  //     1 day that may use the month's free paid day, present = nothing.
+  //   - `earlyCheckOut.decision === "half_day"` (admin's decision on an early
+  //     check-out): ½ day.
+  //   - `late.decision === "confirmed"`: counted for the late table below.
+  // A date already covered by an approved Leave is never charged twice: the
+  // Leave record wins.
+  let markedAbsentDays = 0;
+  let markedLeaveDays = 0;
+  let earlyHalfDays = 0;
+
+  attendance.forEach((record) => {
+    if (absentByDate.has(dateKey(record.date))) {
+      return;
+    }
+
+    if (record.adminMark?.status) {
+      if (record.adminMark.status === "absent") markedAbsentDays += 1;
+      if (record.adminMark.status === "half_day") markedAbsentDays += HALF;
+      if (record.adminMark.status === "on_leave") markedLeaveDays += 1;
+      return;
+    }
+
+    if (record.earlyCheckOut?.decision === "half_day") {
+      earlyHalfDays += HALF;
+    }
+  });
+
+  const confirmedLates = attendance.filter((record) => record.late?.decision === "confirmed").length;
+  const lateDays = lateDeductionDays(confirmedLates);
+
+  const absentDays = leaveAbsentDays + markedAbsentDays + markedLeaveDays + earlyHalfDays;
 
   // §7.5 — an unapproved absence deducts TWICE: once as the absent day it
   // already is above, once as this surcharge. Kept as its own per-date map so
@@ -210,7 +247,8 @@ export function computeEmployeeMonth({
     .filter(isApprovedPaidLeave)
     .reduce((total, leave) => total + paidDaysBetween(leave, monthStart, monthEnd), 0);
 
-  const paidLeave = Math.min(1, approvedPaidDays);
+  // A day the admin marked as leave may use the free day if it is unused.
+  const paidLeave = Math.min(1, approvedPaidDays + markedLeaveDays);
 
   // §7.49 — the annual balance. Derived entirely from year-to-date approved
   // paid leave; nothing is stored, so there is no balance field to drift out of
@@ -259,7 +297,9 @@ export function computeEmployeeMonth({
     0
   );
 
-  const deductibleDays = unpaidLeave + doubleDeductionDays;
+  // Late days are a penalty like the old surcharge: money only, they do not
+  // reduce `paidDays` (the person was there, just late).
+  const deductibleDays = unpaidLeave + doubleDeductionDays + lateDays;
 
   // baseSalary unset is NOT zero. A report showing "Net Payable ₹0" reads as a
   // real figure — someone earned nothing this month — when it actually means
@@ -275,7 +315,8 @@ export function computeEmployeeMonth({
   // it was worth — leaving them unable to reconcile 4.5 absent days against a
   // 5.0-day charge without reading the source. These two add up to `deduction`.
   const surchargeAmount = hasSalary ? Math.round(doubleDeductionDays * rate) : null;
-  const absenceAmount = hasSalary ? deduction - surchargeAmount : null;
+  const lateAmount = hasSalary ? Math.round(lateDays * rate) : null;
+  const absenceAmount = hasSalary ? deduction - surchargeAmount - lateAmount : null;
 
   // REPORTED ONLY — never part of any amount, and Payroll must not start using
   // it. A shift where no heartbeat landed computes to zero working hours (a
@@ -303,6 +344,12 @@ export function computeEmployeeMonth({
     paidLeave,
     unpaidLeave,
     doubleDeductionDays,
+    // Owner's rules (2026-12-11) — the new lines a payslip shows.
+    confirmedLates,
+    lateDeductionDays: lateDays,
+    lateAmount,
+    markedByAdminDays: markedAbsentDays + markedLeaveDays,
+    earlyHalfDays,
     deduction,
     surchargeAmount,
     absenceAmount,

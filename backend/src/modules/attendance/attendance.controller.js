@@ -28,14 +28,31 @@ function extractPhoto(req) {
   return req.body.photo || null;
 }
 
+// What the phone says about itself (2026-12-11), all optional — an older app
+// sends none of it. Multipart bodies carry strings, so booleans and numbers
+// are read from either form. attendance.validation.js has already checked them.
+function extractDeviceMeta(body) {
+  const asBoolean = (value) => (value === true || value === "true" ? true : value === false || value === "false" ? false : undefined);
+  const asInteger = (value) => (value === undefined || value === "" || value === null ? undefined : Number.parseInt(value, 10));
+
+  return {
+    deviceId: typeof body.deviceId === "string" ? body.deviceId.slice(0, 120) : undefined,
+    deviceTime: body.deviceTime || undefined,
+    mocked: asBoolean(body.mocked),
+    faceCount: asInteger(body.faceCount),
+    lateReason: typeof body.lateReason === "string" ? body.lateReason.slice(0, 500) : undefined,
+    earlyReason: typeof body.earlyReason === "string" ? body.earlyReason.slice(0, 500) : undefined,
+  };
+}
+
 export const checkIn = asyncWrapper(async (req, res) => {
-  const attendance = await checkInEmployee(req.user, req.body.coords, extractPhoto(req));
+  const attendance = await checkInEmployee(req.user, req.body.coords, extractPhoto(req), extractDeviceMeta(req.body));
 
   res.status(201).json(new ApiResponse(201, attendance, "Checked in successfully"));
 });
 
 export const checkOut = asyncWrapper(async (req, res) => {
-  const attendance = await checkOutEmployee(req.user, req.body.coords, extractPhoto(req));
+  const attendance = await checkOutEmployee(req.user, req.body.coords, extractPhoto(req), extractDeviceMeta(req.body));
 
   res.status(200).json(new ApiResponse(200, attendance, "Checked out successfully"));
 });

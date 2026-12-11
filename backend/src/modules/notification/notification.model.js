@@ -28,6 +28,12 @@ const NOTIFICATION_TYPES = [
   "attendance_break_in",
   "attendance_break_out",
   "attendance_check_out",
+  // 2026-12-11 — owner's attendance rules: a RED late (after 10:05) goes to
+  // the admins with its reason; an early check-out reason too. The employee
+  // hears back when the admin decides.
+  "attendance_late",
+  "attendance_early_checkout",
+  "attendance_decision",
   // 2026-12-03 — late location fixes would change a shift's hours, but that
   // month's payroll is already approved: to admins, with the difference.
   "attendance_late_hours",
