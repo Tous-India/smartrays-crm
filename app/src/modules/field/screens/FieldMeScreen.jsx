@@ -25,7 +25,7 @@ import { colors, spacing } from "../../../theme";
  * confirmations on/off, the setup check, and log out (which asks once, so a
  * stray tap does not sign anyone out in the field).
  */
-function FieldMeScreen({ navigation }) {
+function FieldMeScreen({ navigation, route }) {
   const user = useSessionStore((state) => state.user);
   const { permissions } = useMyPermissions();
   const canClaim = permissions !== null && can(permissions, "expenses", "create");
@@ -84,7 +84,7 @@ function FieldMeScreen({ navigation }) {
 
   return (
     <Screen testID="field-me-screen">
-      <FieldHeader icon="person" title={t("Me")} color="#546e7a" onBack={() => navigation.goBack()} />
+      <FieldHeader icon="person" title={t("Me")} color="#546e7a" onBack={route?.params?.asTab ? undefined : () => navigation.goBack()} />
 
       <View style={styles.who}>
         <Ionicons name="person-circle" size={56} color={colors.brandNavy} />

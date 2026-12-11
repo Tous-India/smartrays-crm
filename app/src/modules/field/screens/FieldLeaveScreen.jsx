@@ -82,7 +82,7 @@ function monthGrid(month) {
   return cells;
 }
 
-function FieldLeaveScreen({ navigation }) {
+function FieldLeaveScreen({ navigation, route }) {
   const isOnline = useIsOnline();
   const leaves = useServerData(async () => (await listMyLeaves()).data.data, { initialData: [] });
   const balance = useServerData(async () => (await getLeaveBalance()).data.data);
@@ -186,7 +186,7 @@ function FieldLeaveScreen({ navigation }) {
         balance.refetch();
       }}
       refreshing={leaves.isRefreshing} scrollRef={scrollRef} testID="field-leave-screen">
-      <FieldHeader icon="calendar" title={t("Leave")} color="#e8710a" onBack={() => navigation.goBack()} />
+      <FieldHeader icon="calendar" title={t("Leave")} color="#e8710a" onBack={route?.params?.asTab ? undefined : () => navigation.goBack()} />
 
       <LeaveBalanceExtras balance={balance.data} large style={styles.balance} />
 

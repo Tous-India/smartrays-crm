@@ -4,6 +4,9 @@ import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import BigTile from "../components/BigTile";
+import HomeKpis from "../../home/components/HomeKpis";
+import useScreenEdges from "../../../components/useScreenEdges";
+import useMyPermissions from "../../../hooks/useMyPermissions";
 import useMyAttendance from "../../attendance/hooks/useMyAttendance";
 import useIsOnline from "../../../hooks/useIsOnline";
 import useServerData from "../../../hooks/useServerData";
@@ -33,6 +36,12 @@ import { colors, spacing } from "../../../theme";
  *
  * Tracking starts and stops here exactly as on the manager's Home
  * (useTrackingLifecycle), so nothing about the shift rules changes.
+ *
+ * 2026-12-11 (redesign B1): this is the first tab of the field app's tab
+ * bar (EmployeeNavigator FieldTabs), under the logo header with the bell.
+ * Between the strip and the tiles, the web dashboard's KPI tiles the person
+ * may see (a sales associate's new leads, an accountant's money in / out);
+ * none for most field staff, whose tiles stay as big as before.
  */
 function hoursAndMinutes(fromIso, toIso) {
   const ms = Math.max(0, new Date(toIso || Date.now()).getTime() - new Date(fromIso).getTime());
@@ -53,6 +62,9 @@ function FieldHomeScreen({ navigation }) {
   const { refetch: refetchJobs } = jobs;
   const { refetch: refetchNotifications } = notifications;
   const [, setTick] = useState(0);
+  const edges = useScreenEdges();
+  const { permissions } = useMyPermissions();
+  const kpiTargets = { leads: () => navigation.navigate(SCREENS.LEADS), money: () => navigation.navigate(SCREENS.MONEY) };
 
   useFocusEffect(
     useCallback(() => {
@@ -81,7 +93,7 @@ function FieldHomeScreen({ navigation }) {
   const checkedIn = Boolean(openRecord);
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]} testID="field-home-screen">
+    <SafeAreaView style={styles.screen} edges={edges} testID="field-home-screen">
       <StatusStrip
         isLoading={isLoading}
         isOnline={isOnline}
@@ -96,6 +108,8 @@ function FieldHomeScreen({ navigation }) {
           }
         }}
       />
+
+      <HomeKpis permissions={permissions} targets={kpiTargets} testID="field-home-kpis" />
 
       <View style={styles.grid}>
         <View style={styles.row}>

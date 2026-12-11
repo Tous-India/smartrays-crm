@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text } from "react-native";
+import Config from "react-native-config";
 import { useFocusEffect } from "@react-navigation/native";
 import Screen from "../../../components/Screen";
 import TodayShiftCard from "../../attendance/components/TodayShiftCard";
@@ -10,8 +11,8 @@ import useRefetchOnSync from "../../../hooks/useRefetchOnSync";
 import TodayGlanceCard from "../../live/components/TodayGlanceCard";
 import LiveMapTile from "../../live/components/LiveMapTile";
 import WorkShortcuts from "../components/WorkShortcuts";
-import NotificationBell from "../../notifications/components/NotificationBell";
-import { listNotifications } from "../../notifications/api/notificationApi";
+import HomeKpis from "../components/HomeKpis";
+import Button from "../../../components/Button";
 import useLiveMeta from "../../live/hooks/useLiveMeta";
 import { getMyLiveStatus, getTeamLiveStatus } from "../../live/api/liveApi";
 import useMyAttendance from "../../attendance/hooks/useMyAttendance";
@@ -42,7 +43,17 @@ import { t } from "../../../i18n";
  * An admin (2026-12-10) does not check in and is not tracked: no shift card,
  * no "my status", the tracking engine kept stopped — and in their place a
  * big "Open Live Map" tile. Managers and employees are unchanged.
+ *
+ * 2026-12-11 (redesign B1): the web dashboard's KPI tiles under the first
+ * card (HomeKpis — money, new leads, open complaints, staff checked in, by
+ * permission; a tap opens the screen). The bell moved to the logo header
+ * every tab shares (TabHeader). The admin also gets "Open in CRM" under the
+ * live map tile — the web's live map, for the bigger screen.
  */
+export function webLiveMapUrl() {
+  return Config.WEB_APP_URL ? `${Config.WEB_APP_URL.replace(/\/+$/, "")}/attendance?tab=live-map` : null;
+}
+
 function HomeScreen({ navigation }) {
   const user = useSessionStore((state) => state.user);
   const isOnline = useIsOnline();
@@ -79,18 +90,12 @@ function HomeScreen({ navigation }) {
   const teamLive = useServerData(async () => (seesTeam ? (await getTeamLiveStatus()).data.data : null), { deps: [user?._id, seesTeam] });
   const { refetch: refetchTeamLive } = teamLive;
 
-  // The bell (2026-10-23): unread notifications, re-read on every return.
-  const notifications = useServerData(async () => (await listNotifications()).data.data, { initialData: [], deps: [user?._id] });
-  const { refetch: refetchNotifications } = notifications;
-  const unread = notifications.data.filter((notification) => !notification.isRead).length;
-
   useFocusEffect(
     useCallback(() => {
       refetch();
       refetchMyStatus();
       refetchTeamLive();
-      refetchNotifications();
-    }, [refetch, refetchMyStatus, refetchTeamLive, refetchNotifications])
+    }, [refetch, refetchMyStatus, refetchTeamLive])
   );
 
   function openLive(filter) {
@@ -103,8 +108,16 @@ function HomeScreen({ navigation }) {
     myComplaints.refetch();
     myStatus.refetch();
     teamLive.refetch();
-    notifications.refetch();
   }
+
+  // Where each KPI tile goes (all of them exist in the office app).
+  const kpiTargets = {
+    money: () => navigation.navigate(SCREENS.MONEY),
+    leads: () => navigation.navigate(SCREENS.LEADS),
+    complaints: () => navigation.navigate(SCREENS.SERVICES_TAB, { screen: SCREENS.COMPLAINTS, initial: false }),
+    staff: () => openLive(null),
+  };
+  const liveMapUrl = isAdmin ? webLiveMapUrl() : null;
 
   // The prominent disclosure (app-plan.md §4.1) comes before the first
   // check-in, once; after that the check-in goes straight to the camera.
@@ -135,14 +148,23 @@ function HomeScreen({ navigation }) {
 
   return (
     <Screen onRefresh={refreshAll} refreshing={servicesDue.isRefreshing} testID="home-screen">
-      <View style={styles.titleRow}>
-        <Text style={[typography.title, styles.title]}>{t("Hello, {name}", { name: user?.name })}</Text>
-        <NotificationBell unread={unread} onPress={() => navigation.navigate(SCREENS.NOTIFICATIONS)} />
-      </View>
+      <Text style={typography.title}>{t("Hello, {name}", { name: user?.name })}</Text>
       <Text style={[typography.subtitle, styles.subtitle]}>{t("Signed in as {role}", { role: roleLabel(user?.role) })}</Text>
 
       {isAdmin ? (
-        <LiveMapTile onOpen={() => openLive(null)} />
+        <>
+          <LiveMapTile onOpen={() => openLive(null)} />
+          {liveMapUrl ? (
+            <Button
+              title={t("Open in CRM")}
+              icon="open-outline"
+              variant="secondary"
+              onPress={() => Linking.openURL(liveMapUrl)}
+              style={styles.crmLink}
+              testID="home-live-map-web"
+            />
+          ) : null}
+        </>
       ) : (
         <TodayShiftCard
           openRecord={attendance.openRecord}
@@ -164,6 +186,8 @@ function HomeScreen({ navigation }) {
           onCheckTracking={() => navigation.navigate(SCREENS.TRACKING_DISCLOSURE, { afterwards: "back" })}
         />
       ) : null}
+
+      <HomeKpis permissions={permissions} targets={kpiTargets} live={seesTeam ? teamLive : null} />
 
       {seesTeam ? (
         <TodayGlanceCard live={teamLive} onOpen={openLive} />
@@ -190,9 +214,8 @@ function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  title: { flex: 1 },
   subtitle: { marginTop: spacing.xs, marginBottom: spacing.xl },
+  crmLink: { marginTop: -spacing.sm, marginBottom: spacing.lg },
 });
 
 export default HomeScreen;

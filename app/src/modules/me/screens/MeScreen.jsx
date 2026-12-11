@@ -82,6 +82,14 @@ function MeScreen({ navigation }) {
         onPress={() => navigation.navigate(SCREENS.ATTENDANCE_HISTORY)}
         testID="me-attendance-history"
       />
+      {/* 2026-12-11 (redesign B1): Leave is no longer a tab of its own in the office app — it opens from here. */}
+      <LinkRow
+        icon="calendar-outline"
+        title={t("My leave")}
+        subtitle={t("Your balance and requests")}
+        onPress={() => navigation.navigate(SCREENS.LEAVE, { fromMe: true })}
+        testID="me-leave"
+      />
       {hasPayslips ? (
         <LinkRow
           icon="document-text-outline"

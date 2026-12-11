@@ -41,4 +41,21 @@ export const typography = {
     fontWeight: "600",
     color: colors.textOnBrand,
   },
+  // 2026-12-11 (redesign B1): a section heading inside a screen, the number
+  // on a KPI card, and the small line under it.
+  heading: {
+    fontSize: 19,
+    fontWeight: "700",
+    color: colors.textPrimary,
+  },
+  kpi: {
+    fontSize: 26,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+  },
+  caption: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
 };

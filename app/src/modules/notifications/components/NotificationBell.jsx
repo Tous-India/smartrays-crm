@@ -27,7 +27,7 @@ function NotificationBell({ unread, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  bell: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  bell: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   badge: {
     position: "absolute",
     top: 4,

@@ -67,3 +67,31 @@ test("manager: the shift card with Check In and tracking as before; no live map 
   expect(screen.queryByTestId("home-live-map-tile")).toBeNull();
   expect(useTrackingLifecycle).toHaveBeenCalledWith(expect.objectContaining({ enabled: true }));
 });
+
+// 2026-12-11 (redesign B1): the web's KPI tiles on Home, the web live map
+// one tap away for the admin, and the bell moved to the shared tab header.
+test("admin: 'Open in CRM' opens the web's live map; still no Check In", async () => {
+  const { Linking } = require("react-native");
+  const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  useSessionStore.setState({ user: { _id: "a1", name: "Arjun", role: "admin" } });
+  const screen = await render(<HomeScreen navigation={navigation} />);
+
+  await waitFor(() => expect(screen.getByTestId("home-live-map-web")).toBeTruthy());
+  expect(screen.queryByTestId("shift-check-in")).toBeNull();
+  await fireEvent.press(screen.getByTestId("home-live-map-web"));
+  expect(openURL).toHaveBeenCalledWith("https://web.test/attendance?tab=live-map");
+  openURL.mockRestore();
+}, 20000);
+
+test("the staff checked-in KPI tile opens the live list; the bell is no longer drawn inside Home", async () => {
+  getTeamLiveStatus.mockReturnValue(ok({ people: [{ status: "moving" }, { status: "location_off" }, { status: "not_checked_in" }] }));
+  useSessionStore.setState({ user: { _id: "m1", name: "Neha", role: "manager" } });
+  const screen = await render(<HomeScreen navigation={navigation} />);
+
+  await waitFor(() => expect(screen.getByTestId("kpi-staff-checked-in-value").props.children).toBe("2 / 3"));
+  expect(screen.queryByTestId("notification-bell")).toBeNull();
+  expect(screen.queryByTestId("home-live-map-web")).toBeNull();
+
+  await fireEvent.press(screen.getByTestId("kpi-staff-checked-in"));
+  expect(navigation.navigate).toHaveBeenCalledWith(SCREENS.TEAM_TAB, expect.objectContaining({ screen: SCREENS.TEAM }));
+}, 20000);

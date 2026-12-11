@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
-import ErrorBanner from "./ErrorBanner";
-import LinkText from "./LinkText";
+import ErrorState from "./ErrorState";
+import EmptyState from "./EmptyState";
+import { View } from "react-native";
 import {
   AttendanceSkeletonRow,
   GenericSkeletonRow,
@@ -9,8 +9,6 @@ import {
   TeamSkeletonRow,
 } from "./Skeleton";
 import { messageFromError } from "../utils/apiError.utils";
-import { spacing, typography } from "../theme";
-import { t } from "../i18n";
 
 /**
  * The three states every list screen has before it has rows (the rule for
@@ -25,6 +23,10 @@ import { t } from "../i18n";
  * `skeleton` picks the shape ("service", "leave", "attendance", "team", or
  * the generic two-line card) and `skeletonCount` how many — a screen never
  * writes a loader of its own, which is what keeps them all consistent.
+ *
+ * 2026-12-11 (redesign B1): the error and empty states are the shared
+ * ErrorState (a big "Try again" button) and EmptyState (a picture and the
+ * words); `emptyIcon` picks the picture.
  */
 const SHAPES = {
   service: ServiceSkeletonRow,
@@ -34,7 +36,7 @@ const SHAPES = {
   generic: GenericSkeletonRow,
 };
 
-function ListState({ isLoading, error, isEmpty, emptyText, onRetry, skeleton = "generic", skeletonCount = 3, testID = "list-state" }) {
+function ListState({ isLoading, error, isEmpty, emptyText, emptyIcon, onRetry, skeleton = "generic", skeletonCount = 3, testID = "list-state" }) {
   if (isLoading) {
     const Row = SHAPES[skeleton] || SHAPES.generic;
 
@@ -49,27 +51,21 @@ function ListState({ isLoading, error, isEmpty, emptyText, onRetry, skeleton = "
 
   if (error) {
     return (
-      <View testID={`${testID}-error`}>
-        <ErrorBanner message={messageFromError(error)} testID={`${testID}-error-message`} />
-        {onRetry ? <LinkText title={t("Try again")} onPress={onRetry} testID={`${testID}-retry`} /> : null}
-      </View>
+      <ErrorState
+        message={messageFromError(error)}
+        onRetry={onRetry}
+        testID={`${testID}-error`}
+        messageTestID={`${testID}-error-message`}
+        retryTestID={`${testID}-retry`}
+      />
     );
   }
 
   if (isEmpty) {
-    return (
-      <View style={styles.block} testID={`${testID}-empty`}>
-        <Text style={styles.emptyText}>{emptyText}</Text>
-      </View>
-    );
+    return <EmptyState icon={emptyIcon} text={emptyText} testID={`${testID}-empty`} />;
   }
 
   return null;
 }
-
-const styles = StyleSheet.create({
-  block: { paddingVertical: spacing.xxl, alignItems: "center" },
-  emptyText: { ...typography.subtitle, textAlign: "center" },
-});
 
 export default ListState;

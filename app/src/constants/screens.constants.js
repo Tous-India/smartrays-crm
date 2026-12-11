@@ -79,6 +79,21 @@ export const SCREENS = {
   SITE_SURVEY: "SiteSurvey",
   // New complaint from the staff side (2026-12-11): admin and the Service department.
   NEW_COMPLAINT: "NewComplaint",
+  // Bottom tabs per role (2026-12-11, redesign B1). Office app: Sales and
+  // Money tabs, each a short list (hub) of the screens the person may open.
+  SALES_TAB: "SalesTab",
+  SALES_HUB: "SalesHub",
+  MONEY_TAB: "MoneyTab",
+  MONEY_HUB: "MoneyHub",
+  // Field app: FIELD_HOME (the role stack's first screen) is now the tab bar;
+  // these are its tabs. The full-screen FIELD_LEAVE / FIELD_ME / MY_WORK /
+  // LEADS stay in the stack, so every tile and notification still lands.
+  FIELD_HOME_TAB: "FieldHomeTab",
+  FIELD_LEAVE_TAB: "FieldLeaveTab",
+  FIELD_ME_TAB: "FieldMeTab",
+  FIELD_WORK_TAB: "FieldWorkTab",
+  LEADS_TAB: "LeadsTab",
+  FIELD_MONEY_TAB: "FieldMoneyTab",
 };
 
 /** What the capture screen is for — its `mode` route param. */

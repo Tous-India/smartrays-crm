@@ -349,3 +349,30 @@ describe("Field leave — type, short leave, comp-off, long leave", () => {
     });
   }, 20000);
 });
+
+// 2026-12-11 (redesign B1): Leave and My Work are also tabs — there the tab
+// bar is the way out, so no back arrow; opened from a Home tile, it is back.
+test("as a tab, My Work and Leave have no back arrow; from a tile they do", async () => {
+  listMyLeaves.mockReturnValue(ok([]));
+  const work = await render(<MyWorkScreen navigation={navigation} route={{ params: { asTab: true } }} />);
+  await waitFor(() => expect(work.getByText("My Work")).toBeTruthy());
+  expect(work.queryByTestId("field-back")).toBeNull();
+
+  const leave = await render(<FieldLeaveScreen navigation={navigation} route={{ params: { asTab: true } }} />);
+  expect(leave.queryByTestId("field-back")).toBeNull();
+
+  const fromTile = await render(<FieldLeaveScreen navigation={navigation} />);
+  await fireEvent.press(fromTile.getByTestId("field-back"));
+  expect(navigation.goBack).toHaveBeenCalled();
+});
+
+test("Home: a sales associate sees the new-leads KPI tile over the four tiles; it opens Leads", async () => {
+  useSessionStore.setState({ user: { _id: "s1", name: "Asha", role: "sales_associate" } });
+  apiClient.get.mockImplementation((path) => (String(path).includes("permissions") ? ok({ role: "sales_associate", permissions: { leads: { view: true } } }) : ok([])));
+  const screen = await render(<FieldHomeScreen navigation={navigation} />);
+
+  await waitFor(() => expect(screen.getByTestId("kpi-new-leads-value").props.children).toBe("0"));
+  expect(screen.getByTestId("tile-check-in")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("kpi-new-leads"));
+  expect(navigation.navigate).toHaveBeenCalledWith("Leads");
+});

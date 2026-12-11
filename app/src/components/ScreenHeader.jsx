@@ -29,7 +29,8 @@ function ScreenHeader({ title, subtitle, onBack, right }) {
 const styles = StyleSheet.create({
   wrap: { marginBottom: spacing.lg },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  back: { width: 40, height: 40, alignItems: "center", justifyContent: "center", marginLeft: -spacing.sm },
+  // 48dp (redesign B1): the tap minimum, even for the back arrow.
+  back: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginLeft: -spacing.sm },
   title: { flex: 1 },
   subtitle: { marginTop: spacing.xs },
 });
