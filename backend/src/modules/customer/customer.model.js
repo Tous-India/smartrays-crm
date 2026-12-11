@@ -154,9 +154,28 @@ const customerSchema = new mongoose.Schema(
       trim: true,
       default: null,
     },
+    // Hidden from the forms and views since 2026-12-11 (owner) — the stored
+    // value stays exactly as it is; nothing reads or writes it any more
+    // except the (unchanged) API.
     panelWarrantyExpiry: {
       type: Date,
       default: null,
+    },
+    // The installed system and its warranty (owner, 2026-12-11). Optional,
+    // NO defaults: existing customers simply don't have them until someone
+    // fills them in on the edit form. The warranty END is never stored — it
+    // is always commissioningDate + systemWarrantyYears, computed where it
+    // is shown (web) and where it is reminded (amc/amcReminders.service.js).
+    systemDescription: {
+      type: String,
+      trim: true,
+      default: undefined,
+    },
+    systemWarrantyYears: {
+      type: Number,
+      min: 0,
+      max: 50,
+      default: undefined,
     },
     inverterWarrantyExpiry: {
       type: Date,

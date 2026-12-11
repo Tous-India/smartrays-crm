@@ -4,6 +4,7 @@ import { env } from "./src/config/env.js";
 import { registerPayrollCron } from "./src/cron/payrollCron.js";
 import { registerLeadFollowUpReminderCron } from "./src/cron/leadFollowUpReminderCron.js";
 import { registerAttendancePhotoCleanupCron } from "./src/cron/attendancePhotoCleanupCron.js";
+import { registerAmcReminderCron } from "./src/cron/amcReminderCron.js";
 import { reconcileRoleTemplatesOnBoot } from "./src/modules/permission/permission.service.js";
 
 async function startServer() {
@@ -41,6 +42,7 @@ async function startServer() {
     registerPayrollCron();
     registerLeadFollowUpReminderCron();
     registerAttendancePhotoCleanupCron();
+    registerAmcReminderCron();
   }
 
   app.listen(env.port, () => {

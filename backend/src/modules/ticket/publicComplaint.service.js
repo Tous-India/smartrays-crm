@@ -223,6 +223,8 @@ export async function submitPublicForm(body, files = []) {
     customerId: customer?._id ?? null,
     category: "other",
     source: "complaint_link",
+    // The customer filled the public form themselves (2026-12-11).
+    complaintSource: "customer_filled",
     number,
     callbackTime: form.callbackTime,
     contactName: form.name,

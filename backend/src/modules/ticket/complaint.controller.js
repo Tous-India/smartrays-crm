@@ -11,6 +11,7 @@ import {
   listCustomerOptions,
   linkComplaintCustomer,
   saveComplaintContact,
+  createStaffComplaint,
 } from "./complaint.service.js";
 
 export const list = asyncWrapper(async (req, res) => {
@@ -71,4 +72,10 @@ export const saveContact = asyncWrapper(async (req, res) => {
   const complaint = await saveComplaintContact(req.params.id, req.user);
 
   res.status(200).json(new ApiResponse(200, complaint, "Number saved as a contact"));
+});
+
+export const create = asyncWrapper(async (req, res) => {
+  const complaint = await createStaffComplaint(req.body, req.user);
+
+  res.status(201).json(new ApiResponse(201, complaint, "Complaint added"));
 });

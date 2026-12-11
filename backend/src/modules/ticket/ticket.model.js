@@ -9,6 +9,9 @@ const TICKET_CATEGORIES = ["new_project", "existing_client_query", "other", "sal
 // the per-customer link it replaced (2026-10-23); it is the same idea.
 const TICKET_SOURCES = ["internal", "portal", "complaint_link"];
 const CALLBACK_TIMES = ["morning", "afternoon", "evening", "anytime"];
+// Complaint source (2026-12-11): Online / Manual / Customer call / Customer
+// filled / Self observed.
+const COMPLAINT_INTAKE_SOURCES = ["online", "manual", "customer_call", "customer_filled", "self_observed"];
 // Complaint steps (2026-10-23): "open" is Received (nobody assigned yet);
 // an assigner hands it out ("assigned"); the technician moves it through
 // "on_the_way" and "working" to "resolved". The first four statuses are the
@@ -160,6 +163,16 @@ const ticketSchema = new mongoose.Schema(
       enum: [...CALLBACK_TIMES, null],
       default: null,
     },
+    // How the complaint reached us (owner, 2026-12-11) — NOT the same as
+    // `source` above (which only marks a ticket as a complaint). Set by the
+    // staff "New complaint" form, and "customer_filled" for the public form.
+    // Optional with no default: older complaints have none and show "—";
+    // never backfilled.
+    complaintSource: {
+      type: String,
+      enum: COMPLAINT_INTAKE_SOURCES,
+      default: undefined,
+    },
     // Who raised it through the link and on which number to call back — both
     // optional (2026-10-23): a company has several contacts, and the person
     // complaining may not be the one on file.
@@ -295,4 +308,5 @@ export {
   TICKET_SOURCES,
   CALLBACK_TIMES,
   REMINDER_KINDS,
+  COMPLAINT_INTAKE_SOURCES,
 };

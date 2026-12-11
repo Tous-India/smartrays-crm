@@ -128,6 +128,10 @@ export async function createCustomer(payload, requestingUser) {
     workmanshipWarrantyExpiry: payload.workmanshipWarrantyExpiry || null,
     netMeteringStatus: payload.netMeteringStatus || "not_applied",
     subsidyClaimStatus: payload.subsidyClaimStatus || "not_applicable",
+    // Optional (2026-12-11): left out entirely when not given, so no empty
+    // value is written for them.
+    systemDescription: payload.systemDescription || undefined,
+    systemWarrantyYears: payload.systemWarrantyYears ?? undefined,
   });
 
   await recordActivity(customer._id, "created", "Customer created", requestingUser._id);
@@ -234,6 +238,8 @@ const CUSTOMER_UPDATABLE_FIELDS = [
   "workmanshipWarrantyExpiry",
   "netMeteringStatus",
   "subsidyClaimStatus",
+  "systemDescription",
+  "systemWarrantyYears",
 ];
 
 /**

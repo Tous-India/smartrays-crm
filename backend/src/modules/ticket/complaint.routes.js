@@ -4,7 +4,7 @@ import ApiError from "../../utils/ApiError.js";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorize } from "../../middlewares/authorize.middleware.js";
-import { list, assignees, detail, assign, changeStatus, addPhoto, sendBack, customerOptions, linkCustomer, saveContact } from "./complaint.controller.js";
+import { list, create, assignees, detail, assign, changeStatus, addPhoto, sendBack, customerOptions, linkCustomer, saveContact } from "./complaint.controller.js";
 import { PHOTO_LIMITS } from "./publicComplaint.service.js";
 
 /**
@@ -29,6 +29,9 @@ function receivePhoto(req, res, next) {
 }
 
 complaintRouter.get("/", authenticate, list);
+// New complaint (2026-12-11) — admin or the Service department, checked in
+// complaint.service.js#createStaffComplaint.
+complaintRouter.post("/", authenticate, idempotency, create);
 // Registered before "/:id" so the path is never read as a complaint id.
 complaintRouter.get("/assignees", authenticate, authorize("complaints", "assign"), assignees);
 complaintRouter.get("/customer-options", authenticate, customerOptions);

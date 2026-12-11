@@ -6,7 +6,8 @@ import { createNotification } from "../notification/notification.service.js";
 import Customer from "../customer/customer.model.js";
 import Contact from "../customer/contact.model.js";
 import User from "../user/user.model.js";
-import Ticket, { COMPLAINT_PRIORITIES } from "./ticket.model.js";
+import Ticket, { COMPLAINT_PRIORITIES, COMPLAINT_INTAKE_SOURCES, CALLBACK_TIMES } from "./ticket.model.js";
+import { nextTicketNumber } from "./ticketCounter.model.js";
 import { findComplaintAssigners, normalizeIndianMobile } from "./complaintPeople.js";
 import { checkPhotos } from "./publicComplaint.service.js";
 import { kickComplaintChecks } from "./ticketEscalation.service.js";
@@ -108,10 +109,14 @@ async function workableComplaint(id, user) {
  * those who see all (unassigned first, then newest), otherwise "My
  * complaints": only what is assigned to the caller.
  */
-export async function listComplaints({ filter } = {}, user) {
+export async function listComplaints({ filter, source } = {}, user) {
   kickComplaintChecks();
 
   const query = { ...COMPLAINT, ...(LIST_FILTERS[filter] || {}) };
+  // ?source= (2026-12-11): one of the complaint sources, or "none" for the
+  // older complaints that have no source.
+  if (COMPLAINT_INTAKE_SOURCES.includes(source)) query.complaintSource = source;
+  else if (source === "none") query.complaintSource = { $exists: false };
   if (!canSeeAll(user)) query.assignedToId = user._id;
 
   const tickets = await Ticket.find(query).sort({ createdAt: -1 }).lean();
@@ -138,6 +143,7 @@ export async function listComplaints({ filter } = {}, user) {
     assigneeName: ticket.assignedToId ? userNames.get(String(ticket.assignedToId)) ?? null : null,
     visitDate: ticket.visitDate ?? null,
     callbackTime: ticket.callbackTime ?? null,
+    complaintSource: ticket.complaintSource ?? null,
     createdAt: ticket.createdAt,
     updatedAt: ticket.updatedAt,
   }));
@@ -190,6 +196,7 @@ export async function getComplaintDetail(id, user) {
     location: ticket.location?.lat !== undefined ? ticket.location : null,
     description: descriptionOf(ticket),
     callbackTime: ticket.callbackTime ?? null,
+    complaintSource: ticket.complaintSource ?? null,
     matchedCustomer: customer
       ? {
           _id: customer._id,
@@ -257,7 +264,8 @@ async function numberIsNew(customer, phone) {
 
 /** GET /complaints/customer-options?search= — assigners finding the right customer. */
 export async function listCustomerOptions({ search } = {}, user) {
-  if (!canAssign(user)) throw new ApiError(403, "You do not have permission to link complaints to customers");
+  // Also whoever may add a complaint (2026-12-11), to pick its customer.
+  if (!canAssign(user) && !canCreateComplaint(user)) throw new ApiError(403, "You do not have permission to link complaints to customers");
   const text = typeof search === "string" ? search.trim() : "";
   if (text.length < 2) return [];
   return Customer.find({ companyName: new RegExp(escapeRegex(text), "i") }).select("_id companyName").sort({ companyName: 1 }).limit(10).lean();
@@ -409,4 +417,94 @@ export async function sendComplaintBack(id, { reason } = {}, user) {
   await notifyAssigners(ticket, "complaint_sent_back", `${user.name} sent back complaint ${ticket.number}: ${shortText(text, 120)}`, user._id);
 
   return { _id: ticket._id, number: ticket.number, status: ticket.status };
+}
+
+// --- New complaint from the staff side (owner, 2026-12-11) -----------------
+
+const SOURCE_LABELS = {
+  online: "Online",
+  manual: "Manual",
+  customer_call: "Customer call",
+  customer_filled: "Customer filled",
+  self_observed: "Self observed",
+};
+const NEW_COMPLAINT_LIMITS = { description: { min: 5, max: 2000 }, name: 120, phone: 20, address: 500 };
+
+/** Admin, or anyone in the Service department. */
+export function canCreateComplaint(user) {
+  return Boolean(user) && (user.role === "admin" || user.department === "service");
+}
+
+const trimmed = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * POST /complaints — a complaint raised by staff, with how it reached us.
+ * It joins the same list and the same assign → visit → resolve flow as one
+ * from the public form (it is a Ticket with source "complaint_link" too).
+ */
+export async function createStaffComplaint(body = {}, user) {
+  if (!canCreateComplaint(user)) throw new ApiError(403, "Only an admin or the Service department can add a complaint");
+
+  const complaintSource = body.complaintSource;
+  if (!COMPLAINT_INTAKE_SOURCES.includes(complaintSource)) {
+    throw new ApiError(400, "Please choose the source: Online, Manual, Customer call, Customer filled or Self observed.");
+  }
+
+  const description = trimmed(body.description);
+  if (description.length < NEW_COMPLAINT_LIMITS.description.min) throw new ApiError(400, "Please describe the problem.");
+  if (description.length > NEW_COMPLAINT_LIMITS.description.max) {
+    throw new ApiError(400, `Please keep the description under ${NEW_COMPLAINT_LIMITS.description.max} characters.`);
+  }
+
+  let customer = null;
+  if (body.customerId) {
+    if (!mongoose.isValidObjectId(body.customerId)) throw new ApiError(400, "Please choose a customer from the list.");
+    customer = await Customer.findById(body.customerId).select("_id companyName siteAddress").lean();
+    if (!customer) throw new ApiError(400, "Please choose a customer from the list.");
+  }
+
+  const contactName = trimmed(body.contactName);
+  const contactPhone = trimmed(body.contactPhone);
+  const companyName = trimmed(body.companyName);
+  const address = trimmed(body.address);
+  if (!customer && !companyName && !contactName) throw new ApiError(400, "Please choose the customer, or type a name.");
+  if (contactName.length > NEW_COMPLAINT_LIMITS.name || companyName.length > NEW_COMPLAINT_LIMITS.name) {
+    throw new ApiError(400, `Please keep names under ${NEW_COMPLAINT_LIMITS.name} characters.`);
+  }
+  if (contactPhone && (contactPhone.length > NEW_COMPLAINT_LIMITS.phone || contactPhone.replace(/\D/g, "").length < 7)) {
+    throw new ApiError(400, "Please enter a valid phone number.");
+  }
+  if (address.length > NEW_COMPLAINT_LIMITS.address) {
+    throw new ApiError(400, `Please keep the address under ${NEW_COMPLAINT_LIMITS.address} characters.`);
+  }
+  const callbackTime = body.callbackTime || null;
+  if (callbackTime && !CALLBACK_TIMES.includes(callbackTime)) throw new ApiError(400, "Please choose a time from the list.");
+
+  const number = await nextTicketNumber();
+  const ticket = await Ticket.create({
+    subject: shortText(description, 60),
+    customerId: customer?._id ?? null,
+    category: "other",
+    source: "complaint_link",
+    complaintSource,
+    number,
+    callbackTime,
+    contactName: contactName || null,
+    contactPhone: contactPhone || null,
+    companyName: customer ? null : companyName || null,
+    address: address || customer?.siteAddress || null,
+    unassignedSince: new Date(),
+    history: [{ type: "comment", authorId: user._id, comment: description }],
+  });
+
+  const who = customer?.companyName || companyName || contactName;
+  await notifyAssigners(
+    ticket,
+    "complaint_new",
+    `New complaint ${number} from ${who} (${SOURCE_LABELS[complaintSource]}, added by ${user.name}): ${shortText(description, 60)}`,
+    user._id
+  );
+  kickComplaintChecks();
+
+  return { _id: ticket._id, number, complaintSource };
 }
