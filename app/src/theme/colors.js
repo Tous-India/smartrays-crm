@@ -33,4 +33,10 @@ export const colors = {
 
   disabled: "#94a3b8",
   disabledBg: "#e2e8f0",
+
+  // 2026-12-11 (redesign B1): the CRM's soft navy tint (web tokens navy 50 /
+  // 100) behind icons and the selected tab, and its ink 200 card outline.
+  navyTint: "#eef3fb",
+  navyTintStrong: "#dbe5f5",
+  cardBorder: "#e4e9f0",
 };

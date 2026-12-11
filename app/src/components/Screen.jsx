@@ -1,6 +1,7 @@
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useIsOnline from "../hooks/useIsOnline";
+import useScreenEdges from "./useScreenEdges";
 import { colors, spacing, typography } from "../theme";
 import { t } from "../i18n";
 
@@ -13,6 +14,7 @@ import { t } from "../i18n";
  * same way; the screens still decide which of their buttons need the server.
  */
 function Screen({ children, centered = false, scroll = true, onRefresh, refreshing = false, scrollRef, testID }) {
+  const edges = useScreenEdges();
   const content = (
     <View style={[styles.content, centered && styles.centered]} testID={testID}>
       {children}
@@ -20,7 +22,7 @@ function Screen({ children, centered = false, scroll = true, onRefresh, refreshi
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.safeArea} edges={edges}>
       <OfflineBanner />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {scroll ? (
