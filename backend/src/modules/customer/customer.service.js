@@ -461,7 +461,7 @@ async function applyContractCreatedAutomation(customer, contract) {
 
 async function createProjectAndInvoiceForContract(customer, contract, projectType) {
   await Project.create({
-    name: `${customer.companyName} — ${contract.label || contract.type}`,
+    name: `${customer.companyName} — ${contract.label || CONTRACT_TYPE_WORDS[contract.type] || contract.type}`,
     customerId: customer._id,
     projectManagerId: customer.projectManagerId,
     teamMemberIds: [],
