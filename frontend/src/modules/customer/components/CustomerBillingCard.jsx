@@ -24,7 +24,9 @@ function CustomerBillingCard({ customer, onEdit }) {
       }
     >
       {/* Same responsive grid as the Site & Installation card (2026-09-19). */}
-      <Descriptions bordered column={{ xs: 1, sm: 2 }} size="small">
+      {/* Every breakpoint named (11 Dec 2026): AntD fills the ones left out
+          (md..xxl) with 3, which squeezed values into broken words at 1280 px. */}
+      <Descriptions bordered column={{ xs: 1, sm: 2, md: 2, lg: 2, xl: 2, xxl: 2 }} size="small">
         <Descriptions.Item label="Billing Type">
           {customer.billingType ? BILLING_TYPE_LABELS[customer.billingType] : "—"}
         </Descriptions.Item>

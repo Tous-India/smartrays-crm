@@ -49,7 +49,9 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
           "filled" (2026-12-07): a fixed span={2} overran the one-column
           layout, and the odd item count left the last row half full, both
           of which printed an AntD warning on every customer page. */}
-      <Descriptions bordered column={{ xs: 1, sm: 2 }} size="small">
+      {/* Every breakpoint named (11 Dec 2026): AntD fills the ones left out
+          (md..xxl) with 3, which squeezed values into broken words at 1280 px. */}
+      <Descriptions bordered column={{ xs: 1, sm: 2, md: 2, lg: 2, xl: 2, xxl: 2 }} size="small">
         <Descriptions.Item label="Client Type">
           {customer.clientType ? CLIENT_TYPE_LABELS[customer.clientType] : "—"}
         </Descriptions.Item>
