@@ -136,8 +136,13 @@ function MainTabs() {
   const keys = managerTabKeys(permissions);
   const meIsTab = keys.includes("me");
 
+  // The tab SET changes once, when the permissions arrive after sign-in.
+  // Changing the routes of a mounted tab navigator crashed react-native-screens
+  // on the emulator (2026-12-11, accountant: "addViewAt: failed to insert view
+  // ... at index 2", Money tab appeared late, then Me was tapped). A key per
+  // tab set rebuilds the navigator cleanly instead.
   return (
-    <Tab.Navigator screenLayout={tabScreenLayout} screenOptions={tabBarOptions({ icons: TAB_ICONS, insets, meRoute: meIsTab ? null : SCREENS.ME_TAB })}>
+    <Tab.Navigator key={keys.join("|")} screenLayout={tabScreenLayout} screenOptions={tabBarOptions({ icons: TAB_ICONS, insets, meRoute: meIsTab ? null : SCREENS.ME_TAB })}>
       <Tab.Screen name={SCREENS.HOME} component={HomeScreen} options={{ title: t("Home"), tabBarButtonTestID: "tab-home" }} />
       {keys.includes("sales") ? <Tab.Screen name={SCREENS.SALES_TAB} component={SalesTab} options={{ title: t("Sales"), tabBarButtonTestID: "tab-sales" }} /> : null}
       <Tab.Screen name={SCREENS.SERVICES_TAB} component={ServicesTab} options={{ title: t("Service"), tabBarButtonTestID: "tab-services" }} />

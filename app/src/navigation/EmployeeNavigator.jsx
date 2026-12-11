@@ -90,8 +90,13 @@ export function FieldTabs() {
   const insets = useSafeAreaInsets();
   const keys = fieldTabKeys(role, permissions);
 
+  // The tab SET changes once, when the permissions arrive after sign-in.
+  // Changing the routes of a mounted tab navigator crashed react-native-screens
+  // on the emulator (2026-12-11, accountant: "addViewAt: failed to insert view
+  // ... at index 2", Money tab appeared late, then Me was tapped). A key per
+  // tab set rebuilds the navigator cleanly instead.
   return (
-    <Tab.Navigator screenLayout={tabScreenLayout} screenOptions={tabBarOptions({ icons: TAB_ICONS, insets })}>
+    <Tab.Navigator key={keys.join("|")} screenLayout={tabScreenLayout} screenOptions={tabBarOptions({ icons: TAB_ICONS, insets })}>
       <Tab.Screen name={SCREENS.FIELD_HOME_TAB} component={FieldHomeScreen} options={{ title: t("Home"), tabBarButtonTestID: "tab-home" }} />
       {keys.includes("leads") ? (
         <Tab.Screen name={SCREENS.LEADS_TAB} component={LeadsScreen} initialParams={AS_TAB} options={{ title: t("Leads"), tabBarButtonTestID: "tab-leads" }} />
