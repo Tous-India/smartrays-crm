@@ -55,6 +55,7 @@ import AssignVisitScreen from "../modules/visits/screens/AssignVisitScreen";
 import HubScreen from "../modules/home/screens/HubScreen";
 import MyTeamScreen from "../modules/hr/screens/MyTeamScreen";
 import useMyPermissions from "../hooks/useMyPermissions";
+import TabsLoading from "../components/TabsLoading";
 import useSessionStore from "../store/sessionStore";
 import { fieldTabKeys } from "./tabs.config";
 import { tabBarOptions, tabScreenLayout } from "./tabBarOptions";
@@ -86,11 +87,14 @@ const AS_TAB = { asTab: true };
  */
 export function FieldTabs() {
   const role = useSessionStore((state) => state.user?.role);
-  const { permissions } = useMyPermissions();
+  const { permissions, error } = useMyPermissions();
   const insets = useSafeAreaInsets();
   const keys = fieldTabKeys(role, permissions);
 
-  // The tab SET changes once, when the permissions arrive after sign-in.
+  // Draw the bar once, with its final tabs (see the note below).
+  if (!permissions && !error) return <TabsLoading />;
+
+  // The tab SET used to change once, when the permissions arrived after sign-in.
   // Changing the routes of a mounted tab navigator crashed react-native-screens
   // on the emulator (2026-12-11, accountant: "addViewAt: failed to insert view
   // ... at index 2", Money tab appeared late, then Me was tapped). A key per

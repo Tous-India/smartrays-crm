@@ -21,6 +21,7 @@ import PersonDayScreen from "../modules/live/screens/PersonDayScreen";
 import HubScreen from "../modules/home/screens/HubScreen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useMyPermissions from "../hooks/useMyPermissions";
+import TabsLoading from "../components/TabsLoading";
 import { managerTabKeys } from "./tabs.config";
 import { HIDDEN_TAB, tabBarOptions, tabScreenLayout } from "./tabBarOptions";
 import { t } from "../i18n";
@@ -131,12 +132,15 @@ const TAB_ICONS = {
  * "My leave", a leave or expense notification, and the person button land.
  */
 function MainTabs() {
-  const { permissions } = useMyPermissions();
+  const { permissions, error } = useMyPermissions();
   const insets = useSafeAreaInsets();
   const keys = managerTabKeys(permissions);
   const meIsTab = keys.includes("me");
 
-  // The tab SET changes once, when the permissions arrive after sign-in.
+  // Draw the bar once, with its final tabs (see the note below).
+  if (!permissions && !error) return <TabsLoading />;
+
+  // The tab SET used to change once, when the permissions arrived after sign-in.
   // Changing the routes of a mounted tab navigator crashed react-native-screens
   // on the emulator (2026-12-11, accountant: "addViewAt: failed to insert view
   // ... at index 2", Money tab appeared late, then Me was tapped). A key per

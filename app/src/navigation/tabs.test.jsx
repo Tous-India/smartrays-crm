@@ -14,10 +14,11 @@ import useSessionStore from "../store/sessionStore";
  * the bell's count on every tab.
  */
 let mockPermissions = null;
+let mockPermissionsError = null;
 
 jest.mock("../hooks/useMyPermissions", () => {
   const actual = jest.requireActual("../hooks/useMyPermissions");
-  return { ...actual, __esModule: true, default: () => ({ permissions: mockPermissions }) };
+  return { ...actual, __esModule: true, default: () => ({ permissions: mockPermissions, error: mockPermissionsError }) };
 });
 jest.mock("../modules/notifications/api/notificationApi", () => ({ listNotifications: jest.fn() }));
 jest.mock("react-native-bootsplash", () => ({ hide: jest.fn(() => Promise.resolve()) }));
@@ -51,6 +52,7 @@ const MANAGER_NO_MONEY = { leads: { view: true }, customers: { view: true }, loc
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockPermissionsError = null;
   useUnreadStore.setState({ unread: 0 });
   listNotifications.mockResolvedValue({ data: { data: [{ _id: "n1", isRead: false }, { _id: "n2", isRead: false }, { _id: "n3", isRead: true }] } });
 });
@@ -96,6 +98,31 @@ describe("which tabs each role gets", () => {
     // 2026-12-11 (app parity B4): payroll is registered in the field app too (the accountant).
     expect(hubItems("fieldMoney", ADMIN).map((item) => item.key)).toEqual(["payments", "expenses", "money", "projects", "payroll"]);
     expect(hubItems("sales", MANAGER).map((item) => item.key)).toEqual(["leads", "customers"]);
+  });
+});
+
+// 2026-12-11 (emulator): the tab SET must not change once drawn — a late
+// Money tab crashed react-native-screens, and rebuilding the bar would drop a
+// screen a tapped notification had just opened. So: wait for the permissions.
+describe("the tab bar waits for the permissions", () => {
+  test.each([
+    ["office", () => <MainTabs />],
+    ["field", () => <FieldTabs />],
+  ])("%s tabs: a short loading screen until they arrive, never a tab bar that changes later", async (_kind, make) => {
+    mockPermissions = null;
+    useSessionStore.setState({ user: { _id: "u1", role: "accountant" } });
+    const screen = await render(<NavigationContainer>{make()}</NavigationContainer>);
+    expect(screen.getByTestId("tabs-loading")).toBeTruthy();
+    expect(screen.queryByTestId("tab-home")).toBeNull();
+  });
+
+  test("if the permissions cannot be loaded, the tabs still show (with what is always allowed)", async () => {
+    mockPermissions = null;
+    mockPermissionsError = new Error("offline");
+    useSessionStore.setState({ user: { _id: "u1", role: "employee" } });
+    const screen = await renderTabs(<FieldTabs />);
+    expect(screen.getByTestId("tab-home")).toBeTruthy();
+    expect(screen.queryByTestId("tabs-loading")).toBeNull();
   });
 });
 
