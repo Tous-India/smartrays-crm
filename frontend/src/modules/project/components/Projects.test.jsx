@@ -120,6 +120,7 @@ describe("Projects page", () => {
     renderAt("/projects", <ProjectsPage />, "/projects");
 
     const card = await screen.findByTestId("project-card-p-1");
+    expect(card.parentElement).toHaveClass("grid-cols-1");
     expect(card).toHaveTextContent("Sharma Farm · Hisar · 10 kW");
     expect(card).toHaveTextContent("₹1,08,900");
     expect(card).toHaveTextContent("₹48,900");
@@ -215,5 +216,17 @@ describe("Payments page", () => {
     await user.click(screen.getByRole("tab", { name: "Customer-wise" }));
     expect(await screen.findByTestId("customer-money-c-2")).toHaveTextContent("Earlier payments (before projects): ₹7,000 in 1");
     expect(screen.getByTestId("customer-money-c-1")).toHaveTextContent("Overdue");
+  });
+
+  it("keeps the project and customer cards inside a phone screen (long names cannot widen the column)", async () => {
+    const user = userEvent.setup();
+    useSessionStore.setState({ user: ACCOUNTANT });
+    renderAt("/payments", <PaymentsPage />, "/payments");
+
+    const projectCard = await screen.findByTestId("project-card-p-1");
+    expect(projectCard.parentElement).toHaveClass("grid-cols-1");
+
+    await user.click(screen.getByRole("tab", { name: "Customer-wise" }));
+    expect((await screen.findByTestId("customer-money-c-1")).parentElement).toHaveClass("grid-cols-1");
   });
 });
