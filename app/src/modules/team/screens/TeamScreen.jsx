@@ -9,6 +9,7 @@ import TeamLeaveSection from "../components/TeamLeaveSection";
 import TeamClaimsSection from "../components/TeamClaimsSection";
 import { listTeamExpenses } from "../../expenses/api/expenseApi";
 import TeamLiveSection from "../../live/components/TeamLiveSection";
+import HrLinks from "../../hr/components/HrLinks";
 import useLiveMeta from "../../live/hooks/useLiveMeta";
 import { getTeamLiveStatus } from "../../live/api/liveApi";
 import useTeamToday from "../hooks/useTeamToday";
@@ -116,6 +117,8 @@ function TeamScreen({ navigation, route }) {
   return (
     <Screen onRefresh={refetchAll} refreshing={refreshing} testID="team-screen">
       <ScreenHeader title={t("Team")} subtitle={t("Your direct reports")} />
+      {/* 2026-12-11 (app parity B5): attendance, people, leave, payroll — by permission. */}
+      {permissions ? <HrLinks permissions={permissions} onOpen={(screen) => navigation.navigate(screen)} /> : null}
 
       {permissions === null ? (
         <ListState isLoading={!permissionsError} error={permissionsError} testID="team-permissions" />

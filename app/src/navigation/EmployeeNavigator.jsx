@@ -32,6 +32,7 @@ import CustomerDetailScreen from "../modules/sales/screens/CustomerDetailScreen"
 import SiteSurveyScreen from "../modules/survey/screens/SiteSurveyScreen";
 import NewComplaintScreen from "../modules/complaints/screens/NewComplaintScreen";
 import HubScreen from "../modules/home/screens/HubScreen";
+import MyTeamScreen from "../modules/hr/screens/MyTeamScreen";
 import useMyPermissions from "../hooks/useMyPermissions";
 import useSessionStore from "../store/sessionStore";
 import { fieldTabKeys } from "./tabs.config";
@@ -149,6 +150,8 @@ function EmployeeNavigator() {
       {/* 2026-12-11: the site survey after a visit (My Work), and a new complaint (Service department, from Me). */}
       <Stack.Screen name={SCREENS.SITE_SURVEY} component={SiteSurveyScreen} />
       <Stack.Screen name={SCREENS.NEW_COMPLAINT} component={NewComplaintScreen} />
+      {/* 2026-12-11 (app parity B5): Me → My team. */}
+      <Stack.Screen name={SCREENS.MY_TEAM} component={MyTeamScreen} />
     </Stack.Navigator>
   );
 }

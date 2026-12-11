@@ -1,10 +1,10 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import AttendanceOfficeScreen, { recordDayKey } from "./screens/AttendanceOfficeScreen";
+import { recordDayKey } from "./screens/AttendanceOfficeScreen";
 import LeaveApprovalsScreen from "./screens/LeaveApprovalsScreen";
 import PayrollScreen from "./screens/PayrollScreen";
 import PayrollMonthScreen from "./screens/PayrollMonthScreen";
 import ReportsScreen from "./screens/ReportsScreen";
-import { getAnalytics, getAttendanceMonth, getPayrollPeriods, getPayrollReview } from "./api/officeApi";
+import { getAnalytics, getPayrollPeriods, getPayrollReview } from "./api/officeApi";
 import { listAllLeaves, listTeamLeaves } from "../team/api/teamApi";
 import { todayKey } from "../live/live.utils";
 import { clearPermissionsCache } from "../../hooks/useMyPermissions";
@@ -28,31 +28,10 @@ function signedInAs(role, permissions = {}) {
 
 beforeEach(() => jest.clearAllMocks());
 
-test("attendance by day: the day's records with counts; tap a count to filter", async () => {
-  signedInAs("admin");
+// 2026-12-11 (app parity B5): the attendance screen now reads GET /attendance/day
+// and carries the admin's decisions — its tests are in modules/hr/hr.test.jsx.
+test("a record's day is read on India's calendar", () => {
   const today = todayKey();
-  const at = (h) => `${today}T0${h}:00:00.000Z`;
-  getAttendanceMonth.mockResolvedValue({
-    data: {
-      data: [
-        { _id: "a1", employeeId: "e1", date: `${today}T00:00:00.000Z`, status: "present", checkIn: { time: at(4) }, checkOut: null },
-        { _id: "a2", employeeId: "e2", date: `${today}T00:00:00.000Z`, status: "absent" },
-        { _id: "a3", employeeId: "e1", date: "2000-01-01T00:00:00.000Z", status: "present" },
-      ],
-    },
-  });
-  const screen = await render(<AttendanceOfficeScreen navigation={navigation} />);
-
-  await waitFor(() => expect(screen.getByTestId("attendance-row-a1")).toBeTruthy());
-  expect(getAttendanceMonth).toHaveBeenCalledWith(today.slice(0, 7));
-  expect(screen.queryByTestId("attendance-row-a3")).toBeNull();
-  expect(screen.getByText("Deepak Yadav")).toBeTruthy();
-  expect(screen.getByText(/still on shift/)).toBeTruthy();
-  expect(screen.getByTestId("attendance-day-next").props.accessibilityState.disabled).toBe(true);
-
-  await fireEvent.press(screen.getByTestId("attendance-count-absent"));
-  expect(screen.queryByTestId("attendance-row-a1")).toBeNull();
-  expect(screen.getByTestId("attendance-row-a2")).toBeTruthy();
   expect(recordDayKey({ date: `${today}T00:00:00.000Z` })).toBe(today);
 });
 

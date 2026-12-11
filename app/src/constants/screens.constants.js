@@ -94,6 +94,13 @@ export const SCREENS = {
   FIELD_WORK_TAB: "FieldWorkTab",
   LEADS_TAB: "LeadsTab",
   FIELD_MONEY_TAB: "FieldMoneyTab",
+  // Team & HR (2026-12-11, app parity B5): a person's month, people, add a
+  // person (admin), and My team for staff.
+  MONTH_SHEET: "MonthSheet",
+  USERS: "Users",
+  USER_DETAIL: "UserDetail",
+  ADD_USER: "AddUser",
+  MY_TEAM: "MyTeam",
 };
 
 /** What the capture screen is for — its `mode` route param. */

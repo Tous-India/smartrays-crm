@@ -30,6 +30,11 @@ import PayrollMonthScreen from "../modules/office/screens/PayrollMonthScreen";
 import ReportsScreen from "../modules/office/screens/ReportsScreen";
 import SiteSurveyScreen from "../modules/survey/screens/SiteSurveyScreen";
 import NewComplaintScreen from "../modules/complaints/screens/NewComplaintScreen";
+import MonthSheetScreen from "../modules/hr/screens/MonthSheetScreen";
+import UsersScreen from "../modules/hr/screens/UsersScreen";
+import UserDetailScreen from "../modules/hr/screens/UserDetailScreen";
+import AddUserScreen from "../modules/hr/screens/AddUserScreen";
+import MyTeamScreen from "../modules/hr/screens/MyTeamScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -82,6 +87,12 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.REPORTS} component={ReportsScreen} />
       <Stack.Screen name={SCREENS.SITE_SURVEY} component={SiteSurveyScreen} />
       <Stack.Screen name={SCREENS.NEW_COMPLAINT} component={NewComplaintScreen} />
+      {/* Team & HR (2026-12-11, app parity B5): opened from the Team tab. */}
+      <Stack.Screen name={SCREENS.MONTH_SHEET} component={MonthSheetScreen} />
+      <Stack.Screen name={SCREENS.USERS} component={UsersScreen} />
+      <Stack.Screen name={SCREENS.USER_DETAIL} component={UserDetailScreen} />
+      <Stack.Screen name={SCREENS.ADD_USER} component={AddUserScreen} />
+      <Stack.Screen name={SCREENS.MY_TEAM} component={MyTeamScreen} />
     </Stack.Navigator>
   );
 }
