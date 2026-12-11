@@ -10,7 +10,8 @@ import OfflineNote from "../../../components/OfflineNote";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { getLeaveBalance, listMyLeaves } from "../api/leaveApi";
-import { formatDayKey, formatLeaveSpan, outcomeLabel, statusTone, typeLabel } from "../leave.utils";
+import LeaveBalanceExtras from "../components/LeaveBalanceExtras";
+import { formatLeaveSpan, outcomeLabel, statusTone, typeLabel } from "../leave.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { colors, spacing, typography } from "../../../theme";
@@ -54,23 +55,7 @@ function LeaveScreen({ navigation }) {
             </Text>
             <Text style={[typography.subtitle, styles.line]}>{t("{used} used, as the server counts it", { used: balance.data.paidLeaveUsed })}</Text>
             {/* Part 2 (2026-12-11): comp-offs and short leaves — only from a server that sends them. */}
-            {balance.data.compOffAvailable !== undefined && balance.data.compOffAvailable !== null ? (
-              <View style={styles.extra} testID="leave-balance-part2">
-                <Text style={[typography.body, styles.extraLine]} testID="leave-balance-comp-off">
-                  {balance.data.compOffPending
-                    ? t("Comp-offs: {count} available (+{pending} waiting)", { count: balance.data.compOffAvailable, pending: balance.data.compOffPending })
-                    : t("Comp-offs: {count} available", { count: balance.data.compOffAvailable })}
-                </Text>
-                {balance.data.compOffLapsesOn ? (
-                  <Text style={[typography.small, styles.line]} testID="leave-balance-comp-off-lapses">
-                    {t("Lapses on {date}", { date: formatDayKey(balance.data.compOffLapsesOn) })}
-                  </Text>
-                ) : null}
-                <Text style={[typography.body, styles.extraLine]} testID="leave-balance-short">
-                  {t("Short leaves this month: {used} of {limit} used", { used: balance.data.shortLeavesUsed ?? 0, limit: balance.data.shortLeaveLimit ?? 2 })}
-                </Text>
-              </View>
-            ) : null}
+            <LeaveBalanceExtras balance={balance.data} style={styles.extra} />
           </>
         )}
       </Card>
@@ -134,7 +119,6 @@ const styles = StyleSheet.create({
   balance: { marginTop: spacing.sm },
   danger: { color: colors.danger },
   extra: { marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  extraLine: { marginTop: spacing.xs, fontWeight: "600" },
   sectionTitle: { marginTop: spacing.xl, marginBottom: spacing.md },
   rowHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.sm },
   span: { flex: 1, fontWeight: "600" },

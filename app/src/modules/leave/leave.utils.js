@@ -1,4 +1,4 @@
-import { formatDate } from "../../utils/date.utils";
+import { formatDate, toDateKey } from "../../utils/date.utils";
 import { markT, t } from "../../i18n";
 
 /** The requestable types (the server's enum minus the admin-only absence mark). */
@@ -102,6 +102,40 @@ export function countLeaveDays(startDate, endDate) {
   const endDay = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
 
   return Math.round((endDay - startDay) / 86400000) + 1;
+}
+
+/** Comp-off and short leave have no half day (Part 2). */
+export function allowsHalfDay(type) {
+  return type !== "comp_off" && type !== "short_leave";
+}
+
+/** More than 5 days at one time (not a short leave) needs the written reason. */
+export function needsLongReason(type, startDate, endDate) {
+  return type !== "short_leave" && countLeaveDays(startDate, endDate) > MAX_DAYS_WITHOUT_REASON;
+}
+
+export function longReasonIsEnough(text) {
+  return String(text || "").trim().length >= LONG_REASON_MIN_LENGTH;
+}
+
+/**
+ * The exact body `POST /leave/request` takes, from either leave screen
+ * (ApplyLeaveScreen, the field app's FieldLeaveScreen). Dates are local Date
+ * objects; `type` undefined sends none. Only the Part 2 fields that apply are
+ * included, so a plain Paid/Unpaid request is the same body as before.
+ */
+export function buildLeavePayload({ startDate, endDate, type, isHalfDay, reason, shortFrom, shortHours, longReason }) {
+  const isShort = type === "short_leave";
+
+  return {
+    startDate: toDateKey(startDate),
+    endDate: toDateKey(isShort ? startDate : endDate),
+    ...(type ? { type } : {}),
+    isHalfDay: allowsHalfDay(type) ? Boolean(isHalfDay) : false,
+    reason: String(reason || "").trim(),
+    ...(isShort ? { shortLeaveFrom: shortFrom, shortLeaveHours: shortHours } : {}),
+    ...(needsLongReason(type, startDate, isShort ? startDate : endDate) ? { longLeaveReason: String(longReason || "").trim() } : {}),
+  };
 }
 
 /** "2027-03-31" (the server's compOffLapsesOn) → "31 Mar 2027". */

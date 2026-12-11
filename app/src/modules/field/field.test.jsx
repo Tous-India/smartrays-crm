@@ -10,7 +10,7 @@ import { getMyAttendance } from "../attendance/api/attendanceApi";
 import { listNotifications } from "../notifications/api/notificationApi";
 import { changeComplaintStatus, listComplaints } from "../complaints/api/complaintApi";
 import { listServices, setServiceStatus } from "../services/api/serviceApi";
-import { listMyLeaves, requestLeave } from "../leave/api/leaveApi";
+import { getLeaveBalance, listMyLeaves, requestLeave } from "../leave/api/leaveApi";
 import { submitClaim } from "../expenses/api/expenseApi";
 import apiClient from "../../api/apiClient";
 import useSessionStore from "../../store/sessionStore";
@@ -22,7 +22,7 @@ jest.mock("../attendance/api/attendanceApi", () => ({ getMyAttendance: jest.fn()
 jest.mock("../notifications/api/notificationApi", () => ({ listNotifications: jest.fn() }));
 jest.mock("../complaints/api/complaintApi", () => ({ listComplaints: jest.fn(), changeComplaintStatus: jest.fn(), addComplaintPhoto: jest.fn() }));
 jest.mock("../services/api/serviceApi", () => ({ listServices: jest.fn(), setServiceStatus: jest.fn() }));
-jest.mock("../leave/api/leaveApi", () => ({ listMyLeaves: jest.fn(), requestLeave: jest.fn() }));
+jest.mock("../leave/api/leaveApi", () => ({ getLeaveBalance: jest.fn(), listMyLeaves: jest.fn(), requestLeave: jest.fn() }));
 jest.mock("../expenses/api/expenseApi", () => ({ submitClaim: jest.fn() }));
 jest.mock("../../api/apiClient", () => ({ __esModule: true, default: { get: jest.fn() } }));
 jest.mock("../tracking/hooks/useTrackingLifecycle", () => () => ({ trackingState: { status: "off", reason: null } }));
@@ -50,6 +50,7 @@ beforeEach(() => {
   listComplaints.mockReturnValue(ok([]));
   listServices.mockReturnValue(ok([]));
   apiClient.get.mockReturnValue(ok([]));
+  getLeaveBalance.mockReturnValue(ok({ paidLeaveUsed: 0, paidLeaveLimit: 1, paidLeaveRemaining: 1 }));
   jest.spyOn(Vibration, "vibrate").mockImplementation(() => {});
 });
 
@@ -233,4 +234,118 @@ test("My Work: a site visit card calls the customer in one tap", async () => {
   const screen = await render(<MyWorkScreen navigation={navigation} />);
   await waitFor(() => expect(screen.getByText("Sharma Residence")).toBeTruthy());
   expect(screen.getByTestId("job-call-visit-v1")).toBeTruthy();
+});
+
+// Owner's leave rules (2026-12-11): field staff choose the type again, by pictures.
+describe("Field leave — type, short leave, comp-off, long leave", () => {
+  // A day in the shown (current) month, and the days after it, as calendar keys.
+  function daysFrom(first, count) {
+    const today = new Date();
+    return Array.from({ length: count }, (_, index) => toDateKey(new Date(today.getFullYear(), today.getMonth(), first + index)));
+  }
+
+  test("the new balance lines show when the server sends them", async () => {
+    getLeaveBalance.mockReturnValue(ok({ paidLeaveRemaining: 1, compOffAvailable: 1, compOffPending: 0, compOffLapsesOn: "2027-03-31", shortLeavesUsed: 2, shortLeaveLimit: 2 }));
+    listMyLeaves.mockReturnValue(ok([]));
+    const screen = await render(<FieldLeaveScreen navigation={navigation} />);
+
+    await waitFor(() => expect(screen.getByTestId("leave-balance-comp-off")).toBeTruthy());
+    expect(screen.getByTestId("leave-balance-comp-off").props.children).toBe("Comp-offs: 1 available");
+    expect(screen.getByTestId("leave-balance-comp-off-lapses").props.children).toBe("Lapses on 31 Mar 2027");
+    expect(screen.getByTestId("leave-balance-short").props.children).toBe("Short leaves this month: 2 of 2 used");
+  });
+
+  test("an older server: no balance lines; the four type pictures, Unpaid chosen", async () => {
+    listMyLeaves.mockReturnValue(ok([]));
+    const screen = await render(<FieldLeaveScreen navigation={navigation} />);
+
+    await waitFor(() => expect(screen.getByTestId("leave-type-paid")).toBeTruthy());
+    expect(screen.queryByTestId("leave-balance-part2")).toBeNull();
+    ["paid", "unpaid", "comp_off", "short_leave"].forEach((value) => expect(screen.getByTestId(`leave-type-${value}`)).toBeTruthy());
+    expect(screen.getByTestId("leave-type-unpaid").props.accessibilityState.selected).toBe(true);
+  });
+
+  test("Paid: the choice is sent", async () => {
+    listMyLeaves.mockReturnValue(ok([]));
+    requestLeave.mockReturnValue(ok({}));
+    const screen = await render(<FieldLeaveScreen navigation={navigation} />);
+    const [key] = daysFrom(10, 1);
+
+    await waitFor(() => expect(screen.getByTestId(`leave-day-${key}`)).toBeTruthy());
+    await fireEvent.press(screen.getByTestId("leave-type-paid"));
+    await fireEvent.press(screen.getByTestId(`leave-day-${key}`));
+    await fireEvent.press(screen.getByTestId("leave-day-type-half"));
+    await fireEvent.press(screen.getByTestId("leave-reason-Personal"));
+    await fireEvent.press(screen.getByTestId("leave-send"));
+
+    await waitFor(() => expect(requestLeave).toHaveBeenCalled());
+    expect(requestLeave.mock.calls[0][0]).toEqual({ startDate: key, endDate: key, type: "paid", isHalfDay: true, reason: "Personal" });
+  });
+
+  test("Short leave: one day, a start time and the hours — no Full/Half", async () => {
+    listMyLeaves.mockReturnValue(ok([]));
+    requestLeave.mockReturnValue(ok({}));
+    const screen = await render(<FieldLeaveScreen navigation={navigation} />);
+    const [key, next] = daysFrom(10, 2);
+
+    await waitFor(() => expect(screen.getByTestId(`leave-day-${key}`)).toBeTruthy());
+    await fireEvent.press(screen.getByTestId("leave-type-short_leave"));
+    await fireEvent.press(screen.getByTestId(`leave-day-${key}`));
+    // A second day does not make a range: a short leave is one day.
+    await fireEvent.press(screen.getByTestId(`leave-day-${next}`));
+    expect(screen.queryByTestId("leave-day-type")).toBeNull();
+    expect(screen.queryByTestId("leave-reason")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("leave-short-from"));
+    const clock = await screen.findByTestId("mock-date-picker");
+    await fireEvent(clock, "onChange", { type: "set" }, new Date(2026, 11, 12, 14, 30));
+    await fireEvent.press(screen.getByTestId("leave-short-hours-2"));
+    await fireEvent.press(screen.getByTestId("leave-reason-Other"));
+    await fireEvent.press(screen.getByTestId("leave-send"));
+
+    await waitFor(() => expect(requestLeave).toHaveBeenCalled());
+    expect(requestLeave.mock.calls[0][0]).toEqual({
+      startDate: next,
+      endDate: next,
+      type: "short_leave",
+      isHalfDay: false,
+      reason: "Other",
+      shortLeaveFrom: "14:30",
+      shortLeaveHours: 2,
+    });
+  });
+
+  test("Comp-off: no Full/Half step; more than 5 days needs the written reason first", async () => {
+    listMyLeaves.mockReturnValue(ok([]));
+    requestLeave.mockReturnValue(ok({}));
+    const screen = await render(<FieldLeaveScreen navigation={navigation} />);
+    const days = daysFrom(3, 6);
+
+    await waitFor(() => expect(screen.getByTestId(`leave-day-${days[0]}`)).toBeTruthy());
+    await fireEvent.press(screen.getByTestId("leave-type-comp_off"));
+    await fireEvent.press(screen.getByTestId(`leave-day-${days[0]}`));
+    await fireEvent.press(screen.getByTestId(`leave-day-${days[5]}`));
+    expect(screen.queryByTestId("leave-day-type")).toBeNull();
+    expect(screen.getByTestId("leave-comp-off-note")).toBeTruthy();
+    expect(screen.getByTestId("leave-long")).toBeTruthy();
+    expect(screen.getByText(/the admin must approve it/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId("leave-reason-Family"));
+    await fireEvent.changeText(screen.getByTestId("leave-long-reason"), "Short");
+    expect(screen.queryByTestId("leave-send")).toBeNull();
+    expect(screen.getByText("Write at least 10 letters")).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByTestId("leave-long-reason"), "Brother's wedding in the village");
+    await fireEvent.press(screen.getByTestId("leave-send"));
+
+    await waitFor(() => expect(requestLeave).toHaveBeenCalled());
+    expect(requestLeave.mock.calls[0][0]).toEqual({
+      startDate: days[0],
+      endDate: days[5],
+      type: "comp_off",
+      isHalfDay: false,
+      reason: "Family",
+      longLeaveReason: "Brother's wedding in the village",
+    });
+  }, 20000);
 });

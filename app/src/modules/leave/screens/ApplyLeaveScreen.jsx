@@ -10,22 +10,23 @@ import PrimaryButton from "../../../components/PrimaryButton";
 import ErrorBanner from "../../../components/ErrorBanner";
 import OfflineNote from "../../../components/OfflineNote";
 import TimeField from "../components/TimeField";
+import LongLeaveReason from "../components/LongLeaveReason";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { requestLeave } from "../api/leaveApi";
 import {
   LEAVE_TYPES,
   LONG_REASON_MIN_LENGTH,
-  MAX_DAYS_WITHOUT_REASON,
   SHORT_LEAVE_HOURS,
+  allowsHalfDay as typeAllowsHalfDay,
+  buildLeavePayload,
   choosesLeaveType,
-  countLeaveDays,
+  longReasonIsEnough,
+  needsLongReason as typeNeedsLongReason,
 } from "../leave.utils";
 import useSessionStore from "../../../store/sessionStore";
-import { toDateKey } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { useRequestKeys } from "../../../api/sendOnce";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { TONES } from "../../../theme/tones";
+import { colors, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 
@@ -69,10 +70,9 @@ function ApplyLeaveScreen({ navigation }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isShort = showType && type === "short_leave";
-  const isCompOff = showType && type === "comp_off";
-  const allowsHalfDay = !isShort && !isCompOff;
-  const days = countLeaveDays(startDate, endDate);
-  const needsLongReason = !isShort && days > MAX_DAYS_WITHOUT_REASON;
+  const sentType = showType ? type : undefined;
+  const allowsHalfDay = typeAllowsHalfDay(sentType);
+  const needsLongReason = typeNeedsLongReason(sentType, startDate, endDate);
 
   // A field's own message goes away the moment the field is filled in.
   function clearFieldError(field) {
@@ -163,7 +163,7 @@ function ApplyLeaveScreen({ navigation }) {
       errors.shortHours = t("Pick how many hours");
     }
 
-    if (needsLongReason && longReason.trim().length < LONG_REASON_MIN_LENGTH) {
+    if (needsLongReason && !longReasonIsEnough(longReason)) {
       errors.longReason = t("Write at least {count} letters", { count: LONG_REASON_MIN_LENGTH });
     }
 
@@ -177,15 +177,7 @@ function ApplyLeaveScreen({ navigation }) {
     setIsSubmitting(true);
 
     try {
-      const payload = {
-        startDate: toDateKey(startDate),
-        endDate: toDateKey(isShort ? startDate : endDate),
-        ...(showType ? { type } : {}),
-        isHalfDay: allowsHalfDay ? isHalfDay : false,
-        reason: reason.trim(),
-        ...(isShort ? { shortLeaveFrom: shortFrom, shortLeaveHours: shortHours } : {}),
-        ...(needsLongReason ? { longLeaveReason: longReason.trim() } : {}),
-      };
+      const payload = buildLeavePayload({ startDate, endDate, type: sentType, isHalfDay, reason, shortFrom, shortHours, longReason });
       await requestLeave(payload, { requestKey: keyFor(payload) });
       navigation.goBack();
       confirmDone(t("Leave request sent"), { afterLeaving: true });
@@ -277,25 +269,7 @@ function ApplyLeaveScreen({ navigation }) {
         testID="apply-leave-reason"
       />
 
-      {needsLongReason ? (
-        <View style={styles.longBox} testID="apply-leave-long">
-          <Text style={[typography.small, styles.longNote]}>
-            {t("This is more than {max} days. Write why you need such a long leave — the admin must approve it.", { max: MAX_DAYS_WITHOUT_REASON })}
-          </Text>
-          <TextField
-            label={t("Why such a long leave")}
-            value={longReason}
-            onChangeText={handleLongReasonChange}
-            error={fieldErrors.longReason}
-            multiline
-            numberOfLines={3}
-            autoCapitalize="sentences"
-            editable={!isSubmitting}
-            style={styles.reason}
-            testID="apply-leave-long-reason"
-          />
-        </View>
-      ) : null}
+      {needsLongReason ? <LongLeaveReason value={longReason} onChangeText={handleLongReasonChange} error={fieldErrors.longReason} editable={!isSubmitting} /> : null}
 
       <PrimaryButton title={t("Submit request")} icon="send" onPress={handleSubmit} loading={isSubmitting} disabled={!isOnline} testID="apply-leave-submit" />
       {!isOnline ? <OfflineNote what={t("applying for leave")} /> : null}
@@ -309,15 +283,6 @@ const styles = StyleSheet.create({
   note: { marginBottom: spacing.lg, marginTop: spacing.sm },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
   reason: { minHeight: 88, textAlignVertical: "top" },
-  longBox: {
-    backgroundColor: TONES.warning.bg,
-    borderColor: TONES.warning.border,
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  longNote: { color: TONES.warning.fg, marginBottom: spacing.sm },
 });
 
 export default ApplyLeaveScreen;
