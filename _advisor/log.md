@@ -102,6 +102,15 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 4. Run the live view-only smoke check (`D:/Tools/verify/deploy-smoke-part1-2026-12-11.mjs`). Add `/projects`, `/payments`, `/expenses` (now Claims), `/amc` and `/reports/leads` to its page list. Check that /app shows 2.2.
 5. Log the new deployment ids, then delete the token file and confirm it is gone.
 
+### WAITING FOR OWNER — Resend domain (11 Dec, evening)
+- Asked: check that the Resend domain is "Verified" before the test send. **Not checked:** this session has no Resend login or API key (keys are not read), so the dashboard status can't be seen. No test send was done. It is also unclear which "test send" is meant; the welcome email still uses the backend's SMTP settings.
+- Public DNS for smartrayssolutions.com (via 8.8.8.8):
+  - DKIM: `resend._domainkey` TXT is present (key `p=MIGfMA0…`).
+  - `send` is a CNAME to `send.forge.rmta.net`, which carries the MX (`feedback.forge.rmta.net`) and SPF (`v=spf1 ip4:52.3.252.119 ip4:44.222.39.36 ip4:199.249.231.0/24 ~all`).
+  - `_dmarc` TXT is present.
+- **Possible problem:** Resend normally asks for an MX + SPF TXT directly on `send`; a CNAME there blocks other records on that name. If Resend shows the MX/SPF lines unverified, that is the likely cause.
+- **Needed from the owner:** the status shown in Resend → Domains (or a read-only API key placed for use inside commands), and which test send to do (to which address, from which part).
+
 ### What the owner should check on a phone (after the deploy)
 - **Install app 2.2 from /app** (it should offer the update over 2.1).
 - **Push with the app CLOSED:** approve a leave or a Sunday comp-off from the web, and the phone should show the notification with the app shut.
