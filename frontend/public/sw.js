@@ -27,6 +27,9 @@ const MODULE_ROUTES = {
   complaint_summary: () => "/complaints",
   // Expenses (2026-12-07): the list opens the claim itself.
   expenses: (id) => `/expenses?open=${id}`,
+  // AMC renewal and system warranty reminders (2026-12-11).
+  amc: () => "/amc",
+  customers: (id) => `/customers/${id}`,
 };
 
 function routeForNotification(payload) {

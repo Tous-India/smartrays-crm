@@ -24,4 +24,34 @@ describe("CustomerSiteDetailsCard", () => {
     const messages = [...consoleError.mock.calls, ...consoleWarn.mock.calls].map((call) => call.join(" "));
     expect(messages.filter((text) => /Descriptions|span/.test(text))).toEqual([]);
   });
+
+  // Owner, 2026-12-11: panel warranty hidden (the value stays stored); the
+  // system and its warranty shown, the end date computed.
+  it("hides the panel warranty and shows the system warranty with its end date", () => {
+    useSessionStore.setState({ user: { _id: "a1", role: "admin", permissions: {} } });
+
+    render(
+      <CustomerSiteDetailsCard
+        customer={{
+          panelWarrantyExpiry: "2045-06-30T00:00:00.000Z",
+          systemDescription: "10 kW on-grid",
+          commissioningDate: "2022-03-15T00:00:00.000Z",
+          systemWarrantyYears: 5,
+        }}
+        onEdit={() => {}}
+      />
+    );
+
+    expect(screen.queryByText(/Panel Warranty/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("30 Jun 2045")).not.toBeInTheDocument();
+    expect(screen.getByText("10 kW on-grid")).toBeInTheDocument();
+    expect(screen.getByText("5 years · ends 15 Mar 2027")).toBeInTheDocument();
+  });
+
+  it("shows — for an existing customer without the new fields", () => {
+    useSessionStore.setState({ user: { _id: "a1", role: "admin", permissions: {} } });
+    render(<CustomerSiteDetailsCard customer={{ commissioningDate: "2022-03-15T00:00:00.000Z" }} onEdit={() => {}} />);
+    const label = screen.getByText("System Warranty").closest("th");
+    expect(label.nextElementSibling).toHaveTextContent(/^—$/);
+  });
 });

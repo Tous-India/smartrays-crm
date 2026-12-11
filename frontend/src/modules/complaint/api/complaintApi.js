@@ -73,3 +73,8 @@ export function saveComplaintContact(id) {
 export function searchComplaintCustomers(search) {
   return apiClient.get("/complaints/customer-options", { params: { search } });
 }
+
+/** New complaint from the staff side (2026-12-11) — admin or the Service department. */
+export function createComplaint(payload) {
+  return apiClient.post("/complaints", payload);
+}

@@ -36,6 +36,8 @@ export const ROUTE_PATHS = {
   // link needs repointing at /customers as a follow-up; see frontend/README.
   // Customer complaints (2026-10-22) — the Tickets backend, back in the UI.
   COMPLAINTS: "/complaints",
+  // The AMC tab is back (owner, 2026-12-11) as a list of every AMC contract.
+  AMC: "/amc",
   PAYMENTS: "/payments",
   EXPENSES: "/expenses",
   SERVICES: "/services",

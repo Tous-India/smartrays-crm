@@ -12,7 +12,7 @@ import {
   getComplaint,
   sendComplaintBack,
 } from "../api/complaintApi";
-import { CALLBACK_LABEL, PRIORITY, STAFF_STATUS, WORK_STEPS } from "../constants/complaint.constants";
+import { CALLBACK_LABEL, PRIORITY, STAFF_STATUS, WORK_STEPS, complaintSourceLabel } from "../constants/complaint.constants";
 import { shrinkPhoto } from "../utils/shrinkPhoto";
 import { formatDate, formatDateTime } from "../../../utils/date.utils";
 import AssignComplaintModal from "./AssignComplaintModal";
@@ -187,6 +187,9 @@ function ComplaintDetailPage() {
         <CustomerMatchPanel complaint={complaint} onChange={setComplaint} />
         <p className="mb-1 text-ink-700">{complaint.address}</p>
         {complaint.callbackTime && <p className="mb-0 text-sm text-ink-500">Call: {CALLBACK_LABEL[complaint.callbackTime]}</p>}
+        <p className="mb-0 text-sm text-ink-500" data-testid="complaint-source">
+          Source: {complaintSourceLabel(complaint.complaintSource)}
+        </p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           {complaint.contactPhone && (
             <Button

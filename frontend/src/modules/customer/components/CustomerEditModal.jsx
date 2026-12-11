@@ -4,6 +4,7 @@ import { Modal, Form, Input, Select, InputNumber, DatePicker, Row, Col } from "a
 import dayjs from "dayjs";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useSessionStore from "../../../store/sessionStore";
+import { systemWarrantyEnd } from "../utils/systemWarranty";
 import {
   BILLING_TYPE_LABELS,
   CLIENT_TYPE_OPTIONS,
@@ -18,7 +19,10 @@ const BILLING_TYPE_OPTIONS = Object.entries(BILLING_TYPE_LABELS).map(([value, la
   label,
 }));
 
-const SOLAR_DATE_FIELDS = ["commissioningDate", "panelWarrantyExpiry", "inverterWarrantyExpiry", "workmanshipWarrantyExpiry"];
+// Panel warranty is HIDDEN (owner, 2026-12-11): no field on the form, and —
+// just as important — not in this list, so the form never sends it and the
+// stored value stays exactly as it is.
+const SOLAR_DATE_FIELDS = ["commissioningDate", "inverterWarrantyExpiry", "workmanshipWarrantyExpiry"];
 
 /** Small uppercase label that groups the form (design system §6 Forms). */
 function FormSectionLabel({ children }) {
@@ -39,6 +43,9 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
   const currentUser = useSessionStore((state) => state.user);
 
   const canReassignOwner = currentUser?.role !== "sales_associate";
+  const watchedCommissioningDate = Form.useWatch("commissioningDate", form);
+  const watchedWarrantyYears = Form.useWatch("systemWarrantyYears", form);
+  const warrantyEnd = systemWarrantyEnd(watchedCommissioningDate, watchedWarrantyYears);
 
   useEffect(() => {
     if (open && customer) {
@@ -59,7 +66,10 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
     SOLAR_DATE_FIELDS.forEach((field) => {
       dateFields[field] = values[field] ? values[field].toISOString() : null;
     });
-    onSubmit({ ...values, ...dateFields });
+    const payload = { ...values, ...dateFields };
+    // Hidden field: never sent, whatever the form store holds.
+    delete payload.panelWarrantyExpiry;
+    onSubmit(payload);
   }
 
   function handleCancel() {
@@ -198,15 +208,32 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
           </Col>
         </Row>
 
+        <Form.Item label="Installed Capacity (kW)" name="installedCapacityKw">
+          <InputNumber min={0} style={{ width: "100%" }} />
+        </Form.Item>
+
+        {/* System and its warranty (owner, 2026-12-11) — all optional. The
+            warranty end is commissioning date + years, shown, never stored. */}
+        <Form.Item label="System" name="systemDescription">
+          <Input.TextArea rows={2} placeholder="e.g. 10 kW on-grid, 18 x 550 W panels" />
+        </Form.Item>
         <Row gutter={16}>
           <Col xs={24} md={12}>
-            <Form.Item label="Installed Capacity (kW)" name="installedCapacityKw">
-              <InputNumber min={0} style={{ width: "100%" }} />
+            <Form.Item label="Commissioning Date" name="commissioningDate">
+              <DatePicker style={{ width: "100%" }} format="DD MMM YYYY" />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
-            <Form.Item label="Commissioning Date" name="commissioningDate">
-              <DatePicker style={{ width: "100%" }} />
+            <Form.Item
+              label="System Warranty (years)"
+              name="systemWarrantyYears"
+              extra={
+                <span data-testid="system-warranty-end">
+                  {warrantyEnd ? `Warranty ends on ${warrantyEnd.format("DD MMM YYYY")}` : "Fill both to see when the warranty ends"}
+                </span>
+              }
+            >
+              <InputNumber min={0} max={50} precision={0} style={{ width: "100%" }} />
             </Form.Item>
           </Col>
         </Row>
@@ -239,20 +266,16 @@ function CustomerEditModal({ open, customer, onCancel, onSubmit, isSubmitting })
 
         <Row gutter={16}>
           <Col xs={24} md={12}>
-            <Form.Item label="Panel Warranty Expiry" name="panelWarrantyExpiry">
-              <DatePicker style={{ width: "100%" }} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
             <Form.Item label="Inverter Warranty Expiry" name="inverterWarrantyExpiry">
               <DatePicker style={{ width: "100%" }} />
             </Form.Item>
           </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Workmanship Warranty Expiry" name="workmanshipWarrantyExpiry">
+              <DatePicker style={{ width: "100%" }} />
+            </Form.Item>
+          </Col>
         </Row>
-
-        <Form.Item label="Workmanship Warranty Expiry" name="workmanshipWarrantyExpiry">
-          <DatePicker style={{ width: "100%" }} />
-        </Form.Item>
 
         <Row gutter={16}>
           <Col xs={24} md={12}>

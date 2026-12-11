@@ -24,6 +24,7 @@ import ComplaintDetailPage from "../modules/complaint/components/ComplaintDetail
 import PublicComplaintForm from "../modules/complaint/components/PublicComplaintForm";
 import PublicComplaintStatus from "../modules/complaint/components/PublicComplaintStatus";
 import VisitsPage from "../modules/visit/components/VisitsPage";
+import AmcPage from "../modules/amc/components/AmcPage";
 import PaymentsPage from "../pages/PaymentsPage";
 import ExpensesPage from "../modules/expense/components/ExpensesPage";
 import ServicesPage from "../modules/service/components/ServicesPage";
@@ -89,6 +90,7 @@ export const appRoutes = createRoutesFromElements(
               uncommenting the nav block in `MainLayout.jsx`. */}
           <Route path="complaints" element={<ComplaintsPage />} />
           <Route path="complaints/:id" element={<ComplaintDetailPage />} />
+          <Route path="amc" element={<AmcPage />} />
           <Route path="payments" element={<PaymentsPage />} />
           <Route path="expenses" element={<ExpensesPage />} />
           <Route path="services" element={<ServicesPage />} />
