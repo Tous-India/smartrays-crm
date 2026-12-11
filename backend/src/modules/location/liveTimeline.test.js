@@ -147,9 +147,32 @@ describe("manager alerts", () => {
     await runLiveAlerts(now);
     await runLiveAlerts(new Date(now.getTime() + 5 * MIN));
     const alerts = await Notification.find({ type: "staff_location_alert" }).lean();
-    expect(alerts).toHaveLength(1);
-    expect(String(alerts[0].userId)).toBe(String(manager._id));
-    expect(alerts[0].message).toMatch(/Deepak Yadav.*location.*off/i);
+    // Owner (B6, 2026-12-11): the manager AND the admin, once each.
+    expect(alerts.map((n) => String(n.userId)).sort()).toEqual([String(manager._id), String(admin._id)].sort());
+    alerts.forEach((n) => expect(n.message).toMatch(/Deepak Yadav.*location.*off/i));
+  });
+
+  it("also warns the employee themselves, once per episode (B6: tracking off)", async () => {
+    const now = new Date();
+    await Attendance.create({ employeeId: emp._id, date: now, checkIn: { time: new Date(now - 60 * MIN), coords: { lat: 28.4, lng: 77.0 } }, status: "present" });
+    await empAgent.post("/api/v1/location/status-events").send({ events: [{ type: "location_off", at: new Date(now - 20 * MIN).toISOString(), reason: "gps_off" }] }).expect(200);
+
+    await runLiveAlerts(now);
+    await runLiveAlerts(new Date(now.getTime() + 5 * MIN));
+    const own = await Notification.find({ type: "tracking_off" }).lean();
+    expect(own).toHaveLength(1);
+    expect(String(own[0].userId)).toBe(String(emp._id));
+    expect(own[0].message).toMatch(/^Your location is off since .+\. Turn it on so your work is counted\.$/);
+  });
+
+  it("someone with no manager: admins are told once, not twice", async () => {
+    const now = new Date();
+    await Attendance.create({ employeeId: other._id, date: now, checkIn: { time: new Date(now - 60 * MIN), coords: { lat: 28.4, lng: 77.0 } }, status: "present" });
+    await otherAgent.post("/api/v1/location/status-events").send({ events: [{ type: "location_off", at: new Date(now - 20 * MIN).toISOString(), reason: "gps_off" }] }).expect(200);
+    await runLiveAlerts(now);
+    const alerts = await Notification.find({ type: "staff_location_alert" }).lean();
+    expect(alerts.map((n) => String(n.userId))).toEqual([String(admin._id)]);
+    expect(await Notification.countDocuments({ type: "tracking_off", userId: other._id })).toBe(1);
   });
 
   it("not before the threshold, and Disconnected counts too", async () => {
@@ -166,6 +189,8 @@ describe("manager alerts", () => {
     await runLiveAlerts(now);
     const alert = await Notification.findOne({ type: "staff_location_alert" }).lean();
     expect(alert.message).toMatch(/Deepak Yadav.*no signal/i);
+    const own = await Notification.findOne({ type: "tracking_off" }).lean();
+    expect(own.message).toMatch(/^Smartrays has not heard from your phone since .+\. Open the app so tracking can restart\.$/);
     env.liveAlertAfterMinutes = original;
   });
 });

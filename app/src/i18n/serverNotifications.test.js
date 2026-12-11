@@ -16,6 +16,16 @@ describe("notifications in Hindi", () => {
     expect(localizeNotification({ title: "Still checked in?" }).title).toBe("अभी भी चेक इन हैं?");
   });
 
+  it("translates the person's own tracking-off warning (B6)", () => {
+    expect(localizeNotification({ title: "Tracking is off" }).title).toBe("ट्रैकिंग बंद है");
+    expect(message("Your location is off since 10:15 am. Turn it on so your work is counted.")).toBe(
+      "10:15 am से आपकी लोकेशन बंद है। इसे चालू करें ताकि आपका काम गिना जाए।"
+    );
+    expect(message("Smartrays has not heard from your phone since 2:05 pm. Open the app so tracking can restart.")).toBe(
+      "2:05 pm से आपके फ़ोन से कोई खबर नहीं आई। ऐप खोलें ताकि ट्रैकिंग फिर से चालू हो।"
+    );
+  });
+
   it("keeps names, dates and amounts", () => {
     expect(message("Your paid leave request (10 Dec 2026 to 10 Dec 2026) has been approved")).toBe(
       "आपकी पेड छुट्टी (10 दिसंबर 2026 से 10 दिसंबर 2026) मंज़ूर हो गई"

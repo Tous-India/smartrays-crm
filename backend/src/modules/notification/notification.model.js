@@ -63,6 +63,7 @@ const NOTIFICATION_TYPES = [
   // Live status (2026-10-23): someone on the team has been Location off or
   // Disconnected too long during a shift — to their manager.
   "staff_location_alert",
+  "tracking_off",
   // Owner, 2026-12-11 (amc/amcReminders.service.js) — to the admins, 30
   // days before an AMC ends and before a customer's system warranty ends.
   "amc_renewal_due",

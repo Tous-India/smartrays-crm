@@ -71,6 +71,7 @@ const TITLES = {
   "Complaint reminder": "शिकायत की याद",
   "Complaints today": "आज की शिकायतें",
   "Team member not tracked": "टीम सदस्य की लोकेशन नहीं आ रही",
+  "Tracking is off": "ट्रैकिंग बंद है",
   // 2026-12-10: the titles the server now gives every other CRM notification.
   "New lead": "नई लीड",
   "Lead assigned to you": "आपको लीड मिली",
@@ -215,6 +216,17 @@ export const PATTERNS = [
     "body",
     /^(.+): no signal from their phone since (.+) — it may be off, or the app closed\.$/,
     (m) => `${m[1]}: ${m[2]} से फ़ोन से कोई खबर नहीं — फ़ोन बंद हो सकता है या ऐप बंद है।`,
+  ],
+  // B6 (2026-12-11): the person's own "tracking off" warning.
+  [
+    "body",
+    /^Your location is off since (.+)\. Turn it on so your work is counted\.$/,
+    (m) => `${m[1]} से आपकी लोकेशन बंद है। इसे चालू करें ताकि आपका काम गिना जाए।`,
+  ],
+  [
+    "body",
+    /^Smartrays has not heard from your phone since (.+)\. Open the app so tracking can restart\.$/,
+    (m) => `${m[1]} से आपके फ़ोन से कोई खबर नहीं आई। ऐप खोलें ताकि ट्रैकिंग फिर से चालू हो।`,
   ],
 
   // Expenses

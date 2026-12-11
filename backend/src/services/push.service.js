@@ -122,6 +122,7 @@ const PRESENTATION = {
   complaint_reminder: { title: "Complaint reminder", channelId: CHANNELS.REMINDERS },
   complaint_daily_summary: { title: "Complaints today", channelId: CHANNELS.GENERAL },
   staff_location_alert: { title: "Team member not tracked", channelId: CHANNELS.WORK },
+  tracking_off: { title: "Tracking is off", channelId: CHANNELS.REMINDERS },
   // 2026-12-10 (app redesign): every CRM notification gets its own title, so a
   // pop-up never reads just "Smartrays". The app opens the matching screen.
   lead_created: { title: "New lead", channelId: CHANNELS.WORK },

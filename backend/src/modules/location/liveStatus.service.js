@@ -417,9 +417,9 @@ export async function runLiveAlerts(now = new Date()) {
     if (claimed.modifiedCount !== 1 && claimed.upsertedCount !== 1) continue;
 
     const person = people.find((p) => String(p._id) === String(row.employeeId));
-    const recipients = person?.managerId
-      ? [person.managerId]
-      : (await User.find({ role: "admin", isActive: true }).select("_id").lean()).map((a) => a._id);
+    // Owner (B6, 2026-12-11): the manager AND the admins, each once.
+    const admins = (await User.find({ role: "admin", isActive: true }).select("_id").lean()).map((a) => a._id);
+    const recipients = [...new Map([...(person?.managerId ? [person.managerId] : []), ...admins].map((id) => [String(id), id])).values()];
     const sinceText = new Date(row.since).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
     const message =
       row.status === "location_off"
@@ -429,6 +429,12 @@ export async function runLiveAlerts(now = new Date()) {
     for (const userId of recipients) {
       await createNotification(userId, "staff_location_alert", message, { module: "live_status", id: row.employeeId });
     }
+    // ...and the person themselves (B6): a push reaches the phone even with the app closed.
+    const ownMessage =
+      row.status === "location_off"
+        ? `Your location is off since ${sinceText}. Turn it on so your work is counted.`
+        : `Smartrays has not heard from your phone since ${sinceText}. Open the app so tracking can restart.`;
+    await createNotification(row.employeeId, "tracking_off", ownMessage, { module: "tracking", id: row.employeeId });
     alerted += 1;
   }
   return { checked: rows.length, alerted };
