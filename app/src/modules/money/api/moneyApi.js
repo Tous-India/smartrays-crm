@@ -41,3 +41,24 @@ export function getProject(projectId) {
 export function markExpensePaidBack(expenseId) {
   return apiClient.post(`${API_PATHS.EXPENSES}/${expenseId}/paid-back`);
 }
+
+/**
+ * 2026-12-11 (app parity B4): money entered from the phone, on the web's own
+ * endpoints and with the same gates. The server works out every figure; the
+ * answer is the project again, with its new money.
+ */
+
+/** `POST /projects/:id/receipts` — money received: `{ amount, date, paymentMode, notes }` (payments.create). */
+export function addProjectReceipt(projectId, { amount, date, paymentMode, notes }) {
+  return apiClient.post(`${API_PATHS.PROJECTS}/${projectId}/receipts`, { amount, date, paymentMode, notes });
+}
+
+/** `POST /projects/:id/expenses` — money spent on the project: `+ category, paidTo` (expenses.record). */
+export function addProjectExpense(projectId, { amount, date, paymentMode, category, paidTo, notes }) {
+  return apiClient.post(`${API_PATHS.PROJECTS}/${projectId}/expenses`, { amount, date, paymentMode, category, paidTo, notes });
+}
+
+/** `GET /projects/customer-money` — every customer with their projects' money added up (payments.view). */
+export function getCustomerMoney() {
+  return apiClient.get(`${API_PATHS.PROJECTS}/customer-money`);
+}

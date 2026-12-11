@@ -6,6 +6,7 @@ import TeamClaimsSection from "../../team/components/TeamClaimsSection";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
+import useSessionStore from "../../../store/sessionStore";
 import { listExpenses } from "../api/moneyApi";
 import { formatAmount } from "../../expenses/expenses.utils";
 import { radius, spacing, typography } from "../../../theme";
@@ -24,12 +25,21 @@ const VIEWS = [
  * (expenses.view_all) or the team's claims, by what needs doing — Waiting,
  * Owed back, Approved, Rejected — each tile with its count and total.
  * Approve, Reject and Mark paid back all confirm first (TeamClaimsSection).
+ *
+ * 2026-12-11 (app parity B4): titled "Claims", as on the web. With
+ * expenses.approve (the accountant, a manager, admin) Approve / Reject show
+ * on a waiting claim — never on your own unless you are admin (the web's
+ * ExpenseDetailDrawer rule); with expenses.record, Mark paid back. The
+ * server still decides: a non-admin may only decide their own team's claims,
+ * and its answer is shown on the card.
  */
 function ExpensesOfficeScreen({ navigation }) {
   const { permissions } = useMyPermissions();
   const isOnline = useIsOnline();
   const scope = can(permissions, "expenses", "view_all") ? "all" : "team";
   const [view, setView] = useState("pending");
+  const me = useSessionStore((state) => state.user);
+  const canDecide = (expense) => me?.role === "admin" || String(expense.employeeId?._id || expense.employeeId) !== String(me?._id);
   const expenses = useServerData(async () => (permissions ? (await listExpenses({ scope })).data.data : null), { deps: [scope, Boolean(permissions)] });
 
   const items = expenses.data?.items || [];
@@ -40,7 +50,7 @@ function ExpensesOfficeScreen({ navigation }) {
   return (
     <Screen onRefresh={expenses.refetch} refreshing={expenses.isRefreshing} testID="expenses-office-screen">
       <ScreenHeader
-        title={t("Expenses")}
+        title={t("Claims")}
         subtitle={scope === "all" ? t("Everyone's claims and spending") : t("Your team's claims")}
         onBack={() => navigation.goBack()}
       />
@@ -74,6 +84,7 @@ function ExpensesOfficeScreen({ navigation }) {
         canApprove={can(permissions, "expenses", "approve")}
         canRecord={can(permissions, "expenses", "record")}
         isOnline={isOnline}
+        canDecide={canDecide}
       />
     </Screen>
   );

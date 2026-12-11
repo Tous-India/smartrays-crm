@@ -7,8 +7,11 @@ import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import ChoiceChips from "../../../components/ChoiceChips";
 import useServerData from "../../../hooks/useServerData";
+import useMyPermissions from "../../../hooks/useMyPermissions";
+import OpenInCrmButton from "../components/OpenInCrmButton";
+import { CRM_PAGES } from "../crmLink";
 import { listProjects } from "../api/moneyApi";
-import { PROJECT_FILTERS, projectStatusLabel, projectStatusTone } from "../projects.utils";
+import { PROJECT_FILTERS, projectActions, projectStatusLabel, projectStatusTone } from "../projects.utils";
 import { formatAmount } from "../../expenses/expenses.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatDate } from "../../../utils/date.utils";
@@ -21,17 +24,24 @@ import { t } from "../../../i18n";
  * completed, one card each — the customer, the site and size, who runs it,
  * and the money: total (with GST), received, pending (red when overdue),
  * expenses and profit. Tap a card for the GST lines, receipts and expenses.
- * Entering receipts and expenses stays on the web.
+ *
+ * 2026-12-11 (app parity B4): money is entered on the project (Record
+ * receipt, Add expense); a new project — customer, GST split, people —
+ * is made on the web: "New project in CRM" (projects.create).
  */
 function ProjectsScreen({ navigation }) {
   const [status, setStatus] = useState("ongoing");
   const projects = useServerData(async () => (await listProjects({ status })).data.data, { deps: [status] });
   const items = projects.data || [];
+  const { permissions } = useMyPermissions();
+  const { canCreate } = projectActions(permissions);
 
   return (
     <Screen onRefresh={projects.refetch} refreshing={projects.isRefreshing} testID="projects-screen">
-      <ScreenHeader title={t("Projects")} subtitle={t("Project money — entry is on the web")} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Projects")} subtitle={t("Tap a project to see or add its money")} onBack={() => navigation.goBack()} />
       <ChoiceChips options={PROJECT_FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))} value={status} onChange={setStatus} testID="projects-filter" />
+
+      {canCreate ? <OpenInCrmButton path={CRM_PAGES.projects} title={t("New project in CRM")} style={styles.crm} testID="projects-new-in-crm" /> : null}
 
       <View style={styles.gap} />
       <ListState
@@ -111,6 +121,7 @@ export function Figure({ label, value, tone, testID }) {
 
 const styles = StyleSheet.create({
   gap: { height: spacing.md },
+  crm: { marginTop: spacing.md },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.sm },
   headText: { flex: 1 },
   name: { fontWeight: "700", color: colors.textPrimary },

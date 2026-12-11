@@ -4,10 +4,15 @@ import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
+import Button from "../../../components/Button";
+import OpenInCrmButton from "../components/OpenInCrmButton";
+import useMyPermissions from "../../../hooks/useMyPermissions";
+import { SCREENS } from "../../../constants/screens.constants";
+import { CRM_PAGES } from "../crmLink";
 import useServerData from "../../../hooks/useServerData";
 import { getProject } from "../api/moneyApi";
 import { Figure } from "./ProjectsScreen";
-import { gstLineLabel, projectStatusLabel, projectStatusTone } from "../projects.utils";
+import { gstLineLabel, projectActions, projectStatusLabel, projectStatusTone } from "../projects.utils";
 import { categoryName, formatAmount, paymentModeName } from "../../expenses/expenses.utils";
 import { formatDate } from "../../../utils/date.utils";
 import { colors, spacing, typography } from "../../../theme";
@@ -15,15 +20,22 @@ import { INK, TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 /**
- * One project's money (2026-12-11, owner Part 3), read only: the amount
- * before GST, each GST line, the total, what came in (receipts) and what
- * went out (approved expenses), and the profit. Recording a receipt or an
- * expense stays on the web.
+ * One project's money (2026-12-11, owner Part 3): the amount before GST,
+ * each GST line, the total, what came in (receipts) and what went out
+ * (approved expenses), and the profit — every figure from the server.
+ *
+ * 2026-12-11 (app parity B4): "Record receipt" (payments.create) and "Add
+ * expense" (expenses.record) open the entry form, as the web's buttons do;
+ * editing the project (GST split, people, due date) opens the web form —
+ * "Edit project in CRM" (projects.edit).
  */
 function ProjectDetailScreen({ route, navigation }) {
   const projectId = route?.params?.projectId;
   const project = useServerData(async () => (await getProject(projectId)).data.data, { deps: [projectId] });
   const record = project.data;
+  const { permissions } = useMyPermissions();
+  const { canReceive, canSpend, canEdit } = projectActions(permissions);
+  const openEntry = (kind) => navigation.navigate(SCREENS.PROJECT_ENTRY, { projectId, kind, projectName: record?.name });
 
   if (!record) {
     return (
@@ -77,6 +89,13 @@ function ProjectDetailScreen({ route, navigation }) {
         <Text style={[typography.small, styles.muted, styles.note]}>{t("Profit = received − expenses.")}</Text>
       </Card>
 
+      {canReceive || canSpend ? (
+        <View style={styles.actions}>
+          {canReceive ? <Button title={t("Record receipt")} icon="add-circle" size="lg" onPress={() => openEntry("receipt")} testID="project-record-receipt" /> : null}
+          {canSpend ? <Button title={t("Add expense")} icon="remove-circle" variant="secondary" size="lg" onPress={() => openEntry("expense")} testID="project-add-expense" /> : null}
+        </View>
+      ) : null}
+
       <Card testID="project-gst">
         <Text style={[typography.label, styles.cardTitle]}>{t("Amount and GST")}</Text>
         <Row label={t("Amount before GST")} value={formatAmount(money.base)} />
@@ -114,7 +133,7 @@ function ProjectDetailScreen({ route, navigation }) {
         ))}
       </Card>
 
-      <Text style={[typography.small, styles.footnote]}>{t("Receipts and expenses are entered on the web.")}</Text>
+      {canEdit ? <OpenInCrmButton path={CRM_PAGES.project(projectId)} title={t("Edit project in CRM")} style={styles.crm} testID="project-edit-in-crm" /> : null}
     </Screen>
   );
 }
@@ -153,7 +172,8 @@ const styles = StyleSheet.create({
   strong: { fontWeight: "800" },
   entry: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
   entryTitle: { fontWeight: "600" },
-  footnote: { textAlign: "center", color: colors.textSecondary, marginTop: spacing.md },
+  actions: { gap: spacing.sm, marginBottom: spacing.md },
+  crm: { marginTop: spacing.md },
 });
 
 export default ProjectDetailScreen;

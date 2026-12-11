@@ -25,8 +25,9 @@ export const MAX_TABS = 5;
 export const HUB_KEYS = {
   sales: ["leads", "customers", "visits"],
   money: ["payments", "expenses", "money", "projects", "payroll"],
-  // The field app registers these four money screens (not payroll).
-  fieldMoney: ["payments", "expenses", "money", "projects"],
+  // The field app (the accountant): the same five — payroll registered there
+  // too since 2026-12-11 (app parity B4), read only, by payroll.run.
+  fieldMoney: ["payments", "expenses", "money", "projects", "payroll"],
 };
 
 /** The hub's rows this person may open, in the hub's order. */

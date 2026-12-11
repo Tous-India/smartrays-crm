@@ -3,13 +3,14 @@ import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
+import KpiCard from "../../../components/KpiCard";
 import ListState from "../../../components/ListState";
 import ChoiceChips from "../../../components/ChoiceChips";
 import useServerData from "../../../hooks/useServerData";
 import { getMoneySummary } from "../api/moneyApi";
 import { PERIODS, monthLabel, periodRange } from "../money.utils";
 import { formatAmount } from "../../expenses/expenses.utils";
-import { colors, radius, spacing, typography } from "../../../theme";
+import { colors, spacing, typography } from "../../../theme";
 import { INK, NAVY, TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
@@ -20,6 +21,7 @@ import { t } from "../../../i18n";
  * where the money went, and the customers with the most movement. Read only.
  * Since 2026-12-11 (owner Part 3) the server counts project money only; the
  * answer's shape is unchanged (it adds byProject, not shown here).
+ * 2026-12-11 (app parity B4): In and Out are the design system's KPI cards.
  */
 function MoneyScreen({ navigation }) {
   const [period, setPeriod] = useState("this_month");
@@ -40,8 +42,8 @@ function MoneyScreen({ navigation }) {
       {data ? (
         <>
           <View style={styles.kpis}>
-            <Kpi label={t("Money In")} value={formatAmount(totals.moneyIn)} tone="success" testID="money-in" />
-            <Kpi label={t("Money Out")} value={formatAmount(totals.moneyOut)} tone="danger" testID="money-out" />
+            <KpiCard icon="arrow-down-circle" tone="success" label={t("Money In")} value={formatAmount(totals.moneyIn)} testID="money-in" />
+            <KpiCard icon="arrow-up-circle" tone="danger" label={t("Money Out")} value={formatAmount(totals.moneyOut)} testID="money-out" />
           </View>
           <Card testID="money-net">
             <Text style={[typography.small, styles.muted]}>{t("Net (In − Out)")}</Text>
@@ -95,18 +97,6 @@ function MoneyScreen({ navigation }) {
   );
 }
 
-function Kpi({ label, value, tone, testID }) {
-  const palette = TONES[tone];
-  return (
-    <View style={[styles.kpi, { backgroundColor: palette.bg, borderColor: palette.border }]} testID={testID}>
-      <Text style={[typography.small, { color: palette.fg }]}>{label}</Text>
-      <Text style={[typography.title, styles.kpiValue, { color: palette.fg }]} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 function Bar({ value, max, color, label }) {
   return (
     <View style={styles.barRow}>
@@ -140,8 +130,6 @@ function Line({ label, value }) {
 
 const styles = StyleSheet.create({
   kpis: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.md },
-  kpi: { flex: 1, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 76, justifyContent: "center" },
-  kpiValue: { marginTop: 2 },
   muted: { color: colors.textSecondary },
   net: { marginTop: 2 },
   cardTitle: { marginBottom: spacing.sm },
