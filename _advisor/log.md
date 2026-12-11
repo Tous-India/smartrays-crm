@@ -52,6 +52,64 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
   `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (e.g. `Smartrays <no-reply@smartrayssolutions.com>`).
   Options: (a) **Gmail App Password**: host `smtp.gmail.com`, port `587`, user = the Gmail address, password = a 16-letter App Password (needs 2-Step Verification on that Google account); free, about 500 emails/day, "from" must be that Gmail address. (b) **Brevo** (free 300/day) or **Resend** (free 3,000/month, 100/day): verify the smartrayssolutions.com domain (DNS records), then use their SMTP host/port/user/key; better delivery and a proper no-reply address.
 <!-- MORNING-SUMMARY-END -->
+## EVENING SUMMARY — 11 Dec 2026 (READ THIS FIRST)
+
+**Live right now: still Part 1 only** (backend `dj45qcsx6`, web `bfyc5mc2c`, APK 2.1).
+**Nothing from tonight could be deployed:** the Vercel token file `D:\Tools\keys\vercel-token.txt` was never there (checked several times; only the two private files are in that folder). Everything below is finished, tested, committed and pushed to `ui-redesign-2026-12` (head after this entry). It goes live in one deploy as soon as the token file is back.
+
+### Done (ready, NOT live)
+- **A:** everyone chooses Paid/Unpaid leave again (server, web, app). The admin sees a new check-in within ~1 min: the web Today view and app office attendance refresh every 60 s while open.
+- **P2 Leave rules:** short leave (2 a month, max 2 h, approval); comp-off for a worked Sunday (admin approves on Today view); comp-offs lapse on 31 March; more than 5 days needs a written reason. Payroll and payslip lines added.
+- **P3:**
+  - Projects tab with GST (one rate, or split 70% @5% + 30% @18%, editable), money received, pending + due reminder, project expenses, profit.
+  - Payments by project and by customer (earlier payments kept as they are).
+  - Money In vs Out on project money.
+  - Expenses tab is now "Claims" (staff claims only).
+  - Accountant role.
+- **P4:**
+  - AMC tab: renewal reminder 30 days before; optional auto cleaning visits, OFF by default.
+  - Customer System / System warranty / Commissioning date, with a warranty reminder; Panel warranty hidden (value kept).
+  - Complaint Source + New complaint.
+- **P5:** "Lost" shown as "Not eligible" (display only); lead detailed report (Excel/PDF); visits for a lead or a customer; site survey form (web).
+- **B, app 2.2 (build 13):** everything above in the app.
+  - Leave types in both the field and office app.
+  - The accountant gets the field app plus money tiles.
+  - Read-only Projects.
+  - Site survey after a visit (Hindi + English, big buttons, roof photo).
+  - Lead visits, complaint source + New complaint.
+  - Signed (6e01758e…) and checked: arm64 35,316,498 bytes sha256 f1c651b4…; armv7 27,549,628 bytes sha256 50531ca7…. Copied into `frontend/public/app/` with version.json 2.2/13, so the next web deploy puts it on /app.
+
+**Tests:** backend 66 files / 1487 tests; web every folder green (~1210 tests); app 72 suites / 388 tests; web build OK.
+**Data:** 0 writes to existing leads, customers, payments, expenses. Checked per part by reviewing the changed write paths; tests compare old records before and after; no migration scripts were run.
+
+### NOT done
+- **Deploy + live view-only check:** blocked on the missing token.
+- **App redesign phases "B0–B7":** your "last message" with them (and the exact leave-revert wording) never reached this session. B was built from Part 6 of the 11 Dec brief. Please resend if B0–B7 ask for more.
+- **Face check (free ML Kit, flag only):** not started.
+- **Late table (5 lates = 1½ days, 6 = 2, then +½):** still WAITING FOR VINAY to confirm.
+- **Two notes:**
+  - The Vercel project now has 5 daily crons (projects due 09:30 IST, AMC/warranty 09:30 IST, plus the 3 old ones). If Vercel refuses the deploy over the cron count, drop one of the two new ones.
+  - Please delete the stray folder `D:\c` if it is still there.
+
+### Next session: exact steps (in this order)
+1. Check `D:\Tools\keys\vercel-token.txt` exists, by name only. Rollback targets: web `smartrays-bfyc5mc2c`, backend `smartrays-crm-backend-dj45qcsx6`. Roll both back together.
+2. Export:
+   - `git archive HEAD backend | tar -x -C /d/Tools/deploy-export-backend` (after `rm -rf` of the old copy), and the same for `frontend` → `/d/Tools/deploy-export-web`;
+   - copy the two gitignored APKs from `frontend/public/app/` into the web export and check their sha256 against version.json.
+3. Deploy:
+   - backend first: `bash v.sh deploy --prod --scope smartrays --yes`;
+   - then the web.
+4. Run the live view-only smoke check (`D:/Tools/verify/deploy-smoke-part1-2026-12-11.mjs`). Add `/projects`, `/payments`, `/expenses` (now Claims), `/amc` and `/reports/leads` to its page list. Check that /app shows 2.2.
+5. Log the new deployment ids, then delete the token file and confirm it is gone.
+
+### What the owner should check on a phone (after the deploy)
+- **Install app 2.2 from /app** (it should offer the update over 2.1).
+- **Push with the app CLOSED:** approve a leave or a Sunday comp-off from the web, and the phone should show the notification with the app shut.
+- **Check-in:** check in on the phone; the admin's Today view on the web shows it within about a minute without reloading.
+- **Leave:** on a field phone, pick Paid, then Short leave (time + hours), then Comp-off. A 6-day request asks for a reason.
+- **Site survey:** assign a visit for a lead, mark Arrived, then tap "Fill site survey". Fill it in (try Hybrid and "same as billing"), take the roof photo, save, and open the lead on the web to see it.
+- **Accountant:** make a test user with role Accountant. They see Projects / Payments / Payroll on the web and the money tiles in the app, and no Leads or Live map.
+
 ## NEW PLAN 11 Dec 15:00 — PROGRESS (A, P2, P3…) — kept current (READ THIS FIRST)
 
 **Deploy status: NOT deployed yet — the Vercel token file is not in D:\Tools\keys (only the two private files are there).** Everything below is committed, tested and pushed to `ui-redesign-2026-12`; it goes live as soon as the token is back. Live is still Part 1: backend `dj45qcsx6`, web `bfyc5mc2c`, APK 2.1. Rollback targets for the next deploy = those two.
@@ -123,6 +181,24 @@ Missing from this session: your "last message" (exact leave-revert text and app 
 - P4's reminders only read customers. The customer edit form only sets fields that are sent and no longer sends panel warranty.
 - P5 writes only to the new survey collection and visits.
 - Tests compare old records before and after and find them identical. No migration scripts were run.
+
+### B — App 2.2 (build 13) — merges bbb1398, d9ec8a8, version 145f176 (built, not on /app yet)
+- **Leave (office and field app):** the type is chosen again: Paid / Unpaid / Comp-off / Short leave, as big tap pictures in Hindi + English.
+  - Short leave: one day, a start time, and hours (½, 1, 1½, 2).
+  - Comp-off: full days only.
+  - More than 5 days asks for a written reason (at least 10 letters) and says the admin must approve.
+  - The balance shows comp-offs (+ waiting), "Lapses on 31 Mar", and short leaves X of 2.
+  - Managers see the long reason, and the approval sheet names comp-off / short leave correctly.
+- **Accountant role:** opens the field app (check-in, leave, Me / payslips). Me has Projects, Payments, Office expenses and Money In vs Out tiles, each shown by permission. Before this an accountant would have got "role not supported".
+- **Projects (read-only)** for admin / managers / accountant: project cards and a project page with the GST lines, received, pending (red when overdue), expenses and profit. Entering money stays on the web. A "Payment due" push opens the project.
+- **SITE SURVEY in the app:** every field from the brief, labels in English AND Hindi, big choice buttons, the Hybrid-only questions, "same as billing", Discom Others, and a roof photo with the in-app camera. Required fields are checked before sending, and the form is safe to retry (Idempotency-Key).
+  - Field staff: after "Arrived" the visit card has "Fill site survey", and finished visits from the last 3 days stay listed with the button.
+  - Office: site visit detail, service visit panel, and lead / customer detail (list + open / edit; "New site survey" for admin / managers).
+- **Visits for a lead:** the lead's name shows with a "New lead / नया लीड" tag. "Open the lead" never opens a customer page.
+- **Complaints:** a source tag on the list and detail. "New complaint" (source required, customer search or a typed name) for admin and the Service department; the field app gets a "New complaint" tile for service staff.
+- **Hindi:** all new texts and all new server messages and notifications have Hindi.
+- **Tests:** full app suite 72 suites, 388 tests, all pass. The version test had been failing because the in-app version was still 2.0/11 for 2.1; now 2.2/13 everywhere.
+- **NOT DONE in B:** the visual redesign phases "B0–B7" from your last message never reached this session, so B was built from Part 6 of the 11 Dec brief (parity + the P2–P5 features + survey). Face check (ML Kit) is not done.
 
 
 ## PART 1 — ATTENDANCE (owner's brief, 11 Dec 2026) — LIVE — REPORT (READ THIS FIRST) — STOPPED, waiting for "next"
