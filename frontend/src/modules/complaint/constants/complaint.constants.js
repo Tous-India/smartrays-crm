@@ -66,3 +66,26 @@ export const PRIORITIES = [
 export const PRIORITY = Object.fromEntries(PRIORITIES.map((p) => [p.value, p]));
 
 export const PHOTO_LIMITS = { maxCount: 3, maxBytes: 5 * 1024 * 1024 };
+
+// How a complaint reached us (owner, 2026-12-11). The public form is always
+// "Customer filled"; staff choose one on "New complaint". Older complaints
+// have none and show "—".
+export const COMPLAINT_SOURCES = [
+  { value: "online", label: "Online" },
+  { value: "manual", label: "Manual" },
+  { value: "customer_call", label: "Customer call" },
+  { value: "customer_filled", label: "Customer filled" },
+  { value: "self_observed", label: "Self observed" },
+];
+
+export const COMPLAINT_SOURCE_LABEL = Object.fromEntries(COMPLAINT_SOURCES.map((s) => [s.value, s.label]));
+
+/** "Customer call", or "—" for a complaint from before sources existed. */
+export function complaintSourceLabel(value) {
+  return COMPLAINT_SOURCE_LABEL[value] ?? "—";
+}
+
+/** Who may add a complaint: an admin, or anyone in the Service department. */
+export function canCreateComplaint(user) {
+  return Boolean(user) && (user.role === "admin" || user.department === "service");
+}

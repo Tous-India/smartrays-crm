@@ -1,7 +1,8 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import { authorize } from "../../middlewares/authorize.middleware.js";
-import { create, list, update, renew } from "./amc.controller.js";
+import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
+import { verifyMachineToken } from "../../middlewares/machineToken.middleware.js";
+import { create, list, update, renew, cleaningStaff, getSettings, putSettings, runDailyJobs } from "./amc.controller.js";
 import { validateCreateAMCInput, validateUpdateAMCInput, validateRenewAMCInput } from "./amc.validation.js";
 
 const amcRouter = Router();
@@ -10,6 +11,23 @@ const amcRouter = Router();
 // combined row, so creating/managing an AMC record is gated by `edit`, the
 // same "manage" reasoning `customers.edit` already uses for its sub-resources.
 amcRouter.get("/", authenticate, authorize("amc", "view"), list);
+
+// AMC tab (2026-12-11). Registered before any "/:id" route.
+// - Machine-only daily run (Vercel Cron GET, manual POST): renewal and
+//   system-warranty reminders to the admins, and — only when switched on —
+//   the cleaning visits. Same credential as the other cron endpoints.
+const verifyAmcCronToken = verifyMachineToken({
+  notConfiguredMessage: "AMC reminders are not configured",
+  invalidMessage: "Invalid or missing cron token",
+});
+amcRouter.get("/reminders/run", verifyAmcCronToken, runDailyJobs);
+amcRouter.post("/reminders/run", verifyAmcCronToken, runDailyJobs);
+// - Who can be picked as cleaning staff.
+amcRouter.get("/cleaning-staff", authenticate, authorize("amc", "edit"), cleaningStaff);
+// - The auto-scheduling switch: anyone who sees AMC can read it, only an
+//   admin can change it.
+amcRouter.get("/settings", authenticate, authorize("amc", "view"), getSettings);
+amcRouter.put("/settings", authenticate, requireAdmin, putSettings);
 amcRouter.post("/", authenticate, authorize("amc", "edit"), validateCreateAMCInput, create);
 amcRouter.patch("/:id", authenticate, authorize("amc", "edit"), validateUpdateAMCInput, update);
 

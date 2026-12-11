@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Segmented, Tag } from "antd";
+import { App, Button, Segmented, Select, Tag } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import PageHeader from "../../../components/ui/PageHeader";
 import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { usePermission } from "../../../hooks/usePermission";
 import { useIsPhone } from "../../../hooks/useIsPhone";
-import { listComplaints } from "../api/complaintApi";
-import { PRIORITY, STAFF_STATUS } from "../constants/complaint.constants";
+import useSessionStore from "../../../store/sessionStore";
+import { listComplaints, createComplaint } from "../api/complaintApi";
+import {
+  PRIORITY,
+  STAFF_STATUS,
+  COMPLAINT_SOURCES,
+  complaintSourceLabel,
+  canCreateComplaint,
+} from "../constants/complaint.constants";
+import NewComplaintModal from "./NewComplaintModal";
 import { isVisitOverdue, timeAgo } from "../utils/complaintTime";
 import { formatDate } from "../../../utils/date.utils";
 import ShareComplaintLinkButton from "./ShareComplaintLinkButton";
@@ -57,6 +66,8 @@ function ComplaintRow({ row, onOpen }) {
           <p className="mb-1 text-sm text-ink-600 tabular-nums">{row.contactPhone}</p>
           <p className="mb-1 truncate text-ink-700">{row.description}</p>
           <p className="mb-0 text-xs text-ink-500">
+            <span data-testid="complaint-source">Source: {complaintSourceLabel(row.complaintSource)}</span>
+            {" · "}
             {timeAgo(row.createdAt)}
             {row.assigneeName && ` · ${row.assigneeName}`}
             {row.visitDate && ` · visit ${formatDate(row.visitDate)}`}
@@ -88,6 +99,13 @@ function ComplaintsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState(filters[0].value);
+  // Source filter (2026-12-11): "all", one source, or "none" (older complaints).
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [isNewOpen, setIsNewOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const { message } = App.useApp();
+  const currentUser = useSessionStore((state) => state.user);
+  const canCreate = canCreateComplaint(currentUser);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -106,8 +124,27 @@ function ComplaintsPage() {
     load();
   }, [load]);
 
-  const counts = useMemo(() => Object.fromEntries(filters.map((f) => [f.value, rows.filter(f.match).length])), [rows, filters]);
-  const shown = useMemo(() => rows.filter(filters.find((f) => f.value === filter)?.match || (() => true)), [rows, filter, filters]);
+  const sourceRows = useMemo(() => {
+    if (sourceFilter === "all") return rows;
+    if (sourceFilter === "none") return rows.filter((row) => !row.complaintSource);
+    return rows.filter((row) => row.complaintSource === sourceFilter);
+  }, [rows, sourceFilter]);
+  const counts = useMemo(() => Object.fromEntries(filters.map((f) => [f.value, sourceRows.filter(f.match).length])), [sourceRows, filters]);
+  const shown = useMemo(() => sourceRows.filter(filters.find((f) => f.value === filter)?.match || (() => true)), [sourceRows, filter, filters]);
+
+  async function handleCreate(payload) {
+    setIsCreating(true);
+    try {
+      const response = await createComplaint(payload);
+      message.success(`Complaint ${response.data.data.number} added`);
+      setIsNewOpen(false);
+      load();
+    } catch (createError) {
+      message.error(createError.response?.data?.message || "Could not add the complaint. Please try again.");
+    } finally {
+      setIsCreating(false);
+    }
+  }
 
   return (
     <div>
@@ -118,8 +155,20 @@ function ComplaintsPage() {
             ? "From the public complaint form. Assign each one to a technician."
             : "Complaints assigned to you. Tap one to call the customer and update it."
         }
-        extra={canAssign ? <ShareComplaintLinkButton /> : null}
+        extra={
+          canAssign || canCreate ? (
+            <>
+              {canCreate && (
+                <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsNewOpen(true)}>
+                  New complaint
+                </Button>
+              )}
+              {canAssign && <ShareComplaintLinkButton />}
+            </>
+          ) : null
+        }
       />
+      <NewComplaintModal open={isNewOpen} onCancel={() => setIsNewOpen(false)} onSubmit={handleCreate} isSubmitting={isCreating} />
       <div className="space-y-4">
       {/* Four full labels do not fit across a phone: there they scroll sideways
           instead of being cut to "Unass…". */}
@@ -130,6 +179,21 @@ function ComplaintsPage() {
           value={filter}
           onChange={setFilter}
           options={filters.map((f) => ({ value: f.value, label: `${f.label} (${counts[f.value] ?? 0})` }))}
+        />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-ink-600">Source</span>
+        <Select
+          aria-label="Filter by source"
+          className="min-w-[180px]"
+          value={sourceFilter}
+          onChange={setSourceFilter}
+          options={[
+            { value: "all", label: "All sources" },
+            ...COMPLAINT_SOURCES,
+            { value: "none", label: "No source (older)" },
+          ]}
         />
       </div>
 

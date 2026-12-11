@@ -1,6 +1,7 @@
 import ApiError from "../../utils/ApiError.js";
 import AMC from "./amc.model.js";
 import Customer from "../customer/customer.model.js";
+import User from "../user/user.model.js";
 import { createCustomer, getVisibleCustomerIds } from "../customer/customer.service.js";
 
 /**
@@ -18,15 +19,55 @@ export async function createAMC(payload, requestingUser) {
       ? (await createCustomer(payload.newCustomerPayload, requestingUser))._id
       : await resolveExistingCustomerInScope(payload.customerId, requestingUser);
 
+  const cleaning = await resolveCleaningFields(payload);
+
   const created = await AMC.create({
     customerId: resolvedCustomerId,
     amount: payload.amount ?? null,
     startDate: payload.startDate,
     renewalDate: payload.renewalDate,
     createdFromFlow: payload.flow,
+    ...cleaning,
   });
 
-  return decorateAMC(created);
+  return getDecoratedAMC(created._id);
+}
+
+/**
+ * Cleanings per year and the cleaning staff (2026-12-11) — only the fields
+ * that were actually sent come back, so an older client that never sends
+ * them changes nothing. Staff must be active, non-customer users.
+ */
+async function resolveCleaningFields(payload) {
+  const fields = {};
+
+  if (payload.cleaningsPerYear !== undefined) {
+    fields.cleaningsPerYear = payload.cleaningsPerYear === null || payload.cleaningsPerYear === "" ? null : Number(payload.cleaningsPerYear);
+  }
+
+  if (payload.cleaningStaffIds !== undefined) {
+    const ids = [...new Set((payload.cleaningStaffIds || []).map(String))];
+    if (ids.length > 0) {
+      const found = await User.countDocuments({ _id: { $in: ids }, isActive: true, role: { $ne: "customer" } });
+      if (found !== ids.length) {
+        throw new ApiError(400, "Please choose active staff members for cleaning");
+      }
+    }
+    fields.cleaningStaffIds = ids;
+  }
+
+  return fields;
+}
+
+/** One record, with the customer's and the cleaning staff's names. */
+async function getDecoratedAMC(amcId) {
+  const record = await AMC.findById(amcId).populate("customerId", "companyName").populate("cleaningStaffIds", "name");
+  return decorateAMC(record);
+}
+
+/** GET /amc/cleaning-staff — who can be picked as cleaning staff. */
+export async function listCleaningStaffOptions() {
+  return User.find({ isActive: true, role: { $ne: "customer" } }).select("_id name department").sort({ name: 1 }).lean();
 }
 
 async function resolveExistingCustomerInScope(customerId, requestingUser) {
@@ -86,6 +127,15 @@ export function decorateAMC(amc, now = new Date()) {
     record.customerId = record.customerId._id;
   }
 
+  // Cleaning staff (2026-12-11): ids stay in `cleaningStaffIds`; names, when
+  // populated, ride along in `cleaningStaff`. Older records have neither.
+  const staff = Array.isArray(record.cleaningStaffIds) ? record.cleaningStaffIds : [];
+  record.cleaningStaff = staff
+    .filter((person) => person && typeof person === "object" && person._id)
+    .map((person) => ({ _id: person._id, name: person.name ?? null }));
+  record.cleaningStaffIds = staff.map((person) => (person && typeof person === "object" && person._id ? person._id : person));
+  record.cleaningsPerYear = record.cleaningsPerYear ?? null;
+
   const soonCutoff = new Date(now);
   soonCutoff.setDate(soonCutoff.getDate() + EXPIRING_SOON_DAYS);
 
@@ -118,15 +168,22 @@ export async function listAMC(requestingUser, filters = {}) {
     conditions.push(expiringSoonCondition());
   }
 
-  if (conditions.length > 0) {
-    query.$and = conditions;
-  }
-
   // `populate` — ONE query with a join, not one lookup per record. The
   // Customers list already fires a `/customers/:id/contracts` request per row
   // (a known N+1); the renewals panel above it must not add a second, so the
   // customer's name rides along on the same query that fetched the AMCs.
-  const records = await AMC.find(query).populate("customerId", "companyName").sort({ renewalDate: 1 });
+  if (filters.status) {
+    conditions.push({ status: filters.status });
+  }
+
+  if (conditions.length > 0) {
+    query.$and = conditions;
+  }
+
+  const records = await AMC.find(query)
+    .populate("customerId", "companyName")
+    .populate("cleaningStaffIds", "name")
+    .sort({ renewalDate: 1 });
 
   return records.map((record) => decorateAMC(record));
 }
@@ -169,9 +226,11 @@ export async function updateAMC(amcId, payload, requestingUser) {
     }
   });
 
+  Object.assign(amc, await resolveCleaningFields(payload));
+
   await amc.save();
 
-  return decorateAMC(amc);
+  return getDecoratedAMC(amc._id);
 }
 
 /**
@@ -219,6 +278,10 @@ export async function renewAMC(amcId, payload = {}, requestingUser) {
     // change that history.
     createdFromFlow: current.createdFromFlow,
     previousAmcId: current._id,
+    // The cleaning plan carries over unless the renewal sets its own.
+    cleaningsPerYear: current.cleaningsPerYear ?? undefined,
+    cleaningStaffIds: current.cleaningStaffIds?.length ? current.cleaningStaffIds : undefined,
+    ...(await resolveCleaningFields(payload)),
   });
 
   // Only after the new term exists, and only `status` — see the docblock
@@ -226,7 +289,7 @@ export async function renewAMC(amcId, payload = {}, requestingUser) {
   current.status = "expired";
   await current.save();
 
-  return decorateAMC(renewed);
+  return getDecoratedAMC(renewed._id);
 }
 
 /**

@@ -21,6 +21,7 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   MobileOutlined,
+  SafetyCertificateOutlined,
 } from "@ant-design/icons";
 import useSessionStore from "../store/sessionStore";
 import { can } from "../utils/permission.utils";
@@ -158,6 +159,8 @@ function MainLayout() {
           // Services (§7.72) and verified site visits share the services.view grant.
           { key: ROUTE_PATHS.SERVICES, label: "Services", icon: <CheckSquareOutlined />, show: can(user, "services", "view") },
           { key: ROUTE_PATHS.VISITS, label: "Site visits", icon: <EnvironmentOutlined />, show: can(user, "services", "view") },
+          // AMC contracts (owner, 2026-12-11).
+          { key: ROUTE_PATHS.AMC, label: "AMC", icon: <SafetyCertificateOutlined />, show: can(user, "amc", "view") },
           {
             key: ROUTE_PATHS.COMPLAINTS,
             label: isComplaintAssigner ? "Complaints" : "My complaints",

@@ -10,6 +10,16 @@ import {
   SUBSIDY_CLAIM_STATUS_LABELS,
 } from "../constants/customer.constants";
 import { formatDate } from "../../../utils/date.utils";
+import { systemWarrantyEnd } from "../utils/systemWarranty";
+
+/** "5 years · ends 15 Mar 2027", or just the years / "—" when incomplete. */
+function systemWarrantyText(customer) {
+  const years = customer.systemWarrantyYears;
+  if (years === null || years === undefined) return "—";
+  const end = systemWarrantyEnd(customer.commissioningDate, years);
+  const label = `${years} ${years === 1 ? "year" : "years"}`;
+  return end ? `${label} · ends ${formatDate(end)}` : label;
+}
 
 /**
  * "Site & Installation Details" card — the solar-specific fields carried
@@ -58,8 +68,14 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
         <Descriptions.Item label="Installed Capacity (kW)">
           {customer.installedCapacityKw ?? "—"}
         </Descriptions.Item>
+        <Descriptions.Item label="System" span="filled">
+          {customer.systemDescription || "—"}
+        </Descriptions.Item>
         <Descriptions.Item label="Commissioning Date">
           {customer.commissioningDate ? formatDate(customer.commissioningDate) : "—"}
+        </Descriptions.Item>
+        <Descriptions.Item label="System Warranty">
+          {systemWarrantyText(customer)}
         </Descriptions.Item>
         <Descriptions.Item label="Panel Brand / Model">
           {customer.panelBrand || customer.panelModel
@@ -70,9 +86,6 @@ function CustomerSiteDetailsCard({ customer, onEdit }) {
           {customer.inverterBrand || customer.inverterModel
             ? `${customer.inverterBrand || "—"} / ${customer.inverterModel || "—"}`
             : "—"}
-        </Descriptions.Item>
-        <Descriptions.Item label="Panel Warranty Expiry">
-          {customer.panelWarrantyExpiry ? formatDate(customer.panelWarrantyExpiry) : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Inverter Warranty Expiry">
           {customer.inverterWarrantyExpiry

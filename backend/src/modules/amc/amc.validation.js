@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import ApiError from "../../utils/ApiError.js";
 import { AMC_STATUSES, AMC_CREATED_FROM_FLOWS } from "./amc.model.js";
 import { validateCreateCustomerInput } from "../customer/customer.validation.js";
@@ -41,6 +42,8 @@ export function validateCreateAMCInput(req, res, next) {
     throw new ApiError(400, "amount cannot be negative");
   }
 
+  validateCleaningFields(req.body);
+
   next();
 }
 
@@ -62,6 +65,8 @@ export function validateUpdateAMCInput(req, res, next) {
   if (status !== undefined && !AMC_STATUSES.includes(status)) {
     throw new ApiError(400, `status must be one of: ${AMC_STATUSES.join(", ")}`);
   }
+
+  validateCleaningFields(req.body);
 
   next();
 }
@@ -88,5 +93,29 @@ export function validateRenewAMCInput(req, res, next) {
     throw new ApiError(400, "renewalDate must be a valid date");
   }
 
+  validateCleaningFields(req.body || {});
+
   next();
+}
+
+/**
+ * Cleanings per year and cleaning staff (2026-12-11) — both optional on
+ * create, update and renew. Whether the staff exist and are active is
+ * checked in the service.
+ */
+function validateCleaningFields(body) {
+  const { cleaningsPerYear, cleaningStaffIds } = body;
+
+  if (cleaningsPerYear !== undefined && cleaningsPerYear !== null && cleaningsPerYear !== "") {
+    const count = Number(cleaningsPerYear);
+    if (!Number.isInteger(count) || count < 0 || count > 52) {
+      throw new ApiError(400, "Cleanings per year must be a whole number from 0 to 52");
+    }
+  }
+
+  if (cleaningStaffIds !== undefined && cleaningStaffIds !== null) {
+    if (!Array.isArray(cleaningStaffIds) || cleaningStaffIds.some((id) => !mongoose.isValidObjectId(id))) {
+      throw new ApiError(400, "cleaningStaffIds must be a list of staff ids");
+    }
+  }
 }

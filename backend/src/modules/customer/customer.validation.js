@@ -48,6 +48,15 @@ function validateSolarFields(body) {
   if (subsidyClaimStatus && !SUBSIDY_CLAIM_STATUSES.includes(subsidyClaimStatus)) {
     throw new ApiError(400, `subsidyClaimStatus must be one of: ${SUBSIDY_CLAIM_STATUSES.join(", ")}`);
   }
+
+  // System warranty in whole years (2026-12-11) — optional; null clears it.
+  const { systemWarrantyYears } = body;
+  if (systemWarrantyYears !== undefined && systemWarrantyYears !== null) {
+    const years = Number(systemWarrantyYears);
+    if (systemWarrantyYears === "" || !Number.isInteger(years) || years < 0 || years > 50) {
+      throw new ApiError(400, "System warranty must be a whole number of years from 0 to 50");
+    }
+  }
 }
 
 export function validateCreateCustomerInput(req, res, next) {

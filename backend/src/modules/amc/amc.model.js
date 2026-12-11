@@ -51,6 +51,21 @@ const amcSchema = new mongoose.Schema(
       ref: "AMC",
       default: null,
     },
+    // AMC tab (owner, 2026-12-11) — both optional, absent on older records
+    // (never backfilled). How many panel cleanings the contract includes in
+    // one year, and the staff who do them. Auto-scheduling (off by default,
+    // amcSettings.model.js) spreads `cleaningsPerYear` visits evenly across
+    // the term and gives one to each of these staff.
+    cleaningsPerYear: {
+      type: Number,
+      min: 0,
+      max: 52,
+      default: undefined,
+    },
+    cleaningStaffIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+      default: undefined,
+    },
   },
   {
     timestamps: true,

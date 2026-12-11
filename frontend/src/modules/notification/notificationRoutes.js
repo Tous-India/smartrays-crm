@@ -30,6 +30,9 @@ export const MODULE_ROUTES = {
   expenses: (id) => `/expenses?open=${id}`,
   // Projects (owner, Part 3, 2026-12-11): a payment is due.
   projects: (id) => `/projects/${id}`,
+  // AMC renewal and system warranty reminders (2026-12-11).
+  amc: () => "/amc",
+  customers: (id) => `/customers/${id}`,
 };
 
 /**

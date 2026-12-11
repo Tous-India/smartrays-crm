@@ -40,3 +40,28 @@ export function listExpiringAmc() {
 export function renewAmc(amcId, payload = {}) {
   return apiClient.post(`/amc/${amcId}/renew`, payload);
 }
+
+// --- AMC tab (2026-12-11) ---------------------------------------------------
+
+/** `payload`: { flow: "existing_customer", customerId, amount, startDate, renewalDate, cleaningsPerYear, cleaningStaffIds } */
+export function createAmc(payload) {
+  return apiClient.post("/amc", payload);
+}
+
+export function updateAmc(amcId, payload) {
+  return apiClient.patch(`/amc/${amcId}`, payload);
+}
+
+/** Active staff who can be picked as cleaning staff (`amc.edit`). */
+export function listCleaningStaff() {
+  return apiClient.get("/amc/cleaning-staff");
+}
+
+/** `{ autoScheduleCleaning }` — off unless an admin turned it on. */
+export function getAmcSettings() {
+  return apiClient.get("/amc/settings");
+}
+
+export function saveAmcSettings(payload) {
+  return apiClient.put("/amc/settings", payload);
+}
