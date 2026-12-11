@@ -11,6 +11,7 @@ import useIsOnline from "../../../hooks/useIsOnline";
 import useLocationFix, { FIX_STATUS } from "../hooks/useLocationFix";
 import { checkIn, checkOut } from "../api/attendanceApi";
 import { compressPhoto, formatBytes } from "../photo.utils";
+import { checkFace, faceCheckOf } from "../faceCheck";
 import { formatAccuracy, isLateNow } from "../attendance.utils";
 import { CAPTURE_MODES } from "../../../constants/screens.constants";
 import { LOCATION_FIX_MAX_WAIT_MS } from "../../../constants/attendance.constants";
@@ -115,7 +116,9 @@ function CaptureScreen({ navigation, route }) {
     try {
       const file = await cameraRef.current.takePhoto({ flash: "off", enableShutterSound: false });
       const compressed = await compressPhoto(`file://${file.path}`);
-      setPhoto(compressed);
+      // The face count starts now, while the location is still being found;
+      // it is read (at most FACE_CHECK_TIMEOUT_MS later) when sending.
+      setPhoto({ ...compressed, faceCheck: checkFace(compressed.uri) });
     } catch (captureError) {
       setErrorMessage(t("Could not take the photo. Please try again."));
     } finally {
@@ -137,9 +140,11 @@ function CaptureScreen({ navigation, route }) {
 
     try {
       const typed = reason.trim();
+      const faceCheck = await faceCheckOf(photo);
       const payload = {
         coords: location.coords,
         photoUri: photo.uri,
+        ...(faceCheck ? { faceCheck } : {}),
         ...(typed ? (isCheckOut ? { earlyReason: typed } : { lateReason: typed }) : {}),
       };
 

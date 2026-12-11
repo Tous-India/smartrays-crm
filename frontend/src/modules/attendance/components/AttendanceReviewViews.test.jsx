@@ -111,6 +111,23 @@ describe("DailyAttendanceView", () => {
     expect(screen.queryByTestId("day-row-emp-1")).not.toBeInTheDocument();
   });
 
+  it("shows the selfie face-check reasons on a suspicious row", async () => {
+    const faceFlags = {
+      ...ON_TIME,
+      flags: [
+        { code: "no_face", detail: "No face in the check-out selfie." },
+        { code: "multiple_faces", detail: "More than one face in the selfie (2 found)." },
+      ],
+      suspicious: true,
+    };
+    attendanceApi.getAttendanceDay.mockResolvedValue({ data: { data: { date: "2026-11-10", rows: [faceFlags] } } });
+    render(<DailyAttendanceView />);
+
+    const row = await screen.findByTestId("day-row-emp-1");
+    expect(row).toHaveTextContent("No face in the selfie");
+    expect(row).toHaveTextContent("More than one face in the selfie");
+  });
+
   it("shows Confirm/Ignore only on a late that is waiting, and sends the decision", async () => {
     render(<DailyAttendanceView />);
     await screen.findByTestId("day-row-emp-2");

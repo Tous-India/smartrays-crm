@@ -4,6 +4,7 @@ import useIsOnline from "../../../hooks/useIsOnline";
 import useLocationFix, { FIX_STATUS } from "../../attendance/hooks/useLocationFix";
 import { checkIn, checkOut } from "../../attendance/api/attendanceApi";
 import { formatAccuracy } from "../../attendance/attendance.utils";
+import { checkFace, faceCheckOf } from "../../attendance/faceCheck";
 import { LOCATION_FIX_MAX_WAIT_MS } from "../../../constants/attendance.constants";
 import { CAPTURE_MODES } from "../../../constants/screens.constants";
 import { FIXES, confirmDone, showProblem } from "../../../feedback/feedback";
@@ -69,7 +70,9 @@ function FieldCaptureScreen({ navigation, route }) {
     setIsSending(true);
 
     try {
-      const payload = { coords: currentCoords, photoUri: currentPhoto.uri };
+      // Flag only, never block: at most a short wait, and no result is fine.
+      const faceCheck = await faceCheckOf(currentPhoto);
+      const payload = { coords: currentCoords, photoUri: currentPhoto.uri, ...(faceCheck ? { faceCheck } : {}) };
       const options = { requestKey: keyFor(`${mode}:${currentPhoto.uri}`) };
       await (mode === CAPTURE_MODES.CHECK_OUT ? checkOut(payload, options) : checkIn(payload, options));
       navigation.goBack();
@@ -136,7 +139,8 @@ function FieldCaptureScreen({ navigation, route }) {
       icon={copy.icon}
       status={statusLine}
       busy={isSending || Boolean(photo && fixStatus === FIX_STATUS.LOCATING)}
-      onPhoto={async (taken) => setPhoto(taken)}
+      // The face count starts now, while the location settles (faceCheck.js).
+      onPhoto={async (taken) => setPhoto({ ...taken, faceCheck: checkFace(taken.uri) })}
       onClose={() => navigation.goBack()}
       testID={`field-capture-${mode}`}
     />

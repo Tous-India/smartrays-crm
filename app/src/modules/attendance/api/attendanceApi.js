@@ -23,7 +23,7 @@ export function getMyAttendance(month) {
  * phone's own clock (the server keeps its own time and only compares), and
  * Android's mock-location mark. Plus the late / early reason when given.
  */
-async function captureExtras({ coords, reason, reasonField }) {
+async function captureExtras({ coords, reason, reasonField, faceCheck }) {
   const { mocked, ...plainCoords } = coords || {};
   let deviceId = null;
 
@@ -40,6 +40,9 @@ async function captureExtras({ coords, reason, reasonField }) {
       deviceTime: new Date().toISOString(),
       ...(mocked ? { mocked: "true" } : {}),
       ...(reason && reason.trim() ? { [reasonField]: reason.trim() } : {}),
+      // The on-device face count (faceCheck.js), JSON like `coords`. Optional:
+      // the server ignores it when absent or malformed.
+      ...(faceCheck ? { faceCheck: JSON.stringify(faceCheck) } : {}),
     },
   };
 }
@@ -61,8 +64,8 @@ function buildCaptureForm({ coords, photoUri, fileName, fields = {} }) {
 const multipart = (config) => ({ ...config, headers: { ...config.headers, "Content-Type": "multipart/form-data" } });
 
 // `requestKey` (sendOnce.js): retried by itself on a weak connection, never checked in twice.
-export async function checkIn({ coords, photoUri, lateReason }, { requestKey } = {}) {
-  const extras = await captureExtras({ coords, reason: lateReason, reasonField: "lateReason" });
+export async function checkIn({ coords, photoUri, lateReason, faceCheck }, { requestKey } = {}) {
+  const extras = await captureExtras({ coords, reason: lateReason, reasonField: "lateReason", faceCheck });
   return sendOnce((config) => apiClient.post(API_PATHS.CHECK_IN, buildCaptureForm({ ...extras, photoUri, fileName: "check-in.jpg" }), multipart(config)), requestKey);
 }
 
@@ -75,7 +78,7 @@ export function heartbeat() {
   return apiClient.post(API_PATHS.HEARTBEAT);
 }
 
-export async function checkOut({ coords, photoUri, earlyReason }, { requestKey } = {}) {
-  const extras = await captureExtras({ coords, reason: earlyReason, reasonField: "earlyReason" });
+export async function checkOut({ coords, photoUri, earlyReason, faceCheck }, { requestKey } = {}) {
+  const extras = await captureExtras({ coords, reason: earlyReason, reasonField: "earlyReason", faceCheck });
   return sendOnce((config) => apiClient.post(API_PATHS.CHECK_OUT, buildCaptureForm({ ...extras, photoUri, fileName: "check-out.jpg" }), multipart(config)), requestKey);
 }

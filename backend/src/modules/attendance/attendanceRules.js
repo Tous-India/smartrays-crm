@@ -96,6 +96,7 @@ export const FLAG_CODES = {
   SHARED_DEVICE: "shared_device",
   PHOTO_REUSED: "photo_reused",
   NO_FACE: "no_face",
+  MULTIPLE_FACES: "multiple_faces",
   OUTSIDE_OFFICE: "outside_office",
   LATE_NO_REASON: "late_no_reason",
   NO_MOVEMENT: "no_movement",
@@ -176,9 +177,7 @@ export function checkInFlags({ now, coords, meta = {}, context = {} }) {
     add(FLAG_CODES.PHOTO_REUSED, `The same photo was already used on ${context.photoSeenBefore}.`);
   }
 
-  if (meta.faceCount === 0) {
-    add(FLAG_CODES.NO_FACE, "No face was found in the check-in photo.");
-  }
+  flags.push(...faceFlags({ faces: meta.faceCount, now, when: "check-in" }));
 
   if (context.workType === "office" && context.office && coords?.lat != null && coords?.lng != null) {
     const distance = haversineMeters(coords, context.office);
@@ -190,6 +189,27 @@ export function checkInFlags({ now, coords, meta = {}, context = {} }) {
   }
 
   return flags;
+}
+
+/**
+ * The selfie's face count (from the app's on-device ML Kit check, or the
+ * plain `faceCount` field) as flags: none, or more than one. ML Kit only
+ * counts faces — it cannot say WHO it is — so these are the only two flags,
+ * and like every flag they never block or deduct anything. No count (an
+ * older app, or the check could not run) means no flag.
+ */
+export function faceFlags({ faces, now, when = "check-in" }) {
+  if (!Number.isInteger(faces) || faces < 0 || faces === 1) {
+    return [];
+  }
+
+  const selfie = when === "check-out" ? "the check-out selfie" : "the selfie";
+
+  if (faces === 0) {
+    return [{ code: FLAG_CODES.NO_FACE, detail: `No face in ${selfie}.`, at: now }];
+  }
+
+  return [{ code: FLAG_CODES.MULTIPLE_FACES, detail: `More than one face in ${selfie} (${faces} found).`, at: now }];
 }
 
 export function formatDistance(meters) {

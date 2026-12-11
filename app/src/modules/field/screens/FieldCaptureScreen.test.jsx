@@ -114,3 +114,21 @@ test("only an imprecise fix in the time → sent as it is; the server decides", 
   await waitFor(() => expect(checkIn).toHaveBeenCalled());
   expect(checkIn.mock.calls[0][0].coords.accuracy).toBe(400);
 });
+
+test("face check (flag only): two faces in the selfie still check in, with the count sent along", async () => {
+  global.mockFaceDetection.next = [{}, {}];
+  global.mockGeolocationNext({ pending: true });
+  const screen = await render(<FieldCaptureScreen navigation={navigation} route={route} />);
+
+  try {
+    await waitFor(() => expect(global.mockGeolocationWatchCount()).toBe(1));
+    await act(async () => global.mockGeolocationEmit(at(30)));
+    await fireEvent.press(screen.getByTestId("shutter"));
+
+    await waitFor(() => expect(checkIn).toHaveBeenCalled());
+    expect(checkIn.mock.calls[0][0].faceCheck).toEqual({ faces: 2, checked: true });
+    expect(checkIn.mock.calls[0][0].photoUri).toBe("file:///photo.jpg");
+  } finally {
+    global.mockFaceDetection.next = null;
+  }
+});

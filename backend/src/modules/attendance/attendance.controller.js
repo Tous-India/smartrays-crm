@@ -35,11 +35,17 @@ function extractDeviceMeta(body) {
   const asBoolean = (value) => (value === true || value === "true" ? true : value === false || value === "false" ? false : undefined);
   const asInteger = (value) => (value === undefined || value === "" || value === null ? undefined : Number.parseInt(value, 10));
 
+  // The app's ML Kit face check (already normalized, or absent). A count from
+  // it fills `faceCount` when the plain field was not sent.
+  const faceCheck = body.faceCheck || undefined;
+  const faceCount = asInteger(body.faceCount);
+
   return {
     deviceId: typeof body.deviceId === "string" ? body.deviceId.slice(0, 120) : undefined,
     deviceTime: body.deviceTime || undefined,
     mocked: asBoolean(body.mocked),
-    faceCount: asInteger(body.faceCount),
+    faceCount: Number.isInteger(faceCount) ? faceCount : faceCheck?.checked ? faceCheck.faces : undefined,
+    faceCheck,
     lateReason: typeof body.lateReason === "string" ? body.lateReason.slice(0, 500) : undefined,
     earlyReason: typeof body.earlyReason === "string" ? body.earlyReason.slice(0, 500) : undefined,
   };
