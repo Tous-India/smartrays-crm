@@ -360,3 +360,84 @@ describe("A visit's Service can only be completed by Done at the site", () => {
     await employeeAgent.patch(`/api/v1/services/${plain.body.data._id}/status`).send({ status: "completed" }).expect(200);
   });
 });
+
+// 11 Dec 2026 (owner's brief part 5): a visit can be for a NEW LEAD or an
+// EXISTING CUSTOMER — exactly one of the two. Old (customer) visits read as
+// before; a lead is never written to.
+describe("A visit for a new lead or an existing customer", () => {
+  let Lead;
+  let lead;
+
+  beforeEach(async () => {
+    ({ default: Lead } = await import("../lead/lead.model.js"));
+    await Lead.deleteMany({});
+    lead = await Lead.create({ name: "Ramesh", companyName: "Ramesh Kirana", phone: "9876543210", ownerId: manager._id, clientType: "residential", siteAddress: "Rohtak" });
+  });
+
+  const assignToLead = (overrides = {}, agent = managerAgent) =>
+    assignVisit({ customerId: undefined, leadId: String(lead._id), ...overrides }, agent);
+
+  it("assigns a visit to a lead: shown with the lead's name and phone, and the lead is not changed", async () => {
+    const before = JSON.stringify(await Lead.findById(lead._id).lean());
+    const visit = (await assignToLead({ saveToCustomer: true }).expect(201)).body.data;
+
+    expect(visit.kind).toBe("lead");
+    expect(visit.target).toEqual(expect.objectContaining({ kind: "lead", name: "Ramesh Kirana", phone: "9876543210" }));
+    expect(visit.lead).toEqual(expect.objectContaining({ name: "Ramesh", companyName: "Ramesh Kirana" }));
+    // An installed app that only knows `customer` still shows the right name.
+    expect(visit.customer).toEqual({ _id: null, companyName: "Ramesh Kirana", phone: "9876543210" });
+    expect(visit.siteAddress).toBe("Rohtak");
+
+    const stored = await Visit.findById(visit._id).lean();
+    expect(String(stored.leadId)).toBe(String(lead._id));
+    expect(stored.customerId).toBeUndefined();
+    expect((await Service.findById(visit.serviceId)).title).toMatch(/Ramesh Kirana/);
+    expect(JSON.stringify(await Lead.findById(lead._id).lean())).toBe(before);
+  });
+
+  it("needs exactly one of customer or lead", async () => {
+    const both = await assignToLead({ customerId: String(customer._id) }).expect(400);
+    expect(both.body.message).toMatch(/one of the two/);
+    await assignVisit({ customerId: undefined }).expect(400);
+    expect(await Visit.countDocuments({})).toBe(0);
+    expect(await Service.countDocuments({})).toBe(0);
+  });
+
+  it("a lead outside the manager's leads is refused; a lead visit needs a picked site", async () => {
+    await assignToLead({}, outsiderManagerAgent).expect(400);
+    const noSite = await assignToLead({ site: undefined }).expect(400);
+    expect(noSite.body.message).toMatch(/pick the site/i);
+  });
+
+  it("the lead picker lists the manager's open leads, not converted ones", async () => {
+    await Lead.create({ name: "Converted", ownerId: manager._id, clientType: "residential", convertedCustomerId: customer._id });
+    const options = (await managerAgent.get("/api/v1/visits/lead-options").expect(200)).body.data;
+    expect(options.map((option) => option.name)).toEqual(["Ramesh"]);
+    expect((await outsiderManagerAgent.get("/api/v1/visits/lead-options").expect(200)).body.data).toEqual([]);
+    await employeeAgent.get("/api/v1/visits/lead-options").expect(403);
+  });
+
+  it("lists can be narrowed to one lead or one customer; old customer visits read as before", async () => {
+    await assignToLead().expect(201);
+    const customerVisit = await visitAt();
+    expect(customerVisit.kind).toBe("customer");
+    expect(customerVisit.lead).toBeNull();
+    expect(customerVisit.customer).toEqual(expect.objectContaining({ _id: String(customer._id), companyName: "Sharma Residence" }));
+
+    const forLead = (await managerAgent.get(`/api/v1/visits?leadId=${lead._id}`).expect(200)).body.data;
+    expect(forLead).toHaveLength(1);
+    expect(forLead[0].kind).toBe("lead");
+    const forCustomer = (await managerAgent.get(`/api/v1/visits?customerId=${customer._id}`).expect(200)).body.data;
+    expect(forCustomer).toHaveLength(1);
+    expect(forCustomer[0].kind).toBe("customer");
+  });
+
+  it("the assignee works a lead visit exactly like a customer visit", async () => {
+    await openShift();
+    const visit = (await assignToLead().expect(201)).body.data;
+    await arrive(visit._id, AT_SITE).expect(200);
+    await photo(visit._id, AT_SITE).expect(201);
+    const done = (await complete(visit._id, AT_SITE).expect(200)).body.data;
+    expect(done.status).toBe("verified");
+  });
+});

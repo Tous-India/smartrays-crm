@@ -1,7 +1,7 @@
 import asyncWrapper from "../../utils/asyncWrapper.js";
 import ApiResponse from "../../utils/ApiResponse.js";
 import ApiError from "../../utils/ApiError.js";
-import { createVisit, listVisits, getVisit, arriveAtVisit, addVisitPhoto, completeVisit, listVisitCustomerOptions } from "./visit.service.js";
+import { createVisit, listVisits, getVisit, arriveAtVisit, addVisitPhoto, completeVisit, listVisitCustomerOptions, listVisitLeadOptions } from "./visit.service.js";
 
 function parseCoords(raw) {
   if (raw && typeof raw === "object") return raw;
@@ -45,4 +45,9 @@ export const addPhoto = asyncWrapper(async (req, res) => {
 export const complete = asyncWrapper(async (req, res) => {
   const visit = await completeVisit(req.params.id, { coords: parseCoords(req.body.coords), notes: req.body.notes }, req.user);
   res.status(200).json(new ApiResponse(200, visit, "Visit done"));
+});
+
+export const leadOptions = asyncWrapper(async (req, res) => {
+  const options = await listVisitLeadOptions(req.user);
+  res.status(200).json(new ApiResponse(200, options, "Leads fetched successfully"));
 });

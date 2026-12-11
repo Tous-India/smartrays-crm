@@ -45,6 +45,8 @@ export const ROUTE_PATHS = {
   // Verified site visits (2026-10-22).
   VISITS: "/visits",
   REPORTS: "/reports",
+  // Lead detailed report (11 Dec 2026).
+  REPORTS_LEADS: "/reports/leads",
   // Bare `/settings` redirects to `SETTINGS_USERS` — the sidebar's single
   // flat "Settings" nav item links here; the two concrete routes below are
   // rendered as tabs on the same `SettingsPage`, not separate pages.

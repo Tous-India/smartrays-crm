@@ -20,6 +20,7 @@ vi.mock("../api/visitApi", () => ({
   createVisit: vi.fn(),
   listVisitAssignees: vi.fn(),
   listVisitCustomers: vi.fn(),
+  listVisitLeads: vi.fn(async () => ({ data: { data: [] } })),
   findAddress: vi.fn(),
 }));
 vi.mock("../../location/api/locationApi", () => ({ fetchLocationHistory: vi.fn(async () => ({ data: { data: { pings: [] } } })) }));
@@ -108,5 +109,44 @@ describe("VisitsPage", () => {
     expect(within(dialog).getByRole("button", { name: "Assign visit" })).toBeDisabled();
     await user.click(within(dialog).getByTestId("visit-map"));
     expect(within(dialog).getByRole("button", { name: "Assign visit" })).toBeEnabled();
+  });
+
+  it("assigns a visit to a new lead: picks Lead, sends leadId only, no 'save to customer'", async () => {
+    visitApi.listVisitCustomers.mockResolvedValue({ data: { data: [] } });
+    visitApi.listVisitLeads.mockResolvedValue({ data: { data: [{ _id: "l1", name: "Ramesh", companyName: null, phone: "9876543210", siteAddress: "Rohtak" }] } });
+    visitApi.listVisitAssignees.mockResolvedValue({ data: { data: [{ _id: "e1", name: "Deepak" }] } });
+    visitApi.createVisit.mockResolvedValue({ data: { data: {} } });
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Assign a visit/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByText("New lead"));
+    const [leadSelect, personSelect] = within(dialog).getAllByRole("combobox").filter((el) => el.closest(".ant-select"));
+    await user.click(leadSelect);
+    await user.click(await screen.findByTitle("Ramesh · 9876543210"));
+    expect(within(dialog).getByPlaceholderText("Site address")).toHaveValue("Rohtak");
+    expect(within(dialog).queryByText(/Save this spot/)).not.toBeInTheDocument();
+    await user.click(personSelect);
+    await user.click(await screen.findByTitle("Deepak"));
+    await user.click(within(dialog).getByTestId("visit-map"));
+    await user.click(within(dialog).getByRole("button", { name: "Assign visit" }));
+
+    await waitFor(() => expect(visitApi.createVisit).toHaveBeenCalled());
+    const payload = visitApi.createVisit.mock.calls[0][0];
+    expect(payload).toEqual(expect.objectContaining({ leadId: "l1", assignedToId: "e1", siteAddress: "Rohtak" }));
+    expect(payload).not.toHaveProperty("customerId");
+    expect(payload).not.toHaveProperty("saveToCustomer");
+  });
+
+  it("shows a lead visit with the lead's name and a 'New lead' tag", async () => {
+    visitApi.listVisits.mockResolvedValue({
+      data: { data: [{ _id: "v9", kind: "lead", status: "not_started", purpose: "Site survey", dueDate: today, target: { kind: "lead", name: "Ramesh Kirana" }, customer: { _id: null, companyName: "Ramesh Kirana" }, assignee: { _id: "e1", name: "Deepak" }, arrival: null, completion: null }] },
+    });
+    renderPage();
+
+    const item = await screen.findByRole("listitem");
+    expect(within(item).getByText(/Deepak · Ramesh Kirana/)).toBeInTheDocument();
+    expect(within(item).getByText("New lead")).toBeInTheDocument();
   });
 });

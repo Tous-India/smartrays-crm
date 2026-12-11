@@ -194,7 +194,7 @@ function LeadsListPage({ view }) {
     <div>
       <PageHeader
         title="Leads"
-        description="Every enquiry, from first call to won or lost."
+        description="Every enquiry, from first call to won or not eligible."
         extra={
           <LeadPageActions
             onNewLead={() => setIsFormOpen(true)}

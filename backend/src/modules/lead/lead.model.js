@@ -10,6 +10,24 @@ const LEAD_STATUSES = [
   "lost",
 ];
 
+// What people READ for each stored status (11 Dec 2026, owner's brief):
+// "lost" is shown as "Not eligible" everywhere — screens, filters, reports
+// and exports. Display only: the stored value stays "lost", and new status
+// changes keep writing "lost". No record is ever rewritten for this.
+const LEAD_STATUS_LABELS = {
+  new: "New",
+  contacted: "Contacted",
+  qualified: "Qualified",
+  proposal_sent: "Proposal Sent",
+  negotiation: "Negotiation",
+  won: "Won",
+  lost: "Not eligible",
+};
+
+function leadStatusLabel(status) {
+  return LEAD_STATUS_LABELS[status] || status || "";
+}
+
 // Separate axis from `status` — how established the business is, not where it
 // sits in the sales pipeline. See .context/final-plan.md §6.2.
 const BUSINESS_STAGES = ["new", "old", "stable"];
@@ -188,6 +206,8 @@ const Lead = mongoose.model("Lead", leadSchema);
 export default Lead;
 export {
   LEAD_STATUSES,
+  LEAD_STATUS_LABELS,
+  leadStatusLabel,
   BUSINESS_STAGES,
   CLIENT_TYPES,
   ROOF_TYPES,

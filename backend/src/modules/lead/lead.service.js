@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { Readable } from "stream";
 import ApiError from "../../utils/ApiError.js";
-import Lead, { LEAD_STATUSES, CLIENT_TYPES } from "./lead.model.js";
+import Lead, { LEAD_STATUSES, CLIENT_TYPES, leadStatusLabel } from "./lead.model.js";
 import LeadCall from "./leadCall.model.js";
 import LeadSource from "./leadSource.model.js";
 import User from "../user/user.model.js";
@@ -272,7 +272,7 @@ export async function updateLead(leadId, payload, requestingUser) {
   const nextLostReason = payload.lostReason !== undefined ? payload.lostReason : lead.lostReason;
 
   if (nextStatus === "lost" && !nextLostReason) {
-    throw new ApiError(400, "Lost reason is required when status is lost");
+    throw new ApiError(400, "A reason is required when a lead is marked Not eligible");
   }
 
   const updatableFields = [
@@ -344,7 +344,7 @@ export async function changeLeadStatus(leadId, { status, lostReason }, requestin
   const lead = await getLeadInScope(leadId, requestingUser);
 
   if (status === "lost" && !lostReason) {
-    throw new ApiError(400, "Lost reason is required when marking a lead as lost");
+    throw new ApiError(400, "A reason is required when marking a lead Not eligible");
   }
 
   lead.status = status;
@@ -680,7 +680,7 @@ export async function exportLeadsToExcel(filters, requestingUser) {
       email: lead.email,
       phone: lead.phone,
       source: lead.source,
-      status: lead.status,
+      status: leadStatusLabel(lead.status),
       businessStage: lead.businessStage,
       budget: lead.budget,
       followUpDate: lead.followUpDate,

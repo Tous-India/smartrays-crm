@@ -12,6 +12,8 @@ import Payroll from "../payroll/payroll.model.js";
 import Lead from "../lead/lead.model.js";
 import Customer from "../customer/customer.model.js";
 import { findExpenses, moneySummary } from "../expense/expense.service.js";
+import { leadStatusLabel } from "../lead/lead.model.js";
+import { generateLeadDetailReport } from "./leadDetail.service.js";
 import { STATUS_LABELS as EXPENSE_STATUS_LABELS, EXPENSE_CATEGORY_LABELS, PAYMENT_MODE_LABELS } from "../expense/expense.constants.js";
 
 /**
@@ -147,7 +149,7 @@ const MODULE_HANDLERS = {
       return format === "pdf"
         ? generatePdfReport({
             title: "Leads Report",
-            subtitle: filters.status ? `Status: ${filters.status}` : undefined,
+            subtitle: filters.status ? `Status: ${leadStatusLabel(filters.status)}` : undefined,
             columns: LEADS_PDF_COLUMNS,
             rows,
           })
@@ -187,6 +189,14 @@ const MODULE_HANDLERS = {
         ? generatePdfReport({ title: "Expenses", subtitle, columns: EXPENSES_PDF_COLUMNS, rows })
         : generateExcelReport({ sheetName: "Expenses", columns: EXPENSES_XLSX_COLUMNS, rows });
     },
+  },
+  /**
+   * Lead detailed report (11 Dec 2026): counts by status and salesperson,
+   * and every lead's timeline. Same gate and scope as the leads report.
+   */
+  leadDetail: {
+    canAccess: (user) => can(user, "leads", "view"),
+    generateBuffer: (filters, format, user) => generateLeadDetailReport(filters, format, user),
   },
   /** The owner's Money In vs Out (2026-12-07): by month, category, customer, project. */
   moneyInOut: {
@@ -371,7 +381,8 @@ function buildLeadsRows(records) {
     name: record.name,
     companyName: record.companyName,
     owner: record.ownerId?.name || DELETED_USER_LABEL,
-    status: record.status,
+    // The label, not the stored value: "lost" reads "Not eligible" (11 Dec 2026).
+    status: leadStatusLabel(record.status),
     source: record.source,
     budget: record.budget,
   }));

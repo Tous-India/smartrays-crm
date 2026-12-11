@@ -7,6 +7,9 @@ import { createService, getService, changeServiceStatus, resolveServiceScopeFilt
 import { detectImageType } from "../ticket/publicComplaint.service.js";
 import Service from "../service/service.model.js";
 import Customer from "../customer/customer.model.js";
+import Lead from "../lead/lead.model.js";
+import { resolveOwnershipFilter as resolveLeadOwnershipFilter } from "../lead/lead.service.js";
+import { can } from "../../helpers/permission.helper.js";
 import User from "../user/user.model.js";
 import Attendance from "../attendance/attendance.model.js";
 import LocationPing from "../location/location.model.js";
@@ -112,12 +115,14 @@ async function pingsFor(visit, service, now) {
 }
 
 async function present(visit, service, { now = new Date(), withPhotos = true } = {}) {
-  const [customer, assignee, pings] = await Promise.all([
-    Customer.findById(visit.customerId).select("companyName siteAddress phone").lean(),
+  const [customer, lead, assignee, pings] = await Promise.all([
+    visit.customerId ? Customer.findById(visit.customerId).select("companyName siteAddress phone").lean() : null,
+    visit.leadId ? Lead.findById(visit.leadId).select("name companyName phone").lean() : null,
     User.findById(service.assignedToId).select("name").lean(),
     pingsFor(visit, service, now),
   ]);
   const { status, leftAt } = computeVisitStatus({ visit, dueDate: service.dueDate, pings, now, maxAccuracyMeters: maxAccuracy() });
+  const leadName = lead ? lead.companyName || lead.name : null;
 
   return {
     _id: visit._id,
@@ -126,8 +131,20 @@ async function present(visit, service, { now = new Date(), withPhotos = true } =
     status,
     leftAt,
     dueDate: service.dueDate,
+    // Who the visit is for (11 Dec 2026): "customer" or "lead". `target` is
+    // the one shape both kinds share — the name to show and the number to call.
+    kind: visit.leadId ? "lead" : "customer",
+    target: visit.leadId
+      ? { kind: "lead", _id: visit.leadId, name: leadName, phone: lead?.phone || null }
+      : { kind: "customer", _id: visit.customerId, name: customer?.companyName ?? null, phone: customer?.phone || null },
+    lead: visit.leadId ? { _id: visit.leadId, name: lead?.name ?? null, companyName: lead?.companyName || null, phone: lead?.phone || null } : null,
     // phone (2026-12-08): the field app's visit card calls the customer in one tap.
-    customer: { _id: visit.customerId, companyName: customer?.companyName ?? null, phone: customer?.phone || null },
+    // A lead visit still fills `customer` with the lead's name and phone (and
+    // _id null), so an installed app that only knows `customer.companyName`
+    // shows the right name instead of breaking.
+    customer: visit.leadId
+      ? { _id: null, companyName: leadName, phone: lead?.phone || null }
+      : { _id: visit.customerId, companyName: customer?.companyName ?? null, phone: customer?.phone || null },
     assignee: { _id: service.assignedToId, name: assignee?.name ?? null },
     site: visit.site,
     siteAddress: visit.siteAddress,
@@ -187,8 +204,60 @@ export async function listVisitCustomerOptions(requestingUser) {
   }));
 }
 
-/** POST /visits — admin/manager (services.create, checked at the route). */
-export async function createVisit(payload, requestingUser) {
+/**
+ * The leads the caller may send someone to (11 Dec 2026): the leads they can
+ * see (the Leads scope — admin all, manager their team's, others their own),
+ * not yet turned into a customer (a converted lead's visit belongs on the
+ * customer). Nobody without leads.view gets any.
+ */
+async function visitLeadFilter(requestingUser) {
+  if (!can(requestingUser, "leads", "view")) {
+    return null;
+  }
+
+  return { ...(await resolveLeadOwnershipFilter(requestingUser)), convertedCustomerId: null };
+}
+
+/** GET /visits/lead-options — the "New lead" picker in "Assign a visit". */
+export async function listVisitLeadOptions(requestingUser) {
+  const filter = await visitLeadFilter(requestingUser);
+  if (!filter) return [];
+
+  const leads = await Lead.find(filter).select("name companyName phone siteAddress status").sort({ name: 1 }).lean();
+
+  return leads.map((lead) => ({
+    _id: lead._id,
+    name: lead.name,
+    companyName: lead.companyName || null,
+    phone: lead.phone || null,
+    siteAddress: lead.siteAddress || null,
+    status: lead.status,
+  }));
+}
+
+/**
+ * Exactly one of customerId / leadId. Returns what the rest of createVisit
+ * needs from either kind: the id to store, a name for the Service title, the
+ * saved site (customers only) and the saved address. READ ONLY — nothing is
+ * ever written to the lead.
+ */
+async function resolveVisitTarget(payload, requestingUser) {
+  const hasCustomer = payload.customerId !== undefined && payload.customerId !== null && payload.customerId !== "";
+  const hasLead = payload.leadId !== undefined && payload.leadId !== null && payload.leadId !== "";
+
+  if (hasCustomer === hasLead) {
+    throw new ApiError(400, "Choose either a customer or a new lead for the visit — one of the two.");
+  }
+
+  if (hasLead) {
+    const filter = mongoose.isValidObjectId(payload.leadId) ? await visitLeadFilter(requestingUser) : null;
+    const lead = filter ? await Lead.findOne({ _id: payload.leadId, ...filter }).lean() : null;
+    if (!lead) {
+      throw new ApiError(400, "Choose one of the leads you look after.");
+    }
+    return { field: { leadId: lead._id }, name: lead.companyName || lead.name, savedSite: null, savedAddress: lead.siteAddress, customer: null };
+  }
+
   if (!mongoose.isValidObjectId(payload.customerId)) {
     throw new ApiError(400, "Choose a customer for the visit.");
   }
@@ -196,8 +265,21 @@ export async function createVisit(payload, requestingUser) {
   if (!customer) {
     throw new ApiError(400, "Choose one of the customers you look after.");
   }
+  return {
+    field: { customerId: customer._id },
+    name: customer.companyName,
+    savedSite: hasLocation(customer.siteLocation) ? customer.siteLocation : null,
+    savedAddress: customer.siteAddress,
+    customer,
+  };
+}
 
-  const site = hasLocation(payload.site) ? payload.site : hasLocation(customer.siteLocation) ? customer.siteLocation : null;
+/** POST /visits — admin/manager (services.create, checked at the route). */
+export async function createVisit(payload, requestingUser) {
+  const target = await resolveVisitTarget(payload, requestingUser);
+  const { customer } = target;
+
+  const site = hasLocation(payload.site) ? payload.site : target.savedSite;
   if (!site) {
     throw new ApiError(400, "Pick the site on the map (or find it by its address) before assigning the visit.");
   }
@@ -206,13 +288,13 @@ export async function createVisit(payload, requestingUser) {
   }
 
   const purpose = (payload.purpose || "Site visit").trim().slice(0, 80) || "Site visit";
-  const siteAddress = (payload.siteAddress || customer.siteAddress || "").trim() || null;
+  const siteAddress = (payload.siteAddress || target.savedAddress || "").trim() || null;
 
   // The Service first: its own checks (may this caller assign to that person?)
   // run before anything is written, and it sends the assignment notification.
   const service = await createService(
     {
-      title: `Site visit — ${customer.companyName} (${purpose})`,
+      title: `Site visit — ${target.name} (${purpose})`,
       description: [payload.instructions?.trim(), siteAddress ? `Site: ${siteAddress}` : null].filter(Boolean).join("\n"),
       assignedToId: payload.assignedToId,
       dueDate: payload.dueDate,
@@ -222,7 +304,7 @@ export async function createVisit(payload, requestingUser) {
 
   const visit = await Visit.create({
     serviceId: service._id,
-    customerId: customer._id,
+    ...target.field,
     purpose,
     site: { lat: site.lat, lng: site.lng },
     siteAddress,
@@ -230,7 +312,8 @@ export async function createVisit(payload, requestingUser) {
     createdById: requestingUser._id,
   });
 
-  if (payload.saveToCustomer && hasLocation(payload.site)) {
+  // Customers only (the existing "save this spot" tick). A lead is never written to.
+  if (customer && payload.saveToCustomer && hasLocation(payload.site)) {
     await Customer.updateOne({ _id: customer._id }, { $set: { siteLocation: { lat: payload.site.lat, lng: payload.site.lng } } });
   }
 
@@ -241,7 +324,7 @@ export async function createVisit(payload, requestingUser) {
  * GET /visits?date=YYYY-MM-DD | ?serviceId= — within the caller's Services
  * scope (admin: all; manager: team + self; others: own).
  */
-export async function listVisits({ date, serviceId, assignedTo } = {}, requestingUser) {
+export async function listVisits({ date, serviceId, assignedTo, leadId, customerId } = {}, requestingUser) {
   const serviceFilter = await resolveServiceScopeFilter(requestingUser);
 
   if (serviceId) {
@@ -259,7 +342,19 @@ export async function listVisits({ date, serviceId, assignedTo } = {}, requestin
   }
 
   const services = await Service.find(serviceFilter).lean();
-  const visits = await Visit.find({ serviceId: { $in: services.map((service) => service._id) } });
+  // ?leadId= / ?customerId= (11 Dec 2026): one lead's or customer's visits,
+  // still only inside the caller's Services scope.
+  const targetFilter = {};
+  if (leadId !== undefined) {
+    if (!mongoose.isValidObjectId(leadId)) return [];
+    targetFilter.leadId = leadId;
+  }
+  if (customerId !== undefined) {
+    if (!mongoose.isValidObjectId(customerId)) return [];
+    targetFilter.customerId = customerId;
+  }
+
+  const visits = await Visit.find({ serviceId: { $in: services.map((service) => service._id) }, ...targetFilter });
   const serviceById = new Map(services.map((service) => [String(service._id), service]));
   const now = new Date();
 

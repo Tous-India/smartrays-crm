@@ -34,3 +34,8 @@ export async function findAddress(query) {
   const [first] = await response.json();
   return first ? { lat: Number(first.lat), lng: Number(first.lon), label: first.display_name } : null;
 }
+
+/** New leads the caller may send someone to (11 Dec 2026): their open, not-yet-converted leads. */
+export function listVisitLeads() {
+  return apiClient.get("/visits/lead-options");
+}

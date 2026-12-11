@@ -21,7 +21,8 @@ export const LEAD_STATUS_LABELS = {
   proposal_sent: "Proposal Sent",
   negotiation: "Negotiation",
   won: "Won",
-  lost: "Lost",
+  // Display only (11 Dec 2026): the stored status stays "lost"; people read "Not eligible".
+  lost: "Not eligible",
 };
 
 // Ant Design Tag `color` prop values — the shared STATUS_COLOR_MAP used by

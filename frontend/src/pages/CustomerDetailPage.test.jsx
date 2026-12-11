@@ -38,6 +38,9 @@ vi.mock("../modules/payment/api/paymentApi", () => ({
   createPayment: vi.fn(),
 }));
 
+// Site surveys (11 Dec 2026) have their own section and request.
+vi.mock("../modules/siteSurvey/api/siteSurveyApi", () => ({ listSiteSurveys: vi.fn(async () => ({ data: { data: [] } })) }));
+
 vi.mock("../services/userDirectoryApi", () => ({
   fetchUserDropdown: vi.fn().mockResolvedValue({
     data: { data: [{ _id: "user-1", name: "Priya PM", role: "manager" }] },

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import { authorize, authorizeAny, requireAdmin } from "../../middlewares/authorize.middleware.js";
-import { generate } from "./report.controller.js";
+import { generate, leadDetail } from "./report.controller.js";
 import { validateGenerateReportInput } from "./report.validation.js";
 import {
   leadsPipeline,
@@ -25,6 +25,10 @@ const reportRouter = Router();
 // module's own existing actions (§7.11). A single fixed authorize() call
 // here couldn't express "which permission" ahead of knowing the body.
 reportRouter.post("/generate", authenticate, validateGenerateReportInput, generate);
+
+// Lead detailed report (11 Dec 2026): counts and every lead's timeline, as
+// data for the screen. Its Excel/PDF go through /generate (module leadDetail).
+reportRouter.get("/lead-detail", authenticate, authorize("leads", "view"), leadDetail);
 
 // Analytics endpoints backing the Reports page's charts — each gated with
 // the SAME permission each module's own existing list/report endpoint

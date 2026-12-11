@@ -15,6 +15,8 @@ import AttendanceTrendChart from "./AttendanceTrendChart";
 import PayrollCostTrendChart from "./PayrollCostTrendChart";
 import ExportForm from "./ExportForm";
 import PageHeader from "../../../components/ui/PageHeader";
+import { Link } from "react-router-dom";
+import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
 
 const SECTION_LABEL = "mb-3 text-xs font-semibold uppercase tracking-wider text-ink-500";
 
@@ -69,7 +71,13 @@ function ReportsPageContent() {
 
       <PermissionGate module="leads" action="view">
         <section>
-          <h2 className={SECTION_LABEL}>Leads</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className={SECTION_LABEL}>Leads</h2>
+            {/* Lead detailed report (11 Dec 2026). */}
+            <Link to={ROUTE_PATHS.REPORTS_LEADS} className="mb-3 text-sm font-medium">
+              Lead detailed report →
+            </Link>
+          </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <LeadsPipelineChart />
             <LeadsConversionChart dateRange={dateRange} />

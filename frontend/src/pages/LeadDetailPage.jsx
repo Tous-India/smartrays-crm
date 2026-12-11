@@ -10,6 +10,7 @@ import LogCallModal from "../modules/lead/components/LogCallModal";
 import LeadFormModal from "../modules/lead/components/LeadFormModal";
 import LostReasonModal from "../modules/lead/components/LostReasonModal";
 import ConvertToCustomerModal from "../modules/lead/components/ConvertToCustomerModal";
+import SiteSurveysSection from "../modules/siteSurvey/components/SiteSurveysSection";
 import { logLeadCall, updateLead, deleteLead, convertLeadToCustomer, toggleHotFlag } from "../modules/lead/api/leadApi";
 import { createContract } from "../modules/customer/api/customerApi";
 import { ROUTE_PATHS } from "../constants/routePaths.constants";
@@ -170,6 +171,13 @@ function LeadDetailPage() {
           onEdit={() => setIsEditOpen(true)}
           onDelete={handleDelete}
         />
+        {/* Site surveys (11 Dec 2026) — their own collection, fetched here. */}
+        <div className="mt-6">
+          <SiteSurveysSection
+            target={{ kind: "lead", id: lead._id }}
+            defaults={{ customerName: lead.name, mobile: lead.phone, email: lead.email, billingAddress: lead.siteAddress }}
+          />
+        </div>
       </Drawer>
 
       <LogCallModal

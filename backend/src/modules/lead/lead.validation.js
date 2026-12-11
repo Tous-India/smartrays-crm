@@ -81,7 +81,7 @@ export function validateCreateLeadInput(req, res, next) {
   }
 
   if (status === "lost" && !lostReason) {
-    throw new ApiError(400, "Lost reason is required when status is lost");
+    throw new ApiError(400, "A reason is required when a lead is marked Not eligible");
   }
 
   if (businessStage && !BUSINESS_STAGES.includes(businessStage)) {
@@ -121,7 +121,7 @@ export function validateUpdateLeadInput(req, res, next) {
   }
 
   if (status === "lost" && !lostReason) {
-    throw new ApiError(400, "Lost reason is required when status is lost");
+    throw new ApiError(400, "A reason is required when a lead is marked Not eligible");
   }
 
   if (businessStage && !BUSINESS_STAGES.includes(businessStage)) {
@@ -152,7 +152,7 @@ export function validateStatusChangeInput(req, res, next) {
   }
 
   if (status === "lost" && !lostReason) {
-    throw new ApiError(400, "Lost reason is required when marking a lead as lost");
+    throw new ApiError(400, "A reason is required when marking a lead Not eligible");
   }
 
   next();

@@ -26,7 +26,13 @@ const evidenceSchema = new mongoose.Schema(
 const visitSchema = new mongoose.Schema(
   {
     serviceId: { type: mongoose.Schema.Types.ObjectId, ref: "Service", required: true, unique: true },
-    customerId: { type: mongoose.Schema.Types.ObjectId, ref: "Customer", required: true },
+    // Who the visit is for (11 Dec 2026): an existing CUSTOMER or a NEW LEAD,
+    // exactly one of the two (checked in visit.service.js#createVisit). Every
+    // visit made before this has customerId, so it reads exactly as before;
+    // the "required" rule moved from the schema to the service so a lead
+    // visit can be saved. No old visit is re-saved for this.
+    customerId: { type: mongoose.Schema.Types.ObjectId, ref: "Customer" },
+    leadId: { type: mongoose.Schema.Types.ObjectId, ref: "Lead" },
     purpose: { type: String, trim: true, default: "Site visit" },
     site: {
       lat: { type: Number, required: true, min: -90, max: 90 },
@@ -58,6 +64,7 @@ const visitSchema = new mongoose.Schema(
 );
 
 visitSchema.index({ customerId: 1, createdAt: -1 });
+visitSchema.index({ leadId: 1, createdAt: -1 });
 
 const Visit = mongoose.model("Visit", visitSchema);
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { App, Row, Col } from "antd";
 import CustomerHeaderSection from "./CustomerHeaderSection";
 import CustomerEditModal from "./CustomerEditModal";
@@ -9,6 +9,7 @@ import CustomerContactsSection from "./CustomerContactsSection";
 import CustomerPaymentsSection from "./CustomerPaymentsSection";
 import CustomerActivityLog from "./CustomerActivityLog";
 import CustomerAmcSection from "../../amc/components/CustomerAmcSection";
+import SiteSurveysSection from "../../siteSurvey/components/SiteSurveysSection";
 import { updateCustomer, deleteCustomer } from "../api/customerApi";
 import { usePermission } from "../../../hooks/usePermission";
 
@@ -54,6 +55,12 @@ function CustomerDetailContent({ customer, contacts, contracts, activity, onChan
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const canEdit = usePermission("customers", "edit");
+  const surveyTarget = useMemo(() => ({ kind: "customer", id: customer._id }), [customer._id]);
+  // Prefills a NEW survey's form only; never written back to the customer.
+  const surveyDefaults = useMemo(
+    () => ({ customerName: customer.companyName, mobile: customer.phone, email: customer.email, billingAddress: customer.billingAddress || customer.siteAddress }),
+    [customer.companyName, customer.phone, customer.email, customer.billingAddress, customer.siteAddress]
+  );
 
   async function handleEditSubmit(values) {
     setIsSubmittingEdit(true);
@@ -97,6 +104,11 @@ function CustomerDetailContent({ customer, contacts, contracts, activity, onChan
       <CustomerAmcSection customerId={customer._id} />
 
       <CustomerSiteDetailsCard customer={customer} onEdit={() => setIsEditOpen(true)} />
+
+      {/* Site surveys (11 Dec 2026) — their own collection, fetched here. */}
+      <div className="mb-4">
+        <SiteSurveysSection target={surveyTarget} defaults={surveyDefaults} />
+      </div>
 
       <CustomerBillingCard customer={customer} onEdit={() => setIsEditOpen(true)} />
 

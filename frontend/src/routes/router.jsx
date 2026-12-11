@@ -25,6 +25,7 @@ import PublicComplaintForm from "../modules/complaint/components/PublicComplaint
 import PublicComplaintStatus from "../modules/complaint/components/PublicComplaintStatus";
 import VisitsPage from "../modules/visit/components/VisitsPage";
 import AmcPage from "../modules/amc/components/AmcPage";
+import LeadDetailReportPage from "../modules/reports/components/LeadDetailReportPage";
 import PaymentsPage from "../pages/PaymentsPage";
 import ProjectsPage from "../modules/project/components/ProjectsPage";
 import ExpensesPage from "../modules/expense/components/ExpensesPage";
@@ -99,6 +100,7 @@ export const appRoutes = createRoutesFromElements(
           <Route path="visits" element={<VisitsPage />} />
           <Route path="visits/:id" element={<VisitsPage />} />
           <Route path="reports" element={<ReportsPage />} />
+          <Route path="reports/leads" element={<LeadDetailReportPage />} />
           {/* Bare /settings redirects to the Users tab — the sidebar's one
               flat "Settings" nav item links here. Both concrete routes
               render the same SettingsPage, which picks the active tab from

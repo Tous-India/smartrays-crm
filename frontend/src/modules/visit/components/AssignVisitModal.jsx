@@ -1,22 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
-import { App, Button, Checkbox, DatePicker, Input, Modal, Select, Tag } from "antd";
+import { App, Button, Checkbox, DatePicker, Input, Modal, Segmented, Select, Tag } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
-import { createVisit, findAddress, listVisitAssignees, listVisitCustomers } from "../api/visitApi";
+import { createVisit, findAddress, listVisitAssignees, listVisitCustomers, listVisitLeads } from "../api/visitApi";
 import { VISIT_PURPOSES } from "../constants/visit.constants";
 import VisitMap from "./VisitMap";
 
+const FOR_OPTIONS = [
+  { value: "customer", label: "Existing customer" },
+  { value: "lead", label: "New lead" },
+];
+
+function leadLabel(lead) {
+  const name = lead.companyName ? `${lead.name} (${lead.companyName})` : lead.name;
+  return lead.phone ? `${name} · ${lead.phone}` : name;
+}
+
 /**
  * Assign a site visit (2026-10-22) — admin or manager. Five things, in order:
- * customer, what for, who, which day, where exactly (prefilled from the
- * customer's saved site; otherwise "Find" the address or tap the map). The
- * picked spot is saved on the customer for next time.
+ * who it is for (an existing customer or, since 11 Dec 2026, a new lead),
+ * what for, who goes, which day, where exactly (prefilled from the customer's
+ * saved site; otherwise "Find" the address or tap the map). For a customer
+ * the picked spot can be saved for next time; a lead is never changed.
  */
 function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
   const { message } = App.useApp();
+  const [visitFor, setVisitFor] = useState("customer");
   const [customers, setCustomers] = useState([]);
+  const [leads, setLeads] = useState([]);
   const [people, setPeople] = useState([]);
   const [customerId, setCustomerId] = useState(null);
+  const [leadId, setLeadId] = useState(null);
   const [purpose, setPurpose] = useState(VISIT_PURPOSES[0]);
   const [assignedToId, setAssignedToId] = useState(null);
   const [date, setDate] = useState(defaultDate || dayjs());
@@ -31,6 +45,9 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
     listVisitCustomers()
       .then((response) => setCustomers(response.data.data))
       .catch(() => setCustomers([]));
+    listVisitLeads()
+      .then((response) => setLeads(response.data.data))
+      .catch(() => setLeads([]));
     listVisitAssignees()
       .then((response) => setPeople(response.data.data))
       .catch(() => setPeople([]));
@@ -43,6 +60,21 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
     const chosen = customers.find((c) => c._id === id);
     setAddress(chosen?.siteAddress || "");
     setSite(chosen?.siteLocation?.lat != null ? { lat: chosen.siteLocation.lat, lng: chosen.siteLocation.lng } : null);
+  }
+
+  function chooseLead(id) {
+    setLeadId(id);
+    const chosen = leads.find((lead) => lead._id === id);
+    setAddress(chosen?.siteAddress || "");
+    setSite(null);
+  }
+
+  function chooseFor(value) {
+    setVisitFor(value);
+    setCustomerId(null);
+    setLeadId(null);
+    setAddress("");
+    setSite(null);
   }
 
   async function find() {
@@ -67,13 +99,13 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
     setIsSaving(true);
     try {
       await createVisit({
-        customerId,
+        // Exactly one of the two (the server checks it too).
+        ...(visitFor === "lead" ? { leadId } : { customerId, saveToCustomer }),
         purpose,
         assignedToId,
         dueDate: date.hour(11).minute(0).second(0).toISOString(),
         site,
         siteAddress: address.trim() || undefined,
-        saveToCustomer,
         instructions: instructions.trim() || undefined,
       });
       message.success("Visit assigned — they will get a notification");
@@ -85,14 +117,19 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
     }
   }
 
-  const ready = customerId && assignedToId && site && date;
+  const ready = (visitFor === "lead" ? leadId : customerId) && assignedToId && site && date;
 
   return (
     <Modal open title="Assign a site visit" onCancel={onClose} width={640} okText="Assign visit" onOk={save} okButtonProps={{ disabled: !ready, loading: isSaving, size: "large" }} cancelButtonProps={{ size: "large" }}>
       <div className="space-y-4">
         <div>
-          <div className="mb-1 font-semibold">Customer</div>
-          <Select className="w-full" size="large" showSearch optionFilterProp="label" placeholder="Choose the customer" value={customerId} onChange={chooseCustomer} options={customers.map((c) => ({ value: c._id, label: c.companyName }))} />
+          <div className="mb-1 font-semibold">Visit for</div>
+          <Segmented block size="large" className="mb-2" value={visitFor} onChange={chooseFor} options={FOR_OPTIONS} />
+          {visitFor === "lead" ? (
+            <Select className="w-full" size="large" showSearch optionFilterProp="label" placeholder="Choose the lead" value={leadId} onChange={chooseLead} options={leads.map((lead) => ({ value: lead._id, label: leadLabel(lead) }))} notFoundContent="No open leads" />
+          ) : (
+            <Select className="w-full" size="large" showSearch optionFilterProp="label" placeholder="Choose the customer" value={customerId} onChange={chooseCustomer} options={customers.map((c) => ({ value: c._id, label: c.companyName }))} />
+          )}
         </div>
 
         <div>
@@ -127,7 +164,7 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
           <div className="mt-1 text-xs text-ink-500">
             {site ? "Tap the map to move the site. Arrived and Done work only within 200 m of it." : "Find the address, or tap the map to place the site."}
           </div>
-          {customer && (
+          {visitFor === "customer" && customer && (
             <Checkbox className="mt-2" checked={saveToCustomer} onChange={(event) => setSaveToCustomer(event.target.checked)}>
               Save this spot as {customer.companyName}'s site
             </Checkbox>

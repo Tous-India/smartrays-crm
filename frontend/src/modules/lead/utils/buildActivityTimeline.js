@@ -32,7 +32,7 @@ export function buildActivityTimeline(lead, callHistory) {
     entries.push({
       key: "lost",
       date: lead.updatedAt,
-      description: `Marked as Lost — ${lead.lostReason}`,
+      description: `Marked Not eligible — ${lead.lostReason}`,
     });
   }
 

@@ -223,3 +223,13 @@ export function uploadExpenseReceipt(photoBuffer, mimeType = "image/jpeg") {
 export function signedExpenseReceiptUrl(publicId, { expiresInSeconds } = {}) {
   return signedPrivatePhotoUrl(publicId, expiresInSeconds);
 }
+
+// Site survey roof photos (11 Dec 2026): private, like site-visit photos — a
+// roof photo shows a customer's home.
+export function uploadSurveyRoofPhoto(photoBuffer, mimeType = "image/jpeg") {
+  return uploadPrivatePhoto(photoBuffer, mimeType, "site-surveys");
+}
+
+export function signedSurveyRoofPhotoUrl(publicId, { expiresInSeconds } = {}) {
+  return signedPrivatePhotoUrl(publicId, expiresInSeconds);
+}

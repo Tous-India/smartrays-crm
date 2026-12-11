@@ -22,6 +22,7 @@ import publicComplaintRouter from "./modules/ticket/publicComplaint.routes.js";
 import complaintRouter from "./modules/ticket/complaint.routes.js";
 import visitRouter from "./modules/visit/visit.routes.js";
 import expenseRouter from "./modules/expense/expense.routes.js";
+import siteSurveyRouter from "./modules/siteSurvey/siteSurvey.routes.js";
 
 const router = Router();
 
@@ -43,6 +44,8 @@ router.use("/payroll", payrollRouter);
 router.use("/services", serviceRouter);
 // Verified site visits (2026-10-22) — built on Services.
 router.use("/visits", visitRouter);
+// Site surveys (11 Dec 2026) — on a lead or a customer, after a visit.
+router.use("/site-surveys", siteSurveyRouter);
 router.use("/tickets", ticketRouter);
 // Customer complaints, staff side (2026-10-23).
 router.use("/complaints", complaintRouter);

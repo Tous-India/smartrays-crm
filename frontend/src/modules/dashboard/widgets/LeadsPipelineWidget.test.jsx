@@ -40,7 +40,7 @@ describe("LeadsPipelineWidget", () => {
 
     expect(await screen.findByText("New: 2")).toBeInTheDocument();
     expect(screen.getByText("Won: 1")).toBeInTheDocument();
-    expect(screen.getByText("Lost: 0")).toBeInTheDocument();
+    expect(screen.getByText("Not eligible: 0")).toBeInTheDocument();
   });
 
   it("shows an inline error instead of crashing when the fetch rejects", async () => {

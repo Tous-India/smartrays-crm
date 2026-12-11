@@ -62,7 +62,7 @@ describe("PriorityLeadsSection", () => {
       expect(screen.getByRole("button", { name: "Log Call" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Reschedule" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Won" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Lost" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Not eligible" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Mark as Hot" })).toBeInTheDocument();
     });
 
@@ -95,7 +95,7 @@ describe("PriorityLeadsSection", () => {
       const onRequestStatusChange = vi.fn();
       renderSection([makeLead("1")], { onRequestStatusChange });
 
-      await userEvent.click(screen.getByRole("button", { name: "Lost" }));
+      await userEvent.click(screen.getByRole("button", { name: "Not eligible" }));
 
       expect(onRequestStatusChange).toHaveBeenCalledWith(expect.objectContaining({ _id: "1" }), "lost");
     });

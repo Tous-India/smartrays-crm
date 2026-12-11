@@ -3,7 +3,7 @@ import { App, Drawer, Skeleton, Tag } from "antd";
 import { EmptyState } from "../../../components/ui/SectionCard";
 import { getVisit } from "../api/visitApi";
 import { fetchLocationHistory } from "../../location/api/locationApi";
-import { VISIT_STATUS, VISIT_MAP_COLORS as MAP_COLORS, explainVisit } from "../constants/visit.constants";
+import { VISIT_STATUS, VISIT_MAP_COLORS as MAP_COLORS, explainVisit, isLeadVisit, visitTargetName } from "../constants/visit.constants";
 import VisitMap from "./VisitMap";
 import { formatDateTime } from "../../../utils/date.utils";
 
@@ -46,7 +46,7 @@ function VisitDetailDrawer({ visitId, onClose }) {
   }, [visitId, message, onClose]);
 
   return (
-    <Drawer open onClose={onClose} width={isNarrow ? "100%" : 640} title={visit ? `${visit.assignee.name} · ${visit.customer.companyName}` : "Site visit"} extra={visit && <Tag color={VISIT_STATUS[visit.status]?.color}>{VISIT_STATUS[visit.status]?.label}</Tag>}>
+    <Drawer open onClose={onClose} width={isNarrow ? "100%" : 640} title={visit ? `${visit.assignee.name} · ${visitTargetName(visit)}${isLeadVisit(visit) ? " (new lead)" : ""}` : "Site visit"} extra={visit && <Tag color={VISIT_STATUS[visit.status]?.color}>{VISIT_STATUS[visit.status]?.label}</Tag>}>
       {!visit ? (
         <Skeleton active paragraph={{ rows: 6 }} />
       ) : (

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import ReportsPageContent from "./ReportsPageContent";
 import useSessionStore from "../../../store/sessionStore";
 
@@ -45,7 +46,7 @@ describe("ReportsPageContent — section permission-gating", () => {
   it("renders every section for an admin", () => {
     setUser({ _id: "admin-1", role: "admin", permissions: {} });
 
-    render(<ReportsPageContent />);
+    render(<MemoryRouter><ReportsPageContent /></MemoryRouter>);
 
     expect(screen.getByText("Leads")).toBeInTheDocument();
     expect(screen.getByText("Customers")).toBeInTheDocument();
@@ -60,7 +61,7 @@ describe("ReportsPageContent — section permission-gating", () => {
   it("hides Leads/Customers/Financial/Workforce entirely for a role with no matching grants", () => {
     setUser({ _id: "employee-1", role: "employee", permissions: {} });
 
-    render(<ReportsPageContent />);
+    render(<MemoryRouter><ReportsPageContent /></MemoryRouter>);
 
     expect(screen.queryByText("Leads")).not.toBeInTheDocument();
     expect(screen.queryByText("Customers")).not.toBeInTheDocument();
@@ -77,7 +78,7 @@ describe("ReportsPageContent — section permission-gating", () => {
       permissions: { amc: { view: true } },
     });
 
-    render(<ReportsPageContent />);
+    render(<MemoryRouter><ReportsPageContent /></MemoryRouter>);
 
     expect(screen.getByText("Financial")).toBeInTheDocument();
     expect(screen.getByText("AmcRenewalsUpcomingList")).toBeInTheDocument();
@@ -91,7 +92,7 @@ describe("ReportsPageContent — section permission-gating", () => {
       permissions: { attendance: { view_team: true } },
     });
 
-    render(<ReportsPageContent />);
+    render(<MemoryRouter><ReportsPageContent /></MemoryRouter>);
 
     expect(screen.getByText("Workforce")).toBeInTheDocument();
     expect(screen.getByText("AttendanceTrendChart", { exact: false })).toBeInTheDocument();
@@ -103,7 +104,7 @@ describe("ReportsPageContent — shared date-range filter", () => {
   it("passes the same computed range to every trend-based section, updating them together when the filter changes", async () => {
     setUser({ _id: "admin-1", role: "admin", permissions: {} });
 
-    render(<ReportsPageContent />);
+    render(<MemoryRouter><ReportsPageContent /></MemoryRouter>);
 
     const initialText = screen.getByText("LeadsConversionChart", { exact: false }).textContent;
     expect(initialText).toContain("from");

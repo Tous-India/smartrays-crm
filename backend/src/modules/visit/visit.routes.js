@@ -4,7 +4,7 @@ import authenticate from "../../middlewares/authenticate.middleware.js";
 import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorize } from "../../middlewares/authorize.middleware.js";
 import ApiError from "../../utils/ApiError.js";
-import { create, list, getOne, arrive, addPhoto, complete, customerOptions } from "./visit.controller.js";
+import { create, list, getOne, arrive, addPhoto, complete, customerOptions, leadOptions } from "./visit.controller.js";
 
 /**
  * Verified site visits (2026-10-22) — /api/v1/visits. No permission keys of
@@ -27,6 +27,7 @@ visitRouter.post("/", authenticate, authorize("services", "create"), create);
 visitRouter.get("/", authenticate, authorize("services", "view"), list);
 // Before "/:id", so the path is never read as a visit id.
 visitRouter.get("/customer-options", authenticate, authorize("services", "create"), customerOptions);
+visitRouter.get("/lead-options", authenticate, authorize("services", "create"), leadOptions);
 visitRouter.get("/:id", authenticate, authorize("services", "view"), getOne);
 visitRouter.post("/:id/arrive", authenticate, authorize("services", "view"), idempotency, arrive);
 visitRouter.post("/:id/photos", authenticate, authorize("services", "view"), idempotency, receivePhoto, addPhoto);
