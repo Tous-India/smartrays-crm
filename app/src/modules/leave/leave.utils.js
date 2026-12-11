@@ -27,7 +27,8 @@ export function typeLabel(type) {
  * or Unpaid (the server stores their requests as unpaid; approval grants the
  * month's free paid day). Same list as the server's UNPAID_ONLY_ROLES.
  */
-export const UNPAID_ONLY_ROLES = ["employee", "sales_associate"];
+// REVERTED by the owner, 2026-12-11: everyone chooses Paid or Unpaid again.
+export const UNPAID_ONLY_ROLES = [];
 
 export function choosesLeaveType(role) {
   return !UNPAID_ONLY_ROLES.includes(role);

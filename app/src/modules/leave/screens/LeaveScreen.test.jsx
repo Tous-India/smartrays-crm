@@ -155,7 +155,7 @@ describe("ApplyLeaveScreen", () => {
 
 // Owner decision 2026-12-10: employees and sales associates never choose Paid or
 // Unpaid; they see "Pending", then "Approved · Paid/Unpaid".
-describe("Leave type — employees do not choose (2026-12-10)", () => {
+describe("Leave type — everyone chooses again (2026-12-10 rule reverted 2026-12-11)", () => {
   afterEach(() => useSessionStore.setState({ user: null }));
 
   async function pickDate(screen, fieldTestId, date) {
@@ -179,19 +179,19 @@ describe("Leave type — employees do not choose (2026-12-10)", () => {
     expect(screen.getByTestId("leave-status-a2").props.children).toBe("Approved · Unpaid");
   });
 
-  test.each(["employee", "sales_associate"])("%s: no Type control, a note instead, and a 3-day request is sent without a type", async (role) => {
+  test.each(["employee", "sales_associate"])("%s: chooses Paid/Unpaid again (reverted 2026-12-11) and the choice is sent", async (role) => {
     useSessionStore.setState({ user: { _id: "u1", role } });
     requestLeave.mockReturnValue(ok({ _id: "new" }));
     const screen = await render(<ApplyLeaveScreen navigation={navigation} />);
 
-    expect(screen.queryByTestId("apply-leave-type-unpaid")).toBeNull();
-    expect(screen.getByTestId("apply-leave-paid-note")).toBeTruthy();
+    expect(screen.queryByTestId("apply-leave-paid-note")).toBeNull();
+    await fireEvent.press(screen.getByTestId("apply-leave-type-unpaid"));
     await pickDate(screen, "apply-leave-start", new Date(2026, 8, 28));
     await pickDate(screen, "apply-leave-end", new Date(2026, 8, 30));
     await fireEvent.changeText(screen.getByTestId("apply-leave-reason"), "Wedding");
     await fireEvent.press(screen.getByTestId("apply-leave-submit"));
 
     await waitFor(() => expect(requestLeave).toHaveBeenCalled());
-    expect(requestLeave.mock.calls[0][0]).toEqual({ startDate: "2026-09-28", endDate: "2026-09-30", isHalfDay: false, reason: "Wedding" });
+    expect(requestLeave.mock.calls[0][0]).toEqual({ startDate: "2026-09-28", endDate: "2026-09-30", isHalfDay: false, reason: "Wedding", type: "unpaid" });
   });
 });

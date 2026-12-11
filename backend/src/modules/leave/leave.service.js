@@ -15,7 +15,10 @@ export const PAID_LEAVE_MONTHLY_LIMIT = 1;
 // then grants the month's free paid day through applyFreeMonthlyPaidDay
 // (unchanged). Admin on-behalf requests and managers' own requests keep the
 // type they send (default paid), as before.
-const UNPAID_ONLY_ROLES = ["employee", "sales_associate"];
+//
+// REVERTED by the owner, 2026-12-11: everyone chooses Paid or Unpaid again.
+// The list is kept (empty) so the rule can be switched back in one place.
+const UNPAID_ONLY_ROLES = [];
 
 function resolveRequestedType(payload, requestingUser) {
   if (UNPAID_ONLY_ROLES.includes(requestingUser.role)) {

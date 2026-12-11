@@ -15,8 +15,12 @@ import { useFocusEffect } from "@react-navigation/native";
  * response). It is captured in a ref, so callers may pass an inline
  * function; pass `deps` for the values that should trigger a fresh load
  * (a month key, a status filter).
+ *
+ * `pollMs` (optional): also reload quietly every so often while the screen is
+ * focused — e.g. the office attendance screen, so a new check-in shows within
+ * a minute (owner, 2026-12-11). Nothing runs while the screen is not in view.
  */
-function useServerData(load, { initialData = null, deps = [] } = {}) {
+function useServerData(load, { initialData = null, deps = [], pollMs = 0 } = {}) {
   const [data, setData] = useState(initialData);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -58,7 +62,14 @@ function useServerData(load, { initialData = null, deps = [] } = {}) {
       if (hasLoadedRef.current) {
         run("silent");
       }
-    }, [run])
+
+      if (!pollMs) {
+        return undefined;
+      }
+
+      const timer = setInterval(() => run("silent"), pollMs);
+      return () => clearInterval(timer);
+    }, [run, pollMs])
   );
 
   const refetch = useCallback(() => run("refresh"), [run]);

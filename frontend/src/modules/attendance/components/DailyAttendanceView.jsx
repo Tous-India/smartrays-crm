@@ -43,6 +43,9 @@ import {
  * Every decision is a single tap; the ones that need words ask for them.
  * Readable on a phone: each row wraps into a card.
  */
+/** How often the Today view refreshes itself while visible. */
+export const REFRESH_MS = 60 * 1000;
+
 function DailyAttendanceView({ isAdmin = true }) {
   const { message } = App.useApp();
   const [date, setDate] = useState(() => dayjs());
@@ -57,23 +60,58 @@ function DailyAttendanceView({ isAdmin = true }) {
   const [officeOpen, setOfficeOpen] = useState(false);
   const dateKey = date.format("YYYY-MM-DD");
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  // `quiet`: a background refresh — no spinner, and a failed refresh keeps
+  // the rows already shown instead of replacing them with an error.
+  const load = useCallback(
+    async ({ quiet = false } = {}) => {
+      if (!quiet) {
+        setIsLoading(true);
+        setError(null);
+      }
 
-    try {
-      const response = await getAttendanceDay(dateKey, department);
-      setData(response.data.data);
-    } catch (loadError) {
-      setError(loadError);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [dateKey, department]);
+      try {
+        const response = await getAttendanceDay(dateKey, department);
+        setData(response.data.data);
+        setError(null);
+      } catch (loadError) {
+        if (!quiet) {
+          setError(loadError);
+        }
+      } finally {
+        if (!quiet) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [dateKey, department]
+  );
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // A new check-in shows within a minute (owner, 2026-12-11): while TODAY is
+  // shown and the tab is visible, reload quietly every minute, and once more
+  // when the admin comes back to the tab.
+  const isToday = dateKey === dayjs().format("YYYY-MM-DD");
+  useEffect(() => {
+    if (!isToday) {
+      return undefined;
+    }
+
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") {
+        load({ quiet: true });
+      }
+    };
+    const timer = setInterval(refreshIfVisible, REFRESH_MS);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
+  }, [isToday, load]);
 
   const rows = useMemo(() => data?.rows || [], [data]);
   const counts = useMemo(() => countRows(rows), [rows]);

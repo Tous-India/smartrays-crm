@@ -6,7 +6,8 @@ import { LEAVE_STATUS_LABELS, LEAVE_TYPE_LABELS } from "./constants/leave.consta
  * month's free paid day when it is unused. Same list as the server's
  * UNPAID_ONLY_ROLES (backend/src/modules/leave/leave.service.js).
  */
-export const UNPAID_ONLY_ROLES = ["employee", "sales_associate"];
+// REVERTED by the owner, 2026-12-11: everyone chooses Paid or Unpaid again.
+export const UNPAID_ONLY_ROLES = [];
 
 export function choosesLeaveType(role) {
   return !UNPAID_ONLY_ROLES.includes(role);

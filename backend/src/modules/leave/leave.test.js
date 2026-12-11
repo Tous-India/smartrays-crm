@@ -86,8 +86,8 @@ describe("POST /leave/request", () => {
     expect(response.status).toBe(201);
     expect(response.body.data.employeeId).toBe(String(sales1._id));
     expect(response.body.data.status).toBe("pending");
-    // A sales associate never chooses the type: stored unpaid (owner, 2026-12-10).
-    expect(response.body.data.type).toBe("unpaid");
+    // Reverted 2026-12-11: everyone chooses again; nothing chosen → paid, as before 10 Dec.
+    expect(response.body.data.type).toBe("paid");
   });
 
   it("always attributes the request to the authenticated user, ignoring any employeeId in the body", async () => {
@@ -986,12 +986,12 @@ describe("The free monthly paid day is spent at approval (§7.56)", () => {
 
 
 /*
- * Owner's decision 2026-12-10: employees and sales associates do not choose Paid
- * or Unpaid. Their requests are stored as unpaid; on approval the existing rule
- * (applyFreeMonthlyPaidDay) turns a 1-day request into the month's free paid day
- * when it is unused. Admin recording on someone's behalf keeps its behaviour.
+ * 2026-12-10 the owner stopped employees choosing Paid/Unpaid; 2026-12-11 the
+ * owner REVERTED that: everyone chooses again (the type sent is kept, default
+ * paid). On approval the existing rule (applyFreeMonthlyPaidDay) still turns a
+ * 1-day unpaid request into the month's free paid day when it is unused.
  */
-describe("Leave type — employees cannot choose Paid (2026-12-10)", () => {
+describe("Leave type — everyone chooses Paid/Unpaid again (reverted 2026-12-11)", () => {
   let employee;
   let employeeAgent;
 
@@ -1007,29 +1007,29 @@ describe("Leave type — employees cannot choose Paid (2026-12-10)", () => {
     employeeAgent = await loginAsAgent(app, "employee-leave@test.local", "Password123");
   });
 
-  it("a 3-day employee request is accepted (not refused) and stored as unpaid", async () => {
+  it("a 3-day employee request chosen as Unpaid is accepted and stored as unpaid", async () => {
     const response = await employeeAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(10), endDate: isoDate(12), reason: "Village wedding" });
+      .send({ startDate: isoDate(10), endDate: isoDate(12), reason: "Village wedding", type: "unpaid" });
 
     expect(response.status).toBe(201);
     expect(response.body.data.type).toBe("unpaid");
     expect(response.body.data.status).toBe("pending");
   });
 
-  it("ignores type=paid sent by an employee", async () => {
+  it("keeps type=paid chosen by an employee", async () => {
     const response = await employeeAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(10), endDate: isoDate(10), reason: "Doctor", type: "paid" });
+      .send({ startDate: isoDate(20), endDate: isoDate(20), reason: "Doctor", type: "paid" });
 
     expect(response.status).toBe(201);
-    expect(response.body.data.type).toBe("unpaid");
+    expect(response.body.data.type).toBe("paid");
   });
 
-  it("ignores type=paid sent by a sales associate", async () => {
+  it("keeps type=unpaid chosen by a sales associate", async () => {
     const response = await sales1Agent
       .post("/api/v1/leave/request")
-      .send({ startDate: isoDate(10), endDate: isoDate(10), reason: "Doctor", type: "paid" });
+      .send({ startDate: isoDate(10), endDate: isoDate(10), reason: "Doctor", type: "unpaid" });
 
     expect(response.status).toBe(201);
     expect(response.body.data.type).toBe("unpaid");
@@ -1067,10 +1067,10 @@ describe("Leave type — employees cannot choose Paid (2026-12-10)", () => {
     expect(approved.body.data.type).toBe("paid");
   });
 
-  it("approval of a 3-day employee request succeeds and stays unpaid (rule unchanged)", async () => {
+  it("approval of a 3-day Unpaid employee request succeeds and stays unpaid (rule unchanged)", async () => {
     const created = await employeeAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: "2027-04-12", endDate: "2027-04-14", reason: "Three days" });
+      .send({ startDate: "2027-04-12", endDate: "2027-04-14", reason: "Three days", type: "unpaid" });
 
     const approved = await adminAgent.patch(`/api/v1/leave/${created.body.data._id}/approve`);
 
@@ -1081,13 +1081,13 @@ describe("Leave type — employees cannot choose Paid (2026-12-10)", () => {
   it("approval preview says whether the free paid day will be used, without changing anything", async () => {
     const first = await employeeAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: "2027-05-10", endDate: "2027-05-10", reason: "First" });
+      .send({ startDate: "2027-05-10", endDate: "2027-05-10", reason: "First", type: "unpaid" });
     const second = await employeeAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: "2027-05-17", endDate: "2027-05-17", reason: "Second" });
+      .send({ startDate: "2027-05-17", endDate: "2027-05-17", reason: "Second", type: "unpaid" });
     const long = await employeeAgent
       .post("/api/v1/leave/request")
-      .send({ startDate: "2027-05-24", endDate: "2027-05-26", reason: "Long" });
+      .send({ startDate: "2027-05-24", endDate: "2027-05-26", reason: "Long", type: "unpaid" });
 
     const before = await adminAgent.get(`/api/v1/leave/${first.body.data._id}/approval-preview`);
     expect(before.status).toBe(200);

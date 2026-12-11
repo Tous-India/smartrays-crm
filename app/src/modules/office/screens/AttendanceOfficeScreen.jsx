@@ -46,7 +46,7 @@ function AttendanceOfficeScreen({ navigation }) {
   const [query, setQuery] = useState("");
   const month = day.slice(0, 7);
 
-  const records = useServerData(async () => (await getAttendanceMonth(month)).data.data, { initialData: [], deps: [month] });
+  const records = useServerData(async () => (await getAttendanceMonth(month)).data.data, { initialData: [], deps: [month], pollMs: 60 * 1000 });
   const nameOf = (record) => record.employeeId?.name || nameById.get(String(record.employeeId?._id || record.employeeId)) || "—";
   const ofDay = (records.data || []).filter((record) => recordDayKey(record) === day);
   const needle = query.trim().toLowerCase();

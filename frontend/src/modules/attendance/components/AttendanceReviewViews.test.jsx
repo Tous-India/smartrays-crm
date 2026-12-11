@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import DailyAttendanceView from "./DailyAttendanceView";
+import DailyAttendanceView, { REFRESH_MS } from "./DailyAttendanceView";
 import LateReviewView from "./LateReviewView";
 import MonthlySheetView from "./MonthlySheetView";
 import * as attendanceApi from "../api/attendanceApi";
@@ -150,6 +150,27 @@ describe("DailyAttendanceView", () => {
         expect.objectContaining({ employeeId: "emp-3", status: "present", note: "Was at the bank for the company" })
       )
     );
+  });
+
+  it("refreshes itself every minute while today is shown, so a new check-in appears (owner, 2026-12-11)", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      render(<DailyAttendanceView />);
+      await screen.findByTestId("day-row-emp-1");
+      expect(attendanceApi.getAttendanceDay).toHaveBeenCalledTimes(1);
+
+      attendanceApi.getAttendanceDay.mockResolvedValue({
+        data: { data: { date: "2026-11-10", rows: [{ ...NOT_IN, state: "present", record: { _id: "rec-3", checkIn: { time: "2026-11-10T04:00:00Z" } } }] } },
+      });
+      await act(async () => vi.advanceTimersByTime(REFRESH_MS));
+
+      await waitFor(() => expect(attendanceApi.getAttendanceDay).toHaveBeenCalledTimes(2));
+      expect(await screen.findByTestId("day-row-emp-3")).toHaveTextContent("Present");
+      // A quiet refresh: no spinner replaced the rows.
+      expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("hides every admin button from a non-admin", async () => {

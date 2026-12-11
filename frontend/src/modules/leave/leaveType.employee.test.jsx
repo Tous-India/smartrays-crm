@@ -1,6 +1,6 @@
-// Owner decision 2026-12-10: employees and sales associates do not choose Paid
-// or Unpaid; they see "Pending" and then "Approved · Paid/Unpaid". Approvers see
-// whether the free paid day will be used before confirming.
+// Owner decision 2026-12-10 (employees did not choose Paid/Unpaid) was REVERTED
+// on 2026-12-11: everyone chooses again. Labels still read "Pending", then
+// "Approved · Paid/Unpaid"; approvers still see whether the free day is used.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,17 +27,17 @@ async function fillAndSubmit() {
 }
 
 describe("Leave request form — who chooses Paid/Unpaid", () => {
-  it.each(["employee", "sales_associate"])("%s: no Type field, a note instead, and no type is sent (a 3-day request goes through)", async (role) => {
+  it.each(["employee", "sales_associate"])("%s: chooses Paid/Unpaid again (reverted 2026-12-11) and the choice is sent", async (role) => {
     asRole(role);
     const onSubmit = vi.fn();
     render(<LeaveRequestModal open onCancel={vi.fn()} onSubmit={onSubmit} isSubmitting={false} />);
 
-    expect(screen.queryByLabelText("Type")).not.toBeInTheDocument();
-    expect(screen.getByTestId("leave-paid-note")).toHaveTextContent(/free paid day/);
+    expect(screen.getByLabelText("Type")).toBeInTheDocument();
+    expect(screen.queryByTestId("leave-paid-note")).not.toBeInTheDocument();
     await fillAndSubmit();
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("type");
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ type: "paid" });
   });
 
   it("manager: keeps the Type field and sends the chosen type, as before", async () => {
@@ -59,7 +59,7 @@ describe("What the employee sees", () => {
     expect(leaveOutcomeLabel({ status: "approved", type: "paid" })).toBe("Approved · Paid");
     expect(leaveOutcomeLabel({ status: "approved", type: "unpaid" })).toBe("Approved · Unpaid");
     expect(leaveOutcomeLabel({ status: "rejected", type: "unpaid" })).toBe("Declined");
-    expect(choosesLeaveType("employee")).toBe(false);
+    expect(choosesLeaveType("employee")).toBe(true);
     expect(choosesLeaveType("admin")).toBe(true);
   });
 
