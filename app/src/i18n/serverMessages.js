@@ -185,6 +185,23 @@ export const EXACT = {
   "Please enter a valid phone number.": "सही फ़ोन नंबर डालें।",
   "Please choose a time from the list.": "सूची से समय चुनें।",
 
+  // --- Leads: edit, Not eligible, convert (2026-12-11, app parity B2) --------------
+  "A reason is required when a lead is marked Not eligible": "पात्र नहीं होने की वजह लिखें।",
+  "A reason is required when marking a lead Not eligible": "पात्र नहीं होने की वजह लिखें।",
+  "Name cannot be empty": "नाम खाली नहीं हो सकता।",
+  "Email must be a valid email address": "सही ईमेल लिखें।",
+  "Budget cannot be negative": "बजट 0 से कम नहीं हो सकता।",
+  "clientType cannot be cleared — it is required": "ग्राहक का प्रकार चुनें।",
+  "clientType is required": "ग्राहक का प्रकार चुनें।",
+  "monthlyElectricityBill cannot be negative": "बिजली बिल 0 से कम नहीं हो सकता।",
+  "estimatedUnitsConsumed cannot be negative": "यूनिट 0 से कम नहीं हो सकती।",
+  "estimatedCapacityKw cannot be negative": "kW 0 से कम नहीं हो सकता।",
+  "siteSurveyDate must be a valid date": "सर्वे की सही तारीख चुनें।",
+  "projectManagerId is required to convert a lead to a customer": "प्रोजेक्ट मैनेजर चुनें।",
+  "projectManagerId is required": "प्रोजेक्ट मैनेजर चुनें।",
+  "companyName is required": "कंपनी / ग्राहक का नाम लिखें।",
+  "amount cannot be negative": "रकम 0 से कम नहीं हो सकती।",
+
   // --- Site visits ---------------------------------------------------------------
   "Your location is needed. Please allow location and try again.": "लोकेशन चाहिए। लोकेशन चालू करके फिर से करें।",
   "That photo is too large.": "फ़ोटो बहुत बड़ी है।",

@@ -41,6 +41,8 @@ export const API_PATHS = {
   PROJECTS: "/projects",
   // Site surveys (2026-12-11), filled after a visit.
   SITE_SURVEYS: "/site-surveys",
+  // The web's lead Source list (2026-12-11, app parity B2).
+  LEAD_SOURCES: "/lead-sources",
 };
 
 /** The header the trusted-device token travels in (the web uses a cookie). */

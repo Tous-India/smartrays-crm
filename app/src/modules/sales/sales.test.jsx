@@ -23,7 +23,11 @@ jest.mock("./api/salesApi", () => ({
   getCustomer: jest.fn(),
   listCustomerContacts: jest.fn(),
   listCustomerPayments: jest.fn(),
+  listLeadSources: jest.fn(() => Promise.resolve({ data: { data: [] } })),
+  updateLead: jest.fn(),
 }));
+// Names for owners (2026-12-11, app parity B2) — the directory is not under test here.
+jest.mock("../../hooks/useUserDirectory", () => ({ __esModule: true, default: () => ({ users: [], nameById: new Map() }) }));
 jest.mock("@react-navigation/native", () => ({ useFocusEffect: jest.fn() }));
 // Site surveys on a lead or customer (2026-12-11) are tested in survey/survey.test.jsx.
 jest.mock("../survey/api/siteSurveyApi", () => ({ listSiteSurveys: jest.fn(() => Promise.resolve({ data: { data: [] } })) }));
@@ -114,7 +118,7 @@ test("without leads.create there is no Add button", async () => {
   expect(screen.queryByTestId("leads-add")).toBeNull();
 });
 
-test("a lead: Lost needs a reason before it can be saved", async () => {
+test("a lead: Not eligible (stored as lost) needs a reason before it can be saved", async () => {
   signedInAs("manager", { leads: { view: true, edit: true } });
   const screen = await render(<LeadDetailScreen navigation={navigation} route={{ params: { leadId: "l1" } }} />);
 
@@ -170,7 +174,8 @@ test("add lead: the name is required; then it opens the new lead", async () => {
   await fireEvent.press(screen.getByTestId("add-lead-type-commercial"));
   await fireEvent.press(screen.getByTestId("add-lead-save"));
   await waitFor(() =>
-    expect(api.createLead).toHaveBeenCalledWith({ name: "Asha Devi", phone: "9811122233", clientType: "commercial" }, { requestKey: expect.any(String) })
+    // 2026-12-11 (app parity B2): one plain attempt — POST /leads has no repeat guard on the server.
+    expect(api.createLead).toHaveBeenCalledWith({ name: "Asha Devi", phone: "9811122233", clientType: "commercial", siteSurveyStatus: "not_scheduled" })
   );
   await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("LeadDetail", { leadId: "new1" }));
 });

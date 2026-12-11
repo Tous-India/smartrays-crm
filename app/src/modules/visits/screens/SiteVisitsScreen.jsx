@@ -7,6 +7,7 @@ import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import TextField from "../../../components/TextField";
 import DayBar from "../../../components/DayBar";
+import AssignVisitButton from "../components/AssignVisitButton";
 import { CallIconButton } from "../../sales/components/ContactButtons";
 import useServerData from "../../../hooks/useServerData";
 import { listVisitsForDay } from "../api/visitApi";
@@ -51,6 +52,8 @@ function SiteVisitsScreen({ navigation }) {
     <Screen onRefresh={visits.refetch} refreshing={visits.isRefreshing} testID="site-visits-screen">
       <ScreenHeader title={t("Site visits")} subtitle={t("Proved by the phone's location")} onBack={() => navigation.goBack()} />
       <DayBar dayKey={day} todayKey={today} onChange={changeDay} testID="visits-day" />
+      {/* 2026-12-11 (app parity B2): assign a visit, as on the web page. */}
+      <AssignVisitButton navigation={navigation} testID="visits-assign" />
 
       {all.length ? (
         <View style={styles.counts}>

@@ -34,6 +34,10 @@ import PayrollMonthScreen from "../modules/office/screens/PayrollMonthScreen";
 import CustomerDetailScreen from "../modules/sales/screens/CustomerDetailScreen";
 import SiteSurveyScreen from "../modules/survey/screens/SiteSurveyScreen";
 import NewComplaintScreen from "../modules/complaints/screens/NewComplaintScreen";
+// App parity B2 (2026-12-11): edit a lead, convert it, assign a site visit.
+import LeadFormScreen from "../modules/sales/screens/LeadFormScreen";
+import ConvertLeadScreen from "../modules/sales/screens/ConvertLeadScreen";
+import AssignVisitScreen from "../modules/visits/screens/AssignVisitScreen";
 import HubScreen from "../modules/home/screens/HubScreen";
 import useMyPermissions from "../hooks/useMyPermissions";
 import useSessionStore from "../store/sessionStore";
@@ -156,6 +160,9 @@ function EmployeeNavigator() {
       {/* 2026-12-11: the site survey after a visit (My Work), and a new complaint (Service department, from Me). */}
       <Stack.Screen name={SCREENS.SITE_SURVEY} component={SiteSurveyScreen} />
       <Stack.Screen name={SCREENS.NEW_COMPLAINT} component={NewComplaintScreen} />
+      <Stack.Screen name={SCREENS.EDIT_LEAD} component={LeadFormScreen} />
+      <Stack.Screen name={SCREENS.CONVERT_LEAD} component={ConvertLeadScreen} />
+      <Stack.Screen name={SCREENS.ASSIGN_VISIT} component={AssignVisitScreen} />
     </Stack.Navigator>
   );
 }

@@ -54,6 +54,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Linking, "openURL").mockResolvedValue(true);
   useSessionStore.setState({ user: { _id: "u1", name: "Suresh", role: "employee" } });
+  // 2026-12-11 (app parity B2): Site visits asks for permissions (the Assign button).
+  apiClient.get.mockReturnValue(ok({ role: "employee", permissions: {} }));
 });
 
 test("the day's list: the lead's name with a New lead tag; customers have none", async () => {

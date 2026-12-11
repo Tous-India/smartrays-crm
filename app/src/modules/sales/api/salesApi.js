@@ -65,3 +65,29 @@ export function listCustomerContacts(customerId) {
 export function listCustomerPayments(customerId) {
   return apiClient.get(`${API_PATHS.CUSTOMERS}/${customerId}/payments`);
 }
+
+// --- Leads, the rest of the web's actions (2026-12-11, app parity B2) ---------
+
+/**
+ * `PATCH /leads/:id` — any of the web form's fields (edit, follow-up, notes,
+ * owner). The server ignores `ownerId` from a sales associate, as on the web.
+ * One plain attempt: this route has no repeat guard on the server.
+ */
+export function updateLead(leadId, payload) {
+  return apiClient.patch(`${API_PATHS.LEADS}/${leadId}`, payload);
+}
+
+/** `POST /leads/:id/convert` — makes the customer; projectManagerId is required. */
+export function convertLead(leadId, payload) {
+  return apiClient.post(`${API_PATHS.LEADS}/${leadId}/convert`, payload);
+}
+
+/** `POST /customers/:id/contracts` — the web's first contract after a conversion. */
+export function createCustomerContract(customerId, payload) {
+  return apiClient.post(`${API_PATHS.CUSTOMERS}/${customerId}/contracts`, payload);
+}
+
+/** `GET /lead-sources` — `[{ _id, name }]`, the web's Source list. */
+export function listLeadSources() {
+  return apiClient.get(API_PATHS.LEAD_SOURCES);
+}

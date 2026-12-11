@@ -6,6 +6,7 @@ import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import ContactButtons from "../components/ContactButtons";
 import SurveyList from "../../survey/components/SurveyList";
+import AssignVisitButton from "../../visits/components/AssignVisitButton";
 import useServerData from "../../../hooks/useServerData";
 import { getCustomer, listCustomerContacts, listCustomerPayments } from "../api/salesApi";
 import { clientTypeLabel, customerStatus } from "../sales.utils";
@@ -76,6 +77,9 @@ function CustomerDetailScreen({ route, navigation }) {
           ))}
         </Card>
       ) : null}
+
+      {/* 2026-12-11 (app parity B2): send someone to this customer (services.create). */}
+      <AssignVisitButton navigation={navigation} params={{ customerId, name: record.companyName }} testID="customer-assign-visit" />
 
       <SurveyList
         target={{ customerId, name: record.companyName, phone: record.phone, address: record.billingAddress || record.siteAddress }}
