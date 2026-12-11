@@ -117,8 +117,8 @@ android {
         applicationId "com.smartrays.crm"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 13
-        versionName "2.2"
+        versionCode 14
+        versionName "2.3"
     }
     // One APK per phone CPU type (2026-12-10) instead of one APK with all four:
     // arm64-v8a for almost every phone sold since ~2017, armeabi-v7a for very old
