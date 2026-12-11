@@ -7,7 +7,8 @@ import FieldHeader from "../components/FieldHeader";
 import BigTile from "../components/BigTile";
 import useSessionStore from "../../../store/sessionStore";
 import useServerData from "../../../hooks/useServerData";
-import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
+import useMyPermissions, { can, canAny } from "../../../hooks/useMyPermissions";
+import { canSeeProjects } from "../../money/projects.utils";
 import { listNotifications } from "../../notifications/api/notificationApi";
 import { signOut } from "../../auth/session.service";
 import { askConfirm, confirmDone, setVoiceEnabled, useVoiceStore } from "../../../feedback/feedback";
@@ -28,6 +29,11 @@ function FieldMeScreen({ navigation }) {
   const { permissions } = useMyPermissions();
   const canClaim = permissions !== null && can(permissions, "expenses", "create");
   const hasPayslips = permissions === null || can(permissions, "payroll", "view");
+  // The accountant (2026-12-11): the money screens, by permission — read only.
+  const seesPayments = can(permissions, "payments", "view");
+  const seesProjects = canSeeProjects(permissions);
+  const seesOfficeExpenses = canAny(permissions, "expenses", ["view_all", "view_team"]);
+  const seesMoney = can(permissions, "expenses", "view_all") && seesPayments;
   const voiceOn = useVoiceStore((state) => state.enabled);
   const notifications = useServerData(async () => (await listNotifications()).data.data, { initialData: [], deps: [user?._id] });
   const unread = notifications.data.filter((notification) => !notification.isRead).length;
@@ -49,6 +55,10 @@ function FieldMeScreen({ navigation }) {
   }
 
   const tiles = [
+    seesProjects && { key: "projects", icon: "construct", label: t("Projects"), color: "#1565c0", onPress: () => navigation.navigate(SCREENS.PROJECTS) },
+    seesPayments && { key: "payments", icon: "wallet", label: t("Payments"), color: "green", onPress: () => navigation.navigate(SCREENS.PAYMENTS) },
+    seesOfficeExpenses && { key: "office-expenses", icon: "receipt-outline", label: t("Office expenses"), color: "#ef6c00", onPress: () => navigation.navigate(SCREENS.EXPENSES_OFFICE) },
+    seesMoney && { key: "money", icon: "swap-vertical", label: t("Money In vs Out"), color: "#3949ab", onPress: () => navigation.navigate(SCREENS.MONEY) },
     canClaim && { key: "claim", icon: "receipt", label: t("Expense"), color: "purple", onPress: () => navigation.navigate(SCREENS.QUICK_CLAIM) },
     canClaim && { key: "expenses", icon: "list", label: t("My expenses"), color: "#8e24aa", onPress: () => navigation.navigate(SCREENS.MY_EXPENSES) },
     { key: "hours", icon: "time", label: t("My hours"), color: "teal", onPress: () => navigation.navigate(SCREENS.ATTENDANCE_HISTORY) },

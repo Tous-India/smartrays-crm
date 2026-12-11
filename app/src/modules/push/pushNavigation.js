@@ -1,5 +1,5 @@
 import { SCREENS } from "../../constants/screens.constants";
-import { ROLES } from "../../constants/roles.constants";
+import { FIELD_APP_ROLES } from "../../constants/roles.constants";
 import useSessionStore from "../../store/sessionStore";
 
 /**
@@ -63,6 +63,11 @@ export function routeForNotification(data = {}) {
     return { name: SCREENS.ME_TAB, params: { screen: SCREENS.MY_EXPENSES, initial: false } };
   }
 
+  // Project money due (2026-12-11) → that project, read only.
+  if (kind === "project_payment_due") {
+    return id ? { name: SCREENS.PROJECT_DETAIL, params: { projectId: id }, root: true } : { name: SCREENS.PROJECTS, root: true };
+  }
+
   // A team member's check-in, check-out or break → the day's attendance.
   if (kind.startsWith("attendance_")) {
     return { name: SCREENS.ATTENDANCE_OFFICE, root: true };
@@ -96,11 +101,16 @@ export function fieldRouteForNotification(data = {}) {
     return id ? { name: SCREENS.LEAD_DETAIL, params: { leadId: id } } : { name: SCREENS.LEADS };
   }
 
+  // The accountant (2026-12-11): project money due → that project.
+  if (kind === "project_payment_due") {
+    return id ? { name: SCREENS.PROJECT_DETAIL, params: { projectId: id } } : { name: SCREENS.PROJECTS };
+  }
+
   return { name: SCREENS.FIELD_HOME };
 }
 
 function isFieldRole(role) {
-  return role === ROLES.EMPLOYEE || role === ROLES.SALES_ASSOCIATE;
+  return FIELD_APP_ROLES.includes(role);
 }
 
 function currentRole() {

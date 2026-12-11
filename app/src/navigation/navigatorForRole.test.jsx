@@ -19,3 +19,11 @@ test("employee, sales associate, manager and admin each get a navigator; custome
   expect(navigatorForRole("sales_associate").type).toBe(EmployeeNavigator);
   expect(navigatorForRole("customer").type).toBe(UnsupportedRoleScreen);
 });
+
+// Owner, Part 3 (2026-12-11): the accountant checks in, takes leave and reads
+// payslips like field staff; the money screens open from Me by permission.
+test("the accountant gets the employee navigator; an unknown role still gets the web screen", () => {
+  expect(navigatorForRole("accountant").type).toBe(EmployeeNavigator);
+  expect(navigatorForRole("someone_new").type).toBe(UnsupportedRoleScreen);
+  expect(navigatorForRole(undefined).type).toBe(UnsupportedRoleScreen);
+});

@@ -37,6 +37,8 @@ export const API_PATHS = {
   CUSTOMERS: "/customers",
   // Payments, read only (2026-12-10, app redesign phase D).
   PAYMENTS: "/payments",
+  // Project money, read only (2026-12-11, owner Part 3).
+  PROJECTS: "/projects",
 };
 
 /** The header the trusted-device token travels in (the web uses a cookie). */

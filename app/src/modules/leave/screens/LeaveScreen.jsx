@@ -10,6 +10,7 @@ import OfflineNote from "../../../components/OfflineNote";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { getLeaveBalance, listMyLeaves } from "../api/leaveApi";
+import LeaveBalanceExtras from "../components/LeaveBalanceExtras";
 import { formatLeaveSpan, outcomeLabel, statusTone, typeLabel } from "../leave.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
@@ -53,6 +54,8 @@ function LeaveScreen({ navigation }) {
               {t("{remaining} of {limit} left", { remaining: balance.data.paidLeaveRemaining, limit: balance.data.paidLeaveLimit })}
             </Text>
             <Text style={[typography.subtitle, styles.line]}>{t("{used} used, as the server counts it", { used: balance.data.paidLeaveUsed })}</Text>
+            {/* Part 2 (2026-12-11): comp-offs and short leaves — only from a server that sends them. */}
+            <LeaveBalanceExtras balance={balance.data} style={styles.extra} />
           </>
         )}
       </Card>
@@ -89,6 +92,18 @@ function LeaveScreen({ navigation }) {
                 {leave.type === "unapproved_absence" ? `${typeLabel(leave.type)}${leave.reason ? " · " : ""}` : ""}
                 {leave.reason || ""}
               </Text>
+              {/* Comp-off and short leave are chosen for what they are — named while
+                  waiting too (an approved one already reads "Approved · Comp-off"). */}
+              {(leave.type === "comp_off" || leave.type === "short_leave") && leave.status !== "approved" ? (
+                <Text style={[typography.small, styles.line]} testID={`leave-type-${leave._id}`}>
+                  {typeLabel(leave.type)}
+                </Text>
+              ) : null}
+              {leave.longLeaveReason ? (
+                <Text style={[typography.small, styles.line]} testID={`leave-long-reason-${leave._id}`}>
+                  {t("Long leave: {reason}", { reason: leave.longLeaveReason })}
+                </Text>
+              ) : null}
               {leave.status === "rejected" && leave.declineReason ? (
                 <Text style={[typography.small, styles.line, styles.danger]}>{t("Declined: {reason}", { reason: leave.declineReason })}</Text>
               ) : null}
@@ -103,6 +118,7 @@ const styles = StyleSheet.create({
   line: { marginTop: spacing.xs },
   balance: { marginTop: spacing.sm },
   danger: { color: colors.danger },
+  extra: { marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   sectionTitle: { marginTop: spacing.xl, marginBottom: spacing.md },
   rowHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.sm },
   span: { flex: 1, fontWeight: "600" },

@@ -132,6 +132,10 @@ export const EXACT = {
   "A single paid leave request cannot exceed 1 day — only one paid leave is provided per month.":
     "पेड छुट्टी एक बार में सिर्फ़ 1 दिन की होती है — महीने में एक।",
   "A half-day leave request must have the same startDate and endDate": "आधे दिन की छुट्टी एक ही दिन की होती है।",
+  // Part 2 (2026-12-11): short leave and comp-off (leave.service.js assertLeaveRules).
+  "A short leave is for part of one day only.": "शॉर्ट लीव सिर्फ़ एक दिन के कुछ हिस्से की होती है।",
+  "Give the time the short leave starts (HH:MM).": "शॉर्ट लीव शुरू होने का समय चुनें।",
+  "A comp-off is a full day off.": "कॉम्प-ऑफ़ पूरे दिन की छुट्टी है, आधे दिन की नहीं।",
   "A reason is required": "कारण चुनें।",
   "A valid endDate is required": "आखिरी दिन चुनें।",
   "A valid startDate is required": "पहला दिन चुनें।",
@@ -337,6 +341,15 @@ export const PATTERNS = [
     (m) => `${hindiDates(m[1])} की छुट्टी पहले से माँगी हुई है। दूसरे दिन चुनें।`,
   ],
   [/^type must be one of: .+$/, () => APP_PROBLEM],
+  // Part 2 (2026-12-11): leave.service.js assertLeaveRules / spendCompOffs
+  [/^A short leave can be at most ([\d.]+) hours\.$/, (m) => `शॉर्ट लीव ज़्यादा से ज़्यादा ${m[1]} घंटे की होती है।`],
+  [/^Only (\d+) short leaves are allowed in a month\.$/, (m) => `महीने में सिर्फ़ ${m[1]} शॉर्ट लीव मिलती हैं।`],
+  [
+    /^Leave of more than (\d+) days at one time needs a written reason and the admin's approval\.$/,
+    (m) => `${m[1]} दिन से ज़्यादा की छुट्टी के लिए लिखकर कारण देना होगा, और एडमिन की मंज़ूरी चाहिए।`,
+  ],
+  [/^Not enough comp-offs: (-?\d+) available for these dates\.$/, (m) => `इतने कॉम्प-ऑफ़ नहीं हैं: इन तारीखों के लिए ${m[1]} बाकी हैं।`],
+  [/^Not enough comp-offs: (\d+) available, (\d+) needed\.$/, (m) => `इतने कॉम्प-ऑफ़ नहीं हैं: ${m[1]} बाकी हैं, ${m[2]} चाहिए।`],
 
   // Complaints
   [/^This complaint is already (.+)\.$/, (m) => `यह शिकायत पहले से "${STATUS_WORDS[m[1]] || m[1]}" है।`],

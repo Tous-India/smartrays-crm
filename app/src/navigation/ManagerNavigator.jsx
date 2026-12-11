@@ -21,6 +21,8 @@ import SiteVisitDetailScreen from "../modules/visits/screens/SiteVisitDetailScre
 import PaymentsScreen from "../modules/money/screens/PaymentsScreen";
 import ExpensesOfficeScreen from "../modules/money/screens/ExpensesOfficeScreen";
 import MoneyScreen from "../modules/money/screens/MoneyScreen";
+import ProjectsScreen from "../modules/money/screens/ProjectsScreen";
+import ProjectDetailScreen from "../modules/money/screens/ProjectDetailScreen";
 import AttendanceOfficeScreen from "../modules/office/screens/AttendanceOfficeScreen";
 import LeaveApprovalsScreen from "../modules/office/screens/LeaveApprovalsScreen";
 import PayrollScreen from "../modules/office/screens/PayrollScreen";
@@ -69,6 +71,8 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.PAYMENTS} component={PaymentsScreen} />
       <Stack.Screen name={SCREENS.EXPENSES_OFFICE} component={ExpensesOfficeScreen} />
       <Stack.Screen name={SCREENS.MONEY} component={MoneyScreen} />
+      <Stack.Screen name={SCREENS.PROJECTS} component={ProjectsScreen} />
+      <Stack.Screen name={SCREENS.PROJECT_DETAIL} component={ProjectDetailScreen} />
       <Stack.Screen name={SCREENS.ATTENDANCE_OFFICE} component={AttendanceOfficeScreen} />
       <Stack.Screen name={SCREENS.LEAVE_APPROVALS} component={LeaveApprovalsScreen} />
       <Stack.Screen name={SCREENS.PAYROLL_OFFICE} component={PayrollScreen} />

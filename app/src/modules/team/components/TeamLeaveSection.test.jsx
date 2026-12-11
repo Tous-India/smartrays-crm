@@ -79,3 +79,23 @@ test("statuses and types read in plain words", async () => {
   expect(screen.queryByText("rejected")).toBeNull();
   expect(screen.getByText(/· Paid · Family function/)).toBeTruthy();
 });
+
+// Owner's leave rules, Part 2 (2026-12-11).
+test("short leave shows its time and hours, a long leave its written reason; a comp-off's approval says so", async () => {
+  const part2 = {
+    ...leaves,
+    data: [
+      { _id: "s1", employeeId: "e1", status: "pending", type: "short_leave", startDate: "2026-12-12", endDate: "2026-12-12", reason: "Bank", shortLeaveFrom: "10:30", shortLeaveHours: 2 },
+      { _id: "c1", employeeId: "e2", status: "pending", type: "comp_off", startDate: "2026-12-14", endDate: "2026-12-21", reason: "Trip", longLeaveReason: "Family trip planned long ago" },
+    ],
+  };
+  getLeaveApprovalPreview.mockResolvedValue({ data: { data: { willBePaid: false, days: 8, type: "comp_off" } } });
+  const screen = await render(<TeamLeaveSection leaves={part2} nameById={nameById} canApprove canDecline isOnline />);
+
+  expect(screen.getByText(/from 10:30 for 2 h · Short leave · Bank/)).toBeTruthy();
+  expect(screen.getByText(/Comp-off · Trip/)).toBeTruthy();
+  expect(screen.getByTestId("team-leave-long-reason-c1").props.children).toBe("Long leave: Family trip planned long ago");
+
+  await fireEvent.press(screen.getByTestId("team-leave-approve-c1"));
+  await waitFor(() => expect(screen.getByText("Recorded as Comp-off: one earned comp-off is used for each day.")).toBeTruthy());
+});

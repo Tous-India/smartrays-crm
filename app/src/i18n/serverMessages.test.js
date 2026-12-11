@@ -124,6 +124,15 @@ describe("server messages in Hindi", () => {
     expect(hindiDates("3 Sept 2026")).toBe("3 सितंबर 2026");
   });
 
+  it("translates the leave rules of Part 2 (2026-12-11) with their numbers", () => {
+    expect(knownServerMessageInHindi("A short leave can be at most 2 hours.")).toBe("शॉर्ट लीव ज़्यादा से ज़्यादा 2 घंटे की होती है।");
+    expect(knownServerMessageInHindi("Only 2 short leaves are allowed in a month.")).toBe("महीने में सिर्फ़ 2 शॉर्ट लीव मिलती हैं।");
+    expect(knownServerMessageInHindi("Leave of more than 5 days at one time needs a written reason and the admin's approval.")).toContain("5 दिन");
+    expect(knownServerMessageInHindi("Not enough comp-offs: 1 available for these dates.")).toContain("1 बाकी");
+    expect(knownServerMessageInHindi("Not enough comp-offs: 0 available, 2 needed.")).toContain("2 चाहिए");
+    expect(knownServerMessageInHindi("A comp-off is a full day off.")).toMatch(/[ऀ-ॿ]/);
+  });
+
   it("knows nothing about a message it was never given", () => {
     expect(knownServerMessageInHindi("Something entirely new from the server")).toBeNull();
     expect(PATTERNS.length).toBeGreaterThan(5);

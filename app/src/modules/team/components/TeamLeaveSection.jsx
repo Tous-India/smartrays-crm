@@ -76,6 +76,12 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
                   {formatLeaveSpan(leave)} · {typeLabel(leave.type)}
                   {leave.reason ? ` · ${leave.reason}` : ""}
                 </Text>
+                {/* More than 5 days needs a written reason (Part 2, 2026-12-11). */}
+                {leave.longLeaveReason ? (
+                  <Text style={[typography.small, styles.line]} testID={`team-leave-long-reason-${leave._id}`}>
+                    {t("Long leave: {reason}", { reason: leave.longLeaveReason })}
+                  </Text>
+                ) : null}
                 {pending && canApprove && declining !== leave._id ? (
                   <PrimaryButton
                     title={t("Approve")}
