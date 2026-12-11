@@ -4,7 +4,121 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 
 
 <!-- MORNING-SUMMARY-START -->
-## MORNING SUMMARY — overnight 10→11 Dec 2026 (kept current after every deploy) (READ THIS FIRST)
+## MORNING SUMMARY — overnight 11→12 Dec 2026 (READ THIS FIRST)
+
+**Nothing was deployed. Nothing changed on Vercel. No real emails were sent. Nothing was written to the live database. Nothing was pushed to main.**
+Everything is on branch `ui-redesign-2026-12` (pushed), at `547530f` or later.
+
+### 1. Built and tested, per phase
+- **Tests on the final code (all green):**
+  - Backend: 66 files, 1502 tests.
+  - Web: 159 files, 1235 tests.
+  - App: 84 suites, 523 tests.
+  - Web production build: OK, and it includes the 2.3 APKs under /app.
+- **Email (Resend):** needs **only env vars, no code change**. The whole flow was tested locally with a mail catcher that behaves like Resend (STARTTLS, user "resend"): welcome email → set password → login, resend welcome, forgot → reset → login. All pass. Details are under "Email (Resend SMTP)".
+- **Web fixes:**
+  - Leave link for sales associates and accountants; accountant dashboard (money tiles, chart, claims, payroll, own leave and claims).
+  - Claims: the accountant can now approve/reject anyone's claim, never their own. Before, the server refused them.
+  - Owner's end-to-end pass in Chrome (leads → survey → customer → project → payments → complaint → AMC → attendance → leave → payroll, at desktop and phone width): **13 bugs fixed, each test-first.** They are listed below.
+- **App 2.3 (B0–B7).** Full notes are in "APP PARITY B1–B6".
+  - **B1:** a single CRM look; tabs per role; Home KPI cards; the bell with a count on every tab. Admin has no Check In and gets Open Live Map.
+  - **B2:** leads — add/edit with every field, "Not eligible" (label only), assign, follow-ups, notes, timeline, convert to customer, assign site visits.
+  - **B3:** customers for every role that can see them; system and warranty card (panel warranty hidden); edit and contacts; full complaint and service screens for field staff; AMC list, detail and renew. Push taps open AMC and warranty items.
+  - **B4:** record receipt and add expense on a project; payments by project and by customer; claims; payroll (read only) for the accountant.
+  - **B5:** admin attendance day view with Confirm/Ignore late, early, genuine/fake, comp-off and mark attendance; a person's month; People with department/work type, resend welcome, reset phone, deactivate; Add person; My team.
+  - **B6:**
+    - The employee now gets a "Tracking is off" push, and admins are told as well as the manager.
+    - Face check at check-in/out (free on-device ML Kit): flag only, never blocks.
+    - Push when the app is closed was already built: every CRM notification goes out as an FCM notification.
+  - **B7:** version 2.3 (build 14), signed with the same key; Firebase and the live API host are inside.
+  - **Emulator walk:** all 5 roles (admin, manager, employee, sales associate, accountant), from a fresh install through login and setup to Home, the notification list and every tab. Screenshots are in `_advisor/screenshots/app-parity/<role>/`.
+  - **Found and fixed on the emulator:** the app **crashed** for the accountant (react-native-screens) when the Money tab appeared after sign-in and Me was then tapped. The tab bar is now drawn once, after the permissions arrive. Rechecked: 5 roles, 0 crashes.
+
+### 2. Deploy order for today (with rollback targets)
+Before each step, confirm "0 writes to existing leads, customers, payments, expenses". Verified tonight: no migration, backfill or bulk code, and the diffs touch only new optional fields and user-triggered actions.
+1. **Backend** (`smartrays-crm-backend`): deploy `ui-redesign-2026-12`.
+   - Vercel crons stay at 3; the project and AMC reminders run inside the 09:00 IST daily job.
+   - **Rollback:** `npx vercel rollback smartrays-crm-backend-dj45qcsx6-smartrays.vercel.app --scope smartrays`
+2. **SMTP env vars** on the backend project (Production):
+   - `SMTP_HOST=smtp.resend.com`
+   - `SMTP_PORT=587`
+   - `SMTP_USER=resend`
+   - `SMTP_PASSWORD=<key from D:\Tools\keys\smtp-key.txt>`
+   - `SMTP_FROM=Smartrays Solutions <noreply@smartrayssolutions.com>`
+   - Then **redeploy the backend once**, because env changes apply only to a new deployment. Setting the vars before step 1 saves a deploy.
+   - Then send one test (e.g. Forgot password for smartrays.crm@gmail.com) and delete `smtp-key.txt`.
+   - **Rollback:** remove the 5 vars and redeploy; the old behaviour is "Email could not be sent", with users still created.
+3. **Web** with the APK: deploy `ui-redesign-2026-12` frontend. The 2.3 APKs are already in `frontend/public/app` (Smartrays.apk = arm64, Smartrays-armeabi-v7a.apk), and `version.json` says 2.3 / 14.
+   - **Rollback:** `npx vercel rollback smartrays-bfyc5mc2c-smartrays.vercel.app --scope smartrays`
+4. After the last deploy, delete the Vercel token file and confirm it is gone.
+
+### 3. Check on a real phone (the emulator can't)
+1. **Push with the app killed:**
+   - Swipe the app away, create e.g. a leave request from the web, and check the notification shows.
+   - Tap it and check it opens Leave requests. Repeat for a lead, a complaint and a payment-due notification.
+   - Why on a phone: the Firebase library only accepts a message it really received, so this can't be faked on the emulator, and the local backend has no Firebase keys.
+2. **Tracking survival:**
+   - Check in, then swipe the app away; the tracking notification must stay.
+   - Restart the phone; tracking should come back on its own.
+   - Turn on battery saver.
+   - Turn location off: the employee should get "Tracking is off" and the admin/manager "not tracked", after the alert delay.
+   - Why on a phone: check-in needs a real photo upload; local keys are dummies. The native code for this is unchanged.
+3. **Face check:** check in with your face, then with the camera covered (expect "No face in the selfie" in Suspicious on the web), then with two faces. Check-in must never be blocked or take more than about 3 s longer.
+4. **Install 2.3 over 2.2**, both arm64 and an older armv7 phone. Then: sign in, first-time setup, tabs per role, Hindi/English.
+5. **Accountant on a phone:** Money → Projects → Record receipt (small amount on a TEST project only), Claims approve, Payroll view.
+
+### 4. NOT done, and why
+- **Real push delivery and the background-tracking checks:** need a real phone and the live server (see 3).
+- **Things that stay in the CRM**, each with an "Open in CRM" button in the app because they don't fit a phone:
+  - leads: board, Excel import/export, bulk assign, delete;
+  - customers: the add-customer wizard, contracts, activity, billing;
+  - AMC add/edit and the auto-cleaning switch;
+  - projects: create/edit; payroll: run/approve/pay;
+  - edit/delete payments and expenses;
+  - downloads and the office location;
+  - users: delete, salary, permissions, teams.
+- **Face check identifies nobody:** free on-device ML Kit only finds faces; it can't tell WHO it is. It flags only "no face" and "more than one face".
+- **Web items the end-to-end pass listed but did not change** (bigger, or business rules):
+  - Dashboard "Money In" counts project receipts only, so older payments are not in it.
+  - Lead → customer doesn't carry the survey status, the contract amount into the project total, or the sales person.
+  - Some date pickers still show YYYY-MM-DD.
+  - The New User form says "Executive", other screens "Employee".
+  - Changing a user's role keeps the old permissions until "Reset to Role Default".
+  - A pending short leave already counts toward the monthly limit.
+  - The complaints badge counts notifications, not open complaints.
+
+  Tell me which you want.
+- The password-reset email says "Smartrays **CMS**" (same as the login page). Unchanged; say if it should be CRM.
+
+### 5. APK
+- `app/dist/smartrays-production-signed-2.3-arm64-v8a.apk`: **48,042,853 bytes**, sha256 b61343d4…6684 (served as /app/Smartrays.apk).
+- `app/dist/smartrays-production-signed-2.3-armeabi-v7a.apk`: **37,130,257 bytes**, sha256 85b1eecd…2f95 (/app/Smartrays-armeabi-v7a.apk).
+- Version 2.3 (build 14); signer SHA-1 6e01758e…; Firebase google_app_id present; API host smartrays-crm-backend.vercel.app inside.
+- About 13 MB larger than 2.2, because of the bundled ML Kit face model.
+
+### Web bugs fixed in the end-to-end pass (each with a failing test first)
+1. Date+time pickers lost the picked value without OK.
+2. Log Call starts at the current time.
+3. Customer log said "Contract added: onetime"; it now says "One-time" (new entries only).
+4. Site/Billing cards packed 3 columns.
+5. Warranty dates showed as YYYY-MM-DD.
+6. Auto-created project name "— onetime" is now "— One-time" (new projects only).
+7. The Add expense form opened pre-filled with the last receipt.
+8. Payments: amounts now always use ₹1,00,000 grouping, and the made-up "5:30 AM" time is gone.
+9. Complaint Call falls back to the customer's phone.
+10. New User can create an Accountant.
+11. The admin could not approve pending leave on the Attendance page.
+12. A short leave showed "Full Day" and "Unpaid"; it now shows the hours.
+13. The Payments/Projects pages scrolled sideways at phone width.
+
+Local test data was written only to the LOCAL database `smartrays_dev`.
+
+### Live DB / real data
+0 writes to existing leads, customers, payments, expenses. How it was checked: per-merge diff review of write paths; tests run on mongodb-memory-server or the local DB only; no live host contacted tonight.
+
+<!-- MORNING-SUMMARY-END -->
+
+## MORNING SUMMARY (previous) — overnight 10→11 Dec 2026
 
 **Live now**
 - Web `crm.smartrayssolutions.com`: `smartrays-jhhdimylq` (branch `ui-redesign-2026-12` at 579c577; 2.0 APKs on /app; welcome email UI; smoke 19/19).
@@ -51,7 +165,7 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 - Welcome email: built and tested locally (local mail catcher). On live it is NOT sent until real SMTP settings exist — creating a user still works and the admin sees "Email could not be sent". To turn it on, set these on the Vercel **backend** project (Production), then redeploy the backend:
   `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (e.g. `Smartrays <no-reply@smartrayssolutions.com>`).
   Options: (a) **Gmail App Password**: host `smtp.gmail.com`, port `587`, user = the Gmail address, password = a 16-letter App Password (needs 2-Step Verification on that Google account); free, about 500 emails/day, "from" must be that Gmail address. (b) **Brevo** (free 300/day) or **Resend** (free 3,000/month, 100/day): verify the smartrayssolutions.com domain (DNS records), then use their SMTP host/port/user/key; better delivery and a proper no-reply address.
-<!-- MORNING-SUMMARY-END -->
+<!-- previous summary end -->
 ## APP PARITY B1–B6 — BUILT (11–12 Dec night, branch ui-redesign-2026-12, NOT deployed)
 
 All merged into ui-redesign-2026-12 and pushed. The full app suite after all merges: **84 suites, 520 tests pass** (`cd app && npx jest --maxWorkers=2`). Emulator walkthrough and APK: see the next section.
