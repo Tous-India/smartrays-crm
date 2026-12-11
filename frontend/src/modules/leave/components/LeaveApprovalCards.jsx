@@ -79,7 +79,12 @@ function LeaveApprovalCards({
             </Tag>
 
             <Tag className="shrink-0 !me-0" color={leave.isHalfDay ? tones.teal.tag : tones.neutral.tag}>
-              {leave.isHalfDay ? "Half Day" : "Full Day"}
+              {/* A short leave is hours, not a day (11 Dec 2026). */}
+              {leave.type === "short_leave" && leave.shortLeaveHours
+                ? `${leave.shortLeaveHours} h`
+                : leave.isHalfDay
+                  ? "Half Day"
+                  : "Full Day"}
             </Tag>
 
             <Text type="secondary" className="shrink-0 whitespace-nowrap text-xs">
