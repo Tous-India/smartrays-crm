@@ -248,6 +248,22 @@ describe("approve and reject", () => {
     expect((await Expense.findById(created._id)).status).toBe("pending");
   });
 
+  // B4 finding (2026-12-11): the accountant holds expenses.view_all + approve
+  // (owner's Part 3), but nobody reports to them — they must be able to
+  // decide anyone's claim, except their own.
+  it("the accountant decides any team's claim, but not their own", async () => {
+    await adminAgent.post("/api/v1/auth/register").send({ password: "Password123", name: "Accounts Person", email: "acc@test.local", role: "accountant" }).expect(201);
+    const accAgent = await loginAsAgent(app, "acc@test.local", "Password123");
+    const first = (await claim(employeeAgent)).body.data;
+    const second = (await claim(otherEmployeeAgent)).body.data;
+    expect((await accAgent.post(`/api/v1/expenses/${first._id}/approve`)).status).toBe(200);
+    expect((await accAgent.post(`/api/v1/expenses/${second._id}/reject`).send({ reason: "No bill" })).status).toBe(200);
+    const own = (await claim(accAgent)).body.data;
+    const response = await accAgent.post(`/api/v1/expenses/${own._id}/approve`);
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe("You cannot approve your own claim.");
+  });
+
   it("a manager cannot approve their own claim; the admin can", async () => {
     const created = (await claim(managerAgent)).body.data;
     const own = await managerAgent.post(`/api/v1/expenses/${created._id}/approve`);

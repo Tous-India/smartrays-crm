@@ -322,6 +322,9 @@ async function ensureCanDecide(expense, requestingUser) {
   if (String(expense.employeeId) === String(requestingUser._id)) {
     throw new ApiError(403, "You cannot approve your own claim.");
   }
+  // Whoever sees every claim (the accountant, 2026-12-11) decides any of
+  // them; a team approver decides only their own team's.
+  if (can(requestingUser, "expenses", "view_all")) return;
   const employee = await User.findById(expense.employeeId).select("managerId");
   if (!employee || String(employee.managerId) !== String(requestingUser._id)) {
     throw new ApiError(403, "You can only decide claims from your own team.");
