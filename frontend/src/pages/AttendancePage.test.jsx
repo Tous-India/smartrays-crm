@@ -231,3 +231,39 @@ describe("AttendancePage — narrow screens", () => {
     expect(screen.queryByRole("radio", { name: "Live Map" })).not.toBeInTheDocument();
   });
 });
+
+/**
+ * Owner walk-through (11 Dec 2026): the pending approval cards used to sit on
+ * the admin's first Attendance tab. When that tab became "Today" (a new daily
+ * view without them), the Leave Requests tab still hid them — so an admin saw
+ * "Pending Requests 11" and had nowhere on this page to approve one.
+ */
+describe("AttendancePage — admin can act on pending leave", () => {
+  it("shows the pending requests with Approve on the Leave Requests tab", async () => {
+    setUser({ _id: "admin-1", role: "admin", permissions: {} });
+    leaveApi.listLeave.mockResolvedValue({
+      data: {
+        data: [
+          {
+            _id: "lv-1",
+            employeeId: "emp-1",
+            employeeName: "Test Employee",
+            startDate: "2026-12-15T00:00:00.000Z",
+            endDate: "2026-12-15T00:00:00.000Z",
+            type: "paid",
+            status: "pending",
+            halfDay: false,
+            reason: "family function",
+            createdAt: "2026-12-11T10:00:00.000Z",
+          },
+        ],
+      },
+    });
+
+    render(<AttendancePage />);
+    await userEvent.click(screen.getByRole("tab", { name: "Leave Requests" }));
+
+    expect(await screen.findByText("family function", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect((await screen.findAllByRole("button", { name: /Approve/ })).length).toBeGreaterThan(0);
+  });
+});

@@ -80,7 +80,10 @@ function AttendancePage() {
         // tab, where the roster they affect lives. This tab keeps its status
         // filter, stat cards and history table; `hidePendingCards` stops the
         // cards appearing in both places.
-        { key: "leave-requests", label: "Leave Requests", children: <LeaveSection hidePendingCards /> },
+        // 11 Dec 2026 (owner walk-through): the first tab is now "Today"
+        // (DailyAttendanceView), which has no approval cards, so the pending
+        // cards are back here — otherwise nothing on this page could approve.
+        { key: "leave-requests", label: "Leave Requests", children: <LeaveSection /> },
         ...(canViewLiveMap
           ? [
               // §7.73 — who has agreed to tracking sits under the map it governs.
