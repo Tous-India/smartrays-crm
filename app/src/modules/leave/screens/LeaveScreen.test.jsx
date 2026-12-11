@@ -195,3 +195,134 @@ describe("Leave type — everyone chooses again (2026-12-10 rule reverted 2026-1
     expect(requestLeave.mock.calls[0][0]).toEqual({ startDate: "2026-09-28", endDate: "2026-09-30", isHalfDay: false, reason: "Wedding", type: "unpaid" });
   });
 });
+
+// Owner's leave rules, Part 2 (2026-12-11): comp-off, short leave, long leave.
+describe("Leave Part 2 — comp-off, short leave, long leave", () => {
+  async function pickDate(screen, fieldTestId, date) {
+    await fireEvent.press(screen.getByTestId(fieldTestId));
+    const picker = await screen.findByTestId("mock-date-picker");
+    await fireEvent(picker, "onChange", { type: "set" }, date);
+  }
+
+  test("the balance shows comp-offs (+waiting), when they lapse, and short leaves used", async () => {
+    getLeaveBalance.mockReturnValue(
+      ok({
+        paidLeaveUsed: 0,
+        paidLeaveLimit: 1,
+        paidLeaveRemaining: 1,
+        compOffAvailable: 2,
+        compOffPending: 1,
+        compOffLapsesOn: "2027-03-31",
+        shortLeavesUsed: 1,
+        shortLeaveLimit: 2,
+      })
+    );
+    listMyLeaves.mockReturnValue(
+      ok([
+        { _id: "s1", startDate: "2026-12-12T00:00:00.000Z", endDate: "2026-12-12T00:00:00.000Z", type: "short_leave", status: "pending", reason: "Bank", shortLeaveFrom: "10:30", shortLeaveHours: 1.5 },
+        { _id: "g1", startDate: "2026-12-14T00:00:00.000Z", endDate: "2026-12-21T00:00:00.000Z", type: "unpaid", status: "pending", reason: "Village", longLeaveReason: "Sister's wedding in the village" },
+      ])
+    );
+    const screen = await render(<LeaveScreen navigation={navigation} />);
+
+    await waitFor(() => expect(screen.getByTestId("leave-balance-comp-off")).toBeTruthy());
+    expect(screen.getByTestId("leave-balance-comp-off").props.children).toBe("Comp-offs: 2 available (+1 waiting)");
+    expect(screen.getByTestId("leave-balance-comp-off-lapses").props.children).toBe("Lapses on 31 Mar 2027");
+    expect(screen.getByTestId("leave-balance-short").props.children).toBe("Short leaves this month: 1 of 2 used");
+    expect(screen.getByText(/from 10:30 for 1\.5 h/)).toBeTruthy();
+    expect(screen.getByTestId("leave-type-s1").props.children).toBe("Short leave");
+    expect(screen.getByTestId("leave-long-reason-g1").props.children).toBe("Long leave: Sister's wedding in the village");
+  });
+
+  test("an older server without comp-offs: no Part 2 lines", async () => {
+    getLeaveBalance.mockReturnValue(ok({ paidLeaveUsed: 0, paidLeaveLimit: 1, paidLeaveRemaining: 1 }));
+    listMyLeaves.mockReturnValue(ok([]));
+    const screen = await render(<LeaveScreen navigation={navigation} />);
+
+    await waitFor(() => expect(screen.getByTestId("leave-balance-remaining")).toBeTruthy());
+    expect(screen.queryByTestId("leave-balance-part2")).toBeNull();
+  });
+
+  test("short leave: one day, a start time and hours; no end date, no half day", async () => {
+    requestLeave.mockReturnValue(ok({ _id: "new" }));
+    const screen = await render(<ApplyLeaveScreen navigation={navigation} />);
+
+    await fireEvent.press(screen.getByTestId("apply-leave-type-short_leave"));
+    expect(screen.queryByTestId("apply-leave-end")).toBeNull();
+    expect(screen.queryByTestId("apply-leave-half-day")).toBeNull();
+
+    await fireEvent.changeText(screen.getByTestId("apply-leave-reason"), "Bank work");
+    await fireEvent.press(screen.getByTestId("apply-leave-submit"));
+    expect(await screen.findByText("Pick the time the short leave starts")).toBeTruthy();
+    expect(screen.getByText("Pick how many hours")).toBeTruthy();
+    expect(requestLeave).not.toHaveBeenCalled();
+
+    await pickDate(screen, "apply-leave-start", new Date(2026, 11, 12));
+    await fireEvent.press(screen.getByTestId("apply-leave-short-from"));
+    const clock = await screen.findByTestId("mock-date-picker");
+    await fireEvent(clock, "onChange", { type: "set" }, new Date(2026, 11, 12, 9, 5));
+    await fireEvent.press(screen.getByTestId("apply-leave-short-hours-1.5"));
+    await fireEvent.press(screen.getByTestId("apply-leave-submit"));
+
+    await waitFor(() => expect(requestLeave).toHaveBeenCalled());
+    expect(requestLeave.mock.calls[0][0]).toEqual({
+      startDate: "2026-12-12",
+      endDate: "2026-12-12",
+      type: "short_leave",
+      isHalfDay: false,
+      reason: "Bank work",
+      shortLeaveFrom: "09:05",
+      shortLeaveHours: 1.5,
+    });
+  });
+
+  test("comp-off has no half day", async () => {
+    requestLeave.mockReturnValue(ok({ _id: "new" }));
+    const screen = await render(<ApplyLeaveScreen navigation={navigation} />);
+
+    await fireEvent(screen.getByTestId("apply-leave-half-day"), "onValueChange", true);
+    await fireEvent.press(screen.getByTestId("apply-leave-type-comp_off"));
+    expect(screen.queryByTestId("apply-leave-half-day")).toBeNull();
+    expect(screen.getByTestId("apply-leave-comp-off-note")).toBeTruthy();
+
+    await pickDate(screen, "apply-leave-start", new Date(2026, 11, 15));
+    await fireEvent.changeText(screen.getByTestId("apply-leave-reason"), "Rest");
+    await fireEvent.press(screen.getByTestId("apply-leave-submit"));
+
+    await waitFor(() => expect(requestLeave).toHaveBeenCalled());
+    expect(requestLeave.mock.calls[0][0]).toEqual({ startDate: "2026-12-15", endDate: "2026-12-15", type: "comp_off", isHalfDay: false, reason: "Rest" });
+  });
+
+  test("more than 5 days needs a written reason of 10 letters, sent as longLeaveReason", async () => {
+    requestLeave.mockReturnValue(ok({ _id: "new" }));
+    const screen = await render(<ApplyLeaveScreen navigation={navigation} />);
+
+    await pickDate(screen, "apply-leave-start", new Date(2026, 11, 14));
+    await pickDate(screen, "apply-leave-end", new Date(2026, 11, 18));
+    // 5 days: no extra reason.
+    expect(screen.queryByTestId("apply-leave-long")).toBeNull();
+
+    await pickDate(screen, "apply-leave-end", new Date(2026, 11, 19));
+    expect(screen.getByTestId("apply-leave-long")).toBeTruthy();
+    expect(screen.getByText(/the admin must approve it/)).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByTestId("apply-leave-reason"), "Wedding");
+    await fireEvent.changeText(screen.getByTestId("apply-leave-long-reason"), "Too short");
+    await fireEvent.press(screen.getByTestId("apply-leave-submit"));
+    expect(await screen.findByText("Write at least 10 letters")).toBeTruthy();
+    expect(requestLeave).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByTestId("apply-leave-long-reason"), "  Sister's wedding in the village  ");
+    await fireEvent.press(screen.getByTestId("apply-leave-submit"));
+
+    await waitFor(() => expect(requestLeave).toHaveBeenCalled());
+    expect(requestLeave.mock.calls[0][0]).toEqual({
+      startDate: "2026-12-14",
+      endDate: "2026-12-19",
+      type: "unpaid",
+      isHalfDay: false,
+      reason: "Wedding",
+      longLeaveReason: "Sister's wedding in the village",
+    });
+  });
+});

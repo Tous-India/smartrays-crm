@@ -30,6 +30,16 @@ function LeaveApprovalPreview({ leaveId }) {
   if (!preview) {
     return <Text style={[typography.small, styles.muted]}>{t("Checking the free paid day…")}</Text>;
   }
+  // Part 2 (2026-12-11): a comp-off or a short leave never uses the free paid day.
+  if (preview.type === "comp_off" || preview.type === "short_leave") {
+    return (
+      <Text style={[typography.body, styles.line, { color: TONES.success.fg }]} testID="leave-approval-preview">
+        {preview.type === "comp_off"
+          ? t("Recorded as Comp-off: one earned comp-off is used for each day.")
+          : t("Recorded as a short leave: part of one day.")}
+      </Text>
+    );
+  }
   return (
     <Text style={[typography.body, styles.line, { color: preview.willBePaid ? TONES.success.fg : TONES.warning.fg }]} testID="leave-approval-preview">
       {preview.willBePaid

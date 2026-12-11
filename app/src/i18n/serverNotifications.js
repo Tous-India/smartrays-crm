@@ -17,7 +17,10 @@ import { hindiDates } from "./serverMessages";
  * module's createNotification call (bodies).
  */
 
-const LEAVE_TYPE = { paid: "पेड", unpaid: "बिना वेतन" };
+const LEAVE_TYPE = { paid: "पेड", unpaid: "बिना वेतन", "comp-off": "कॉम्प-ऑफ़", comp_off: "कॉम्प-ऑफ़", short_leave: "शॉर्ट" };
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// "2027-03-31" (a comp-off's lapse day) → "31 मार्च 2027".
+const hindiDayKey = (year, month, day) => hindiDates(`${Number(day)} ${MONTH_ABBR[Number(month) - 1] || month} ${year}`);
 const EXPENSE_CATEGORY = {
   Material: "सामान",
   "Fuel / Travel": "पेट्रोल / किराया",
@@ -116,12 +119,23 @@ export const PATTERNS = [
   // Leave
   [
     "body",
-    /^(.+) requested (paid|unpaid) leave( \(half day\))? from (.+) to (.+)$/,
+    /^(.+) requested (paid|unpaid|comp-off) leave( \(half day\))? from (.+) to (.+)$/,
     (m) => `${m[1]} ने ${hindiDates(m[4])} से ${hindiDates(m[5])} तक ${word(LEAVE_TYPE, m[2])} छुट्टी माँगी${m[3] ? " (आधा दिन)" : ""}`,
+  ],
+  // Part 2 (2026-12-11): short leave, and the comp-off a Sunday's work earns.
+  [
+    "body",
+    /^(.+) requested a short leave on (.+) from (\d{1,2}:\d{2}) for ([\d.]+) h$/,
+    (m) => `${m[1]} ने ${hindiDates(m[2])} को ${m[3]} बजे से ${m[4]} घंटे की शॉर्ट लीव माँगी`,
   ],
   [
     "body",
-    /^Your (paid|unpaid) leave request \((.+) to (.+)\) has been (approved|declined)(?: — (.+))?$/,
+    /^Your Sunday work on (.+) was approved: 1 comp-off added\. Use it by (\d{4})-(\d{2})-(\d{2})\.$/,
+    (m) => `${hindiDates(m[1])} (रविवार) के काम को मंज़ूरी मिली: 1 कॉम्प-ऑफ़ जुड़ा। इसे ${hindiDayKey(m[2], m[3], m[4])} तक इस्तेमाल करें।`,
+  ],
+  [
+    "body",
+    /^Your (paid|unpaid|comp_off|short_leave) leave request \((.+) to (.+)\) has been (approved|declined)(?: — (.+))?$/,
     (m) =>
       `आपकी ${word(LEAVE_TYPE, m[1])} छुट्टी (${hindiDates(m[2])} से ${hindiDates(m[3])}) ${m[4] === "approved" ? "मंज़ूर" : "नामंज़ूर"} हो गई${reasonSuffix(m[5])}`,
   ],

@@ -29,4 +29,30 @@ export default {
   "Approved · {type}": "मंज़ूर · {type}",
   "You don't choose paid or unpaid. If this month's free paid day is unused, one day becomes paid when your leave is approved.":
     "पेड या अनपेड चुनने की ज़रूरत नहीं। इस महीने की फ़्री पेड छुट्टी बाकी है तो मंज़ूरी पर एक दिन पेड हो जाएगा।",
+  // Part 2 (2026-12-11): comp-off, short leave, long leave, the new balance lines.
+  "Comp-off": "कॉम्प-ऑफ़",
+  "Short leave": "शॉर्ट लीव",
+  "{span} · from {from} for {hours} h": "{span} · {from} बजे से {hours} घंटे",
+  "Pick the day": "दिन चुनें",
+  Day: "दिन",
+  "Starts at": "कितने बजे से",
+  "Pick a time": "समय चुनें",
+  "How many hours": "कितने घंटे",
+  "{hours} h": "{hours} घंटे",
+  "Pick the time the short leave starts": "शॉर्ट लीव शुरू होने का समय चुनें",
+  "Pick how many hours": "कितने घंटे, यह चुनें",
+  "A short leave is part of one day, up to 2 hours. Up to 2 short leaves a month.":
+    "शॉर्ट लीव एक दिन का कुछ हिस्सा है, ज़्यादा से ज़्यादा 2 घंटे। महीने में ज़्यादा से ज़्यादा 2 शॉर्ट लीव।",
+  "A comp-off is a full day off, earned by working on a Sunday.": "कॉम्प-ऑफ़ पूरे दिन की छुट्टी है, जो रविवार को काम करने पर मिलती है।",
+  "Write at least {count} letters": "कम से कम {count} अक्षर लिखें",
+  "This is more than {max} days. Write why you need such a long leave — the admin must approve it.":
+    "यह {max} दिन से ज़्यादा है। इतनी लंबी छुट्टी क्यों चाहिए, लिखें — इसे एडमिन ही मंज़ूर करेंगे।",
+  "Why such a long leave": "इतनी लंबी छुट्टी क्यों",
+  "Long leave: {reason}": "लंबी छुट्टी: {reason}",
+  "Comp-offs: {count} available (+{pending} waiting)": "कॉम्प-ऑफ़: {count} बाकी (+{pending} इंतज़ार में)",
+  "Comp-offs: {count} available": "कॉम्प-ऑफ़: {count} बाकी",
+  "Lapses on {date}": "{date} को खत्म हो जाएँगे",
+  "Short leaves this month: {used} of {limit} used": "इस महीने की शॉर्ट लीव: {limit} में से {used} ली गई",
+  "Recorded as Comp-off: one earned comp-off is used for each day.": "कॉम्प-ऑफ़ दर्ज होगी: हर दिन के लिए एक कमाया हुआ कॉम्प-ऑफ़ लगेगा।",
+  "Recorded as a short leave: part of one day.": "शॉर्ट लीव दर्ज होगी: एक दिन का कुछ हिस्सा।",
 };

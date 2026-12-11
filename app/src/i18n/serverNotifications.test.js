@@ -59,6 +59,21 @@ describe("notifications in Hindi", () => {
     expect(localizeNotification({ title: "Late check-in" }).title).toBe("देर से चेक इन");
   });
 
+  it("translates the comp-off and short-leave messages (Part 2, 2026-12-11)", () => {
+    expect(message("Your Sunday work on 06 Dec was approved: 1 comp-off added. Use it by 2027-03-31.")).toBe(
+      "06 दिसंबर (रविवार) के काम को मंज़ूरी मिली: 1 कॉम्प-ऑफ़ जुड़ा। इसे 31 मार्च 2027 तक इस्तेमाल करें।"
+    );
+    expect(message("Ravi Kumar requested a short leave on 12 Dec 2026 from 10:30 for 1.5 h")).toBe(
+      "Ravi Kumar ने 12 दिसंबर 2026 को 10:30 बजे से 1.5 घंटे की शॉर्ट लीव माँगी"
+    );
+    expect(message("Ravi Kumar requested comp-off leave from 9 Dec 2026 to 10 Dec 2026")).toBe(
+      "Ravi Kumar ने 9 दिसंबर 2026 से 10 दिसंबर 2026 तक कॉम्प-ऑफ़ छुट्टी माँगी"
+    );
+    expect(message("Your comp_off leave request (9 Dec 2026 to 9 Dec 2026) has been approved")).toBe(
+      "आपकी कॉम्प-ऑफ़ छुट्टी (9 दिसंबर 2026 से 9 दिसंबर 2026) मंज़ूर हो गई"
+    );
+  });
+
   it("leaves an unknown text as the server wrote it", () => {
     expect(message("Something new the server says")).toBe("Something new the server says");
   });
