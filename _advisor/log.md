@@ -72,6 +72,59 @@ Missing from this session: your "last message" (exact leave-revert text and app 
 - Tests: backend leave/attendance/payroll/services/report 17 files 484 pass; web 11 files 115 pass.
 - 0 writes to existing leads, customers, payments, expenses: verified by reading the diff (only leave, comp-off, attendance and payroll code changed; no migration scripts run).
 
+### P3 — Projects, GST, payments, Accountant — commits 44b979f, 040b547 (ready)
+- **Projects tab** (web, admin / managers / accountant): cards for ongoing or completed projects, with filters by sales person and project manager. A customer can have many projects. Projects are only made new from here; existing customers and payments are untouched.
+- **What a project holds:**
+  - customer, name, site, system size, sales person, project manager, status, contract type "One-time";
+  - base amount before GST;
+  - GST, either one rate (5 / 12 / 18 / 28 or another) or a SPLIT, which defaults to 70% at 5% + 30% at 18% with every number editable, shown with a live breakup;
+  - the date the pending money is due.
+- **Project page:**
+  - total with GST, received, pending (marked Overdue on or after the due date), expenses, and profit = received − expenses;
+  - "Add money received" (date, amount, mode) saves a NEW payment linked to the project, so it also shows on the customer;
+  - "Add project expense" (date, amount, mode, category, paid to) saves a NEW company expense linked to the project.
+- **Payment-due reminder:** a daily cron (`/api/v1/projects/due-reminders/run`, 09:30 IST) notifies the admins, the accountants and the project manager (in-app + push), once per due date.
+- **Payments page tabs:**
+  - Project-wise cards;
+  - Customer-wise cards for ALL customers, where payments made before projects show as "Earlier payments" exactly as before;
+  - All payments (the old list);
+  - Money In vs Out, moved here from Expenses. It now counts PROJECT money only (payments and expenses linked to a project). Older money is not counted there but is not changed.
+- **Expenses tab is now "Claims":** staff expense claims only. Company spending goes inside a project, and the "Record company expense" button is gone. Old company expenses with no project are hidden by a view filter, and no record was changed. Claims stayed because employees use them for fuel and travel money; removing them would have broken that.
+- **Accountant role** (new; pick it in Settings → Users):
+  - has: Payments, Projects (view / add / edit), project expenses, claims (all, approve), Payroll (view / run), all customers read-only;
+  - does not have: leads, location tracking, or user admin.
+- **Tests:** backend 66 files, 1487 tests, all pass (full suite after merging P4 and P5). Web project tests 6/6; expense, payment, notification and layout tests pass.
+
+### P4 — AMC, customer system / warranty, complaint source — merged 773f48e (ready)
+- **AMC tab:** a list with start and end dates, amount, cleanings per year and cleaning staff; Add / Edit / Renew.
+  - Renewal reminder to the admins 30 days before the end (in-app + push, daily cron `/api/v1/amc/reminders/run`).
+  - Admin switch "Schedule cleaning visits automatically", OFF by default. When on, cleaning jobs are spread across the year and each cleaner gets a Service a week before, with a push.
+- **Customer:** "Panel warranty" is hidden in the form and card; the stored value is untouched and the form never sends it.
+  - New optional fields: System (description) and System warranty (years). Commissioning date already existed.
+  - The warranty end date is worked out and shown, never stored.
+  - The admin is reminded 30 days before it ends.
+- **Complaints:** a Source field (Online / Manual / Customer call / Customer filled / Self observed) shows in the list and works as a filter.
+  - Public-form complaints get "Customer filled".
+  - "New complaint" button for Admin and the Service department.
+  - Old complaints show "—" and are not backfilled.
+
+### P5 — Not eligible, lead detailed report, visits, site survey — merged a01d15b (ready)
+- "Lost" is SHOWN as "Not eligible" everywhere (filters, board, lists, exports, reports). The stored value stays "lost" and no record is rewritten.
+- **Lead detailed report** (Reports → Leads detailed, `/reports/leads`):
+  - counts by status and by salesperson;
+  - date range, source, status and owner filters;
+  - each lead's timeline (created, calls, visits, surveys, notes, follow-ups);
+  - Excel (4 sheets) and PDF.
+- **Site visits:** can be for an existing customer OR a new lead (switch in Assign visit).
+- **Site survey form** (web now; app in B): every field from the brief, in Hindi + English labels, with the Hybrid-only questions, "same as billing", Discom Others and a roof photo. It is saved in its own collection linked to the lead or customer (nothing written into the lead or customer) and can be edited from the lead and customer pages.
+
+**0 writes to existing leads, customers, payments, expenses (P3–P5).** Verified by reviewing the changed write paths in each part's diff:
+- P3 only creates NEW payments and expenses tied to a new project; the summary only reads.
+- P4's reminders only read customers. The customer edit form only sets fields that are sent and no longer sends panel warranty.
+- P5 writes only to the new survey collection and visits.
+- Tests compare old records before and after and find them identical. No migration scripts were run.
+
+
 ## PART 1 — ATTENDANCE (owner's brief, 11 Dec 2026) — LIVE — REPORT (READ THIS FIRST) — STOPPED, waiting for "next"
 
 **Status:** built and tested; commits 61cad67 (backend), 0a354a9 (web + app), 75a38b5 (APK 2.1, phone-reset fix) on `ui-redesign-2026-12`. main untouched.
