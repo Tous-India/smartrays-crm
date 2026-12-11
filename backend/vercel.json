@@ -17,14 +17,6 @@
     {
       "path": "/api/v1/tickets/escalations/run",
       "schedule": "30 3 * * *"
-    },
-    {
-      "path": "/api/v1/projects/due-reminders/run",
-      "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/v1/amc/reminders/run",
-      "schedule": "0 4 * * *"
     }
   ]
 }

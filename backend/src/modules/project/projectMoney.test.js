@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from "vitest";
+import request from "supertest";
 import { startTestDatabase, stopTestDatabase } from "../../../tests/helpers/testDb.js";
 import { getTestApp } from "../../../tests/helpers/testApp.js";
 import { createUserDirectly, loginAsAgent } from "../../../tests/helpers/authHelpers.js";
@@ -216,6 +217,17 @@ describe("Payments customer-wise and Money In vs Out", () => {
 });
 
 describe("payment due reminder", () => {
+  it("is sent by the one daily cron job (tickets/escalations/run)", async () => {
+    process.env.CRON_SECRET = "p3-cron-secret";
+    await newProject(adminAgent, { pendingDueDate: "2026-01-10" });
+    const response = await request(app)
+      .get("/api/v1/tickets/escalations/run")
+      .set("Authorization", "Bearer p3-cron-secret")
+      .expect(200);
+    expect(response.body.data.projectReminders).toMatchObject({ sent: 1 });
+    expect(await Notification.countDocuments({ type: "project_payment_due" })).toBe(2);
+  });
+
   it("tells admins, accountants and the PM once per due date when money is still pending", async () => {
     const id = (await newProject(adminAgent, { pendingDueDate: "2026-12-10" })).body.data._id;
 

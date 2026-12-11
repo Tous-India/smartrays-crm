@@ -1,3 +1,5 @@
+import { runProjectDueReminders } from "../project/project.service.js";
+import { runAmcDailyJobs } from "../amc/amcReminders.service.js";
 import asyncWrapper from "../../utils/asyncWrapper.js";
 import ApiResponse from "../../utils/ApiResponse.js";
 import {
@@ -25,10 +27,27 @@ export const detail = asyncWrapper(async (req, res) => {
 
 // Vercel Cron's daily backstop for complaint escalations + the admin summary
 // (ticketEscalation.service.js explains the two triggers).
-export const runEscalations = asyncWrapper(async (req, res) => {
-  const summary = await runComplaintChecks();
+/**
+ * The one daily job (Vercel cron, 09:00 IST). Since 2026-12-11 it also runs
+ * the project payment-due reminders and the AMC / warranty jobs, so the
+ * project stays within the plan's cron count (owner: merge, never drop a
+ * reminder). Each part runs on its own: one failing never stops the others.
+ */
+async function safely(label, job) {
+  try {
+    return await job();
+  } catch (error) {
+    console.error(`[daily job] ${label} failed:`, error?.message || error);
+    return { error: error?.message || String(error) };
+  }
+}
 
-  res.status(200).json(new ApiResponse(200, summary, "Complaint checks completed"));
+export const runEscalations = asyncWrapper(async (req, res) => {
+  const summary = await safely("complaint checks", () => runComplaintChecks());
+  const projectReminders = await safely("project due reminders", () => runProjectDueReminders());
+  const amc = await safely("AMC and warranty", () => runAmcDailyJobs());
+
+  res.status(200).json(new ApiResponse(200, { ...summary, projectReminders, amc }, "Complaint checks completed"));
 });
 
 export const list = asyncWrapper(async (req, res) => {
