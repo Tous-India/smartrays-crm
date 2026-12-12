@@ -20,7 +20,7 @@ import {
 } from "../phoneSetup";
 import { SETUP_LOOK, TRACKING_ONLY_ITEMS, isUntrackedRole } from "../setupItems";
 import useSessionStore from "../../../store/sessionStore";
-import { LANGUAGES, chooseLanguage, t, useLanguage } from "../../../i18n";
+import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 import { openAppSettings } from "../../../utils/permissions.utils";
 import { SCREENS } from "../../../constants/screens.constants";
@@ -30,7 +30,7 @@ import { colors, layout, radius, spacing, typography } from "../../../theme";
  * First-time setup (2026-12-08, owner's brief): page by page, ideally
  * done once by an office person with the phone in hand —
  *
- *   language → camera → location "Allow all the time" → notifications →
+ *   camera → location "Allow all the time" → notifications →
  *   battery → (the phone brand's own setting, on brands that need it) → done
  *
  * Each page: the picture, one or two words, ONE line saying why, one button
@@ -48,7 +48,6 @@ import { colors, layout, radius, spacing, typography } from "../../../theme";
 function SetupWizardScreen({ navigation, route }) {
   const fromCheck = Boolean(route.params?.fromCheck);
   const home = route.params?.home || SCREENS.FIELD_HOME;
-  const language = useLanguage();
   const [state, setState] = useState(null);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -67,7 +66,7 @@ function SetupWizardScreen({ navigation, route }) {
     return () => subscription.remove();
   }, [refresh]);
 
-  const pages = ["language", "camera", "location", "notifications", "battery", ...(state?.oem ? ["brand"] : []), "done"].filter(
+  const pages = ["camera", "location", "notifications", "battery", ...(state?.oem ? ["brand"] : []), "done"].filter(
     (name) => !(untracked && TRACKING_ONLY_ITEMS.includes(name))
   );
   const page = pages[Math.min(index, pages.length - 1)];
@@ -100,7 +99,7 @@ function SetupWizardScreen({ navigation, route }) {
     brand: state?.oemConfirmed,
   };
 
-  const ready = Boolean(okFor[page]) || page === "language";
+  const ready = Boolean(okFor[page]);
 
   return (
     <Screen
@@ -144,9 +143,7 @@ function SetupWizardScreen({ navigation, route }) {
         ))}
       </View>
 
-      {page === "language" ? (
-        <LanguagePage language={language} />
-      ) : page === "done" ? (
+      {page === "done" ? (
         <DonePage okFor={okFor} pages={pages} />
       ) : (
         <View style={styles.card}>
@@ -164,36 +161,6 @@ function SetupWizardScreen({ navigation, route }) {
         </View>
       )}
     </Screen>
-  );
-}
-
-function LanguagePage({ language }) {
-  return (
-    <View style={styles.card}>
-      <Illustration icon="language-outline" />
-      <Text style={styles.title}>{t("Language")}</Text>
-      <View style={styles.languages} accessibilityRole="radiogroup">
-        {[
-          { value: LANGUAGES.HI, label: "हिंदी" },
-          { value: LANGUAGES.EN, label: "English" },
-        ].map((option) => {
-          const chosen = language === option.value;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => chooseLanguage(option.value)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: chosen }}
-              style={({ pressed }) => [styles.languageButton, chosen && styles.languageChosen, pressed && styles.backPressed]}
-              testID={`setup-language-${option.value}`}
-            >
-              <Text style={[styles.languageText, chosen && styles.languageTextChosen]}>{option.label}</Text>
-              <Ionicons name={chosen ? "radio-button-on" : "radio-button-off"} size={24} color={chosen ? colors.brandNavy : colors.textMuted} />
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
   );
 }
 

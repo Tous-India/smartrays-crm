@@ -49,18 +49,18 @@ async function walkPages(screen) {
   return seen;
 }
 
-test("admin: language → camera → notifications → done (no location all the time, battery or brand)", async () => {
+test("admin (English only, no language page): camera → notifications → done (no location all the time, battery or brand)", async () => {
   useSessionStore.setState({ user: { _id: "a1", name: "Arjun", role: "admin" } });
   const screen = await render(<SetupWizardScreen navigation={navigation} route={{ params: {} }} />);
-  await waitFor(() => expect(screen.getByTestId("setup-wizard-language")).toBeTruthy());
+  await waitFor(() => expect(screen.getByTestId("setup-wizard-camera")).toBeTruthy());
 
-  expect(await walkPages(screen)).toEqual(["language", "camera", "notifications", "done"]);
+  expect(await walkPages(screen)).toEqual(["camera", "notifications", "done"]);
 });
 
 test("manager: every page as before", async () => {
   useSessionStore.setState({ user: { _id: "m1", name: "Neha", role: "manager" } });
   const screen = await render(<SetupWizardScreen navigation={navigation} route={{ params: {} }} />);
-  await waitFor(() => expect(screen.getByTestId("setup-wizard-language")).toBeTruthy());
+  await waitFor(() => expect(screen.getByTestId("setup-wizard-camera")).toBeTruthy());
 
   const pages = await walkPages(screen);
   expect(pages).toEqual(expect.arrayContaining(["camera", "location", "notifications", "battery", "done"]));

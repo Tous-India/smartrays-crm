@@ -148,3 +148,20 @@ describe("the show/hide password toggle", () => {
     expect(screen.getByTestId("login-password").props.secureTextEntry).toBe(true);
   });
 });
+
+/**
+ * English only (owner, 12 Dec 2026): no language choice on the sign-in
+ * screen, and a phone that had chosen Hindi starts in English.
+ */
+test("English only: no हिंदी / English switch, and the app starts in English", async () => {
+  const { getLanguage, loadLanguage, setLanguageNow } = require("../../../i18n");
+  const screen = await render(<LoginScreen navigation={{ addListener: () => () => {}, navigate: jest.fn() }} />);
+  expect(screen.queryByText("हिंदी")).toBeNull();
+  expect(screen.queryByText("English")).toBeNull();
+
+  setLanguageNow("hi");
+  await act(async () => {
+    await loadLanguage();
+  });
+  expect(getLanguage()).toBe("en");
+});

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import hi from "./hi";
-import { readSetting, writeSetting } from "../store/settingsStorage";
+import { writeSetting } from "../store/settingsStorage";
 
 /**
  * Hindi and English (2026-12-08, owner's tap-only brief). Hindi is the
@@ -25,7 +25,9 @@ import { readSetting, writeSetting } from "../store/settingsStorage";
  * util — picks up the new language without a hook.
  */
 export const LANGUAGES = { HI: "hi", EN: "en" };
-export const DEFAULT_LANGUAGE = LANGUAGES.HI;
+// Owner, 12 Dec 2026: English only — no language choice anywhere in the app.
+// The Hindi dictionary and t() stay in place, unused, so this is one line to undo.
+export const DEFAULT_LANGUAGE = LANGUAGES.EN;
 const LANGUAGE_SETTING = "app.language";
 
 const DICTIONARIES = { hi };
@@ -80,14 +82,13 @@ export async function chooseLanguage(language) {
   await writeSetting(LANGUAGE_SETTING, language).catch(() => {});
 }
 
-/** At launch: the language this phone was set to, or Hindi. */
+/**
+ * At launch: always English (owner, 12 Dec 2026). A phone that had chosen
+ * Hindi before is switched back, and the old choice is forgotten.
+ */
 export async function loadLanguage() {
-  const saved = await readSetting(LANGUAGE_SETTING).catch(() => null);
-
-  if (saved === LANGUAGES.HI || saved === LANGUAGES.EN) {
-    useLanguageStore.setState({ language: saved, chosen: true });
-  }
-
+  useLanguageStore.setState({ language: LANGUAGES.EN, chosen: true });
+  await writeSetting(LANGUAGE_SETTING, LANGUAGES.EN).catch(() => {});
   return getLanguage();
 }
 

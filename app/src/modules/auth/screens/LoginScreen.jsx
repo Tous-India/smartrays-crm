@@ -15,7 +15,6 @@ import { validateLoginForm } from "../../../utils/validation.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { spacing } from "../../../theme";
 import { t } from "../../../i18n";
-import LanguageSwitch from "../../setup/components/LanguageSwitch";
 
 /**
  * Sign in (app-plan.md §1.0) — email + password against POST /auth/mobile/
@@ -89,7 +88,6 @@ function LoginScreen({ navigation }) {
 
   return (
     <Screen centered testID="login-screen">
-      <LanguageSwitch />
       <BrandHeader />
       <FormSection title={t("Welcome back")} description={t("Sign in to your account to continue")}>
       <ErrorBanner message={errorMessage} testID="login-error" />

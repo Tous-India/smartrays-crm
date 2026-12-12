@@ -12,7 +12,6 @@ import QuickClaimScreen from "../modules/field/screens/QuickClaimScreen";
 import FieldMeScreen from "../modules/field/screens/FieldMeScreen";
 import SetupWizardScreen from "../modules/setup/screens/SetupWizardScreen";
 import SetupCheckScreen from "../modules/setup/screens/SetupCheckScreen";
-import LanguageScreen from "../modules/setup/screens/LanguageScreen";
 import { useSetupDone } from "../modules/setup/phoneSetup";
 import TrackingDisclosureScreen from "../modules/tracking/screens/TrackingDisclosureScreen";
 import BatteryGuidanceScreen from "../modules/tracking/screens/BatteryGuidanceScreen";
@@ -138,7 +137,6 @@ function EmployeeNavigator() {
       <Stack.Screen name={SCREENS.QUICK_CLAIM} component={QuickClaimScreen} />
       <Stack.Screen name={SCREENS.FIELD_ME} component={FieldMeScreen} />
       <Stack.Screen name={SCREENS.SETUP_CHECK} component={SetupCheckScreen} />
-      <Stack.Screen name={SCREENS.LANGUAGE} component={LanguageScreen} />
       <Stack.Screen name={SCREENS.TRACKING_DISCLOSURE} component={TrackingDisclosureScreen} />
       <Stack.Screen name={SCREENS.BATTERY_GUIDANCE} component={BatteryGuidanceScreen} />
       <Stack.Screen name={SCREENS.NOTIFICATIONS} component={NotificationsScreen} />

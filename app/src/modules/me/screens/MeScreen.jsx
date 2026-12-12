@@ -111,7 +111,6 @@ function MeScreen({ navigation }) {
       </ListGroup>
 
       <ListGroup title={t("This phone")} testID="me-group-phone">
-        <ListRow icon="language-outline" title={t("Language")} right={t("हिंदी / English")} onPress={() => navigation.navigate(SCREENS.LANGUAGE)} testID="me-language" />
         <ListRow
           icon={voiceOn ? "volume-high-outline" : "volume-mute-outline"}
           title={voiceOn ? t("Voice on") : t("Voice off")}

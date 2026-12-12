@@ -9,7 +9,6 @@ import ComplaintPhotoScreen from "../modules/complaints/screens/ComplaintPhotoSc
 import NotificationsScreen from "../modules/notifications/screens/NotificationsScreen";
 import SetupWizardScreen from "../modules/setup/screens/SetupWizardScreen";
 import SetupCheckScreen from "../modules/setup/screens/SetupCheckScreen";
-import LanguageScreen from "../modules/setup/screens/LanguageScreen";
 import { useSetupDone } from "../modules/setup/phoneSetup";
 import LeadsScreen from "../modules/sales/screens/LeadsScreen";
 import LeadDetailScreen from "../modules/sales/screens/LeadDetailScreen";
@@ -77,7 +76,6 @@ function ManagerNavigator() {
       <Stack.Screen name={SCREENS.NOTIFICATIONS} component={NotificationsScreen} />
       <Stack.Screen name={SCREENS.SETUP_WIZARD} component={SetupWizardScreen} initialParams={{ home: SCREENS.MAIN_TABS }} />
       <Stack.Screen name={SCREENS.SETUP_CHECK} component={SetupCheckScreen} />
-      <Stack.Screen name={SCREENS.LANGUAGE} component={LanguageScreen} />
       {/* The CRM on the phone (2026-12-10, app redesign): opened from Home's CRM tiles. */}
       <Stack.Screen name={SCREENS.LEADS} component={LeadsScreen} />
       <Stack.Screen name={SCREENS.LEAD_DETAIL} component={LeadDetailScreen} />
