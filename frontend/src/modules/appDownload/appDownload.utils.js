@@ -47,10 +47,9 @@ export function useAppVersion() {
   return state;
 }
 
-/** The prefilled WhatsApp / copy message, Hindi and English. */
+/** The prefilled WhatsApp / copy message — English only (owner, 12 Dec 2026). */
 export function shareMessage(url = appPageUrl()) {
   return [
-    "Smartrays ऐप डाउनलोड करें (सिर्फ़ Android): लिंक खोलें, “Smartrays ऐप डाउनलोड करें” दबाएँ और स्टेप फ़ॉलो करें।",
     "Download the Smartrays app (Android only): open the link, tap “Download Smartrays app” and follow the steps.",
     url,
   ].join("\n\n");

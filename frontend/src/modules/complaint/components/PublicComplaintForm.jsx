@@ -210,10 +210,8 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
         <div role="status" className="flex flex-col gap-1 text-center">
           <span aria-hidden="true" className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#e7f5ec] text-3xl font-bold text-brand-green">✓</span>
           <p className="text-lg font-semibold text-brand-green">Complaint received</p>
-          <p className="text-sm text-gray-500">शिकायत मिल गई</p>
           <p className="mt-2 text-3xl font-bold">No. {sent.number}</p>
           <p className="mt-2 text-gray-700">We will call you soon. Keep this number, and save the link below to see the status any time.</p>
-          <p className="mt-1 text-sm text-gray-500">यह नंबर संभाल कर रखें। स्थिति देखने के लिए नीचे का लिंक सेव करें।</p>
           {/* Background inline and colour on the span: antd's unlayered reset
               (`a { background-color: transparent; color: … }`) beats Tailwind's
               bg-/text- utilities on a link — it rendered white on white. */}
@@ -242,7 +240,6 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
           <span aria-hidden="true" className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#e7f5ec] text-3xl font-bold text-brand-green">✓</span>
           <p className="text-lg font-semibold text-brand-green">Thank you, {name.trim()}</p>
           <p className="mt-2 text-gray-700">Our sales team will call you about your requirement.</p>
-          <p className="mt-1 text-sm text-gray-500">हमारी सेल्स टीम आपको फ़ोन करेगी।</p>
           <button type="button" onClick={startAgain} className="mt-3 min-h-12 w-full rounded-xl border-2 border-brand-navy px-4 text-lg font-semibold">
             <span className="text-brand-navy">Send another</span>
           </button>
@@ -266,7 +263,6 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
         <div className="py-4 text-center">
           <h1 className="text-xl font-semibold">{invalid ? "This link is not valid" : "Could not open the page"}</h1>
           <p className="mt-2 text-gray-600">{invalid ? "Please ask Smartrays for a new link." : "Please check your internet and try again."}</p>
-          {invalid && <p className="mt-1 text-gray-600">कृपया Smartrays से नया लिंक माँगें।</p>}
         </div>
       </PublicShell>
     );
@@ -276,12 +272,10 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
     <PublicShell>
       <h1 className="text-2xl font-semibold leading-snug">{prefill ? `Hello, ${prefill.customerName}` : "How can we help?"}</h1>
       <p className="mt-1 text-gray-600">Tell us here. We will call you back.</p>
-      <p className="text-sm text-gray-500">यहाँ बताइए — हम आपको फ़ोन करेंगे।</p>
 
       <form onSubmit={submit} className="flex flex-col gap-7 pt-2" noValidate>
         <fieldset>
           <legend className="text-lg font-semibold">1. What is it about?</legend>
-          <p className="mb-3 text-sm text-gray-500">किस बारे में है?</p>
           <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
             {REQUEST_KINDS.map((option) => {
               const selected = kind === option.value;
@@ -298,7 +292,6 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
                   {selected && <span aria-hidden="true" className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-brand-navy text-sm font-bold text-white">✓</span>}
                   <span aria-hidden="true" className="text-2xl">{option.icon}</span>
                   <span className="mt-1 text-base font-semibold leading-tight">{option.label}</span>
-                  <span className="text-sm text-gray-500">{option.hindi}</span>
                   <span className="mt-1 text-xs text-gray-500">{option.hint}</span>
                 </button>
               );
@@ -309,7 +302,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
         <div className="space-y-3">
           <p className="text-lg font-semibold">2. Your details</p>
           <div>
-            <label htmlFor="complaint-phone" className="mb-1 block text-sm text-gray-700">Phone number · फ़ोन नंबर</label>
+            <label htmlFor="complaint-phone" className="mb-1 block text-sm text-gray-700">Phone number</label>
             <input
               {...fieldProps("phone", setPhone)}
               type="tel"
@@ -325,7 +318,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
           {needsCompany && (
             <div>
               <label htmlFor="complaint-company" className="mb-1 block text-sm text-gray-700">
-                Company or household name · कंपनी या घर का नाम
+                Company or household name
               </label>
               <input
                 {...fieldProps("company", setCompanyName)}
@@ -339,13 +332,13 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
             </div>
           )}
           <div>
-            <label htmlFor="complaint-name" className="mb-1 block text-sm text-gray-700">Your name · आपका नाम</label>
+            <label htmlFor="complaint-name" className="mb-1 block text-sm text-gray-700">Your name</label>
             <input {...fieldProps("name", setName)} value={name} maxLength={80} autoComplete="name" />
             {fieldError("name")}
           </div>
           <div>
             <label htmlFor="complaint-address" className="mb-1 block text-sm text-gray-700">
-              {addressRequired ? "Address · पता" : "Address (optional) · पता"}
+              {addressRequired ? "Address" : "Address (optional)"}
             </label>
             <textarea
               {...fieldProps("address", setAddress, TEXTAREA)}
@@ -383,9 +376,6 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
           <label htmlFor="complaint-description" className="text-lg font-semibold">
             3. {kind === "requirement" ? "What do you need?" : "What happened?"}
           </label>
-          <p className="mb-2 text-sm text-gray-500">
-            {kind === "requirement" ? "आपको क्या चाहिए?" : "क्या हुआ?"} (हिंदी में भी लिख सकते हैं)
-          </p>
           <textarea
             {...fieldProps("description", setDescription, TEXTAREA.replace("rounded-xl", "rounded-2xl"))}
             value={description}
@@ -399,7 +389,6 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
         {isComplaint && (
           <div>
             <p className="text-lg font-semibold">Photos <span className="font-normal text-gray-500">(optional)</span></p>
-            <p className="mb-2 text-sm text-gray-500">फ़ोटो (अगर हो तो) — up to {PHOTO_LIMITS.maxCount}</p>
             {photos.length > 0 && (
               <ul className="mb-2 space-y-2">
                 {photos.map((photo, index) => (
@@ -433,7 +422,6 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
 
         <fieldset>
           <legend className="text-lg font-semibold">4. When should we call you?</legend>
-          <p className="mb-3 text-sm text-gray-500">हम कब फ़ोन करें?</p>
           <div className="grid grid-cols-2 gap-2">
             {CALLBACK_TIMES.map((option) => {
               const selected = callbackTime === option.value;
@@ -450,8 +438,7 @@ function PublicComplaintForm({ linkToken: linkTokenProp = null }) {
                   {selected && <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-navy text-xs font-bold text-white">✓</span>}
                   {option.label}
                   <span className="block text-xs text-gray-500">
-                    {option.hindi}
-                    {option.detail ? ` · ${option.detail}` : ""}
+                    {option.detail || ""}
                   </span>
                 </button>
               );

@@ -62,7 +62,7 @@ function ResetPasswordPage() {
         <h1 className={AUTH_TITLE_CLASS}>{isWelcome ? "Password set" : "Password reset"}</h1>
         <p className={AUTH_SUBTITLE_CLASS} data-testid="reset-password-success">
           {isWelcome
-            ? "Your password is set. You can now log in on the website or in the Android app. / आपका पासवर्ड बन गया है। अब वेबसाइट या Android ऐप में लॉग इन करें।"
+            ? "Your password is set. You can now log in on the website or in the Android app."
             : "Your password has been reset successfully. You can now log in with your new password."}
         </p>
         <Button
@@ -83,7 +83,7 @@ function ResetPasswordPage() {
       <h1 className={AUTH_TITLE_CLASS}>{isWelcome ? "Set your password" : "Reset your password"}</h1>
       <p className={AUTH_SUBTITLE_CLASS}>
         {isWelcome
-          ? "Welcome to Smartrays. Choose your password to sign in. / Smartrays में आपका स्वागत है। लॉग इन के लिए अपना पासवर्ड बनाएँ।"
+          ? "Welcome to Smartrays. Choose your password to sign in."
           : "Choose a new password for your account."}
       </p>
 

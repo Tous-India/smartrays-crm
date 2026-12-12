@@ -15,12 +15,12 @@ import {
 const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 const PHONE_PATTERN = /^\+?[0-9][0-9\s-]{8,16}[0-9]$/;
 
-/** "English / हिंदी" label; the Hindi a little lighter. */
-function Label({ en, hi, optional }) {
+/** A field label, English only (owner, 12 Dec 2026). */
+function Label({ en, optional }) {
   return (
     <span>
-      {en} <span className="text-ink-500">/ {hi}</span>
-      {optional && <span className="ml-1 text-xs font-normal text-ink-400">(optional / वैकल्पिक)</span>}
+      {en}
+      {optional && <span className="ml-1 text-xs font-normal text-ink-400">(optional)</span>}
     </span>
   );
 }
@@ -34,7 +34,7 @@ function Choice({ options, ...rest }) {
       buttonStyle="solid"
       size="large"
       className="!flex flex-wrap gap-2"
-      options={options.map((option) => ({ value: option.value, label: option.hi === option.en ? option.en : `${option.en} / ${option.hi}` }))}
+      options={options.map((option) => ({ value: option.value, label: option.en }))}
     />
   );
 }
@@ -108,7 +108,7 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
       } else {
         response = await createSiteSurvey({ ...payload, [target.kind === "lead" ? "leadId" : "customerId"]: target.id }, photo);
       }
-      message.success(survey ? "Survey updated / सर्वे अपडेट हुआ" : "Survey saved / सर्वे सेव हुआ");
+      message.success(survey ? "Survey updated" : "Survey saved");
       setPhoto(null);
       setRemovedPhoto(false);
       onSaved(response.data.data);
@@ -119,12 +119,12 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
     }
   }
 
-  const required = (label) => [{ required: true, message: `${label.en} is required / ${label.hi} ज़रूरी है` }];
+  const required = (label) => [{ required: true, message: `${label.en} is required` }];
 
   return (
     <Modal
       open={open}
-      title={readOnly ? "Site survey / साइट सर्वे" : survey ? "Edit site survey / सर्वे बदलें" : "New site survey / नया साइट सर्वे"}
+      title={readOnly ? "Site survey" : survey ? "Edit site survey" : "New site survey"}
       onCancel={close}
       width="min(720px, 100vw)"
       style={{ top: 12, maxWidth: "100vw", paddingBottom: 0 }}
@@ -133,15 +133,15 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
         readOnly
           ? [
               <Button key="close" size="large" onClick={close}>
-                Close / बंद करें
+                Close
               </Button>,
             ]
           : [
               <Button key="cancel" size="large" onClick={close}>
-                Cancel / रद्द करें
+                Cancel
               </Button>,
               <Button key="save" type="primary" size="large" loading={isSaving} onClick={() => form.submit()}>
-                Save survey / सेव करें
+                Save survey
               </Button>,
             ]
       }
@@ -178,17 +178,17 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
           <Form.Item name="customerName" label={<Label {...L.customerName} optional />}>
             <Input autoComplete="off" />
           </Form.Item>
-          <Form.Item name="email" label={<Label {...L.email} optional />} rules={[{ type: "email", message: "Email is not valid / ईमेल सही नहीं है" }]}>
+          <Form.Item name="email" label={<Label {...L.email} optional />} rules={[{ type: "email", message: "Email is not valid" }]}>
             <Input type="email" inputMode="email" autoComplete="off" />
           </Form.Item>
           <Form.Item
             name="mobile"
             label={<Label {...L.mobile} />}
-            rules={[...required(L.mobile), { pattern: PHONE_PATTERN, message: "At least 10 digits / कम से कम 10 अंक" }]}
+            rules={[...required(L.mobile), { pattern: PHONE_PATTERN, message: "At least 10 digits" }]}
           >
             <Input type="tel" inputMode="tel" autoComplete="off" />
           </Form.Item>
-          <Form.Item name="mobile2" label={<Label {...L.mobile2} optional />} rules={[{ pattern: PHONE_PATTERN, message: "At least 10 digits / कम से कम 10 अंक" }]}>
+          <Form.Item name="mobile2" label={<Label {...L.mobile2} optional />} rules={[{ pattern: PHONE_PATTERN, message: "At least 10 digits" }]}>
             <Input type="tel" inputMode="tel" autoComplete="off" />
           </Form.Item>
         </div>
@@ -247,12 +247,12 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
                     else setRemovedPhoto(true);
                   }}
                 >
-                  Remove / हटाएं
+                  Remove
                 </Button>
               )}
             </div>
           ) : readOnly ? (
-            <span className="text-ink-500">No photo / कोई फोटो नहीं</span>
+            <span className="text-ink-500">No photo</span>
           ) : (
             <Upload
               accept="image/*"
@@ -260,9 +260,9 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
               showUploadList={false}
               beforeUpload={(file) => {
                 if (!file.type.startsWith("image/")) {
-                  setPhotoError("Only a photo can be added / केवल फोटो");
+                  setPhotoError("Only a photo can be added");
                 } else if (file.size > PHOTO_MAX_BYTES) {
-                  setPhotoError("That photo is too large (8 MB at most) / फोटो बहुत बड़ी है");
+                  setPhotoError("That photo is too large (8 MB at most)");
                 } else {
                   setPhoto(file);
                   setPhotoError(null);
@@ -271,7 +271,7 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
               }}
             >
               <Button icon={<CameraOutlined />} size="large">
-                Add roof photo / छत की फोटो जोड़ें
+                Add roof photo
               </Button>
             </Upload>
           )}

@@ -49,7 +49,7 @@ function SiteSurveysSection({ target, defaults }) {
   return (
     <>
       <SectionCard
-        title="Site surveys / साइट सर्वे"
+        title="Site surveys"
         fill={false}
         className="!h-auto"
         isLoading={isLoading}

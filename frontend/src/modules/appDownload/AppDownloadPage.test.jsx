@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import AppDownloadPage from "./AppDownloadPage";
 import { STEPS } from "./appDownload.text";
@@ -35,11 +34,12 @@ beforeEach(() => {
 afterEach(() => userAgent.mockRestore());
 
 describe("AppDownloadPage (/app)", () => {
-  it("offers the arm64 APK in Hindi by default, with version, size, the old-phone file, the QR and the SHA-256", async () => {
+  it("offers the arm64 APK in English (the only language since 12 Dec), with version, size, the old-phone file, the QR and the SHA-256", async () => {
     renderPage();
 
     const download = await screen.findByTestId("app-page-download");
-    expect(download).toHaveTextContent("Smartrays ऐप डाउनलोड करें");
+    expect(download).toHaveTextContent("Download Smartrays app");
+    expect(screen.getByText("How to install")).toBeInTheDocument();
     expect(download).toHaveAttribute("href", "/app/Smartrays.apk");
     expect(screen.getByTestId("app-page-meta")).toHaveTextContent("1.1 (2)");
     expect(screen.getByTestId("app-page-meta")).toHaveTextContent("36.0 MB");
@@ -50,22 +50,18 @@ describe("AppDownloadPage (/app)", () => {
     expect(globalThis.fetch).toHaveBeenCalledWith("/app/version.json", expect.any(Object));
   });
 
-  it("switches to English and remembers it", async () => {
+  it("has no language switch (English only, owner 12 Dec)", async () => {
     renderPage();
     await screen.findByTestId("app-page-download");
-
-    await userEvent.click(screen.getByTestId("app-page-language"));
-
-    expect(screen.getByTestId("app-page-download")).toHaveTextContent("Download Smartrays app");
-    expect(screen.getByText("How to install")).toBeInTheDocument();
-    expect(localStorage.getItem("smartrays.appPage.language")).toBe("en");
+    expect(screen.queryByTestId("app-page-language")).not.toBeInTheDocument();
+    expect(screen.queryByText(/हिंदी/)).not.toBeInTheDocument();
   });
 
   it("on an iPhone says Android only, with no download button", async () => {
     userAgent.mockReturnValue(IPHONE);
     renderPage();
 
-    expect(await screen.findByTestId("app-page-iphone")).toHaveTextContent("अभी सिर्फ़ Android के लिए");
+    expect(await screen.findByTestId("app-page-iphone")).toHaveTextContent("Android only for now");
     expect(screen.queryByTestId("app-page-download")).not.toBeInTheDocument();
   });
 
@@ -73,7 +69,7 @@ describe("AppDownloadPage (/app)", () => {
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 404 });
     renderPage();
 
-    expect(await screen.findByText("डाउनलोड अभी उपलब्ध नहीं है। ऑफ़िस से पूछें।")).toBeInTheDocument();
+    expect(await screen.findByText("The download is not available right now. Please ask the office.")).toBeInTheDocument();
   });
 
   it("asks search engines not to index the page", async () => {

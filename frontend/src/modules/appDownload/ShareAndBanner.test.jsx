@@ -26,7 +26,7 @@ describe("Share app link", () => {
     expect(await screen.findByDisplayValue(url)).toBeInTheDocument();
     expect(screen.getByTestId("share-app-qr")).toBeInTheDocument();
     expect(screen.getByTestId("share-app-whatsapp")).toHaveAttribute("href", whatsappUrl(shareMessage(url)));
-    expect(shareMessage(url)).toMatch(/डाउनलोड करें/);
+    expect(shareMessage(url)).not.toMatch(/[\u0900-\u097F]/);
     expect(shareMessage(url)).toMatch(/Download the Smartrays app/);
   });
 });

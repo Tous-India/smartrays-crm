@@ -62,26 +62,24 @@ beforeEach(() => {
 });
 
 describe("SiteSurveyFormModal", () => {
-  it("labels every field in English and Hindi", () => {
+  it("labels every field in English only (owner, 12 Dec)", () => {
     const { dialog } = openForm();
     expect(within(dialog).getByText("Date of survey")).toBeInTheDocument();
-    expect(within(dialog).getByText("/ सर्वे की तारीख")).toBeInTheDocument();
-    expect(within(dialog).getByText("/ स्वीकृत लोड (kW)")).toBeInTheDocument();
-    expect(within(dialog).getByText("/ बिलिंग पता")).toBeInTheDocument();
-    expect(within(dialog).getByText("/ बिजली कंपनी")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Save survey / सेव करें" })).toBeInTheDocument();
+    // English only (owner, 12 Dec 2026): no Hindi anywhere in the form.
+    expect(dialog.textContent).not.toMatch(/[\u0900-\u097F]/);
+    expect(within(dialog).getByRole("button", { name: "Save survey" })).toBeInTheDocument();
   });
 
   it("will not save without the required fields", async () => {
     const user = userEvent.setup();
     const { dialog } = openForm({ defaults: {} });
 
-    await user.click(within(dialog).getByRole("button", { name: "Save survey / सेव करें" }));
-    expect(await within(dialog).findByText("Sanctioned load (kW) is required / स्वीकृत लोड (kW) ज़रूरी है")).toBeInTheDocument();
-    expect(within(dialog).getByText("System type is required / सिस्टम का प्रकार ज़रूरी है")).toBeInTheDocument();
-    expect(within(dialog).getByText("Mobile is required / मोबाइल ज़रूरी है")).toBeInTheDocument();
-    expect(within(dialog).getByText("Billing address is required / बिलिंग पता ज़रूरी है")).toBeInTheDocument();
-    expect(within(dialog).getByText("Proposed capacity (kW) is required / प्रस्तावित क्षमता (kW) ज़रूरी है")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Save survey" }));
+    expect(await within(dialog).findByText("Sanctioned load (kW) is required")).toBeInTheDocument();
+    expect(within(dialog).getByText("System type is required")).toBeInTheDocument();
+    expect(within(dialog).getByText("Mobile is required")).toBeInTheDocument();
+    expect(within(dialog).getByText("Billing address is required")).toBeInTheDocument();
+    expect(within(dialog).getByText("Proposed capacity (kW) is required")).toBeInTheDocument();
     expect(createSiteSurvey).not.toHaveBeenCalled();
   });
 
@@ -90,15 +88,15 @@ describe("SiteSurveyFormModal", () => {
     const { dialog } = openForm();
 
     expect(within(dialog).queryByTestId("hybrid-fields")).not.toBeInTheDocument();
-    await user.click(within(dialog).getByText("Hybrid / हाइब्रिड"));
+    await user.click(within(dialog).getByText("Hybrid"));
     const hybrid = within(dialog).getByTestId("hybrid-fields");
     expect(within(hybrid).getByText("Backup required?")).toBeInTheDocument();
-    expect(within(hybrid).getByText("Lithium / लिथियम")).toBeInTheDocument();
+    expect(within(hybrid).getByText("Lithium")).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole("button", { name: "Save survey / सेव करें" }));
-    expect(await within(dialog).findByText("Battery is required / बैटरी ज़रूरी है")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Save survey" }));
+    expect(await within(dialog).findByText("Battery is required")).toBeInTheDocument();
 
-    await user.click(within(dialog).getByText("On-grid / ऑन-ग्रिड"));
+    await user.click(within(dialog).getByText("On-grid"));
     expect(within(dialog).queryByTestId("hybrid-fields")).not.toBeInTheDocument();
   });
 
@@ -110,9 +108,9 @@ describe("SiteSurveyFormModal", () => {
     const [sanctioned, proposed] = within(dialog).getAllByRole("spinbutton");
     await user.type(sanctioned, "5");
     await user.type(proposed, "4");
-    await user.click(within(dialog).getByText("On-grid / ऑन-ग्रिड"));
+    await user.click(within(dialog).getByText("On-grid"));
     await user.click(within(dialog).getByText("UHBVN"));
-    await user.click(within(dialog).getByRole("button", { name: "Save survey / सेव करें" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save survey" }));
 
     await waitFor(() => expect(createSiteSurvey).toHaveBeenCalled());
     const [payload, photo] = createSiteSurvey.mock.calls[0];
@@ -137,7 +135,7 @@ describe("SiteSurveyFormModal", () => {
   it("Discom 'Others' asks for the name", async () => {
     const user = userEvent.setup();
     const { dialog } = openForm();
-    await user.click(within(dialog).getByText("Others / अन्य"));
+    await user.click(within(dialog).getByText("Others"));
     expect(within(dialog).getByText("Discom name")).toBeInTheDocument();
   });
 
@@ -147,7 +145,7 @@ describe("SiteSurveyFormModal", () => {
 
     expect(within(dialog).getByDisplayValue("Fridge")).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue("800 sq ft")).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Save survey / सेव करें" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save survey" }));
 
     await waitFor(() => expect(updateSiteSurvey).toHaveBeenCalled());
     const [id, payload] = updateSiteSurvey.mock.calls[0];
@@ -158,7 +156,7 @@ describe("SiteSurveyFormModal", () => {
 
   it("read-only: no save button, inputs disabled", () => {
     const { dialog } = openForm({ survey: { ...SAVED, canEdit: false }, readOnly: true });
-    expect(within(dialog).queryByRole("button", { name: "Save survey / सेव करें" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Save survey" })).not.toBeInTheDocument();
     expect(within(dialog).getByDisplayValue("Fridge")).toBeDisabled();
   });
 });

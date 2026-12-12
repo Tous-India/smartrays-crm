@@ -40,7 +40,7 @@ function InstallAppBanner() {
       <MobileOutlined className="text-xl text-navy-700" />
       <div className="min-w-0 flex-1 text-sm">
         <div className="font-semibold text-ink-900">Install the Smartrays app</div>
-        <div className="text-ink-700">ऐप इंस्टॉल करें — हाज़िरी और काम फ़ोन पर।</div>
+        <div className="text-ink-700">Attendance and work on your phone.</div>
       </div>
       <Link to="/app">
         <Button type="primary" size="small">

@@ -36,12 +36,11 @@ beforeEach(() => {
 });
 
 describe("PublicComplaintForm — one public link for every customer", () => {
-  it("asks first: a complaint, or a new requirement — with Hindi lines", () => {
+  it("asks first: a complaint, or a new requirement — English only (owner, 12 Dec)", () => {
     renderForm();
     expect(screen.getByRole("button", { name: /Complaint \/ problem/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /New requirement/ })).toBeInTheDocument();
-    expect(screen.getByText("शिकायत / समस्या")).toBeInTheDocument();
-    expect(screen.getByText("नई ज़रूरत")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/[\u0900-\u097F]/);
   });
 
   it("checks name, phone and address before sending", async () => {

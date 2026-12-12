@@ -192,7 +192,7 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
               </Form.Item>
             </Col>
             <p className="mb-4 px-2 text-xs text-ink-600" data-testid="short-leave-note">
-              Up to 2 hours, 2 short leaves a month, needs approval. · ज़्यादा से ज़्यादा 2 घंटे, महीने में 2 बार, मंज़ूरी ज़रूरी।
+              Up to 2 hours, 2 short leaves a month, needs approval.
             </p>
           </Row>
         )}
@@ -200,18 +200,16 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
         {isCompOff && (
           <p className="mb-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700" data-testid="comp-off-note">
             A comp-off is a paid day off you earned by working a Sunday. Comp-offs lapse on 31 March.
-            <span className="mt-1 block text-ink-600">रविवार को काम करने पर मिली पेड छुट्टी। 31 मार्च को खत्म हो जाती है।</span>
           </p>
         )}
 
         {needsLongReason && (
           <Form.Item
-            label={`More than ${MAX_DAYS_WITHOUT_REASON} days — why? / ${MAX_DAYS_WITHOUT_REASON} दिन से ज़्यादा — क्यों?`}
+            label={`More than ${MAX_DAYS_WITHOUT_REASON} days — why?`}
             name="longLeaveReason"
             extra={
               <span data-testid="long-leave-note">
-                Leave of more than {MAX_DAYS_WITHOUT_REASON} days at one time needs a written reason and the admin&apos;s approval. ·{" "}
-                एक बार में {MAX_DAYS_WITHOUT_REASON} दिन से ज़्यादा की छुट्टी के लिए लिखित कारण और एडमिन की मंज़ूरी चाहिए।
+                Leave of more than {MAX_DAYS_WITHOUT_REASON} days at one time needs a written reason and the admin&apos;s approval.
               </span>
             }
             rules={[{ required: true, whitespace: true, min: 10, message: "Write the reason (at least 10 letters)" }]}
@@ -224,9 +222,6 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
           <p className="mb-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700" data-testid="leave-paid-note">
             You don't choose paid or unpaid. If you haven't used this month's free paid day, one day becomes paid when
             your leave is approved.
-            <span className="mt-1 block text-ink-600">
-              पेड या अनपेड चुनने की ज़रूरत नहीं। इस महीने की फ़्री पेड छुट्टी बाकी है तो मंज़ूरी पर एक दिन पेड हो जाएगा।
-            </span>
           </p>
         )}
 

@@ -88,7 +88,6 @@ function PublicComplaintStatus() {
               </span>
               <span className="leading-tight">
                 <span className={`block text-base ${current ? "font-semibold" : done ? "" : "text-gray-500"}`}>{step.label}</span>
-                <span className="block text-sm text-gray-500">{step.hindi}</span>
               </span>
             </li>
           );

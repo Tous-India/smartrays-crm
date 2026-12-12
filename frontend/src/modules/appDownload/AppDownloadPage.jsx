@@ -6,15 +6,8 @@ import logo from "../../assets/logo-horizontal.png";
 import { BATTERY_BRANDS, STEPS, TEXT } from "./appDownload.text";
 import { DEFAULT_APK, OLD_PHONE_APK, appPageUrl, formatSize, isAppleMobile, useAppVersion } from "./appDownload.utils";
 
-const LANGUAGE_KEY = "smartrays.appPage.language";
-
-function readLanguage() {
-  try {
-    return localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "hi";
-  } catch {
-    return "hi";
-  }
-}
+// English only (owner, 12 Dec 2026): no language switch on this page.
+const language = "en";
 
 /** Keeps the page out of search engines (the server also sends X-Robots-Tag). */
 function useNoIndex() {
@@ -49,27 +42,16 @@ function StepImage({ src, alt }) {
 /**
  * Public Android app download page (2026-12-10): no login, noindex. Big
  * download button with version and size, a QR code of this page for the office
- * screen, install steps with pictures in Hindi and English, per-brand battery
+ * screen, install steps with pictures (English only since 12 Dec), per-brand battery
  * steps, and the SHA-256 to check the file. On an iPhone: "Android only for now".
  */
 function AppDownloadPage() {
   useNoIndex();
-  const [language, setLanguage] = useState(readLanguage);
   const [copied, setCopied] = useState(false);
   const { info, isLoading } = useAppVersion();
   const text = TEXT[language];
   const apple = isAppleMobile();
   const pageUrl = appPageUrl();
-
-  function switchLanguage() {
-    const next = language === "hi" ? "en" : "hi";
-    setLanguage(next);
-    try {
-      localStorage.setItem(LANGUAGE_KEY, next);
-    } catch {
-      /* private mode: the choice lasts for this visit */
-    }
-  }
 
   async function copySha() {
     try {
@@ -87,9 +69,6 @@ function AppDownloadPage() {
     <div className="min-h-screen bg-canvas" lang={language}>
       <header className="flex items-center justify-between gap-3 border-b border-ink-200 bg-white px-4 py-3 sm:px-6">
         <img src={logo} alt="Smartrays" className="h-7 w-auto" />
-        <Button onClick={switchLanguage} data-testid="app-page-language">
-          {text.language}
-        </Button>
       </header>
 
       <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6 sm:px-6">
