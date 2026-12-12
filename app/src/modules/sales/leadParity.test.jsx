@@ -14,7 +14,7 @@ import {
   timeKeyOf,
   toNumberOrNull,
 } from "./sales.utils";
-import { fieldTabKeys } from "../../navigation/tabs.config";
+import { fieldWorkExtras } from "../../navigation/tabs.config";
 import { clearPermissionsCache } from "../../hooks/useMyPermissions";
 import apiClient from "../../api/apiClient";
 import useSessionStore from "../../store/sessionStore";
@@ -123,8 +123,8 @@ test("rules: lost reads Not eligible (Hindi too); timeline; owner and convert ru
   expect(followUpIso(null, "10:00")).toBeNull();
 });
 
-test("a sales associate's tabs include Leads, and the list offers Open in CRM for the board and Excel", async () => {
-  expect(fieldTabKeys("sales_associate", { leads: { view: true } })).toContain("leads");
+test("a sales associate's Work tab includes Leads, and the list offers Open in CRM for the board and Excel", async () => {
+  expect(fieldWorkExtras("sales_associate", { leads: { view: true } }).map((item) => item.key)).toContain("leads");
   signedInAs("sales_associate", { leads: { view: true, create: true } });
   const screen = await render(<LeadsScreen navigation={navigation} route={{ params: { asTab: true } }} />);
   await waitFor(() => expect(screen.getByTestId("leads-open-crm")).toBeTruthy());

@@ -120,7 +120,7 @@ describe("TeamScreen", () => {
     await fireEvent.press(screen.getByTestId("team-segment-live"));
 
     await waitFor(() => expect(screen.getByTestId("live-count-location_off")).toBeTruthy());
-    expect(screen.getByLabelText("Location off: 1")).toBeTruthy();
+    expect(screen.getByText("Location off · 1")).toBeTruthy();
     const rows = screen.getAllByTestId(/^live-row-/).map((row) => row.props.testID);
     expect(rows).toEqual(["live-row-emp-2", "live-row-emp-1", "live-row-emp-3"]);
     expect(screen.getByTestId("live-battery-low-emp-1")).toBeTruthy();

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { Camera, useCameraDevice } from "react-native-vision-camera";
 import Screen from "../../../components/Screen";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import ScreenHeader from "../../../components/ScreenHeader";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
 import ErrorBanner from "../../../components/ErrorBanner";
 import LinkText from "../../../components/LinkText";
 import TextField from "../../../components/TextField";
@@ -25,6 +28,7 @@ import {
 import { messageFromError } from "../../../utils/apiError.utils";
 import { useRequestKeys } from "../../../api/sendOnce";
 import { colors, radius, spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
 import { markT, t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 
@@ -37,6 +41,10 @@ import { confirmDone } from "../../../feedback/feedback";
  * offline" rule for a state change (§3.3). Every permission outcome and
  * every way a fix can fail ends on this screen with words and a way out;
  * nothing hangs.
+ *
+ * Restyled 2026-12-12 (app redesign v2): screen header, the Photo and
+ * Location in white sections, the location's actions as outline buttons,
+ * Check in / out as the one navy button in the sticky footer.
  */
 const COPY = {
   [CAPTURE_MODES.CHECK_IN]: {
@@ -187,99 +195,108 @@ function CaptureScreen({ navigation, route }) {
   }
 
   return (
-    <Screen testID={`capture-screen-${mode}`}>
-      <Text style={typography.title}>{t(copy.title)}</Text>
-      <Text style={[typography.subtitle, styles.subtitle]}>{t("A live photo and your location — both are required.")}</Text>
+    <Screen
+      testID={`capture-screen-${mode}`}
+      footer={
+        <StickyFooter>
+          {blockingReason() && (
+            <Text style={styles.reason} testID="capture-blocking-reason">
+              {blockingReason()}
+            </Text>
+          )}
+          <Button
+            title={t(copy.confirm)}
+            icon={copy.icon}
+            size="lg"
+            onPress={handleConfirm}
+            disabled={!canConfirm}
+            loading={isSubmitting}
+            testID="capture-confirm"
+          />
+        </StickyFooter>
+      }
+    >
+      <ScreenHeader title={t(copy.title)} subtitle={t("A live photo and your location — both are required.")} onBack={() => navigation.goBack()} />
 
       <ErrorBanner message={errorMessage} testID="capture-error" />
 
       {/* --- Photo --- */}
-      <Text style={typography.label}>{t("Photo")}</Text>
-      <View style={styles.photoBox}>
-        {photo ? (
-          <Image source={{ uri: photo.uri }} style={styles.preview} resizeMode="cover" testID="capture-photo-preview" />
-        ) : (
-          <CameraArea
-            cameraRef={cameraRef}
-            device={device}
-            isActive={isFocused && cameraPermission === PERMISSION_STATUS.GRANTED}
-            permission={cameraPermission}
-            onAskAgain={askForCamera}
-          />
-        )}
-      </View>
-      {photo ? (
-        <View style={styles.photoRow}>
-          <Text style={typography.small} testID="capture-photo-size">
-            {t("Photo ready · {size}", { size: formatBytes(photo.sizeBytes) })}
-          </Text>
-          <LinkText title={t("Retake")} onPress={() => setPhoto(null)} testID="capture-retake" />
+      <FormSection title={t("Photo")}>
+        <View style={styles.photoBox}>
+          {photo ? (
+            <Image source={{ uri: photo.uri }} style={styles.preview} resizeMode="cover" testID="capture-photo-preview" />
+          ) : (
+            <CameraArea
+              cameraRef={cameraRef}
+              device={device}
+              isActive={isFocused && cameraPermission === PERMISSION_STATUS.GRANTED}
+              permission={cameraPermission}
+              onAskAgain={askForCamera}
+            />
+          )}
         </View>
-      ) : (
-        cameraPermission === PERMISSION_STATUS.GRANTED &&
-        device && (
-          <PrimaryButton
-            title={t("Take photo")}
-            icon="camera"
-            onPress={handleTakePhoto}
-            loading={isCapturing}
-            testID="capture-take-photo"
-            style={styles.photoButton}
-          />
-        )
-      )}
+        {photo ? (
+          <View style={styles.photoRow}>
+            <Text style={typography.small} testID="capture-photo-size">
+              {t("Photo ready · {size}", { size: formatBytes(photo.sizeBytes) })}
+            </Text>
+            <LinkText title={t("Retake")} onPress={() => setPhoto(null)} testID="capture-retake" />
+          </View>
+        ) : (
+          cameraPermission === PERMISSION_STATUS.GRANTED &&
+          device && (
+            <Button
+              title={t("Take photo")}
+              icon="camera-outline"
+              variant="secondary"
+              onPress={handleTakePhoto}
+              loading={isCapturing}
+              testID="capture-take-photo"
+              style={styles.photoButton}
+            />
+          )
+        )}
+      </FormSection>
 
       {/* --- Location --- */}
-      <Text style={[typography.label, styles.sectionLabel]}>{t("Location")}</Text>
-      <LocationStatus location={location} />
+      <FormSection title={t("Location")}>
+        <LocationStatus location={location} />
+      </FormSection>
 
       {/* --- Reason (owner, 2026-12-11) --- */}
-      {needsLateReason && (
-        <TextField
-          label={t("Why are you late?")}
-          value={reason}
-          onChangeText={setReason}
-          placeholder={t("Reason for being late")}
-          multiline
-          maxLength={500}
-          autoCapitalize="sentences"
-          autoCorrect
-          containerStyle={styles.reasonField}
-          style={styles.reasonInput}
-          testID="capture-late-reason"
-        />
-      )}
-      {isCheckOut && (
-        <TextField
-          label={t("Leaving early? (optional)")}
-          value={reason}
-          onChangeText={setReason}
-          placeholder={t("If you leave before 8½ hours, say why")}
-          multiline
-          maxLength={500}
-          autoCapitalize="sentences"
-          autoCorrect
-          containerStyle={styles.reasonField}
-          style={styles.reasonInput}
-          testID="capture-early-reason"
-        />
-      )}
+      {needsLateReason || isCheckOut ? (
+        <FormSection>
+          {needsLateReason && (
+            <TextField
+              label={t("Why are you late?")}
+              value={reason}
+              onChangeText={setReason}
+              placeholder={t("Reason for being late")}
+              multiline
+              maxLength={500}
+              autoCapitalize="sentences"
+              autoCorrect
+              style={styles.reasonInput}
+              testID="capture-late-reason"
+            />
+          )}
+          {isCheckOut && (
+            <TextField
+              label={t("Leaving early? (optional)")}
+              value={reason}
+              onChangeText={setReason}
+              placeholder={t("If you leave before 8½ hours, say why")}
+              multiline
+              maxLength={500}
+              autoCapitalize="sentences"
+              autoCorrect
+              style={styles.reasonInput}
+              testID="capture-early-reason"
+            />
+          )}
+        </FormSection>
+      ) : null}
 
-      {/* --- Confirm --- */}
-      <PrimaryButton
-        title={t(copy.confirm)}
-        icon={copy.icon}
-        onPress={handleConfirm}
-        disabled={!canConfirm}
-        loading={isSubmitting}
-        testID="capture-confirm"
-        style={styles.confirm}
-      />
-      {blockingReason() && (
-        <Text style={styles.reason} testID="capture-blocking-reason">
-          {blockingReason()}
-        </Text>
-      )}
       <View style={styles.footer}>
         <LinkText title={t("Cancel")} onPress={() => navigation.goBack()} testID="capture-cancel" />
       </View>
@@ -303,7 +320,7 @@ function CameraArea({ cameraRef, device, isActive, permission, onAskAgain }) {
         <Text style={[typography.body, styles.placeholderText]}>
           {t("Camera access is turned off for Smartrays. The photo is required, so please allow the camera in the app's settings and come back.")}
         </Text>
-        <PrimaryButton title={t("Open settings")} icon="settings" onPress={openAppSettings} testID="capture-camera-settings" />
+        <Button title={t("Open settings")} icon="settings-outline" onPress={openAppSettings} testID="capture-camera-settings" />
       </View>
     );
   }
@@ -314,7 +331,7 @@ function CameraArea({ cameraRef, device, isActive, permission, onAskAgain }) {
         <Text style={[typography.body, styles.placeholderText]}>
           {t("The photo proves you were there, so the camera is required to check in or out.")}
         </Text>
-        <PrimaryButton title={t("Allow camera")} icon="camera" onPress={onAskAgain} testID="capture-camera-ask" />
+        <Button title={t("Allow camera")} icon="camera-outline" onPress={onAskAgain} testID="capture-camera-ask" />
       </View>
     );
   }
@@ -349,7 +366,7 @@ function LocationStatus({ location }) {
         </View>
         {accuracyOff ? (
           <View testID="capture-location-accuracy-hint">
-            <Text style={[typography.body, styles.locationWarn]}>
+            <Text style={typography.body}>
               {t("Google Location Accuracy is off, so the phone can only use GPS, which rarely works indoors.")}
             </Text>
             <View style={styles.actions}>
@@ -372,7 +389,7 @@ function LocationStatus({ location }) {
   if (status === FIX_STATUS.POOR) {
     return (
       <View testID="capture-location-poor">
-        <Text style={[typography.body, styles.locationWarn]}>
+        <Text style={typography.body}>
           {t("Location accuracy is low ({accuracy}). Move to an open area and try again, or use this fix as it is.", { accuracy: formatAccuracy(coords?.accuracy) })}
         </Text>
         <View style={styles.actions}>
@@ -386,7 +403,7 @@ function LocationStatus({ location }) {
   if (status === FIX_STATUS.TIMEOUT) {
     return (
       <View testID="capture-location-timeout">
-        <Text style={[typography.body, styles.locationWarn]}>
+        <Text style={typography.body}>
           {t("Couldn't find your location in {seconds} seconds. Move near a window or door and try again.", { seconds: TIMEOUT_SECONDS })}
         </Text>
         <View style={styles.actions}>
@@ -399,7 +416,7 @@ function LocationStatus({ location }) {
   if (status === FIX_STATUS.ACCURACY_OFF) {
     return (
       <View testID="capture-location-accuracy-off">
-        <Text style={[typography.body, styles.locationWarn]}>
+        <Text style={typography.body}>
           {t("Google Location Accuracy is off, so the phone can't find you indoors. Turn it on and come back — it will look again by itself.")}
         </Text>
         <View style={styles.actions}>
@@ -413,7 +430,7 @@ function LocationStatus({ location }) {
   if (status === FIX_STATUS.UNAVAILABLE) {
     return (
       <View testID="capture-location-unavailable">
-        <Text style={[typography.body, styles.locationWarn]}>
+        <Text style={typography.body}>
           {t("Location is off on this phone. Turn it on and come back — it will look again by itself.")}
         </Text>
         <View style={styles.actions}>
@@ -431,7 +448,7 @@ function LocationStatus({ location }) {
   if (status === FIX_STATUS.DENIED) {
     return (
       <View testID="capture-location-denied">
-        <Text style={[typography.body, styles.locationWarn]}>
+        <Text style={typography.body}>
           {t("Your location is required to record where you checked in. Please allow it.")}
         </Text>
         <View style={styles.actions}>
@@ -443,7 +460,7 @@ function LocationStatus({ location }) {
 
   return (
     <View testID="capture-location-blocked">
-      <Text style={[typography.body, styles.locationWarn]}>
+      <Text style={typography.body}>
         {t("Location access is turned off for Smartrays. It is required: open the app's settings, allow Location, and come back.")}
       </Text>
       <View style={styles.actions}>
@@ -455,48 +472,33 @@ function LocationStatus({ location }) {
 }
 
 function SecondaryAction({ title, onPress, testID }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" testID={testID} style={styles.secondary}>
-      <Text style={styles.secondaryText}>{title}</Text>
-    </Pressable>
-  );
+  return <Button title={title} variant="secondary" onPress={onPress} testID={testID} />;
 }
 
 const PREVIEW_HEIGHT = 320;
 
 const styles = StyleSheet.create({
-  subtitle: { marginTop: spacing.xs + 2, marginBottom: spacing.xl },
   photoBox: {
     marginTop: spacing.sm,
     height: PREVIEW_HEIGHT,
     borderRadius: radius.lg,
     overflow: "hidden",
-    backgroundColor: colors.brandPanelAlt,
+    backgroundColor: colors.page,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
   },
   preview: { width: "100%", height: PREVIEW_HEIGHT },
   placeholder: { flex: 1, alignItems: "stretch", justifyContent: "center", padding: spacing.lg },
   placeholderText: { textAlign: "center", marginBottom: spacing.lg },
-  photoRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.sm },
-  photoButton: { marginTop: spacing.md },
-  sectionLabel: { marginTop: spacing.xl },
-  locationRow: { flexDirection: "row", alignItems: "center", marginTop: spacing.sm },
+  photoRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.sm, marginBottom: spacing.md },
+  photoButton: { marginTop: spacing.md, marginBottom: spacing.md },
+  locationRow: { flexDirection: "row", alignItems: "center", marginBottom: spacing.md },
   locationText: { marginLeft: spacing.sm },
-  locationOk: { marginTop: spacing.sm, color: colors.brandGreen },
-  locationWarn: { marginTop: spacing.sm },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, marginTop: spacing.sm },
-  secondary: {
-    borderWidth: 1,
-    borderColor: colors.brandNavy,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  secondaryText: { ...typography.body, color: colors.brandNavy, fontWeight: "600" },
-  confirm: { marginTop: spacing.xxl },
-  reasonField: { marginTop: spacing.xl, marginBottom: 0 },
+  locationOk: { marginBottom: spacing.md, color: TONES.success.fg },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.md },
   reasonInput: { minHeight: 72, textAlignVertical: "top" },
-  reason: { ...typography.small, color: colors.danger, marginTop: spacing.sm, textAlign: "center" },
-  footer: { marginTop: spacing.lg, alignItems: "center" },
+  reason: { ...typography.small, color: colors.danger, textAlign: "center" },
+  footer: { alignItems: "center" },
 });
 
 export default CaptureScreen;

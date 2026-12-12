@@ -141,11 +141,11 @@ describe("attendance for the day", () => {
 
     await waitFor(() => expect(screen.getByTestId("day-row-e1")).toBeTruthy());
     expect(getAttendanceDay).toHaveBeenCalledWith(todayKey());
-    expect(screen.getByLabelText("Everyone: 4")).toBeTruthy();
-    expect(screen.getByLabelText("Late: 1")).toBeTruthy();
-    expect(screen.getByLabelText("Present: 2")).toBeTruthy();
-    expect(screen.getByLabelText("Suspicious: 1")).toBeTruthy();
-    expect(screen.getByLabelText("Not checked in: 1")).toBeTruthy();
+    expect(screen.getByText("Everyone · 4")).toBeTruthy();
+    expect(screen.getByText("Late · 1")).toBeTruthy();
+    expect(screen.getByText("Present · 2")).toBeTruthy();
+    expect(screen.getByText("Suspicious · 1")).toBeTruthy();
+    expect(screen.getByText("Not checked in · 1")).toBeTruthy();
     expect(screen.getByTestId("day-row-late-e1").props.children).toEqual(expect.arrayContaining(["Late 40 min:", "Traffic"]));
     expect(screen.getByTestId("short-leave-e1")).toBeTruthy();
     expect(screen.getByText(/Short leave from 15:00 for 1.5 h/)).toBeTruthy();

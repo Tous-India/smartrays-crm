@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   fieldError: { borderColor: colors.danger },
-  value: { fontSize: 16 },
+  value: { fontFamily: "Inter", fontSize: 16 },
   placeholder: { color: colors.disabled },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
 });

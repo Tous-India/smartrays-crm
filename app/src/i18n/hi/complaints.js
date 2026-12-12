@@ -89,4 +89,6 @@ export default {
   "Nothing here.": "यहाँ कुछ नहीं है।",
   "No complaints assigned to you.": "आपको कोई शिकायत नहीं सौंपी गई।",
   "Visit date has passed": "जाने की तारीख निकल गई",
+  // 2026-12-12 (app redesign v2): form section and list headings.
+  "Priority and visit": "प्राथमिकता और विज़िट",
 };

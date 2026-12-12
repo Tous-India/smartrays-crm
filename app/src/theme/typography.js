@@ -1,61 +1,37 @@
 import { colors } from "./colors";
 
 /**
- * Type scale matching frontend/src/constants/authStyles.constants.js:
- * title text-2xl semibold, subtitle text-sm slate-500, labels text-xs
- * uppercase semibold tracking-wider slate-600. Montserrat (the web's brand
- * heading) is not bundled yet; the system font carries the same weights.
+ * Type (2026-12-12, app redesign v2): ONE font — Inter, the CRM web's font
+ * (android/app/src/main/res/font/inter.xml, four weights) — and five sizes
+ * only: 12 · 14 · 16 · 20 · 24. Sentence case everywhere, no capitals
+ * shouting. Body text stays 16 for people reading outdoors; the phone's own
+ * font-size setting still scales on top.
  *
- * Bigger for field staff (2026-12-08): body 16, small 14, title 26 — read on
- * a small phone, often outdoors, by people who are not used to reading on a
- * screen. The phone's own font-size setting still scales on top.
+ *   display  24 bold      the greeting on Home
+ *   title    20 semibold  a screen's title
+ *   heading  16 semibold  a section heading, a card's title
+ *   body     16 regular   what people read
+ *   label    14 medium    a form field's label
+ *   small    14 regular   the line under a title
+ *   caption  12 regular   dates, hints, chips
+ *   kpi      24 bold      the number on a stat card
+ *   button   16 semibold  the words on a button
  */
+export const FONT_FAMILY = "Inter";
+export const FONT_SIZES = [12, 14, 16, 20, 24];
+
+const font = { fontFamily: FONT_FAMILY };
+
 export const typography = {
-  title: {
-    fontSize: 26,
-    fontWeight: "600",
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: colors.textSecondary,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "600",
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-    color: colors.textLabel,
-  },
-  body: {
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  small: {
-    fontSize: 14,
-    color: colors.textSecondary,
-  },
-  button: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.textOnBrand,
-  },
-  // 2026-12-11 (redesign B1): a section heading inside a screen, the number
-  // on a KPI card, and the small line under it.
-  heading: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: colors.textPrimary,
-  },
-  kpi: {
-    fontSize: 26,
-    fontWeight: "800",
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
-  },
-  caption: {
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
+  display: { ...font, fontSize: 24, lineHeight: 32, fontWeight: "700", color: colors.textPrimary },
+  title: { ...font, fontSize: 20, lineHeight: 28, fontWeight: "600", color: colors.textPrimary },
+  heading: { ...font, fontSize: 16, lineHeight: 24, fontWeight: "600", color: colors.textPrimary },
+  subtitle: { ...font, fontSize: 14, lineHeight: 20, fontWeight: "400", color: colors.textSecondary },
+  label: { ...font, fontSize: 14, lineHeight: 20, fontWeight: "500", color: colors.textLabel },
+  body: { ...font, fontSize: 16, lineHeight: 24, fontWeight: "400", color: colors.textPrimary },
+  bodyStrong: { ...font, fontSize: 16, lineHeight: 24, fontWeight: "500", color: colors.textPrimary },
+  small: { ...font, fontSize: 14, lineHeight: 20, fontWeight: "400", color: colors.textSecondary },
+  button: { ...font, fontSize: 16, lineHeight: 24, fontWeight: "600", color: colors.textOnBrand },
+  kpi: { ...font, fontSize: 20, lineHeight: 28, fontWeight: "700", color: colors.textPrimary },
+  caption: { ...font, fontSize: 12, lineHeight: 16, fontWeight: "400", color: colors.textSecondary },
 };

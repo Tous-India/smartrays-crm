@@ -4,8 +4,9 @@ import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import SegmentedControl from "../../../components/SegmentedControl";
 import ListState from "../../../components/ListState";
-import ListItem from "../../../components/ListItem";
-import TextField from "../../../components/TextField";
+import ListGroup from "../../../components/ListGroup";
+import ListRow from "../../../components/ListRow";
+import SearchBar from "../../../components/SearchBar";
 import Tag from "../../../components/Tag";
 import Button from "../../../components/Button";
 import useServerData from "../../../hooks/useServerData";
@@ -49,7 +50,7 @@ function UsersScreen({ navigation }) {
       />
 
       {isAdmin ? (
-        <Button title={t("Add person")} icon="person-add" onPress={() => navigation.navigate(SCREENS.ADD_USER)} style={styles.add} testID="users-add" />
+        <Button title={t("Add person")} icon="person-add-outline" onPress={() => navigation.navigate(SCREENS.ADD_USER)} style={styles.add} testID="users-add" />
       ) : null}
 
       <View style={styles.filter}>
@@ -63,7 +64,14 @@ function UsersScreen({ navigation }) {
           testID="users-active"
         />
       </View>
-      <TextField value={query} onChangeText={setQuery} placeholder={t("Search name, email or phone")} accessibilityLabel={t("Search name, email or phone")} testID="users-search" />
+      <SearchBar
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t("Search name, email or phone")}
+        accessibilityLabel={t("Search name, email or phone")}
+        style={styles.search}
+        testID="users-search"
+      />
 
       <ListState
         isLoading={people.isLoading}
@@ -75,13 +83,12 @@ function UsersScreen({ navigation }) {
         testID="users-list"
       />
 
-      {people.error
-        ? null
-        : rows.map((person) => (
-            <ListItem
+      {people.error ? null : (
+        <ListGroup>
+          {rows.map((person) => (
+            <ListRow
               key={person._id}
-              icon="person"
-              tone={person.isActive === false ? "neutral" : "info"}
+              icon="person-outline"
               title={person.name}
               subtitle={`${roleLabel(person.role)} · ${departmentLine(person)}`}
               right={person.isActive === false ? <Tag label={t("Inactive")} tone="neutral" /> : null}
@@ -89,6 +96,8 @@ function UsersScreen({ navigation }) {
               testID={`users-row-${person._id}`}
             />
           ))}
+        </ListGroup>
+      )}
 
       {teamsUrl ? <Button title={t("Teams — open in CRM")} icon="open-outline" variant="ghost" onPress={() => Linking.openURL(teamsUrl)} testID="users-teams-crm" /> : null}
       {permissionsUrl ? (
@@ -100,7 +109,8 @@ function UsersScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   add: { marginBottom: spacing.md },
-  filter: { marginBottom: spacing.md },
+  filter: { marginBottom: spacing.xs },
+  search: { marginBottom: spacing.lg },
 });
 
 export default UsersScreen;

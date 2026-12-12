@@ -3,12 +3,23 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "r
 import { useFocusEffect } from "@react-navigation/native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
-import FieldHeader from "../components/FieldHeader";
+import ScreenHeader from "../../../components/ScreenHeader";
+import Card from "../../../components/Card";
+import Chip from "../../../components/Chip";
+import Button from "../../../components/Button";
+import SectionTitle from "../../../components/SectionTitle";
+import ListGroup from "../../../components/ListGroup";
+import ListRow from "../../../components/ListRow";
+import EmptyState from "../../../components/EmptyState";
+import ErrorState from "../../../components/ErrorState";
+import { GenericSkeletonRow } from "../../../components/Skeleton";
 import useServerData from "../../../hooks/useServerData";
 import useSessionStore from "../../../store/sessionStore";
+import useMyPermissions, { can, canAny } from "../../../hooks/useMyPermissions";
 import { JOB_KINDS, JOB_STEPS, loadMyWork, telUrl } from "../field.utils";
 import { surveyTargetOfVisit } from "../../survey/survey.utils";
 import { NEW_LEAD_TAG, isLeadVisit, visitTargetName } from "../../visits/visits.utils";
+import { canAddComplaint } from "../../complaints/complaints.utils";
 import { formatShortDate } from "../../../utils/date.utils";
 import { changeComplaintStatus } from "../../complaints/api/complaintApi";
 import { setServiceStatus } from "../../services/api/serviceApi";
@@ -18,29 +29,39 @@ import { locationProblem, runWithFix } from "../fieldActions";
 import { FIXES, confirmDone, showProblem } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { SCREENS } from "../../../constants/screens.constants";
+import { fieldWorkExtras } from "../../../navigation/tabs.config";
 import { t } from "../../../i18n";
-import { colors, spacing } from "../../../theme";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
 
 /**
- * My Work (2026-12-08, tap-only app): every job assigned to me as one big
- * card — who (the customer), a phone to call them, a map for directions, and
- * three picture buttons in order: On the way (vehicle) → Working (tool) →
- * Done (tick). Done opens the camera; the photo goes with it. Nothing to
- * type. Which buttons a job has is field.utils.js's (the server's own steps).
+ * Work (2026-12-12, app redesign v2) — the field app's Work tab, also opened
+ * from Home. Every job assigned to me as one clean card: what and where, a
+ * Call and a Map button, and the steps in order — On the way → Working →
+ * Done (Done opens the camera; the photo goes with it). A step already
+ * reached shows as done and cannot be pressed again; the next step is the
+ * one navy button. Which steps a job has is field.utils.js's (the server's
+ * own steps) — unchanged.
  *
- * 2026-12-11 (app B3): a complaint or a service also has "Details" — the
- * full screen (what the customer said, photos, a note, send back; a
- * service's subtasks).
+ * Under the jobs, the work screens this person may open (complaints,
+ * services, AMC, customers, a new complaint) as list rows — they used to be
+ * tiles on Me.
  */
 const STEP_LOOK = {
-  [JOB_STEPS.ON_THE_WAY]: { icon: "car", color: "#1565c0", label: () => t("On the way") },
-  [JOB_STEPS.WORKING]: { icon: "construct", color: "#e8710a", label: () => t("Working") },
-  [JOB_STEPS.DONE]: { icon: "checkmark-circle", color: "#1d8343", label: () => t("Done") },
+  [JOB_STEPS.ON_THE_WAY]: { icon: "car-outline", label: () => t("On the way") },
+  [JOB_STEPS.WORKING]: { icon: "construct-outline", label: () => t("Working") },
+  [JOB_STEPS.DONE]: { icon: "checkmark-circle-outline", label: () => t("Done") },
 };
 const STEP_INDEX = { [JOB_STEPS.ON_THE_WAY]: 1, [JOB_STEPS.WORKING]: 2, [JOB_STEPS.DONE]: 3 };
+const KIND_LOOK = {
+  [JOB_KINDS.COMPLAINT]: { icon: "construct-outline", label: () => t("Complaint") },
+  [JOB_KINDS.VISIT]: { icon: "home-outline", label: () => t("Site visit") },
+  [JOB_KINDS.SERVICE]: { icon: "list-outline", label: () => t("Service") },
+};
 
 function MyWorkScreen({ navigation, route }) {
   const user = useSessionStore((state) => state.user);
+  const { permissions } = useMyPermissions();
   const work = useServerData(() => loadMyWork(user?._id), { initialData: { jobs: [], doneVisits: [] }, deps: [user?._id] });
   const jobs = { ...work, data: work.data.jobs };
   const doneVisits = work.data.doneVisits || [];
@@ -48,6 +69,7 @@ function MyWorkScreen({ navigation, route }) {
   const [busyKey, setBusyKey] = useState(null);
   // "On the way" to a site visit is not recorded on the server — remembered here for the screen.
   const [onTheWay, setOnTheWay] = useState({});
+  const isComplaintAssigner = canAny(permissions, "complaints", ["assign", "view_all"]);
 
   useFocusEffect(
     useCallback(() => {
@@ -90,26 +112,24 @@ function MyWorkScreen({ navigation, route }) {
     }
   }
 
+  const go = (screen) => () => navigation.navigate(screen);
+
   return (
     <Screen onRefresh={refetch} refreshing={jobs.isRefreshing} testID="my-work-screen">
-      {/* As a tab (2026-12-11, redesign B1) there is no back arrow — the tab bar is the way out. */}
-      <FieldHeader icon="clipboard" title={t("My Work")} color="#1565c0" onBack={route?.params?.asTab ? undefined : () => navigation.goBack()} />
+      {/* As a tab there is no back arrow — the tab bar is the way out. */}
+      <ScreenHeader title={route?.params?.asTab ? t("Work") : t("My work")} subtitle={t("Jobs assigned to you")} onBack={route?.params?.asTab ? undefined : () => navigation.goBack()} />
 
-      {jobs.isLoading ? <ActivityIndicator size="large" color={colors.brandNavy} style={styles.loading} /> : null}
-
-      {!jobs.isLoading && jobs.error ? (
-        <Pressable onPress={refetch} style={styles.empty} accessibilityRole="button" testID="my-work-error">
-          <Ionicons name="cloud-offline" size={72} color={colors.danger} />
-          <Text style={styles.emptyText}>{messageFromError(jobs.error)}</Text>
-          <Ionicons name="refresh" size={40} color={colors.brandNavy} />
-        </Pressable>
+      {jobs.isLoading ? (
+        <>
+          <GenericSkeletonRow />
+          <GenericSkeletonRow />
+        </>
       ) : null}
 
+      {!jobs.isLoading && jobs.error ? <ErrorState message={messageFromError(jobs.error)} onRetry={refetch} testID="my-work-error" /> : null}
+
       {!jobs.isLoading && !jobs.error && jobs.data.length === 0 ? (
-        <View style={styles.empty} testID="my-work-empty">
-          <Ionicons name="happy" size={96} color={colors.brandGreen} />
-          <Text style={styles.emptyText}>{t("No work right now")}</Text>
-        </View>
+        <EmptyState icon="checkmark-done-outline" text={t("No work right now")} testID="my-work-empty" />
       ) : null}
 
       {jobs.data.map((job) => (
@@ -124,26 +144,34 @@ function MyWorkScreen({ navigation, route }) {
       ))}
 
       {doneVisits.length > 0 ? (
-        <View testID="my-work-done-visits">
-          <Text style={styles.doneHeading}>{t("Visits done — fill the site survey")}</Text>
+        <ListGroup title={t("Visits done — fill the site survey")} testID="my-work-done-visits">
           {doneVisits.map((visit) => (
-            <View key={visit._id} style={[styles.card, styles.doneCard]} testID={`done-visit-${visit._id}`}>
-              <View style={styles.cardTop}>
-                <Ionicons name="checkmark-circle" size={36} color="#1d8343" />
-                <View style={styles.who}>
-                  <Text style={styles.title} numberOfLines={2}>
-                    {visitTargetName(visit) || t("Site visit")}
-                  </Text>
-                  <Text style={styles.detail} numberOfLines={1}>
-                    {[isLeadVisit(visit) ? t(NEW_LEAD_TAG) : null, t("Done {time}", { time: formatShortDate(visit.completion.at) })].filter(Boolean).join(" · ")}
-                  </Text>
-                </View>
-              </View>
-              {surveyTargetOfVisit(visit) ? <SurveyButton onPress={() => openSurvey(visit)} testID={`done-visit-survey-${visit._id}`} /> : null}
-            </View>
+            <ListRow
+              key={visit._id}
+              icon="clipboard-outline"
+              title={visitTargetName(visit) || t("Site visit")}
+              subtitle={[isLeadVisit(visit) ? t(NEW_LEAD_TAG) : null, t("Done {time}", { time: formatShortDate(visit.completion.at) })].filter(Boolean).join(" · ")}
+              onPress={surveyTargetOfVisit(visit) ? () => openSurvey(visit) : undefined}
+              right={surveyTargetOfVisit(visit) ? <Text style={styles.rowAction} testID={`done-visit-survey-${visit._id}`}>{t("Fill site survey")}</Text> : null}
+              testID={`done-visit-${visit._id}`}
+            />
           ))}
-        </View>
+        </ListGroup>
       ) : null}
+
+      <ListGroup title={t("More work")} testID="my-work-more">
+        {/* 2026-12-12: a sales associate's leads, an accountant's money — they were tabs. */}
+        {fieldWorkExtras(user?.role, permissions).map((item) => (
+          <ListRow key={item.key} icon={item.icon} title={t(item.label)} onPress={() => navigation.navigate(item.screen, item.params)} testID={`work-row-${item.key}`} />
+        ))}
+        {permissions !== null ? (
+          <ListRow icon="alert-circle-outline" title={isComplaintAssigner ? t("Complaints") : t("My complaints")} onPress={go(SCREENS.COMPLAINTS)} testID="me-tile-complaints" />
+        ) : null}
+        {can(permissions, "services", "view") ? <ListRow icon="list-outline" title={t("My services")} onPress={go(SCREENS.SERVICES)} testID="me-tile-services" /> : null}
+        {can(permissions, "amc", "view") ? <ListRow icon="shield-checkmark-outline" title={t("AMC")} onPress={go(SCREENS.AMC_LIST)} testID="me-tile-amc" /> : null}
+        {can(permissions, "customers", "view") ? <ListRow icon="business-outline" title={t("Customers")} onPress={go(SCREENS.CUSTOMERS)} testID="me-tile-customers" /> : null}
+        {canAddComplaint(user) ? <ListRow icon="add-circle-outline" title={t("New complaint")} onPress={go(SCREENS.NEW_COMPLAINT)} testID="me-tile-complaint" /> : null}
+      </ListGroup>
     </Screen>
   );
 
@@ -158,71 +186,39 @@ function MyWorkScreen({ navigation, route }) {
   }
 }
 
-/** The big "Site survey" button on a visit (2026-12-11). */
-function SurveyButton({ onPress, testID }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t("Fill site survey")}
-      style={({ pressed }) => [styles.survey, pressed && styles.pressed]}
-      testID={testID}
-    >
-      <Ionicons name="clipboard" size={34} color={colors.textOnBrand} />
-      <Text style={styles.contactText}>{t("Fill site survey")}</Text>
-    </Pressable>
-  );
-}
-
 function JobCard({ job, busyKey, onStep, onSurvey, onDetails }) {
-  const kindIcon = job.kind === JOB_KINDS.COMPLAINT ? "build" : job.kind === JOB_KINDS.VISIT ? "home" : "list";
+  const kind = KIND_LOOK[job.kind] || KIND_LOOK[JOB_KINDS.SERVICE];
+  const nextStep = job.steps.find((step) => job.stepIndex < STEP_INDEX[step]);
 
   return (
-    <View style={styles.card} testID={`job-${job.key}`}>
-      <View style={styles.cardTop}>
-        <Ionicons name={kindIcon} size={36} color={colors.brandNavy} />
+    <Card testID={`job-${job.key}`}>
+      <View style={styles.top}>
+        <View style={styles.kindIcon}>
+          <Ionicons name={kind.icon} size={20} color={colors.brandNavy} />
+        </View>
         <View style={styles.who}>
           <Text style={styles.title} numberOfLines={2}>
             {job.title}
           </Text>
-          {job.isLead ? (
-            <Text style={styles.leadTag} testID={`job-lead-${job.key}`}>
-              {t(NEW_LEAD_TAG)}
-            </Text>
-          ) : null}
           {job.detail ? (
             <Text style={styles.detail} numberOfLines={2}>
               {job.detail}
             </Text>
           ) : null}
+          <View style={styles.chips}>
+            <Chip label={kind.label()} tone="neutral" />
+            {job.isLead ? <Chip label={t(NEW_LEAD_TAG)} tone="info" testID={`job-lead-${job.key}`} /> : null}
+          </View>
         </View>
       </View>
 
       {job.phone || job.mapUrl ? (
         <View style={styles.contactRow}>
           {job.phone ? (
-            <Pressable
-              onPress={() => Linking.openURL(telUrl(job.phone))}
-              accessibilityRole="button"
-              accessibilityLabel={t("Call")}
-              style={[styles.contact, styles.call]}
-              testID={`job-call-${job.key}`}
-            >
-              <Ionicons name="call" size={36} color={colors.textOnBrand} />
-              <Text style={styles.contactText}>{t("Call")}</Text>
-            </Pressable>
+            <Button title={t("Call")} icon="call-outline" variant="secondary" onPress={() => Linking.openURL(telUrl(job.phone))} style={styles.flex} testID={`job-call-${job.key}`} />
           ) : null}
           {job.mapUrl ? (
-            <Pressable
-              onPress={() => Linking.openURL(job.mapUrl)}
-              accessibilityRole="button"
-              accessibilityLabel={t("Map")}
-              style={[styles.contact, styles.map]}
-              testID={`job-map-${job.key}`}
-            >
-              <Ionicons name="navigate" size={36} color={colors.textOnBrand} />
-              <Text style={styles.contactText}>{t("Map")}</Text>
-            </Pressable>
+            <Button title={t("Map")} icon="navigate-outline" variant="secondary" onPress={() => Linking.openURL(job.mapUrl)} style={styles.flex} testID={`job-map-${job.key}`} />
           ) : null}
         </View>
       ) : null}
@@ -234,6 +230,7 @@ function JobCard({ job, busyKey, onStep, onSurvey, onDetails }) {
           const busy = busyKey === `${job.key}-${step}`;
           // Forward only: a step already reached is shown done and cannot be pressed again.
           const disabled = reached || busyKey !== null;
+          const isNext = step === nextStep;
 
           return (
             <Pressable
@@ -245,87 +242,66 @@ function JobCard({ job, busyKey, onStep, onSurvey, onDetails }) {
               accessibilityState={{ disabled, selected: reached }}
               style={({ pressed }) => [
                 styles.step,
-                { borderColor: look.color },
-                reached && { backgroundColor: look.color },
+                isNext && styles.stepNext,
+                reached && styles.stepReached,
                 pressed && styles.pressed,
                 !reached && busyKey !== null && !busy && styles.dim,
               ]}
               testID={`job-step-${step}-${job.key}`}
             >
-              {busy ? <ActivityIndicator size="large" color={look.color} /> : <Ionicons name={look.icon} size={40} color={reached ? colors.textOnBrand : look.color} />}
-              <Text style={[styles.stepText, { color: reached ? colors.textOnBrand : colors.textPrimary }]} numberOfLines={2}>
+              {busy ? (
+                <ActivityIndicator size="small" color={isNext ? colors.textOnBrand : colors.brandNavy} />
+              ) : (
+                <Ionicons name={reached ? "checkmark-circle" : look.icon} size={20} color={reached ? TONES.success.fg : isNext ? colors.textOnBrand : colors.brandNavy} />
+              )}
+              <Text style={[styles.stepText, isNext && styles.stepTextNext, reached && styles.stepTextReached]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 {look.label()}
               </Text>
-              {reached ? (
-                <View style={styles.reached}>
-                  <Ionicons name="checkmark-circle" size={22} color="#ffffff" />
-                </View>
-              ) : null}
             </Pressable>
           );
         })}
       </View>
 
-      {onSurvey ? <SurveyButton onPress={onSurvey} testID={`job-survey-${job.key}`} /> : null}
-      {onDetails ? (
-        <Pressable
-          onPress={onDetails}
-          accessibilityRole="button"
-          accessibilityLabel={t("Details")}
-          style={({ pressed }) => [styles.details, pressed && styles.pressed]}
-          testID={`job-details-${job.key}`}
-        >
-          <Ionicons name="document-text" size={30} color={colors.brandNavy} />
-          <Text style={styles.detailsText}>{t("Details")}</Text>
-        </Pressable>
+      {onSurvey || onDetails ? (
+        <View style={styles.contactRow}>
+          {onSurvey ? <Button title={t("Fill site survey")} icon="clipboard-outline" variant="secondary" onPress={onSurvey} style={styles.flex} testID={`job-survey-${job.key}`} /> : null}
+          {onDetails ? <Button title={t("Details")} icon="document-text-outline" variant="ghost" onPress={onDetails} style={styles.flex} testID={`job-details-${job.key}`} /> : null}
+        </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  details: { minHeight: 60, borderRadius: 16, borderWidth: 2, borderColor: colors.brandNavy, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  detailsText: { fontSize: 20, fontWeight: "800", color: colors.brandNavy },
-  survey: { minHeight: 64, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.brandNavy },
-  doneHeading: { fontSize: 20, fontWeight: "800", color: colors.textPrimary, marginTop: spacing.md, marginBottom: spacing.md },
-  doneCard: { borderColor: "#1d8343" },
-  leadTag: { alignSelf: "flex-start", fontSize: 14, fontWeight: "800", color: "#1565c0", backgroundColor: "#e3f2fd", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
-  loading: { marginTop: spacing.xxl },
-  empty: { alignItems: "center", gap: spacing.lg, paddingVertical: spacing.xxxl },
-  emptyText: { fontSize: 22, fontWeight: "700", color: colors.textPrimary, textAlign: "center" },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: colors.inputBorder,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    gap: spacing.md,
-  },
-  cardTop: { flexDirection: "row", gap: spacing.md, alignItems: "center" },
+  top: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  kindIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.navyTint, alignItems: "center", justifyContent: "center" },
   who: { flex: 1 },
-  title: { fontSize: 22, fontWeight: "800", color: colors.textPrimary },
-  detail: { fontSize: 16, color: colors.textSecondary, marginTop: 2 },
-  contactRow: { flexDirection: "row", gap: spacing.md },
-  contact: { flex: 1, minHeight: 64, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  call: { backgroundColor: "#1d8343" },
-  map: { backgroundColor: "#1565c0" },
-  contactText: { fontSize: 20, fontWeight: "800", color: colors.textOnBrand },
-  steps: { flexDirection: "row", gap: spacing.sm },
+  title: { ...typography.heading },
+  detail: { ...typography.small, marginTop: 2 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
+  contactRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
+  flex: { flex: 1 },
+  steps: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
   step: {
     flex: 1,
-    minHeight: 104,
-    borderWidth: 3,
-    borderRadius: 16,
+    minHeight: layout.minTap,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
-    padding: 4,
-    gap: 4,
-    backgroundColor: colors.card,
+    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: spacing.xs,
   },
-  stepText: { fontSize: 15, fontWeight: "800", textAlign: "center" },
-  reached: { position: "absolute", top: 4, right: 4 },
-  pressed: { opacity: 0.8 },
+  stepNext: { backgroundColor: colors.action, borderColor: colors.action },
+  stepReached: { backgroundColor: colors.page, borderColor: colors.cardBorder },
+  stepText: { ...typography.small, color: colors.brandNavy, fontWeight: "600", flexShrink: 1 },
+  stepTextNext: { color: colors.textOnBrand },
+  stepTextReached: { color: colors.textSecondary },
+  rowAction: { ...typography.small, color: colors.brandNavy, fontWeight: "600" },
+  pressed: { opacity: 0.85 },
   dim: { opacity: 0.5 },
 });
 

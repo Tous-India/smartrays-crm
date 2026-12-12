@@ -116,7 +116,8 @@ function TeamScreen({ navigation, route }) {
 
   return (
     <Screen onRefresh={refetchAll} refreshing={refreshing} testID="team-screen">
-      <ScreenHeader title={t("Team")} subtitle={t("Your direct reports")} />
+      {/* Opened from the Work tab (withBack) it sits above Work and has a back arrow; as a tab it has none. */}
+      <ScreenHeader title={t("Team")} subtitle={t("Your direct reports")} onBack={route?.params?.withBack ? () => navigation.goBack() : undefined} />
       {/* 2026-12-11 (app parity B5): attendance, people, leave, payroll — by permission. */}
       {permissions ? <HrLinks permissions={permissions} onOpen={(screen) => navigation.navigate(screen)} /> : null}
 

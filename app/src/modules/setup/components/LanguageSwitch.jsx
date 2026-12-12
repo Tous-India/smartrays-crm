@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { LANGUAGES, chooseLanguage, useLanguage } from "../../../i18n";
-import { colors, spacing } from "../../../theme";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 
 /**
  * हिंदी | English — the small two-way switch for the sign-in screen
@@ -33,12 +33,22 @@ function LanguageSwitch() {
   );
 }
 
+// 2026-12-12 (app redesign v2): a slim segmented pill — white, grey outline, the chosen side navy-tinted.
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignSelf: "center", borderWidth: 2, borderColor: colors.brandNavy, borderRadius: 14, overflow: "hidden", marginBottom: spacing.lg },
-  option: { paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, minHeight: 48, justifyContent: "center" },
-  chosen: { backgroundColor: colors.brandNavy },
-  text: { fontSize: 18, fontWeight: "800", color: colors.brandNavy },
-  textChosen: { color: colors.textOnBrand },
+  row: {
+    flexDirection: "row",
+    alignSelf: "center",
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: radius.full,
+    overflow: "hidden",
+    backgroundColor: colors.card,
+    marginBottom: spacing.lg,
+  },
+  option: { paddingHorizontal: spacing.xl, minHeight: layout.minTap, justifyContent: "center" },
+  chosen: { backgroundColor: colors.navyTint },
+  text: { ...typography.small, fontWeight: "500", color: colors.textSecondary },
+  textChosen: { color: colors.brandNavy, fontWeight: "600" },
 });
 
 export default LanguageSwitch;

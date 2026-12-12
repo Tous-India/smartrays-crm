@@ -1,8 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
-import ListItem from "../../../components/ListItem";
+import ListGroup from "../../../components/ListGroup";
+import ListRow from "../../../components/ListRow";
 import { can, canAny } from "../../../hooks/useMyPermissions";
 import { SCREENS } from "../../../constants/screens.constants";
-import { spacing, typography } from "../../../theme";
 import { markT, t } from "../../../i18n";
 
 const VIEW = ["view_team", "view_all"];
@@ -17,8 +16,7 @@ const VIEW = ["view_team", "view_all"];
 export const HR_LINKS = [
   {
     key: "attendance",
-    icon: "time",
-    tone: "success",
+    icon: "time-outline",
     title: markT("Attendance"),
     subtitle: markT("Who is in today — lates, marks, comp-offs"),
     screen: SCREENS.ATTENDANCE_OFFICE,
@@ -26,8 +24,7 @@ export const HR_LINKS = [
   },
   {
     key: "people",
-    icon: "people",
-    tone: "info",
+    icon: "people-outline",
     title: markT("People"),
     subtitle: markT("Each person's details"),
     screen: SCREENS.USERS,
@@ -35,8 +32,7 @@ export const HR_LINKS = [
   },
   {
     key: "leave",
-    icon: "calendar",
-    tone: "accent",
+    icon: "calendar-outline",
     title: markT("Leave requests"),
     subtitle: markT("Approve or decline"),
     screen: SCREENS.LEAVE_APPROVALS,
@@ -44,8 +40,7 @@ export const HR_LINKS = [
   },
   {
     key: "payroll",
-    icon: "cash",
-    tone: "orange",
+    icon: "cash-outline",
     title: markT("Payroll"),
     subtitle: markT("Each month's pay"),
     screen: SCREENS.PAYROLL_OFFICE,
@@ -62,18 +57,12 @@ function HrLinks({ permissions, onOpen }) {
   if (links.length === 0) return null;
 
   return (
-    <View style={styles.wrap} testID="hr-links">
-      <Text style={[typography.label, styles.heading]}>{t("Team & HR")}</Text>
+    <ListGroup title={t("Team & HR")} testID="hr-links">
       {links.map((link) => (
-        <ListItem key={link.key} icon={link.icon} tone={link.tone} title={t(link.title)} subtitle={t(link.subtitle)} onPress={() => onOpen(link.screen)} testID={`hr-link-${link.key}`} />
+        <ListRow key={link.key} icon={link.icon} title={t(link.title)} subtitle={t(link.subtitle)} onPress={() => onOpen(link.screen)} testID={`hr-link-${link.key}`} />
       ))}
-    </View>
+    </ListGroup>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { marginBottom: spacing.lg },
-  heading: { marginBottom: spacing.sm },
-});
 
 export default HrLinks;

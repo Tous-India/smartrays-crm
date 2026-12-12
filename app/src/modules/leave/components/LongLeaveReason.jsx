@@ -1,21 +1,24 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import AlertCard from "../../../components/AlertCard";
 import TextField from "../../../components/TextField";
 import { MAX_DAYS_WITHOUT_REASON } from "../leave.utils";
-import { radius, spacing, typography } from "../../../theme";
-import { TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 /**
  * More than 5 days at one time (Part 2, 2026-12-11): the note that the admin
  * must approve, and the written reason (at least 10 letters, checked by the
  * caller and again by the server). Used by both leave screens.
+ * Restyled 2026-12-12 (app redesign v2): the note is an amber AlertCard, the
+ * reason a normal field under it.
  */
 function LongLeaveReason({ value, onChangeText, error, editable = true, testID = "apply-leave-long" }) {
   return (
-    <View style={styles.box} testID={testID}>
-      <Text style={[typography.small, styles.note]}>
-        {t("This is more than {max} days. Write why you need such a long leave — the admin must approve it.", { max: MAX_DAYS_WITHOUT_REASON })}
-      </Text>
+    <View testID={testID}>
+      <AlertCard
+        tone="warning"
+        icon="alert-circle-outline"
+        text={t("This is more than {max} days. Write why you need such a long leave — the admin must approve it.", { max: MAX_DAYS_WITHOUT_REASON })}
+      />
       <TextField
         label={t("Why such a long leave")}
         value={value}
@@ -33,15 +36,6 @@ function LongLeaveReason({ value, onChangeText, error, editable = true, testID =
 }
 
 const styles = StyleSheet.create({
-  box: {
-    backgroundColor: TONES.warning.bg,
-    borderColor: TONES.warning.border,
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  note: { color: TONES.warning.fg, marginBottom: spacing.sm },
   input: { minHeight: 88, textAlignVertical: "top" },
 });
 

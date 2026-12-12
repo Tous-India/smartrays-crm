@@ -2,14 +2,14 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react-nati
 import { NavigationContainer } from "@react-navigation/native";
 import MainTabs from "./MainTabs";
 import { FieldTabs } from "./EmployeeNavigator";
-import { fieldTabKeys, hubItems, managerTabKeys } from "./tabs.config";
+import { MAX_TABS, TAB_KEYS, fieldTabKeys, fieldWorkExtras, hubItems, managerTabKeys } from "./tabs.config";
 import { permissionsFor } from "../hooks/useMyPermissions";
 import { listNotifications } from "../modules/notifications/api/notificationApi";
 import { useUnreadStore } from "../modules/notifications/unreadStore";
 import useSessionStore from "../store/sessionStore";
 
 /**
- * Bottom tabs per role (2026-12-11, redesign B1). The screens themselves are
+ * Bottom tabs (2026-12-12, app redesign v2: Home · Work · Leave · Messages · Me for every role). The screens themselves are
  * replaced by stubs — this is about which tabs show, the logo header and
  * the bell's count on every tab.
  */
@@ -42,6 +42,7 @@ jest.mock("../modules/field/screens/FieldLeaveScreen", () => mockStub("field-lea
 jest.mock("../modules/field/screens/FieldMeScreen", () => mockStub("field-me"));
 jest.mock("../modules/field/screens/MyWorkScreen", () => mockStub("my-work"));
 jest.mock("../modules/sales/screens/LeadsScreen", () => mockStub("leads"));
+jest.mock("../modules/notifications/screens/NotificationsScreen", () => mockStub("messages"));
 
 const ADMIN = permissionsFor({ role: "admin" });
 // A default manager: leads and customers, the team's locations, the team's
@@ -68,35 +69,31 @@ async function renderTabs(element) {
 }
 
 describe("which tabs each role gets", () => {
-  test("admin: Home · Sales · Service · Money · Team; Me is behind the header's person button", () => {
-    expect(managerTabKeys(ADMIN)).toEqual(["home", "sales", "service", "money", "team"]);
+  // 2026-12-12 (app redesign v2, owner's spec): the same five for everyone.
+  test("every role: Home · Work · Leave · Messages · Me", () => {
+    expect(TAB_KEYS).toEqual(["home", "work", "leave", "messages", "me"]);
+    expect(TAB_KEYS.length).toBeLessThanOrEqual(MAX_TABS);
+    expect(managerTabKeys(ADMIN)).toEqual(TAB_KEYS);
+    expect(managerTabKeys(null)).toEqual(TAB_KEYS);
+    ["employee", "sales_associate", "accountant"].forEach((role) => expect(fieldTabKeys(role, {})).toEqual(TAB_KEYS));
   });
 
-  test("a default manager's Money tab holds only the team's expense claims", () => {
-    expect(managerTabKeys(MANAGER)).toEqual(["home", "sales", "service", "money", "team"]);
-    expect(hubItems("money", MANAGER).map((item) => item.key)).toEqual(["expenses"]);
+  test("the office Work tab lists every work screen the person may open, the team included", () => {
+    expect(hubItems("work", ADMIN).map((item) => item.key)).toEqual(["services", "complaints", "amc", "visits", "leads", "customers", "payments", "expenses", "money", "projects", "payroll", "team", "attendance", "leave", "reports"]);
+    expect(hubItems("work", MANAGER_NO_MONEY).map((item) => item.key)).toEqual(["services", "leads", "customers", "team", "reports"]);
   });
 
-  test("a manager with no money grants has no Money tab, so Me gets the fifth place", () => {
-    expect(managerTabKeys(MANAGER_NO_MONEY)).toEqual(["home", "sales", "service", "team", "me"]);
-  });
-
-  test("until the permissions arrive, only the tabs everyone has", () => {
-    expect(managerTabKeys(null)).toEqual(["home", "service", "team", "me"]);
-  });
-
-  test("field: employee Home · Leave · Me; sales associate Home · Leads · My Work · Me; accountant Home · Money · Me", () => {
-    expect(fieldTabKeys("employee", {})).toEqual(["home", "leave", "me"]);
-    expect(fieldTabKeys("sales_associate", { leads: { view: true } })).toEqual(["home", "leads", "work", "me"]);
-    expect(fieldTabKeys("sales_associate", {})).toEqual(["home", "work", "me"]);
-    expect(fieldTabKeys("accountant", { payments: { view: true } })).toEqual(["home", "money", "me"]);
-    expect(fieldTabKeys("accountant", {})).toEqual(["home", "me"]);
+  test("field Work's extra rows: a sales associate's leads, an accountant's money", () => {
+    expect(fieldWorkExtras("employee", ADMIN)).toEqual([]);
+    expect(fieldWorkExtras("sales_associate", { leads: { view: true } }).map((item) => item.key)).toEqual(["leads"]);
+    expect(fieldWorkExtras("sales_associate", {})).toEqual([]);
+    expect(fieldWorkExtras("accountant", { payments: { view: true }, expenses: { view_all: true } }).map((item) => item.key)).toEqual(["payments", "expenses", "money"]);
   });
 
   test("the hub lists follow permissions — payroll only for whoever runs it", () => {
     expect(hubItems("money", ADMIN).map((item) => item.key)).toEqual(["payments", "expenses", "money", "projects", "payroll"]);
-    // 2026-12-11 (app parity B4): payroll is registered in the field app too (the accountant).
     expect(hubItems("fieldMoney", ADMIN).map((item) => item.key)).toEqual(["payments", "expenses", "money", "projects", "payroll"]);
+    expect(hubItems("money", MANAGER).map((item) => item.key)).toEqual(["expenses"]);
     expect(hubItems("sales", MANAGER).map((item) => item.key)).toEqual(["leads", "customers"]);
   });
 });
@@ -126,58 +123,39 @@ describe("the tab bar waits for the permissions", () => {
   });
 });
 
+const FIVE = ["tab-home", "tab-work", "tab-leave", "tab-messages", "tab-me"];
+
 describe("the tab bar on screen", () => {
-  test("admin: five tabs, no Me tab, the logo header with the bell's unread count and a person button", async () => {
+  test("admin: the five tabs, the logo header with the bell's unread count; the bell opens Messages", async () => {
     mockPermissions = ADMIN;
     const screen = await renderTabs(<MainTabs />);
 
-    ["tab-home", "tab-sales", "tab-services", "tab-money", "tab-team"].forEach((id) => expect(screen.getByTestId(id)).toBeTruthy());
-    expect(screen.queryByTestId("tab-me")).toBeNull();
-    expect(screen.queryByTestId("tab-leave")).toBeNull();
+    FIVE.forEach((id) => expect(screen.getByTestId(id)).toBeTruthy());
+    ["tab-sales", "tab-services", "tab-money", "tab-team"].forEach((id) => expect(screen.queryByTestId(id)).toBeNull());
     expect(screen.getByTestId("app-header")).toBeTruthy();
-    expect(screen.getByTestId("app-header-me")).toBeTruthy();
+    expect(screen.queryByTestId("app-header-me")).toBeNull();
     expect(screen.getByTestId("notification-bell-count").props.children).toBe("2");
     expect(screen.getByText("office-home")).toBeTruthy();
 
-    // The person button opens Me (a tab that is registered but not drawn).
-    await fireEvent.press(screen.getByTestId("app-header-me"));
-    await waitFor(() => expect(screen.getByText("me")).toBeTruthy());
+    await fireEvent.press(screen.getByTestId("notification-bell"));
+    await waitFor(() => expect(screen.getByText("messages")).toBeTruthy());
   }, 20000);
 
-  test("manager without money: Me is a tab, no Money tab, no person button", async () => {
+  test("office Work opens on its list of work screens", async () => {
     mockPermissions = MANAGER_NO_MONEY;
     const screen = await renderTabs(<MainTabs />);
 
-    expect(screen.getByTestId("tab-me")).toBeTruthy();
-    expect(screen.queryByTestId("tab-money")).toBeNull();
-    expect(screen.queryByTestId("app-header-me")).toBeNull();
+    await fireEvent.press(screen.getByTestId("tab-work"));
+    await waitFor(() => expect(screen.getByText("hub")).toBeTruthy());
   }, 20000);
 
-  test("employee: Home · Leave · Me, the tap-only Home first, the bell on top", async () => {
-    mockPermissions = {};
-    useSessionStore.setState({ user: { _id: "e1", role: "employee" } });
+  test.each([["employee"], ["sales_associate"], ["accountant"]])("%s: the same five tabs, Home first", async (role) => {
+    mockPermissions = { leads: { view: true }, payments: { view: true } };
+    useSessionStore.setState({ user: { _id: "f1", role } });
     const screen = await renderTabs(<FieldTabs />);
 
-    ["tab-home", "tab-leave", "tab-me"].forEach((id) => expect(screen.getByTestId(id)).toBeTruthy());
-    expect(screen.queryByTestId("tab-leads")).toBeNull();
+    FIVE.forEach((id) => expect(screen.getByTestId(id)).toBeTruthy());
+    ["tab-leads", "tab-money"].forEach((id) => expect(screen.queryByTestId(id)).toBeNull());
     expect(screen.getByText("field-home")).toBeTruthy();
-  }, 20000);
-
-  test("sales associate: Home · Leads · My Work · Me", async () => {
-    mockPermissions = { leads: { view: true } };
-    useSessionStore.setState({ user: { _id: "s1", role: "sales_associate" } });
-    const screen = await renderTabs(<FieldTabs />);
-
-    ["tab-home", "tab-leads", "tab-work", "tab-me"].forEach((id) => expect(screen.getByTestId(id)).toBeTruthy());
-    expect(screen.queryByTestId("tab-leave")).toBeNull();
-  }, 20000);
-
-  test("accountant: Home · Money · Me", async () => {
-    mockPermissions = { payments: { view: true }, expenses: { view_all: true } };
-    useSessionStore.setState({ user: { _id: "c1", role: "accountant" } });
-    const screen = await renderTabs(<FieldTabs />);
-
-    ["tab-home", "tab-money", "tab-me"].forEach((id) => expect(screen.getByTestId(id)).toBeTruthy());
-    expect(screen.queryByTestId("tab-leave")).toBeNull();
   }, 20000);
 });

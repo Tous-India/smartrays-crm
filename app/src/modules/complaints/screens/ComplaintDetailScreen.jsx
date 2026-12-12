@@ -4,6 +4,8 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
+import Button from "../../../components/Button";
+import SectionTitle from "../../../components/SectionTitle";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import PrimaryButton from "../../../components/PrimaryButton";
@@ -19,7 +21,8 @@ import { CALLBACK_LABEL, PRIORITY, STATUS_TONE, complaintSourceLabel, isResolved
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { formatDate } from "../../../utils/date.utils";
-import { colors, spacing, typography } from "../../../theme";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 
@@ -119,7 +122,7 @@ function ComplaintDetailScreen({ navigation, route }) {
         <>
           <Card>
             <View style={styles.header}>
-              <Text style={[typography.body, styles.customer]}>{record.contactName || t("Customer")}</Text>
+              <Text style={[typography.heading, styles.customer]}>{record.contactName || t("Customer")}</Text>
               <StatusPill label={statusLabel(record.status)} tone={STATUS_TONE[record.status]} testID="complaint-status" />
             </View>
             <Text style={[typography.small, styles.line, record.matchedCustomer ? styles.matched : null]} testID="complaint-match">
@@ -137,10 +140,11 @@ function ComplaintDetailScreen({ navigation, route }) {
             ) : null}
             {record.canAssign && !record.matchedCustomer
               ? (record.suggestedCustomers || []).map((suggestion) => (
-                  <PrimaryButton
+                  <Button
                     key={suggestion._id}
                     title={t("Did you mean {name}? Link", { name: suggestion.companyName })}
-                    icon="link"
+                    icon="link-outline"
+                    variant="secondary"
                     onPress={() => act(`link-${suggestion._id}`, () => linkComplaintCustomer(ticketId, suggestion._id))}
                     loading={busy === `link-${suggestion._id}`}
                     disabled={!isOnline || busy !== null}
@@ -150,9 +154,10 @@ function ComplaintDetailScreen({ navigation, route }) {
                 ))
               : null}
             {record.canSaveContact && record.matchedCustomer ? (
-              <PrimaryButton
+              <Button
                 title={t("Save {phone} as a contact for {name}", { phone: record.contactPhone, name: record.matchedCustomer.companyName })}
-                icon="person-add"
+                icon="person-add-outline"
+                variant="secondary"
                 onPress={() => act("save-contact", () => saveComplaintContact(ticketId))}
                 loading={busy === "save-contact"}
                 disabled={!isOnline || busy !== null}
@@ -175,14 +180,14 @@ function ComplaintDetailScreen({ navigation, route }) {
                 style={styles.call}
                 testID="complaint-call"
               >
-                <Ionicons name="call" size={22} color={colors.textOnBrand} />
+                <Ionicons name="call-outline" size={20} color={colors.textOnBrand} />
                 <Text style={styles.callText} numberOfLines={1}>
                   {t("Call {phone}", { phone: record.contactPhone })}
                 </Text>
               </Pressable>
             ) : null}
             <Pressable onPress={() => Linking.openURL(mapsUrl(record))} accessibilityRole="button" style={styles.maps} testID="complaint-maps">
-              <Ionicons name="navigate" size={20} color={colors.brandNavy} />
+              <Ionicons name="navigate-outline" size={20} color={colors.brandNavy} />
               <Text style={styles.mapsText}>{t("Open in Google Maps")}</Text>
             </Pressable>
           </Card>
@@ -210,12 +215,12 @@ function ComplaintDetailScreen({ navigation, route }) {
 
           <Card>
             <View style={styles.header}>
-              <Text style={typography.label}>{t("Assignment")}</Text>
+              <Text style={typography.heading}>{t("Assignment")}</Text>
               {priority ? <StatusPill label={t(priority.label)} tone={priority.tone} /> : null}
             </View>
             {record.assignedTo ? (
               <>
-                <Text style={[typography.body, styles.line, styles.bold]}>
+                <Text style={[typography.bodyStrong, styles.line]}>
                   {record.assignedTo.name}
                   {record.visitDate ? ` · ${t("visit {date}", { date: formatDate(record.visitDate) })}` : ""}
                 </Text>
@@ -225,9 +230,10 @@ function ComplaintDetailScreen({ navigation, route }) {
               <Text style={[typography.body, styles.line, styles.danger]}>{t("Not assigned yet")}</Text>
             )}
             {record.canAssign ? (
-              <PrimaryButton
+              <Button
                 title={record.assignedTo ? t("Reassign") : t("Assign")}
-                icon="person-add"
+                icon="person-add-outline"
+                variant={record.assignedTo ? "secondary" : "primary"}
                 onPress={() => navigation.navigate(SCREENS.ASSIGN_COMPLAINT, { ticketId })}
                 disabled={!isOnline}
                 style={styles.button}
@@ -240,7 +246,7 @@ function ComplaintDetailScreen({ navigation, route }) {
 
           {canWork ? (
             <Card>
-              <Text style={typography.label}>{t("Update")}</Text>
+              <Text style={typography.heading}>{t("Update")}</Text>
               <TextField label={t("Note (optional)")} value={note} onChangeText={setNote} maxLength={1000} containerStyle={styles.button} testID="complaint-note" />
               {nextSteps(record).map((step) => (
                 <PrimaryButton
@@ -258,7 +264,7 @@ function ComplaintDetailScreen({ navigation, route }) {
                 onPress={() => navigation.navigate(SCREENS.COMPLAINT_PHOTO, { ticketId })}
                 disabled={!isOnline}
                 accessibilityRole="button"
-                style={[styles.secondary, !isOnline && styles.disabled]}
+                style={({ pressed }) => [styles.secondary, pressed && styles.pressed, !isOnline && styles.disabled]}
                 testID="complaint-photo"
               >
                 <Ionicons name="camera-outline" size={20} color={colors.brandNavy} />
@@ -305,7 +311,7 @@ function ComplaintDetailScreen({ navigation, route }) {
 
           {record.staffPhotos.length > 0 ? (
             <Card>
-              <Text style={typography.label}>{t("Photos from the site")}</Text>
+              <Text style={typography.heading}>{t("Photos from the site")}</Text>
               <View style={styles.photos}>
                 {record.staffPhotos.map((photo, index) => (
                   <Pressable key={photo.url} onPress={() => Linking.openURL(photo.url)} accessibilityLabel={t("Open site photo {number}", { number: index + 1 })}>
@@ -316,17 +322,21 @@ function ComplaintDetailScreen({ navigation, route }) {
             </Card>
           ) : null}
 
-          <Text style={[typography.label, styles.section]}>{t("History")}</Text>
-          {/* A key per entry, not the index: with index keys, a refetch that
-              added entries drew one row's text over another on Android. */}
-          {record.history.map((entry, index) => (
-            <View key={`${entry.createdAt}-${entry.type}-${index}`} style={styles.history}>
-              <Text style={typography.body}>{historyText(entry)}</Text>
-              <Text style={typography.small}>
-                {entry.by} · {timeAgo(entry.createdAt)}
-              </Text>
-            </View>
-          ))}
+          <SectionTitle title={t("History")} style={styles.section} />
+          {record.history.length ? (
+            <Card>
+              {/* A key per entry, not the index: with index keys, a refetch that
+                  added entries drew one row's text over another on Android. */}
+              {record.history.map((entry, index) => (
+                <View key={`${entry.createdAt}-${entry.type}-${index}`} style={[styles.history, index > 0 && styles.historyDivider]}>
+                  <Text style={typography.body}>{historyText(entry)}</Text>
+                  <Text style={typography.small}>
+                    {entry.by} · {timeAgo(entry.createdAt)}
+                  </Text>
+                </View>
+              ))}
+            </Card>
+          ) : null}
         </>
       ) : null}
     </Screen>
@@ -335,43 +345,46 @@ function ComplaintDetailScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
-  customer: { flex: 1, fontWeight: "600" },
+  customer: { flex: 1 },
   line: { marginTop: spacing.sm },
   bold: { fontWeight: "600" },
-  matched: { color: colors.brandGreen, fontWeight: "600" },
+  matched: { color: TONES.success.fg, fontWeight: "600" },
   danger: { color: colors.danger, fontWeight: "600" },
   call: {
     marginTop: spacing.md,
-    minHeight: 52,
-    borderRadius: 10,
-    backgroundColor: colors.brandNavy,
+    minHeight: layout.button,
+    borderRadius: radius.md,
+    backgroundColor: colors.action,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
-  callText: { color: colors.textOnBrand, fontSize: 16, fontWeight: "600", flexShrink: 1 },
-  maps: { marginTop: spacing.sm, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  mapsText: { color: colors.brandNavy, fontSize: 16, fontWeight: "600" },
+  callText: { ...typography.button, color: colors.textOnBrand, flexShrink: 1 },
+  maps: { marginTop: spacing.sm, minHeight: layout.minTap, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  mapsText: { ...typography.button, color: colors.brandNavy },
   secondary: {
     marginTop: spacing.md,
-    minHeight: 52,
-    borderRadius: 10,
+    minHeight: layout.button,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.brandNavy,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
   },
+  pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
   sendBackLink: { marginTop: spacing.lg, alignSelf: "center" },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.md },
-  photo: { width: 96, height: 96, borderRadius: 8, backgroundColor: colors.brandPanelAlt },
+  photo: { width: 96, height: 96, borderRadius: radius.md, backgroundColor: colors.pressed },
   button: { marginTop: spacing.md },
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
-  history: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  section: { marginTop: spacing.md },
+  history: { paddingVertical: spacing.sm },
+  historyDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder },
 });
 
 export default ComplaintDetailScreen;

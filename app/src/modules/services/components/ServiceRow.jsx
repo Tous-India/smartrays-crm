@@ -3,12 +3,12 @@ import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import { isDueToday, isOverdue, subtaskProgress } from "../services.utils";
 import { formatShortDate } from "../../../utils/date.utils";
-import { colors, spacing, typography } from "../../../theme";
+import { spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 /**
- * One service in a list: the title, its due date said plainly (OVERDUE in
- * red, "Due today", or the date), who assigned it, and the subtask count.
+ * One service in a list: the title, its due date said plainly (an Overdue
+ * chip, "Due today", or the date), who assigned it, and the subtask count.
  * The whole card opens the detail.
  */
 function ServiceRow({ service, assignedByName, onPress }) {
@@ -19,7 +19,7 @@ function ServiceRow({ service, assignedByName, onPress }) {
   return (
     <Card onPress={onPress} testID={`service-row-${service._id}`}>
       <View style={styles.headerRow}>
-        <Text style={[typography.body, styles.title]} numberOfLines={2}>
+        <Text style={[typography.bodyStrong, styles.title]} numberOfLines={2}>
           {service.title}
         </Text>
         {overdue ? <StatusPill label={t("Overdue")} tone="danger" testID={`service-overdue-${service._id}`} /> : null}
@@ -37,7 +37,7 @@ function ServiceRow({ service, assignedByName, onPress }) {
 
 const styles = StyleSheet.create({
   headerRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.sm },
-  title: { flex: 1, fontWeight: "600", color: colors.textPrimary },
+  title: { flex: 1 },
   meta: { marginTop: spacing.xs },
 });
 

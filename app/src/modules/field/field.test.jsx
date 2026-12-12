@@ -59,17 +59,22 @@ afterEach(async () => {
   hideFeedback();
 });
 
-test("Home: four tiles; Check In turns into a red Check Out once checked in", async () => {
+// 2026-12-12 (app redesign v2, owner's spec): no tiles — the shift card's one navy button.
+test("Home: the shift card's Check in turns into Check out once checked in; stats, quick actions, today", async () => {
   const screen = await render(<FieldHomeScreen navigation={navigation} />);
-  await waitFor(() => expect(screen.getByTestId("tile-check-in")).toBeTruthy());
-  ["tile-my-work", "tile-leave", "tile-me"].forEach((id) => expect(screen.getByTestId(id)).toBeTruthy());
-  expect(screen.getByTestId("strip-not-checked-in")).toBeTruthy();
+  await waitFor(() => expect(screen.getByTestId("shift-check-in")).toBeTruthy());
+  expect(screen.getByTestId("shift-card-not-checked-in")).toBeTruthy();
+  ["tile-my-work", "tile-leave", "stat-open-work", "stat-leave-balance", "stat-messages"].forEach((id) => expect(screen.getByTestId(id)).toBeTruthy());
+  await waitFor(() => expect(screen.getByTestId("stat-messages-value").props.children).toBe("1"));
+  expect(screen.getByTestId("stat-leave-balance-value").props.children).toBe("1");
+  await fireEvent.press(screen.getByTestId("stat-messages"));
+  expect(navigation.navigate).toHaveBeenCalledWith("FieldMessagesTab", undefined);
 
   getMyAttendance.mockReturnValue(ok([{ _id: "a1", date: new Date().toISOString(), checkIn: { time: new Date(Date.now() - 3 * 3600e3).toISOString() } }]));
   const again = await render(<FieldHomeScreen navigation={navigation} />);
-  await waitFor(() => expect(again.getByTestId("tile-check-out")).toBeTruthy());
-  expect(again.getByTestId("strip-checked-in")).toBeTruthy();
-  expect(again.getByText("3 h 0 min")).toBeTruthy();
+  await waitFor(() => expect(again.getByTestId("shift-check-out")).toBeTruthy());
+  expect(again.getByTestId("shift-card-checked-in")).toBeTruthy();
+  expect([].concat(again.getByTestId("shift-checked-in-line").props.children).join("")).toMatch(/· 3 h 00 m$/);
 });
 
 test("My Work: a complaint moves forward with picture buttons; Done opens the camera", async () => {
@@ -355,24 +360,24 @@ describe("Field leave — type, short leave, comp-off, long leave", () => {
 test("as a tab, My Work and Leave have no back arrow; from a tile they do", async () => {
   listMyLeaves.mockReturnValue(ok([]));
   const work = await render(<MyWorkScreen navigation={navigation} route={{ params: { asTab: true } }} />);
-  await waitFor(() => expect(work.getByText("My Work")).toBeTruthy());
-  expect(work.queryByTestId("field-back")).toBeNull();
+  await waitFor(() => expect(work.getByTestId("my-work-screen")).toBeTruthy());
+  expect(work.queryByTestId("screen-back")).toBeNull();
 
   const leave = await render(<FieldLeaveScreen navigation={navigation} route={{ params: { asTab: true } }} />);
-  expect(leave.queryByTestId("field-back")).toBeNull();
+  expect(leave.queryByTestId("screen-back")).toBeNull();
 
   const fromTile = await render(<FieldLeaveScreen navigation={navigation} />);
-  await fireEvent.press(fromTile.getByTestId("field-back"));
+  await fireEvent.press(fromTile.getByTestId("screen-back"));
   expect(navigation.goBack).toHaveBeenCalled();
 });
 
-test("Home: a sales associate sees the new-leads KPI tile over the four tiles; it opens Leads", async () => {
+test("Home: a sales associate's quick actions start with their leads; the tile opens Leads", async () => {
   useSessionStore.setState({ user: { _id: "s1", name: "Asha", role: "sales_associate" } });
   apiClient.get.mockImplementation((path) => (String(path).includes("permissions") ? ok({ role: "sales_associate", permissions: { leads: { view: true } } }) : ok([])));
   const screen = await render(<FieldHomeScreen navigation={navigation} />);
 
-  await waitFor(() => expect(screen.getByTestId("kpi-new-leads-value").props.children).toBe("0"));
-  expect(screen.getByTestId("tile-check-in")).toBeTruthy();
-  await fireEvent.press(screen.getByTestId("kpi-new-leads"));
-  expect(navigation.navigate).toHaveBeenCalledWith("Leads");
+  await waitFor(() => expect(screen.getByTestId("home-shortcut-leads")).toBeTruthy());
+  expect(screen.getByTestId("shift-check-in")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("home-shortcut-leads"));
+  expect(navigation.navigate).toHaveBeenCalledWith("Leads", undefined);
 });

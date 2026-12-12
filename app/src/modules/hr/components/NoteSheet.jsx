@@ -6,7 +6,7 @@ import TextField from "../../../components/TextField";
 import Button from "../../../components/Button";
 import ErrorBanner from "../../../components/ErrorBanner";
 import { messageFromError } from "../../../utils/apiError.utils";
-import { colors, spacing, typography } from "../../../theme";
+import { spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 /**
@@ -62,7 +62,7 @@ function NoteSheet({ visible, title, hint, options, initialChoice, noteLabel, sa
         </View>
       ) : null}
       <TextField label={noteLabel} value={note} onChangeText={setNote} multiline maxLength={500} testID={`${testID}-note`} />
-      {hint ? <Text style={[typography.small, styles.hint]}>{hint}</Text> : null}
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
       <ErrorBanner message={problem} testID={`${testID}-error`} />
     </BottomSheet>
   );
@@ -70,7 +70,7 @@ function NoteSheet({ visible, title, hint, options, initialChoice, noteLabel, sa
 
 const styles = StyleSheet.create({
   block: { marginBottom: spacing.md },
-  hint: { color: colors.textSecondary, marginBottom: spacing.md },
+  hint: { ...typography.small, marginBottom: spacing.md },
 });
 
 export default NoteSheet;

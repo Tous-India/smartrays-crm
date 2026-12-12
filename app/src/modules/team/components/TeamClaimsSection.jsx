@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import ListState from "../../../components/ListState";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
 import TextField from "../../../components/TextField";
-import LinkText from "../../../components/LinkText";
 import ErrorBanner from "../../../components/ErrorBanner";
 import ExpenseCard from "../../expenses/components/ExpenseCard";
 import ConfirmSheet from "../../../components/ConfirmSheet";
@@ -11,7 +10,7 @@ import { markExpensePaidBack } from "../../money/api/moneyApi";
 import { categoryName, formatAmount } from "../../expenses/expenses.utils";
 import { approveExpense, rejectExpense } from "../../expenses/api/expenseApi";
 import { messageFromError } from "../../../utils/apiError.utils";
-import { colors, spacing, typography } from "../../../theme";
+import { spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 
@@ -72,23 +71,29 @@ function TeamClaimsSection({ claims, canApprove = false, canRecord = false, isOn
             {error?.id === expense._id ? <ErrorBanner message={error.message} /> : null}
             {pending && canApprove && (!canDecide || canDecide(expense)) && rejecting !== expense._id ? (
               <View style={styles.actions}>
-                <PrimaryButton
+                <Button
                   title={t("Approve")}
-                  icon="checkmark-circle"
+                  icon="checkmark-circle-outline"
                   onPress={() => setAsking({ kind: "approve", expense })}
                   loading={busy === `approve-${expense._id}`}
                   disabled={!isOnline || Boolean(busy)}
                   style={styles.approve}
                   testID={`team-claim-${expense._id}-approve`}
                 />
-                <LinkText title={t("Reject")} onPress={() => setRejecting(expense._id)} testID={`team-claim-${expense._id}-reject`} />
+                <Button
+                  title={t("Reject")}
+                  variant="secondary"
+                  onPress={() => setRejecting(expense._id)}
+                  style={styles.approve}
+                  testID={`team-claim-${expense._id}-reject`}
+                />
               </View>
             ) : null}
             {canRecord && expense.kind === "claim" && expense.status === "approved" && !expense.paidBackAt ? (
               <View style={styles.actions}>
-                <PrimaryButton
+                <Button
                   title={t("Mark paid back")}
-                  icon="cash"
+                  icon="cash-outline"
                   onPress={() => setAsking({ kind: "paidBack", expense })}
                   loading={busy === `paid-${expense._id}`}
                   disabled={!isOnline || Boolean(busy)}
@@ -99,23 +104,24 @@ function TeamClaimsSection({ claims, canApprove = false, canRecord = false, isOn
             ) : null}
             {rejecting === expense._id ? (
               <View style={styles.reject}>
-                <Text style={typography.small}>
+                <Text style={styles.rejectHint}>
                   {expense.employeeId?.name
                     ? t("Say why, so {name} knows what to fix.", { name: expense.employeeId.name })
                     : t("Say why, so they know what to fix.")}
                 </Text>
                 <TextField value={reason} onChangeText={setReason} placeholder={t("e.g. The receipt is not readable")} testID={`team-claim-${expense._id}-reason`} />
                 <View style={styles.actions}>
-                  <PrimaryButton
+                  <Button
                     title={t("Reject claim")}
-                    icon="close-circle"
+                    icon="close-circle-outline"
+                    variant="danger"
                     onPress={() => decide(`reject-${expense._id}`, expense._id, () => rejectExpense(expense._id, reason.trim()), t("Rejected"))}
                     loading={busy === `reject-${expense._id}`}
                     disabled={!isOnline || !reason.trim() || Boolean(busy)}
-                    style={[styles.approve, styles.rejectButton]}
+                    style={styles.approve}
                     testID={`team-claim-${expense._id}-reject-confirm`}
                   />
-                  <LinkText title={t("Cancel")} onPress={() => setRejecting(null)} />
+                  <Button title={t("Cancel")} variant="secondary" onPress={() => setRejecting(null)} style={styles.approve} />
                 </View>
               </View>
             ) : null}
@@ -153,10 +159,10 @@ function TeamClaimsSection({ claims, canApprove = false, canRecord = false, isOn
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: "row", alignItems: "center", gap: spacing.lg, marginTop: spacing.md },
+  actions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
   approve: { flex: 1 },
   reject: { marginTop: spacing.md },
-  rejectButton: { backgroundColor: colors.danger },
+  rejectHint: { ...typography.small, marginBottom: spacing.sm },
 });
 
 export default TeamClaimsSection;

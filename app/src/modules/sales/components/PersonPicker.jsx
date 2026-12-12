@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     minHeight: layout.button,
   },
   fieldError: { borderColor: colors.danger },
-  value: { flex: 1, fontSize: 16 },
+  value: { flex: 1, fontFamily: "Inter", fontSize: 16 },
   placeholder: { color: colors.disabled },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
   none: { color: colors.textSecondary, paddingVertical: spacing.md },

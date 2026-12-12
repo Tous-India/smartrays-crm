@@ -1,42 +1,55 @@
 /**
- * The web brand, as the auth pages render it (frontend/src/styles/index.css
- * `@theme` and the auth-panel notes in AuthLayout.jsx). Same hex values, so a
- * screen here and the login page there read as one product.
+ * The CRM's colours on the phone (2026-12-12, app redesign v2) — the web's
+ * design tokens (frontend/src/theme/tokens.js), value for value:
+ *
+ *   navy 700  the brand and the ONE action colour (buttons, links, the tab
+ *             you are on, icons)
+ *   canvas    the light grey page behind the white cards
+ *   ink       text and the thin card outlines
+ *
+ * Status colours (green / amber / red / blue) live in tones.js and are used
+ * only for status chips, never to decorate a tile or an icon.
  */
 export const colors = {
   brandNavy: "#163b78",
+  brandNavyDark: "#112f61",
   brandGreen: "#1d8343",
+  // The one colour for actions (= the brand navy, as the web's primary buttons).
+  action: "#163b78",
 
-  // The auth heading's gradient stops — near, mid, far.
+  // Kept for the sign-in screens' brand panel and splash.
   gradientNear: "#163b78",
   gradientMid: "#10607f",
   gradientFar: "#0d6e52",
-
-  // Surfaces: the tinted brand panel, the near-white page, the raised card.
   brandPanel: "#f7f3ec",
-  brandPanelAlt: "#ededed",
-  page: "#fbfbfa",
-  card: "#ffffff",
-  border: "#c8c8c8",
-  inputBorder: "#d9d9d9",
+  brandPanelAlt: "#f1f4f8",
 
-  // Text — Tailwind's slate-900 / slate-600 / slate-500, as the auth pages use.
-  textPrimary: "#0f172a",
-  textLabel: "#475569",
-  textSecondary: "#64748b",
+  // Surfaces: the web's canvas behind cards, the white card, the outlines.
+  page: "#f5f7fa",
+  canvas: "#f5f7fa",
+  card: "#ffffff",
+  border: "#cfd6e0",
+  inputBorder: "#cfd6e0",
+  cardBorder: "#e4e9f0",
+  // A pressed row / cell.
+  pressed: "#f1f4f8",
+
+  // Text — the web's ink 900 / 700 / 500 / 400.
+  textPrimary: "#101828",
+  textLabel: "#344054",
+  textSecondary: "#5b6478",
+  textMuted: "#98a2b3",
   textOnBrand: "#ffffff",
 
-  // AntD's error alert palette.
-  danger: "#dc2626",
-  dangerBg: "#fff2f0",
-  dangerBorder: "#ffccc7",
+  // Errors: the web's danger tone.
+  danger: "#b42318",
+  dangerBg: "#fef3f2",
+  dangerBorder: "#fecdca",
 
-  disabled: "#94a3b8",
-  disabledBg: "#e2e8f0",
+  disabled: "#98a2b3",
+  disabledBg: "#e4e9f0",
 
-  // 2026-12-11 (redesign B1): the CRM's soft navy tint (web tokens navy 50 /
-  // 100) behind icons and the selected tab, and its ink 200 card outline.
+  // Navy 50 / 100: behind icons, the selected chip, avatars.
   navyTint: "#eef3fb",
   navyTintStrong: "#dbe5f5",
-  cardBorder: "#e4e9f0",
 };

@@ -10,8 +10,8 @@ import { getAnalytics } from "../api/officeApi";
 import { LEAD_STATUSES, leadStatusLabel, leadStatusTone } from "../../sales/sales.utils";
 import { monthLabel } from "../../money/money.utils";
 import { formatAmount } from "../../expenses/expenses.utils";
-import { spacing, typography } from "../../../theme";
-import { NAVY, TONES } from "../../../theme/tones";
+import { colors, spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 /**
@@ -43,7 +43,7 @@ function ReportsScreen({ navigation }) {
 
       {seesLeads ? (
         <Card testID="report-pipeline">
-          <Text style={[typography.label, styles.title]}>{t("Leads by stage")}</Text>
+          <Text style={styles.title}>{t("Leads by stage")}</Text>
           <BarList
             rows={LEAD_STATUSES.map((status) => ({ key: status, label: leadStatusLabel(status), value: byStatus.get(status) || 0, color: TONES[leadStatusTone(status)].solid }))}
             testID="report-pipeline-bars"
@@ -53,7 +53,7 @@ function ReportsScreen({ navigation }) {
 
       {seesLeads && conversion.data?.length ? (
         <Card testID="report-conversion">
-          <Text style={[typography.label, styles.title]}>{t("Lead conversion")}</Text>
+          <Text style={styles.title}>{t("Lead conversion")}</Text>
           <BarList
             rows={conversion.data.map((row) => ({
               key: row.month,
@@ -62,28 +62,28 @@ function ReportsScreen({ navigation }) {
               display: `${row.conversionRate}%`,
             }))}
             max={100}
-            color={TONES.success.solid}
+            color={colors.brandNavy}
           />
         </Card>
       ) : null}
 
       {seesAttendance && attendance.data?.length ? (
         <Card testID="report-attendance">
-          <Text style={[typography.label, styles.title]}>{t("Attendance rate")}</Text>
-          <BarList rows={attendance.data.map((row) => ({ key: row.month, label: monthLabel(row.month), value: row.attendanceRate, display: `${row.attendanceRate}%` }))} max={100} color={NAVY[700]} />
+          <Text style={styles.title}>{t("Attendance rate")}</Text>
+          <BarList rows={attendance.data.map((row) => ({ key: row.month, label: monthLabel(row.month), value: row.attendanceRate, display: `${row.attendanceRate}%` }))} max={100} color={colors.brandNavy} />
         </Card>
       ) : null}
 
       {seesPayroll && payroll.data?.length ? (
         <Card testID="report-payroll">
-          <Text style={[typography.label, styles.title]}>{t("Payroll cost")}</Text>
-          <BarList rows={payroll.data.map((row) => ({ key: row.month, label: monthLabel(row.month), value: row.totalCost, display: formatAmount(row.totalCost) }))} color={TONES.accent.solid} />
+          <Text style={styles.title}>{t("Payroll cost")}</Text>
+          <BarList rows={payroll.data.map((row) => ({ key: row.month, label: monthLabel(row.month), value: row.totalCost, display: formatAmount(row.totalCost) }))} color={colors.brandNavy} />
         </Card>
       ) : null}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ title: { marginBottom: spacing.sm } });
+const styles = StyleSheet.create({ title: { ...typography.heading, marginBottom: spacing.sm } });
 
 export default ReportsScreen;

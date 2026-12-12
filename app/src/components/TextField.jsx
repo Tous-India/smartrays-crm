@@ -1,9 +1,10 @@
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, radius, spacing, typography } from "../theme";
+import { colors, layout, radius, spacing, typography } from "../theme";
 
 /**
- * A labelled input in the auth pages' style — uppercase label above, the
- * field, and the error line beneath it when there is one. `error` is shown
+ * A labelled input like the web's forms (2026-12-12, app redesign v2): the
+ * label above (14 medium, sentence case), a 48dp white field with a thin
+ * outline, and the error line beneath it when there is one. `error` is shown
  * verbatim: a backend validation message belongs to the user, not the log.
  * `ref` reaches the TextInput (React 19 passes it as an ordinary prop), so a
  * form can move focus from one field to the next.
@@ -48,20 +49,20 @@ function TextField({ label, error, containerStyle, trailing, ref, style, ...inpu
 
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.lg },
-  label: { ...typography.label, marginBottom: spacing.sm },
+  label: { ...typography.label, marginBottom: 6 },
   input: {
     ...typography.body,
-    fontSize: 16,
+    minHeight: layout.minTap,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.inputBorder,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
   inputWithTrailing: { paddingRight: TRAILING_WIDTH + spacing.xs },
   inputError: { borderColor: colors.danger },
-  inputDisabled: { backgroundColor: colors.page, color: colors.textSecondary },
+  inputDisabled: { backgroundColor: colors.pressed, color: colors.textSecondary },
   trailing: {
     position: "absolute",
     top: 0,

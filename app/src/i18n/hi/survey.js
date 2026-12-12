@@ -91,4 +91,7 @@ export default {
   "Address (optional)": "पता (चाहें तो)",
   "What is the problem?": "क्या समस्या है?",
   "Add complaint": "शिकायत जोड़ें",
+  // 2026-12-12 (app redesign v2): form section and list headings.
+  "Site and connection": "साइट और कनेक्शन",
+  "Photo and notes": "फ़ोटो और नोट्स",
 };

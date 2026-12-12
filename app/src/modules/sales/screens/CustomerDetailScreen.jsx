@@ -6,6 +6,7 @@ import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import ListItem from "../../../components/ListItem";
+import SectionTitle from "../../../components/SectionTitle";
 import Button from "../../../components/Button";
 import OpenInCrmButton from "../../../components/OpenInCrmButton";
 import ContactButtons from "../components/ContactButtons";
@@ -22,7 +23,6 @@ import { formatAmount } from "../../expenses/expenses.utils";
 import { formatDate } from "../../../utils/date.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { colors, spacing, typography } from "../../../theme";
-import { INK, TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 /**
@@ -127,7 +127,7 @@ function CustomerDetailScreen({ route, navigation }) {
 
       {/* 2026-12-11 (app parity B2): send someone to this customer (services.create). */}
       <AssignVisitButton navigation={navigation} params={{ customerId, name: record.companyName }} testID="customer-assign-visit" />
-      <Text style={[typography.label, styles.section]}>{t("Installed system")}</Text>
+      <SectionTitle title={t("Installed system")} style={styles.section} />
       <Card testID="customer-system-card">
         {system.length ? (
           system.map(([label, value, testID]) => (
@@ -145,7 +145,7 @@ function CustomerDetailScreen({ route, navigation }) {
 
       {canSeeAmc ? (
         <>
-          <Text style={[typography.label, styles.section]}>{t("AMC")}</Text>
+          <SectionTitle title={t("AMC")} style={styles.section} />
           <ListState
             isLoading={amc.isLoading}
             error={amc.error}
@@ -161,9 +161,9 @@ function CustomerDetailScreen({ route, navigation }) {
               <ListItem
                 key={contract._id}
                 icon="shield-checkmark"
-                tone={state.tone}
                 title={t("{start} to {end}", { start: formatDate(contract.startDate), end: formatDate(contract.renewalDate) })}
-                subtitle={contract.amount ? `${state.label} · ${formatAmount(contract.amount)}` : state.label}
+                subtitle={contract.amount ? formatAmount(contract.amount) : undefined}
+                right={<StatusPill label={state.label} tone={state.tone} />}
                 onPress={() => navigation.navigate(SCREENS.AMC_DETAIL, { amcId: contract._id })}
                 testID={`customer-amc-${contract._id}`}
               />
@@ -178,12 +178,11 @@ function CustomerDetailScreen({ route, navigation }) {
         testID="customer-surveys"
       />
 
-      <View style={styles.sectionRow}>
-        <Text style={[typography.label, styles.sectionTitle]}>{t("Contacts")}</Text>
-        {canEdit ? (
-          <Button title={t("Add contact")} icon="person-add" variant="ghost" onPress={() => navigation.navigate(SCREENS.CONTACT_FORM, { customerId })} testID="customer-contact-add" />
-        ) : null}
-      </View>
+      <SectionTitle
+        title={t("Contacts")}
+        style={styles.section}
+        action={canEdit ? { label: t("Add contact"), onPress: () => navigation.navigate(SCREENS.CONTACT_FORM, { customerId }), testID: "customer-contact-add" } : undefined}
+      />
       <ListState
         isLoading={contacts.isLoading}
         error={contacts.error}
@@ -196,7 +195,7 @@ function CustomerDetailScreen({ route, navigation }) {
       {(contacts.data || []).map((contact) => (
         <Card key={contact._id} testID={`customer-contact-${contact._id}`}>
           <View style={styles.contactTop}>
-            <Text style={[typography.body, styles.contactName]} numberOfLines={1}>
+            <Text style={[typography.bodyStrong, styles.contactName]} numberOfLines={1}>
               {contact.name}
             </Text>
             {contact.isPrimary ? <StatusPill label={t("Main contact")} tone="info" /> : null}
@@ -217,7 +216,7 @@ function CustomerDetailScreen({ route, navigation }) {
         </Card>
       ))}
 
-      <Text style={[typography.label, styles.section]}>{t("Payments received")}</Text>
+      <SectionTitle title={t("Payments received")} style={styles.section} />
       <ListState
         isLoading={payments.isLoading}
         error={payments.error}
@@ -230,7 +229,7 @@ function CustomerDetailScreen({ route, navigation }) {
       {paymentRows.length ? (
         <Card testID="customer-payments-total">
           <Text style={[typography.small, styles.detailLabel]}>{t("Total received")}</Text>
-          <Text style={[typography.title, styles.total]}>{formatAmount(received)}</Text>
+          <Text style={[typography.kpi, styles.total]}>{formatAmount(received)}</Text>
           {paymentRows.map((payment) => (
             <View key={payment._id} style={styles.payment} testID={`customer-payment-${payment._id}`}>
               <View style={styles.paymentText}>
@@ -241,7 +240,7 @@ function CustomerDetailScreen({ route, navigation }) {
                   </Text>
                 ) : null}
               </View>
-              <Text style={[typography.body, styles.amount]}>{formatAmount(payment.amount)}</Text>
+              <Text style={typography.bodyStrong}>{formatAmount(payment.amount)}</Text>
             </View>
           ))}
         </Card>
@@ -257,18 +256,15 @@ function CustomerDetailScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   button: { marginTop: spacing.md },
-  detail: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
+  detail: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.cardBorder },
   detailLabel: { color: colors.textSecondary },
   detailValue: { marginTop: 2 },
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
-  sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.lg, marginBottom: spacing.xs },
-  sectionTitle: { flex: 1 },
+  section: { marginTop: spacing.md },
   contactTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  contactName: { flex: 1, fontWeight: "700" },
-  total: { color: TONES.success.fg, marginBottom: spacing.sm },
-  payment: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: INK[200] },
+  contactName: { flex: 1 },
+  total: { marginBottom: spacing.sm },
+  payment: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder },
   paymentText: { flex: 1 },
-  amount: { fontWeight: "700", color: TONES.success.fg },
   crmNote: { marginTop: spacing.xl, color: colors.textSecondary },
   crm: { marginTop: spacing.sm, marginBottom: spacing.lg },
 });

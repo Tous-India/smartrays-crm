@@ -1,11 +1,10 @@
-import { StyleSheet, Text, View } from "react-native";
-import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
+import ListGroup from "../../../components/ListGroup";
+import ListRow from "../../../components/ListRow";
 import { TEAM_STATUS, formatAgo, teamStatusLabel } from "../team.utils";
 import { markT, t } from "../../../i18n";
 import { formatClockTime } from "../../attendance/attendance.utils";
-import { colors, spacing, typography } from "../../../theme";
 
 /**
  * Team Today (app-plan.md §2): one row per direct report — silent first,
@@ -59,25 +58,23 @@ function TeamTodaySection({ team, onOpenPerson }) {
         skeleton="team"
         testID="team-today"
       />
-      {team.data && !team.error
-        ? team.data.roster.map((row) => (
-            <Card key={row.person._id} onPress={() => onOpenPerson(row)} testID={`team-row-${row.person._id}`}>
-              <View style={styles.rowHeader}>
-                <Text style={[typography.body, styles.name]}>{row.person.name}</Text>
-                <StatusPill label={teamStatusLabel(row.status)} tone={TONES[row.status]} testID={`team-status-${row.person._id}`} />
-              </View>
-              <Text style={[typography.small, styles.line]}>{detailLine(row) || t("Nothing recorded today")}</Text>
-            </Card>
-          ))
-        : null}
+      {team.data && !team.error ? (
+        <ListGroup>
+          {team.data.roster.map((row) => (
+            <ListRow
+              key={row.person._id}
+              icon="person-outline"
+              title={row.person.name}
+              subtitle={detailLine(row) || t("Nothing recorded today")}
+              right={<StatusPill label={teamStatusLabel(row.status)} tone={TONES[row.status]} testID={`team-status-${row.person._id}`} />}
+              onPress={() => onOpenPerson(row)}
+              testID={`team-row-${row.person._id}`}
+            />
+          ))}
+        </ListGroup>
+      ) : null}
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  rowHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
-  name: { fontWeight: "600", color: colors.textPrimary, flex: 1 },
-  line: { marginTop: spacing.xs },
-});
 
 export default TeamTodaySection;

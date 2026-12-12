@@ -2,6 +2,7 @@ import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native"
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
+import SectionTitle from "../../../components/SectionTitle";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import LinkText from "../../../components/LinkText";
@@ -14,7 +15,7 @@ import PrimaryButton from "../../../components/PrimaryButton";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatDate, formatTime } from "../../../utils/date.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
-import { INK, TONES } from "../../../theme/tones";
+import { TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 /**
@@ -97,7 +98,7 @@ function SiteVisitDetailScreen({ route, navigation }) {
         ))}
       </Card>
 
-      <Text style={[typography.label, styles.section]}>{t("Site photos ({count})", { count: record.photos?.length || 0 })}</Text>
+      <SectionTitle title={t("Site photos ({count})", { count: record.photos?.length || 0 })} style={styles.section} />
       {record.photos?.length ? (
         <View style={styles.photos}>
           {record.photos.map((photo, index) => (
@@ -125,13 +126,13 @@ function SiteVisitDetailScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   survey: { marginBottom: spacing.md },
-  detail: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
+  detail: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.cardBorder },
   label: { color: colors.textSecondary },
   value: { marginTop: 2 },
-  bad: { color: TONES.danger.fg, fontWeight: "700" },
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
+  bad: { color: TONES.danger.fg, fontWeight: "600" },
+  section: { marginTop: spacing.md },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  photo: { width: 150, height: 150, borderRadius: radius.md, backgroundColor: INK[100] },
+  photo: { width: 150, height: 150, borderRadius: radius.md, backgroundColor: colors.pressed },
   photoMeta: { color: colors.textSecondary, marginTop: 2 },
 });
 

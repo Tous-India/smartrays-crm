@@ -45,8 +45,8 @@ test("every button size is at least the 48dp tap minimum; PrimaryButton is the p
   ["md", "lg", "xl", "primary", "primary-large"].forEach((id) => {
     expect(flatStyle(screen.getByTestId(id)).minHeight).toBeGreaterThanOrEqual(layout.minTap);
   });
-  expect(flatStyle(screen.getByTestId("primary")).minHeight).toBe(56);
-  expect(flatStyle(screen.getByTestId("primary-large")).minHeight).toBe(64);
+  expect(flatStyle(screen.getByTestId("primary")).minHeight).toBe(48);
+  expect(flatStyle(screen.getByTestId("primary-large")).minHeight).toBe(52);
 });
 
 test("a loading button cannot be pressed twice", async () => {
@@ -111,21 +111,64 @@ test("Tag is the status pill under the web's name", () => {
   expect(Tag).toBe(StatusPill);
 });
 
-test("the header: logo, the bell with the unread count, and the person button only when asked for", async () => {
+test("the header (56dp): the colour logo and the bell with the unread count — nothing else", async () => {
   const onBell = jest.fn();
-  const onMe = jest.fn();
-  const screen = await render(<AppHeader unread={4} onBell={onBell} onMe={onMe} />);
+  const screen = await render(<AppHeader unread={4} onBell={onBell} />);
 
   expect(screen.getByLabelText("Smartrays")).toBeTruthy();
+  expect(layout.appHeader).toBe(56);
   expect(screen.getByTestId("notification-bell-count").props.children).toBe("4");
   await fireEvent.press(screen.getByTestId("notification-bell"));
-  await fireEvent.press(screen.getByTestId("app-header-me"));
   expect(onBell).toHaveBeenCalled();
-  expect(onMe).toHaveBeenCalled();
+  expect(screen.queryByTestId("app-header-me")).toBeNull();
 
   await screen.rerender(<AppHeader unread={0} onBell={onBell} />);
   expect(screen.queryByTestId("notification-bell-count")).toBeNull();
-  expect(screen.queryByTestId("app-header-me")).toBeNull();
+});
+
+// 2026-12-12 (app redesign v2, owner's spec): one font (the web's Inter), five sizes.
+test("type: the tokens use Inter in 12/14/16/20/24 only, and no screen sets another size or font", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const { typography, FONT_FAMILY, FONT_SIZES } = require("../theme");
+
+  expect(FONT_FAMILY).toBe("Inter");
+  expect(FONT_SIZES).toEqual([12, 14, 16, 20, 24]);
+  Object.values(typography).forEach((token) => {
+    expect(token.fontFamily).toBe("Inter");
+    expect(FONT_SIZES).toContain(token.fontSize);
+  });
+
+  const root = path.join(__dirname, "..");
+  const files = [];
+  (function walk(dir) {
+    fs.readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.jsx?$/.test(entry.name) && !/\.test\./.test(entry.name)) files.push(full);
+    });
+  })(root);
+
+  const problems = [];
+  files.forEach((file) => {
+    const text = fs.readFileSync(file, "utf8");
+    for (const match of text.matchAll(/fontSize: (\d+)/g)) {
+      const size = Number(match[1]);
+      const before = text.slice(text.lastIndexOf("{", match.index), match.index);
+      if (!FONT_SIZES.includes(size)) problems.push(`${path.relative(root, file)}: fontSize ${size}`);
+      if (!/fontFamily|\.\.\.(typography|font)\b/.test(before)) problems.push(`${path.relative(root, file)}: fontSize ${size} without Inter`);
+    }
+    if (/textTransform: "uppercase"/.test(text)) problems.push(`${path.relative(root, file)}: all caps`);
+  });
+  expect(problems).toEqual([]);
+});
+
+test("the app's version is on Me", async () => {
+  const AppVersionLine = require("../modules/me/components/AppVersionLine").default;
+  const { APP_BUILD, APP_VERSION } = require("../constants/appVersion");
+  const screen = await render(<AppVersionLine />);
+
+  expect(screen.getByTestId("me-app-version")).toHaveTextContent(`Smartrays CRM · version ${APP_VERSION} (${APP_BUILD})`);
 });
 
 test("the unread count is shared, kept on a failed read, and forgotten when someone else signs in", async () => {

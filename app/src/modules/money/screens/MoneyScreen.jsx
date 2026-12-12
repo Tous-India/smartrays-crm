@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
-import KpiCard from "../../../components/KpiCard";
+import StatCard, { StatRow } from "../../../components/StatCard";
 import ListState from "../../../components/ListState";
 import ChoiceChips from "../../../components/ChoiceChips";
 import useServerData from "../../../hooks/useServerData";
@@ -11,7 +11,7 @@ import { getMoneySummary } from "../api/moneyApi";
 import { PERIODS, monthLabel, periodRange } from "../money.utils";
 import { formatAmount } from "../../expenses/expenses.utils";
 import { colors, spacing, typography } from "../../../theme";
-import { INK, NAVY, TONES } from "../../../theme/tones";
+import { INK } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 /**
@@ -22,6 +22,8 @@ import { t } from "../../../i18n";
  * Since 2026-12-11 (owner Part 3) the server counts project money only; the
  * answer's shape is unchanged (it adds byProject, not shown here).
  * 2026-12-11 (app parity B4): In and Out are the design system's KPI cards.
+ * 2026-12-12 (app redesign v2): In, Out and Net as three small white stat
+ * cards; the bars navy (In) and grey (Out) — no status colour on a chart.
  */
 function MoneyScreen({ navigation }) {
   const [period, setPeriod] = useState("this_month");
@@ -41,35 +43,32 @@ function MoneyScreen({ navigation }) {
 
       {data ? (
         <>
-          <View style={styles.kpis}>
-            <KpiCard icon="arrow-down-circle" tone="success" label={t("Money In")} value={formatAmount(totals.moneyIn)} testID="money-in" />
-            <KpiCard icon="arrow-up-circle" tone="danger" label={t("Money Out")} value={formatAmount(totals.moneyOut)} testID="money-out" />
-          </View>
-          <Card testID="money-net">
-            <Text style={[typography.small, styles.muted]}>{t("Net (In − Out)")}</Text>
-            <Text style={[typography.title, styles.net, { color: totals.net < 0 ? TONES.danger.fg : TONES.success.fg }]}>{formatAmount(totals.net)}</Text>
-          </Card>
+          <StatRow>
+            <StatCard label={t("Money In")} value={formatAmount(totals.moneyIn)} testID="money-in" />
+            <StatCard label={t("Money Out")} value={formatAmount(totals.moneyOut)} testID="money-out" />
+            <StatCard label={t("Net (In − Out)")} value={formatAmount(totals.net)} testID="money-net" />
+          </StatRow>
 
           {months.length ? (
             <Card>
-              <Text style={[typography.label, styles.cardTitle]}>{t("By month")}</Text>
+              <Text style={styles.cardTitle}>{t("By month")}</Text>
               {months.map((row) => (
                 <View key={row.month} style={styles.month} testID={`money-month-${row.month}`}>
                   <Text style={[typography.small, styles.monthName]}>{monthLabel(row.month)}</Text>
-                  <Bar value={row.moneyIn} max={biggest} color={NAVY[700] || colors.brandNavy} label={formatAmount(row.moneyIn)} />
-                  <Bar value={row.moneyOut} max={biggest} color={TONES.danger.solid} label={formatAmount(row.moneyOut)} />
+                  <Bar value={row.moneyIn} max={biggest} color={colors.brandNavy} label={formatAmount(row.moneyIn)} />
+                  <Bar value={row.moneyOut} max={biggest} color={colors.textMuted} label={formatAmount(row.moneyOut)} />
                 </View>
               ))}
               <View style={styles.legend}>
-                <Legend color={NAVY[700] || colors.brandNavy} label={t("Money In")} />
-                <Legend color={TONES.danger.solid} label={t("Money Out")} />
+                <Legend color={colors.brandNavy} label={t("Money In")} />
+                <Legend color={colors.textMuted} label={t("Money Out")} />
               </View>
             </Card>
           ) : null}
 
           {data.byCategory?.length ? (
             <Card>
-              <Text style={[typography.label, styles.cardTitle]}>{t("Where the money went")}</Text>
+              <Text style={styles.cardTitle}>{t("Where the money went")}</Text>
               {data.byCategory.map((row) => (
                 <Line key={row.category || row.label} label={row.label} value={formatAmount(row.total)} />
               ))}
@@ -78,13 +77,13 @@ function MoneyScreen({ navigation }) {
 
           {data.byCustomer?.length ? (
             <Card>
-              <Text style={[typography.label, styles.cardTitle]}>{t("By customer")}</Text>
+              <Text style={styles.cardTitle}>{t("By customer")}</Text>
               {data.byCustomer.slice(0, 8).map((row) => (
                 <View key={row.customerId || row.name} style={styles.customer}>
-                  <Text style={[typography.body, styles.customerName]} numberOfLines={1}>
+                  <Text style={styles.customerName} numberOfLines={1}>
                     {row.name}
                   </Text>
-                  <Text style={[typography.small, styles.muted]}>
+                  <Text style={typography.small}>
                     {t("In {amountIn} · Out {amountOut}", { amountIn: formatAmount(row.moneyIn), amountOut: formatAmount(row.moneyOut) })}
                   </Text>
                 </View>
@@ -103,7 +102,7 @@ function Bar({ value, max, color, label }) {
       <View style={styles.barTrack}>
         <View style={[styles.bar, { width: `${Math.max(value > 0 ? 2 : 0, (value / max) * 100)}%`, backgroundColor: color }]} />
       </View>
-      <Text style={[typography.small, styles.barLabel]}>{label}</Text>
+      <Text style={styles.barLabel}>{label}</Text>
     </View>
   );
 }
@@ -120,33 +119,30 @@ function Legend({ color, label }) {
 function Line({ label, value }) {
   return (
     <View style={styles.line}>
-      <Text style={[typography.body, styles.lineLabel]} numberOfLines={1}>
+      <Text style={styles.lineLabel} numberOfLines={1}>
         {label}
       </Text>
-      <Text style={[typography.body, styles.lineValue]}>{value}</Text>
+      <Text style={styles.lineValue}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  kpis: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.md },
-  muted: { color: colors.textSecondary },
-  net: { marginTop: 2 },
-  cardTitle: { marginBottom: spacing.sm },
-  month: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
-  monthName: { fontWeight: "700", color: colors.textPrimary, marginBottom: spacing.xs },
+  cardTitle: { ...typography.heading, marginBottom: spacing.sm },
+  month: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.cardBorder },
+  monthName: { ...typography.small, fontWeight: "600", color: colors.textPrimary, marginBottom: spacing.xs },
   barRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 2 },
-  barTrack: { flex: 1, height: 12, borderRadius: 6, backgroundColor: INK[100], overflow: "hidden" },
-  bar: { height: 12, borderRadius: 6 },
-  barLabel: { width: 110, textAlign: "right", color: colors.textLabel },
+  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: INK[100], overflow: "hidden" },
+  bar: { height: 8, borderRadius: 4 },
+  barLabel: { ...typography.small, width: 110, textAlign: "right", color: colors.textLabel },
   legend: { flexDirection: "row", gap: spacing.lg, marginTop: spacing.md },
   legendItem: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  line: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
-  lineLabel: { flex: 1 },
-  lineValue: { fontWeight: "700" },
-  customer: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
-  customerName: { fontWeight: "600" },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  line: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.cardBorder },
+  lineLabel: { ...typography.body, flex: 1 },
+  lineValue: { ...typography.bodyStrong },
+  customer: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.cardBorder },
+  customerName: { ...typography.bodyStrong },
 });
 
 export default MoneyScreen;

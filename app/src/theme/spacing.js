@@ -9,8 +9,11 @@ export const spacing = {
   xxxl: 48,
 };
 
+/** The web's radius scale: chips 999, inputs and buttons 8, cards and rows 12. */
 export const radius = {
   sm: 6,
   md: 8,
   lg: 12,
+  xl: 16,
+  full: 999,
 };

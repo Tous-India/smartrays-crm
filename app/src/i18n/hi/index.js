@@ -27,6 +27,7 @@ import office from "./office";
 import survey from "./survey";
 import leads from "./leads";
 import hr from "./hr";
+import redesign from "./redesign";
 
 export default {
   ...common,
@@ -53,4 +54,5 @@ export default {
   ...survey,
   ...leads,
   ...hr,
+  ...redesign,
 };

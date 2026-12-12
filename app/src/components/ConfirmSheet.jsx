@@ -47,7 +47,7 @@ function ConfirmSheet({ visible, title, amount, lines = [], confirmTitle, confir
 }
 
 const styles = StyleSheet.create({
-  amount: { fontSize: 32, lineHeight: 40, color: colors.textPrimary, marginBottom: spacing.sm },
+  amount: { fontFamily: "Inter", fontSize: 24, lineHeight: 40, color: colors.textPrimary, marginBottom: spacing.sm },
   line: { color: colors.textLabel, marginBottom: spacing.xs },
   footer: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   cancel: { minHeight: 52, paddingHorizontal: spacing.lg, justifyContent: "center" },

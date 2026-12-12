@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: INK[300], marginBottom: spacing.sm },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48 },
-  title: { flex: 1, fontSize: 19, fontWeight: "700" },
+  title: { flex: 1, fontFamily: "Inter", fontSize: 20, fontWeight: "700" },
   close: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   body: { flexGrow: 0 },
   bodyContent: { paddingBottom: spacing.md },

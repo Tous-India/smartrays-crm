@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import ScreenHeader from "../../../components/ScreenHeader";
+import Illustration from "../../../components/Illustration";
 import LinkText from "../../../components/LinkText";
 import ErrorBanner from "../../../components/ErrorBanner";
 import { getLocationConfig } from "../locationApi";
@@ -104,8 +106,10 @@ function TrackingDisclosureScreen({ navigation, route }) {
 
   return (
     <Screen testID="tracking-disclosure-screen">
-      <Text style={typography.title}>{t("Smartrays tracks your location during your shift")}</Text>
-      <Text style={[typography.subtitle, styles.subtitle]}>{t("Please read this before you check in.")}</Text>
+      <View style={styles.picture}>
+        <Illustration icon="location-outline" />
+      </View>
+      <ScreenHeader title={t("Smartrays tracks your location during your shift")} subtitle={t("Please read this before you check in.")} />
 
       <View style={styles.card}>
         <Row label={t("What is collected")}>{t("Your phone's location (GPS position and its accuracy).")}</Row>
@@ -122,9 +126,9 @@ function TrackingDisclosureScreen({ navigation, route }) {
       <ErrorBanner message={notice} testID="tracking-disclosure-notice" />
 
       {notice && !notice.includes(t("Your answer could not be recorded. Check your connection and try again.")) ? (
-        <PrimaryButton title={t("Check in without tracking")} icon="finger-print" onPress={goToCheckIn} testID="tracking-disclosure-proceed" />
+        <Button title={t("Check in without tracking")} icon="finger-print-outline" size="lg" onPress={goToCheckIn} testID="tracking-disclosure-proceed" />
       ) : (
-        <PrimaryButton title={t("Continue")} icon="checkmark-circle" onPress={handleContinue} loading={isWorking} testID="tracking-disclosure-continue" />
+        <Button title={t("Continue")} icon="checkmark-circle-outline" size="lg" onPress={handleContinue} loading={isWorking} testID="tracking-disclosure-continue" />
       )}
 
       <View style={styles.footer}>
@@ -144,11 +148,11 @@ function Row({ label, children }) {
 }
 
 const styles = StyleSheet.create({
-  subtitle: { marginTop: spacing.xs + 2, marginBottom: spacing.xl },
+  picture: { marginBottom: spacing.lg },
   card: {
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.cardBorder,
     borderRadius: radius.lg,
     padding: spacing.lg,
     marginBottom: spacing.xl,

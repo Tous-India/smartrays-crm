@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
-import PrimaryButton from "../../../components/PrimaryButton";
-import FieldHeader from "../../field/components/FieldHeader";
+import ScreenHeader from "../../../components/ScreenHeader";
+import Button from "../../../components/Button";
+import AlertCard from "../../../components/AlertCard";
+import Card from "../../../components/Card";
+import Chip from "../../../components/Chip";
+import Illustration from "../../../components/Illustration";
+import ListGroup from "../../../components/ListGroup";
+import ListRow from "../../../components/ListRow";
 import {
   allowCamera,
   allowLocation,
@@ -19,13 +25,18 @@ import useSessionStore from "../../../store/sessionStore";
 import { openAppSettings } from "../../../utils/permissions.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { t } from "../../../i18n";
-import { colors, spacing } from "../../../theme";
+import { colors, layout, radius, spacing } from "../../../theme";
 
 /**
  * Setup check (2026-12-08): every setting the shift needs, as a light —
  * green when right, red when not — each with its own fix button, so an
  * office person can check a phone in seconds. Read from the phone each time
  * the screen opens or the app comes back from a settings page.
+ *
+ * Restyled 2026-12-12 (app redesign v2): a white card with a small
+ * illustration and the summary (a green "Phone is ready" chip, or an amber
+ * alert with the count), the settings as rows (a "Done" chip, or an outlined
+ * Fix button), and ONE navy button: Run setup again.
  */
 function SetupCheckScreen({ navigation }) {
   const [state, setState] = useState(null);
@@ -80,56 +91,55 @@ function SetupCheckScreen({ navigation }) {
 
   return (
     <Screen onRefresh={refresh} refreshing={false} testID="setup-check-screen">
-      <FieldHeader icon="shield-checkmark" title={t("Setup check")} color="#00897b" onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Setup check")} onBack={() => navigation.goBack()} />
 
       {state ? (
-        <View style={[styles.summary, { backgroundColor: problems ? colors.danger : "#1d8343" }]} testID={problems ? "setup-check-problems" : "setup-check-all-ok"}>
-          <Ionicons name={problems ? "alert-circle" : "checkmark-done-circle"} size={48} color={colors.textOnBrand} />
-          <Text style={styles.summaryText}>{problems ? t("{count} to fix", { count: problems }) : t("Phone is ready")}</Text>
-        </View>
+        problems ? (
+          <AlertCard tone="warning" text={t("{count} to fix", { count: problems })} testID="setup-check-problems" />
+        ) : (
+          <Card testID="setup-check-all-ok" style={styles.readyCard}>
+            <Illustration icon="shield-checkmark-outline" size={72} />
+            <Chip label={t("Phone is ready")} tone="success" style={styles.readyChip} />
+          </Card>
+        )
       ) : null}
 
-      {rows.map((row) => (
-        <View key={row.key} style={styles.row} testID={`setup-check-${row.key}`}>
-          <View style={[styles.light, { backgroundColor: row.ok ? "#1d8343" : colors.danger }]}>
-            <Ionicons name={row.ok ? "checkmark" : "close"} size={30} color={colors.textOnBrand} />
-          </View>
-          <Ionicons name={row.look.icon} size={30} color={row.look.color} />
-          <Text style={styles.label}>{row.label}</Text>
-          {!row.ok ? (
-            <View style={styles.fixes}>
-              <Pressable
-                onPress={() => run(row.key, row.fix)}
-                disabled={busyKey !== null}
-                accessibilityRole="button"
-                accessibilityLabel={t("Fix")}
-                style={styles.fix}
-                testID={`setup-fix-${row.key}`}
-              >
-                <Ionicons name="build" size={22} color={colors.textOnBrand} />
-                <Text style={styles.fixText}>{t("Fix")}</Text>
-              </Pressable>
-              {row.confirm ? (
-                <Pressable
-                  onPress={() => run(row.key, confirmBrandSetting)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("I did it")}
-                  style={[styles.fix, styles.confirm]}
-                  testID={`setup-confirm-${row.key}`}
-                >
-                  <Ionicons name="checkmark" size={22} color={colors.textOnBrand} />
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-      ))}
+      <ListGroup>
+        {rows.map((row) => (
+          <ListRow
+            key={row.key}
+            icon={row.look.icon}
+            title={row.label}
+            testID={`setup-check-${row.key}`}
+            right={
+              row.ok ? (
+                <Chip label={t("Done")} tone="success" />
+              ) : (
+                <View style={styles.fixes}>
+                  <Button title={t("Fix")} icon="build-outline" variant="secondary" onPress={() => run(row.key, row.fix)} disabled={busyKey !== null} style={styles.fix} testID={`setup-fix-${row.key}`} />
+                  {row.confirm ? (
+                    <Pressable
+                      onPress={() => run(row.key, confirmBrandSetting)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("I did it")}
+                      style={({ pressed }) => [styles.confirm, pressed && styles.pressed]}
+                      testID={`setup-confirm-${row.key}`}
+                    >
+                      <Ionicons name="checkmark" size={20} color={colors.brandNavy} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              )
+            }
+          />
+        ))}
+      </ListGroup>
 
-      <PrimaryButton
+      <Button
         title={t("Run setup again")}
-        icon="refresh"
+        icon="refresh-outline"
+        size="lg"
         onPress={() => navigation.navigate(SCREENS.SETUP_WIZARD, { fromCheck: true })}
-        style={styles.again}
         testID="setup-check-run-again"
       />
     </Screen>
@@ -137,27 +147,21 @@ function SetupCheckScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  summary: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: 18, padding: spacing.lg, marginBottom: spacing.lg },
-  summaryText: { flex: 1, fontSize: 24, fontWeight: "800", color: colors.textOnBrand },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.card,
-    borderRadius: 16,
+  readyCard: { alignItems: "center", gap: spacing.md },
+  readyChip: { alignSelf: "center" },
+  fixes: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  fix: { paddingHorizontal: spacing.md },
+  confirm: {
+    width: layout.minTap,
+    height: layout.minTap,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    minHeight: 72,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  light: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  label: { flex: 1, fontSize: 17, fontWeight: "700", color: colors.textPrimary },
-  fixes: { flexDirection: "row", gap: spacing.xs },
-  fix: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.brandNavy, borderRadius: 12, paddingHorizontal: spacing.md, minHeight: 48 },
-  confirm: { backgroundColor: "#1d8343", paddingHorizontal: spacing.sm },
-  fixText: { fontSize: 17, fontWeight: "800", color: colors.textOnBrand },
-  again: { marginTop: spacing.xl },
+  pressed: { backgroundColor: colors.pressed },
 });
 
 export default SetupCheckScreen;

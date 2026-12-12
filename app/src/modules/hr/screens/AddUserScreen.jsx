@@ -7,13 +7,15 @@ import PasswordField from "../../../components/PasswordField";
 import ChoiceChips from "../../../components/ChoiceChips";
 import Button from "../../../components/Button";
 import ErrorBanner from "../../../components/ErrorBanner";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { createUser } from "../api/hrApi";
 import { CREATE_ROLE_OPTIONS, DEPARTMENT_OPTIONS, EMAIL_PATTERN, MIN_PASSWORD_LENGTH, WORK_TYPE_OPTIONS } from "../hr.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { confirmDone } from "../../../feedback/feedback";
-import { colors, spacing, typography } from "../../../theme";
+import { spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 /**
@@ -69,9 +71,18 @@ function AddUserScreen({ navigation }) {
   }
 
   return (
-    <Screen testID="add-user-screen">
+    <Screen
+      testID="add-user-screen"
+      footer={
+        <StickyFooter>
+          <Button title={t("Add person")} icon="person-add-outline" size="lg" onPress={save} loading={saving} disabled={!isOnline} testID="add-user-save" />
+        </StickyFooter>
+      }
+    >
       <ScreenHeader title={t("Add person")} onBack={() => navigation.goBack()} />
       <ErrorBanner message={problem} testID="add-user-error" />
+
+      <FormSection title={t("Details")}>
 
       <TextField label={t("Name")} value={form.name} onChangeText={set("name")} autoCapitalize="words" error={errors.name} testID="add-user-name" />
       <TextField label={t("Email")} value={form.email} onChangeText={set("email")} keyboardType="email-address" error={errors.email} testID="add-user-email" />
@@ -85,27 +96,27 @@ function AddUserScreen({ navigation }) {
         error={errors.password}
         testID="add-user-password"
       />
-      <Text style={[typography.small, styles.hint]}>{t("They also get an email with a link to set their own password.")}</Text>
+      <Text style={styles.hint}>{t("They also get an email with a link to set their own password.")}</Text>
+      </FormSection>
 
-      <Text style={[typography.label, styles.label]}>{t("Role")}</Text>
-      <ChoiceChips options={CREATE_ROLE_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))} value={form.role} onChange={set("role")} testID="add-user-role" />
+      <FormSection title={t("Role and work")}>
+        <Text style={styles.label}>{t("Role")}</Text>
+        <ChoiceChips options={CREATE_ROLE_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))} value={form.role} onChange={set("role")} testID="add-user-role" />
 
-      <Text style={[typography.label, styles.label]}>{t("Department")}</Text>
-      <ChoiceChips options={DEPARTMENT_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))} value={form.department} onChange={set("department")} testID="add-user-department" />
+        <Text style={styles.label}>{t("Department")}</Text>
+        <ChoiceChips options={DEPARTMENT_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))} value={form.department} onChange={set("department")} testID="add-user-department" />
 
-      <Text style={[typography.label, styles.label]}>{t("Work type")}</Text>
-      <ChoiceChips options={WORK_TYPE_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))} value={form.workType} onChange={set("workType")} testID="add-user-work-type" />
-      <Text style={[typography.small, styles.hint]}>{t("Office staff are expected at the office; field staff check in anywhere with a photo.")}</Text>
-
-      <Button title={t("Add person")} icon="person-add" size="lg" onPress={save} loading={saving} disabled={!isOnline} style={styles.save} testID="add-user-save" />
+        <Text style={styles.label}>{t("Work type")}</Text>
+        <ChoiceChips options={WORK_TYPE_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))} value={form.workType} onChange={set("workType")} testID="add-user-work-type" />
+        <Text style={styles.hint}>{t("Office staff are expected at the office; field staff check in anywhere with a photo.")}</Text>
+      </FormSection>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hint: { color: colors.textSecondary, marginTop: -spacing.sm, marginBottom: spacing.md },
-  label: { marginTop: spacing.md, marginBottom: spacing.sm },
-  save: { marginTop: spacing.xl },
+  hint: { ...typography.small, marginTop: -spacing.sm, marginBottom: spacing.md },
+  label: { ...typography.label, marginBottom: spacing.sm },
 });
 
 export default AddUserScreen;

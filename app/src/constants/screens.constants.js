@@ -100,6 +100,9 @@ export const SCREENS = {
   SALES_HUB: "SalesHub",
   MONEY_TAB: "MoneyTab",
   MONEY_HUB: "MoneyHub",
+  // 2026-12-12 (app redesign v2): the office app's Work tab opens on a list of
+  // the work screens (services, complaints, AMC, sales, office), in sections.
+  WORK_HUB: "WorkHub",
   // Field app: FIELD_HOME (the role stack's first screen) is now the tab bar;
   // these are its tabs. The full-screen FIELD_LEAVE / FIELD_ME / MY_WORK /
   // LEADS stay in the stack, so every tile and notification still lands.
@@ -109,6 +112,9 @@ export const SCREENS = {
   FIELD_WORK_TAB: "FieldWorkTab",
   LEADS_TAB: "LeadsTab",
   FIELD_MONEY_TAB: "FieldMoneyTab",
+  // The Messages tab (2026-12-12, app redesign v2): the notifications list, in the bar.
+  MESSAGES_TAB: "MessagesTab",
+  FIELD_MESSAGES_TAB: "FieldMessagesTab",
   // Team & HR (2026-12-11, app parity B5): a person's month, people, add a
   // person (admin), and My team for staff.
   MONTH_SHEET: "MonthSheet",

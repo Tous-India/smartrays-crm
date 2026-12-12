@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import AlertCard from "../../../components/AlertCard";
+import Chip from "../../../components/Chip";
 import { SkeletonBlock } from "../../../components/Skeleton";
 import { formatClockTime, formatElapsed } from "../attendance.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
@@ -21,6 +23,13 @@ import { DAY_KINDS } from "./MonthCalendar";
  * Offline, the action stays visible and disabled with the reason underneath
  * (§3.3): check-in and check-out are server events with a photo and cannot
  * be queued.
+ *
+ * 2026-12-12 (app redesign v2, owner's spec): a white card, 12dp corners and
+ * a soft shadow — "Today's shift" and a status chip (On shift / Not checked
+ * in / Checked out), the line "In 09:58 · 6 h 12 m", and one full-width navy
+ * 48dp button: Check out or Check in, the only big button on Home. A
+ * problem (the shift ran too long, tracking paused) shows ABOVE the card as
+ * a slim alert with a text button — never a red block.
  */
 function useMinuteTick() {
   const [now, setNow] = useState(() => new Date());
@@ -34,66 +43,73 @@ function useMinuteTick() {
   return now;
 }
 
+/** "6 h 12 m" — the shift's running time, in the owner's format. */
+function shiftLength(fromIso, now) {
+  const minutes = Math.floor(Math.max(0, now.getTime() - new Date(fromIso).getTime()) / 60000);
+
+  return t("{h} h {m} m", { h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, "0") });
+}
+
+function queuedNote(trackingState, isOnline) {
+  if (!(trackingState?.queuedCount > 0)) return "";
+
+  return ` · ${isOnline ? t("{count} queued", { count: trackingState.queuedCount }) : t("{count} queued (offline)", { count: trackingState.queuedCount })}`;
+}
+
 /**
- * What the card says about tracking (app-plan.md §1.1): active with the last
- * fix, paused with why and a way to fix it, or off. The queue size shows
- * whenever fixes are waiting — offline is the usual reason.
+ * The tracking line inside the card when all is well (grey, small): last fix
+ * and any fixes waiting to be sent. Problems are ShiftAlert's, above the card.
  */
-function TrackingLine({ trackingState, isOnline, onFixTracking, now }) {
-  if (!trackingState || trackingState.status === "off") {
-    return null;
-  }
+function TrackingLine({ trackingState, isOnline, now }) {
+  if (!trackingState || trackingState.status !== "tracking") return null;
 
-  const queued =
-    trackingState.queuedCount > 0
-      ? ` · ${isOnline ? t("{count} queued", { count: trackingState.queuedCount }) : t("{count} queued (offline)", { count: trackingState.queuedCount })}`
-      : "";
+  const last = trackingState.lastCapturedAt ? t("last fix {time} ago", { time: formatElapsed(trackingState.lastCapturedAt, now) }) : t("waiting for the first fix");
 
-  if (trackingState.status === "tracking") {
-    const last = trackingState.lastCapturedAt
-      ? t("last fix {time} ago", { time: formatElapsed(trackingState.lastCapturedAt, now) })
-      : t("waiting for the first fix");
+  return (
+    <Text style={styles.tracking} testID="shift-tracking-active">
+      {t("Tracking active · {last}", { last })}
+      {queuedNote(trackingState, isOnline)}
+    </Text>
+  );
+}
 
-    return (
-      <Text style={[typography.small, styles.trackingOk]} testID="shift-tracking-active">
-        {t("Tracking active · {last}", { last })}
-        {queued}
-      </Text>
-    );
-  }
+/**
+ * What needs doing about tracking (app-plan.md §1.1), as a slim alert:
+ *   the forgotten check-out (§7.74) — tracking stopped once the shift ran
+ *     past the server's limit; the fix is a check-out;
+ *   location off in the phone's settings — "Turn on" opens that setting;
+ *   permission refused or the notice unanswered — "Turn on" runs the fix.
+ */
+function ShiftAlert({ trackingState, isOnline, onFixTracking, onCheckOut }) {
+  if (!trackingState || trackingState.status === "off" || trackingState.status === "tracking") return null;
 
-  // The forgotten check-out (§7.74): tracking stopped on its own once the
-  // shift ran past the server's limit; the only fix is a check-out, which
-  // is the button right underneath.
+  const queued = queuedNote(trackingState, isOnline);
+
   if (trackingState.reason === "shift_too_long") {
     return (
-      <View style={styles.trackingRow} testID="shift-tracking-stopped">
-        <Text style={[typography.small, styles.trackingWarn]}>
-          {t("Tracking stopped — this shift has been open more than {hours} hours. Please check out.", { hours: trackingState.hoursLimit })}
-          {queued}
-        </Text>
-      </View>
+      <AlertCard
+        tone="danger"
+        icon="time-outline"
+        text={t("Shift running {hours} h — please check out", { hours: trackingState.hoursLimit }) + queued}
+        actionLabel={isOnline ? t("Check out") : undefined}
+        onAction={onCheckOut}
+        actionTestID="shift-alert-check-out"
+        testID="shift-tracking-stopped"
+      />
     );
   }
 
-  // Location switched off in the phone's settings (2026-10-23): "Turn on"
-  // opens that setting directly.
   if (trackingState.reason === "location_off") {
     return (
-      <View style={styles.trackingRow} testID="shift-tracking-paused">
-        <Text style={[typography.small, styles.trackingWarn]}>
-          {t("Tracking paused — location is off on this phone")}
-          {queued}
-        </Text>
-        <Text
-          style={styles.trackingFix}
-          onPress={() => Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS").catch(() => Linking.openSettings())}
-          accessibilityRole="button"
-          testID="shift-tracking-fix"
-        >
-          {t("Turn on")}
-        </Text>
-      </View>
+      <AlertCard
+        tone="warning"
+        icon="location-outline"
+        text={t("Tracking paused — location is off on this phone") + queued}
+        actionLabel={t("Turn on")}
+        onAction={() => Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS").catch(() => Linking.openSettings())}
+        actionTestID="shift-tracking-fix"
+        testID="shift-tracking-paused"
+      />
     );
   }
 
@@ -104,43 +120,30 @@ function TrackingLine({ trackingState, isOnline, onFixTracking, now }) {
         ? t("Tracking paused — please review the tracking notice")
         : t("Tracking paused — location permission needed");
 
+  return <AlertCard tone="warning" icon="location-outline" text={why + queued} actionLabel={t("Turn on")} onAction={onFixTracking} actionTestID="shift-tracking-fix" testID="shift-tracking-paused" />;
+}
+
+function Header({ chip, tone }) {
   return (
-    <View style={styles.trackingRow} testID="shift-tracking-paused">
-      <Text style={[typography.small, styles.trackingWarn]}>
-        {why}
-        {queued}
-      </Text>
-      <Text style={styles.trackingFix} onPress={onFixTracking} accessibilityRole="button" testID="shift-tracking-fix">
-        {t("Turn on")}
-      </Text>
+    <View style={styles.headerRow}>
+      <Text style={styles.heading}>{t("Today's shift")}</Text>
+      <Chip label={chip} tone={tone} />
     </View>
   );
 }
 
-function TodayShiftCard({
-  openRecord,
-  todayRecord,
-  isLoading,
-  error,
-  isOnline,
-  onCheckIn,
-  onCheckOut,
-  trackingState,
-  onFixTracking,
-}) {
+function TodayShiftCard({ openRecord, todayRecord, isLoading, error, isOnline, onCheckIn, onCheckOut, trackingState, onFixTracking }) {
   const now = useMinuteTick();
 
-  // The card's own skeleton: the header line, the status pill, a line of
-  // text and the action button, in their real places — so nothing jumps when
-  // the attendance answer lands.
+  // The card's own skeleton, in the real places — nothing jumps when the answer lands.
   if (isLoading) {
     return (
       <View style={styles.card} testID="shift-card-loading">
         <View style={styles.headerRow}>
           <SkeletonBlock width={110} height={12} />
-          <SkeletonBlock width={96} height={20} radius={radius.sm} />
+          <SkeletonBlock width={96} height={20} radius={radius.full} />
         </View>
-        <SkeletonBlock width="85%" height={12} style={styles.skeletonLine} />
+        <SkeletonBlock width="60%" height={14} style={styles.skeletonLine} />
         <SkeletonBlock width="100%" height={48} radius={radius.md} style={styles.skeletonButton} />
       </View>
     );
@@ -149,44 +152,41 @@ function TodayShiftCard({
   if (error) {
     return (
       <View style={styles.card} testID="shift-card-error">
-        <Text style={typography.label}>{t("Today's shift")}</Text>
-        <Text style={[typography.body, styles.line]}>{t("Could not load your attendance. Pull to refresh or try again later.")}</Text>
+        <Text style={styles.heading}>{t("Today's shift")}</Text>
+        <Text style={styles.line}>{t("Could not load your attendance. Pull to refresh or try again later.")}</Text>
       </View>
     );
   }
 
   if (openRecord) {
     return (
-      <View style={styles.card} testID="shift-card-checked-in">
-        <View style={styles.headerRow}>
-          <Text style={typography.label}>{t("Today's shift")}</Text>
-          <Text style={[typography.small, styles.badge, styles.badgeActive]}>{t("Checked in")}</Text>
+      <>
+        <ShiftAlert trackingState={trackingState} isOnline={isOnline} onFixTracking={onFixTracking} onCheckOut={onCheckOut} />
+        <View style={styles.card} testID="shift-card-checked-in">
+          <Header chip={t("On shift")} tone="success" />
+          <Text style={styles.time} testID="shift-checked-in-line">
+            {t("In {time} · {elapsed}", { time: formatClockTime(openRecord.checkIn.time), elapsed: shiftLength(openRecord.checkIn.time, now) })}
+          </Text>
+          <TrackingLine trackingState={trackingState} isOnline={isOnline} now={now} />
+          <Button title={t("Check out")} icon="log-out-outline" onPress={onCheckOut} disabled={!isOnline} testID="shift-check-out" style={styles.button} />
+          {!isOnline && <Text style={styles.offline}>{t("No connection — check-out needs the server.")}</Text>}
         </View>
-        <Text style={[typography.body, styles.checkedInLine]} testID="shift-checked-in-line">
-          {t("Checked in at {time} · working {elapsed}", { time: formatClockTime(openRecord.checkIn.time), elapsed: formatElapsed(openRecord.checkIn.time, now) })}
-        </Text>
-        <TrackingLine trackingState={trackingState} isOnline={isOnline} onFixTracking={onFixTracking} now={now} />
-        <PrimaryButton title={t("Check out")} icon="log-out-outline" onPress={onCheckOut} disabled={!isOnline} size="large" testID="shift-check-out" style={styles.button} />
-        {!isOnline && <Text style={styles.offline}>{t("No connection — check-out needs the server.")}</Text>}
-      </View>
+      </>
     );
   }
 
   if (todayRecord?.checkOut?.time) {
     return (
       <View style={styles.card} testID="shift-card-checked-out">
-        <View style={styles.headerRow}>
-          <Text style={typography.label}>{t("Today's shift")}</Text>
-          <Text style={[typography.small, styles.badge]}>{t("Checked out")}</Text>
-        </View>
-        <Text style={[typography.body, styles.line]}>
+        <Header chip={t("Checked out")} tone="neutral" />
+        <Text style={styles.time}>
           {formatClockTime(todayRecord.checkIn.time)} – {formatClockTime(todayRecord.checkOut.time)}
         </Text>
-        {typeof todayRecord.workingHours === "number" && (
-          <Text style={[typography.subtitle, styles.line]}>{t("Working hours: {hours}", { hours: todayRecord.workingHours.toFixed(2) })}</Text>
+        {typeof todayRecord.workingHours === "number" && <Text style={styles.line}>{t("Working hours: {hours}", { hours: todayRecord.workingHours.toFixed(2) })}</Text>}
+        {todayRecord.status && (
+          <Text style={styles.line}>{t("Status: {status}", { status: isHindi() && DAY_KINDS[todayRecord.status] ? t(DAY_KINDS[todayRecord.status].label) : todayRecord.status })}</Text>
         )}
-        {todayRecord.status && <Text style={[typography.subtitle, styles.line]}>{t("Status: {status}", { status: isHindi() && DAY_KINDS[todayRecord.status] ? t(DAY_KINDS[todayRecord.status].label) : todayRecord.status })}</Text>}
-        <PrimaryButton title={t("Check in again")} icon="finger-print" onPress={onCheckIn} disabled={!isOnline} size="large" testID="shift-check-in" style={styles.button} />
+        <Button title={t("Check in again")} icon="finger-print" onPress={onCheckIn} disabled={!isOnline} testID="shift-check-in" style={styles.button} />
         {!isOnline && <Text style={styles.offline}>{t("No connection — check-in needs the server.")}</Text>}
       </View>
     );
@@ -194,12 +194,9 @@ function TodayShiftCard({
 
   return (
     <View style={styles.card} testID="shift-card-not-checked-in">
-      <View style={styles.headerRow}>
-        <Text style={typography.label}>{t("Today's shift")}</Text>
-        <Text style={[typography.small, styles.badge]}>{t("Not checked in")}</Text>
-      </View>
-      <Text style={[typography.body, styles.line]}>{t("Check in with a photo and your location to start your shift.")}</Text>
-      <PrimaryButton title={t("Check in")} icon="finger-print" onPress={onCheckIn} disabled={!isOnline} size="large" testID="shift-check-in" style={styles.button} />
+      <Header chip={t("Not checked in")} tone="neutral" />
+      <Text style={styles.line}>{t("Check in with a photo and your location to start your shift.")}</Text>
+      <Button title={t("Check in")} icon="finger-print" onPress={onCheckIn} disabled={!isOnline} testID="shift-check-in" style={styles.button} />
       {!isOnline && <Text style={styles.offline}>{t("No connection — check-in needs the server.")}</Text>}
     </View>
   );
@@ -209,31 +206,25 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.cardBorder,
     borderRadius: radius.lg,
     padding: spacing.lg,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
+    shadowColor: "#101828",
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
   },
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  badge: {
-    color: colors.textLabel,
-    backgroundColor: colors.brandPanelAlt,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    overflow: "hidden",
-  },
-  badgeActive: { color: colors.textOnBrand, backgroundColor: colors.brandGreen },
-  checkedInLine: { marginTop: spacing.md, fontSize: 18, fontWeight: "700", color: colors.textPrimary },
-  line: { marginTop: spacing.xs },
-  button: { marginTop: spacing.lg },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
+  heading: { ...typography.label, color: colors.textSecondary },
+  time: { ...typography.heading, marginTop: spacing.sm },
+  line: { ...typography.small, marginTop: spacing.xs },
+  tracking: { ...typography.caption, marginTop: spacing.xs },
+  button: { marginTop: spacing.lg, alignSelf: "stretch" },
   skeletonLine: { marginTop: spacing.md },
   skeletonButton: { marginTop: spacing.lg },
   offline: { ...typography.small, color: colors.danger, marginTop: spacing.sm },
-  trackingOk: { color: colors.brandGreen, marginTop: spacing.sm },
-  trackingRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
-  trackingWarn: { color: colors.danger },
-  trackingFix: { ...typography.small, color: colors.brandNavy, fontWeight: "600", textDecorationLine: "underline" },
 });
 
 export default TodayShiftCard;

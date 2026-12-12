@@ -9,7 +9,7 @@ import { getPayrollReview } from "../api/officeApi";
 import { payrollStatus } from "../payroll.utils";
 import { formatAmount } from "../../expenses/expenses.utils";
 import { formatMonth } from "../../../utils/date.utils";
-import { colors, spacing, typography } from "../../../theme";
+import { spacing, typography } from "../../../theme";
 import { TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
@@ -32,31 +32,31 @@ function PayrollMonthScreen({ route, navigation }) {
       {data ? (
         <Card testID="payroll-month-totals">
           <View style={styles.row}>
-            <Text style={[typography.small, styles.muted]}>{t("Net pay")}</Text>
+            <Text style={styles.muted}>{t("Net pay")}</Text>
             <StatusPill label={status.label} tone={status.tone} />
           </View>
-          <Text style={[typography.title, styles.big]}>{formatAmount(data.totals.net)}</Text>
-          <Text style={[typography.small, styles.muted]}>
+          <Text style={styles.big}>{formatAmount(data.totals.net)}</Text>
+          <Text style={styles.muted}>
             {t("{count} people · gross {gross} · deductions {deductions}", {
               count: data.totals.withRecord,
               gross: formatAmount(data.totals.gross),
               deductions: formatAmount(data.totals.deduction),
             })}
           </Text>
-          {data.totals.flagged ? <Text style={[typography.small, styles.flag]}>{t("{count} to check", { count: data.totals.flagged })}</Text> : null}
+          {data.totals.flagged ? <Text style={styles.flag}>{t("{count} to check", { count: data.totals.flagged })}</Text> : null}
         </Card>
       ) : null}
 
       {rows.map((row) => (
         <Card key={row.employeeId} testID={`payroll-person-${row.employeeId}`}>
           <View style={styles.row}>
-            <Text style={[typography.body, styles.name]} numberOfLines={1}>
+            <Text style={styles.name} numberOfLines={1}>
               {row.name}
             </Text>
-            <Text style={[typography.body, styles.amount]}>{row.netAmount === null ? t("Not run") : formatAmount(row.netAmount)}</Text>
+            <Text style={styles.amount}>{row.netAmount === null ? t("Not run") : formatAmount(row.netAmount)}</Text>
           </View>
           {row.paidDays !== null ? (
-            <Text style={[typography.small, styles.muted]}>
+            <Text style={styles.muted}>
               {t("Paid for {paid} of {days} days · present {present} · paid leave {leave}", {
                 paid: row.paidDays,
                 days: row.daysInMonth,
@@ -67,7 +67,7 @@ function PayrollMonthScreen({ route, navigation }) {
             </Text>
           ) : null}
           {(row.anomalies || []).map((anomaly) => (
-            <Text key={anomaly.code} style={[typography.small, styles.flag]}>
+            <Text key={anomaly.code} style={styles.flag}>
               {anomaly.detail}
             </Text>
           ))}
@@ -79,11 +79,11 @@ function PayrollMonthScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  muted: { color: colors.textSecondary, marginTop: 2 },
-  big: { marginTop: spacing.xs },
-  flag: { color: TONES.warning.fg, marginTop: spacing.xs, fontWeight: "600" },
-  name: { flex: 1, fontWeight: "700" },
-  amount: { fontWeight: "700" },
+  muted: { ...typography.small, marginTop: 2 },
+  big: { ...typography.kpi, marginTop: spacing.xs },
+  flag: { ...typography.small, color: TONES.warning.fg, marginTop: spacing.xs, fontWeight: "500" },
+  name: { ...typography.heading, flex: 1 },
+  amount: { ...typography.bodyStrong, fontWeight: "600" },
 });
 
 export default PayrollMonthScreen;

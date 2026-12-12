@@ -1,12 +1,15 @@
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 import Screen from "../../../components/Screen";
-import PrimaryButton from "../../../components/PrimaryButton";
+import ScreenHeader from "../../../components/ScreenHeader";
+import Button from "../../../components/Button";
+import Checklist from "../../../components/Checklist";
+import Illustration from "../../../components/Illustration";
 import LinkText from "../../../components/LinkText";
 import { getOemGuidance } from "../oem.utils";
 import * as tracking from "../trackingAdapter";
 import { TRACKING_FLAGS } from "../../../constants/tracking.constants";
 import { openAppSettings } from "../../../utils/permissions.utils";
-import { colors, radius, spacing, typography } from "../../../theme";
+import { spacing } from "../../../theme";
 import { t } from "../../../i18n";
 
 /**
@@ -16,6 +19,10 @@ import { t } from "../../../i18n";
  * choose. Deliberately NOT the REQUEST_IGNORE_BATTERY_OPTIMIZATIONS dialog
  * (Play restricts it): the system's own battery-optimisation list is opened
  * instead, where the user picks the app themselves.
+ *
+ * Restyled 2026-12-12 (app redesign v2): a small illustration, the steps as a
+ * numbered checklist, ONE navy button (battery settings), app settings
+ * outlined.
  */
 function BatteryGuidanceScreen({ navigation }) {
   const guidance = getOemGuidance();
@@ -31,23 +38,22 @@ function BatteryGuidanceScreen({ navigation }) {
 
   return (
     <Screen testID="battery-guidance-screen">
-      <Text style={typography.title}>{t("Keep tracking alive on this phone")}</Text>
-      <Text style={[typography.subtitle, styles.subtitle]}>
-        {guidance
-          ? t("{brand} phones stop background apps to save battery, which would end your shift tracking without telling anyone. Three settings keep it running.", { brand: guidance.label })
-          : t("Some phones stop background apps to save battery, which would end your shift tracking without telling anyone. Three settings keep it running.")}
-      </Text>
-
-      <View style={styles.card}>
-        {(guidance ? guidance.steps : []).map((step, index) => (
-          <Text key={step} style={[typography.body, styles.step]}>
-            {index + 1}. {t(step)}
-          </Text>
-        ))}
+      <View style={styles.picture}>
+        <Illustration icon="battery-charging-outline" />
       </View>
+      <ScreenHeader
+        title={t("Keep tracking alive on this phone")}
+        subtitle={
+          guidance
+            ? t("{brand} phones stop background apps to save battery, which would end your shift tracking without telling anyone. Three settings keep it running.", { brand: guidance.label })
+            : t("Some phones stop background apps to save battery, which would end your shift tracking without telling anyone. Three settings keep it running.")
+        }
+      />
 
-      <PrimaryButton title={t("Open battery settings")} icon="battery-charging" onPress={openBatterySettings} testID="battery-open-settings" />
-      <PrimaryButton title={t("Open app settings")} icon="settings" onPress={openAppSettings} testID="battery-open-app-settings" style={styles.secondButton} />
+      {guidance && guidance.steps.length > 0 ? <Checklist steps={guidance.steps.map((step) => ({ key: step, title: t(step) }))} /> : null}
+
+      <Button title={t("Open battery settings")} icon="battery-charging-outline" size="lg" onPress={openBatterySettings} testID="battery-open-settings" />
+      <Button title={t("Open app settings")} icon="settings-outline" variant="secondary" size="lg" onPress={openAppSettings} testID="battery-open-app-settings" style={styles.secondButton} />
 
       <View style={styles.footer}>
         <LinkText title={t("Done")} onPress={handleDone} testID="battery-done" />
@@ -57,17 +63,8 @@ function BatteryGuidanceScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  subtitle: { marginTop: spacing.xs + 2, marginBottom: spacing.xl },
-  card: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    marginBottom: spacing.xl,
-  },
-  step: { marginBottom: spacing.md },
-  secondButton: { marginTop: spacing.md },
+  picture: { marginBottom: spacing.lg },
+  secondButton: { marginTop: spacing.sm },
   footer: { marginTop: spacing.lg, alignItems: "center" },
 });
 

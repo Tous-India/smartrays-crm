@@ -45,4 +45,6 @@ export default {
   "{count} photos": "{count} फ़ोटो",
   "{distance} from the site": "साइट से {distance}",
   "{minutes} min on site": "साइट पर {minutes} मिनट",
+  // 2026-12-12 (app redesign v2): form section and list headings.
+  "Visit details": "विज़िट की जानकारी",
 };

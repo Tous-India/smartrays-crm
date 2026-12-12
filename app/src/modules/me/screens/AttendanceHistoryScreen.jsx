@@ -12,7 +12,7 @@ import { formatClockTime, monthKey } from "../../attendance/attendance.utils";
 import MonthCalendar, { DAY_KINDS } from "../../attendance/components/MonthCalendar";
 import { buildMonthDays, computeAttendanceSummary } from "../../attendance/attendanceSummary";
 import { formatDate, formatMonth, formatShortDate, startOfDay } from "../../../utils/date.utils";
-import { colors, spacing, typography } from "../../../theme";
+import { colors, layout, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 /**
@@ -21,7 +21,7 @@ import { t } from "../../../i18n";
  * hours and its status. Own photos and coordinates are never shown (§7.4c);
  * nothing is computed here, the rows are `GET /attendance/me` as returned.
  *
- * 2026-10-23: a month calendar on top, each day coloured by its record's
+ * 2026-10-23: a month calendar on top, each day marked by its record's
  * status (tap a day for only its rows), and the month's summary — the
  * web's own counting rule (attendanceSummary.js), not a new one.
  */
@@ -87,7 +87,7 @@ function AttendanceHistoryScreen({ navigation }) {
         <Pressable onPress={() => changeMonth(-1)} accessibilityRole="button" accessibilityLabel={t("Previous month")} style={styles.monthButton} testID="history-prev-month">
           <Ionicons name="chevron-back" size={24} color={colors.brandNavy} />
         </Pressable>
-        <Text style={[typography.body, styles.monthLabel]} testID="history-month">
+        <Text style={typography.heading} testID="history-month">
           {formatMonth(month)}
         </Text>
         <Pressable
@@ -118,19 +118,19 @@ function AttendanceHistoryScreen({ navigation }) {
         <Card testID="history-month-card">
           <MonthCalendar weeks={weeks} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
           <View style={styles.summary}>
-            <Text style={[typography.body, styles.summaryItem]} testID="history-summary-present">
+            <Text style={styles.summaryItem} testID="history-summary-present">
               {t("{count} present", { count: summary.present })}
             </Text>
-            <Text style={[typography.body, styles.summaryItem]} testID="history-summary-half_day">
+            <Text style={styles.summaryItem} testID="history-summary-half_day">
               {t("{count} half day", { count: summary.half_day })}
             </Text>
-            <Text style={[typography.body, styles.summaryItem]} testID="history-summary-absent">
+            <Text style={styles.summaryItem} testID="history-summary-absent">
               {t("{count} absent", { count: summary.absent })}
             </Text>
-            <Text style={[typography.body, styles.summaryItem]} testID="history-summary-on_leave">
+            <Text style={styles.summaryItem} testID="history-summary-on_leave">
               {t("{count} on leave", { count: summary.on_leave })}
             </Text>
-            <Text style={[typography.body, styles.summaryItem]} testID="history-summary-hours">
+            <Text style={styles.summaryItem} testID="history-summary-hours">
               {t("{hours} h worked", { hours: String(summary.hours) })}
             </Text>
           </View>
@@ -152,7 +152,7 @@ function AttendanceHistoryScreen({ navigation }) {
         ? shown.map((record) => (
             <Card key={record._id} testID={`history-row-${record._id}`}>
               <View style={styles.rowHeader}>
-                <Text style={[typography.body, styles.day]}>{formatDate(record.date)}</Text>
+                <Text style={typography.bodyStrong}>{formatDate(record.date)}</Text>
                 {record.status ? <StatusPill label={DAY_KINDS[record.status] ? t(DAY_KINDS[record.status].label) : record.status} tone={statusTone(record.status)} /> : null}
               </View>
               <Text style={[typography.small, styles.line]}>
@@ -169,14 +169,12 @@ function AttendanceHistoryScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   monthRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.lg },
-  monthButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  monthButton: { width: layout.minTap, height: layout.minTap, alignItems: "center", justifyContent: "center" },
   monthButtonDisabled: { opacity: 0.3 },
-  monthLabel: { fontWeight: "600", fontSize: 16 },
   rowHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
-  day: { fontWeight: "600" },
   line: { marginTop: spacing.xs },
   summary: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg, rowGap: spacing.xs, marginTop: spacing.md },
-  summaryItem: { fontWeight: "600" },
+  summaryItem: { ...typography.small, color: colors.textPrimary, fontWeight: "600" },
   rate: { marginTop: spacing.xs },
   dayHeading: { marginBottom: spacing.sm },
 });

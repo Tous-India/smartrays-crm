@@ -7,7 +7,8 @@ import ListState from "../../../components/ListState";
 import ChoiceChips from "../../../components/ChoiceChips";
 import SegmentedControl from "../../../components/SegmentedControl";
 import Tag from "../../../components/Tag";
-import TextField from "../../../components/TextField";
+import SearchBar from "../../../components/SearchBar";
+import StatCard, { StatRow } from "../../../components/StatCard";
 import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { getCustomerMoney, listPayments, listProjects } from "../api/moneyApi";
@@ -18,8 +19,7 @@ import { PERIODS, periodRange } from "../money.utils";
 import { formatAmount } from "../../expenses/expenses.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatDate } from "../../../utils/date.utils";
-import { colors, spacing, typography } from "../../../theme";
-import { TONES } from "../../../theme/tones";
+import { spacing, typography } from "../../../theme";
 import { markT, t } from "../../../i18n";
 
 const VIEWS = [
@@ -76,14 +76,13 @@ function AllPayments({ navigation }) {
       <ChoiceChips options={PERIODS.map((p) => ({ value: p.value, label: t(p.label) }))} value={period} onChange={setPeriod} testID="payments-period" />
 
       {payments.data ? (
-        <Card testID="payments-total">
-          <Text style={[typography.small, styles.muted]}>{t("{count} payments", { count: items.length })}</Text>
-          <Text style={[typography.title, styles.total]}>{formatAmount(total)}</Text>
-        </Card>
+        <StatRow>
+          <StatCard label={t("{count} payments", { count: items.length })} value={formatAmount(total)} testID="payments-total" />
+        </StatRow>
       ) : null}
 
       {(payments.data?.items || []).length > 3 ? (
-        <TextField value={query} onChangeText={setQuery} placeholder={t("Search customer or note")} accessibilityLabel={t("Search payments")} testID="payments-search" />
+        <SearchBar value={query} onChangeText={setQuery} placeholder={t("Search customer or note")} accessibilityLabel={t("Search payments")} style={styles.search} testID="payments-search" />
       ) : null}
 
       <ListState
@@ -106,14 +105,14 @@ function AllPayments({ navigation }) {
           >
             <View style={styles.row}>
               <View style={styles.text}>
-                <Text style={[typography.body, styles.name]} numberOfLines={1}>
+                <Text style={styles.name} numberOfLines={1}>
                   {nameOf(payment)}
                 </Text>
-                <Text style={[typography.small, styles.muted]} numberOfLines={2}>
+                <Text style={typography.small} numberOfLines={2}>
                   {[formatDate(payment.date), payment.notes].filter(Boolean).join(" · ")}
                 </Text>
               </View>
-              <Text style={[typography.body, styles.amount]}>{formatAmount(payment.amount)}</Text>
+              <Text style={styles.amount}>{formatAmount(payment.amount)}</Text>
             </View>
           </Card>
         );
@@ -159,7 +158,7 @@ function ByCustomer({ navigation }) {
 
   return (
     <>
-      <TextField value={query} onChangeText={setQuery} placeholder={t("Find a customer")} accessibilityLabel={t("Find a customer")} testID="payments-customer-search" />
+      <SearchBar value={query} onChangeText={setQuery} placeholder={t("Find a customer")} accessibilityLabel={t("Find a customer")} style={styles.search} testID="payments-customer-search" />
       <ListState
         isLoading={rows.isLoading}
         error={rows.error}
@@ -177,25 +176,25 @@ function ByCustomer({ navigation }) {
         >
           <View style={styles.row}>
             <View style={styles.text}>
-              <Text style={[typography.body, styles.name]} numberOfLines={1}>
+              <Text style={styles.name} numberOfLines={1}>
                 {row.name}
               </Text>
-              <Text style={[typography.small, styles.muted]}>{t("{count} projects", { count: row.projects })}</Text>
+              <Text style={typography.small}>{t("{count} projects", { count: row.projects })}</Text>
             </View>
             {row.overdue ? <Tag label={t("Overdue")} tone="danger" /> : null}
           </View>
           <View style={styles.figures}>
             <Figure label={t("Total")} value={formatAmount(row.total)} />
-            <Figure label={t("Received")} value={formatAmount(row.received)} tone="success" />
-            <Figure label={t("Still to receive")} value={formatAmount(row.pending)} tone={row.overdue ? "danger" : row.pending > 0 ? "warning" : undefined} testID={`customer-money-pending-${row.customerId}`} />
+            <Figure label={t("Received")} value={formatAmount(row.received)} />
+            <Figure label={t("Still to receive")} value={formatAmount(row.pending)} tone={row.overdue ? "danger" : undefined} testID={`customer-money-pending-${row.customerId}`} />
           </View>
           <View style={styles.figures}>
             <Figure label={t("Expenses")} value={formatAmount(row.expenses)} />
-            <Figure label={t("Profit")} value={formatAmount(row.profit)} tone={row.profit < 0 ? "danger" : "success"} />
+            <Figure label={t("Profit")} value={formatAmount(row.profit)} tone={row.profit < 0 ? "danger" : undefined} />
             <View style={styles.text} />
           </View>
           {row.earlierPaymentCount > 0 ? (
-            <Text style={[typography.small, styles.muted, styles.earlier]}>
+            <Text style={[typography.small, styles.earlier]}>
               {t("Earlier payments (before projects): {amount} in {count}", { amount: formatAmount(row.earlierPayments), count: row.earlierPaymentCount })}
             </Text>
           ) : null}
@@ -209,12 +208,11 @@ const styles = StyleSheet.create({
   gap: { height: spacing.md },
   figures: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
   earlier: { marginTop: spacing.sm },
-  muted: { color: colors.textSecondary },
-  total: { color: TONES.success.fg, marginTop: 2 },
+  search: { marginBottom: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   text: { flex: 1 },
-  name: { fontWeight: "700" },
-  amount: { fontWeight: "700", color: TONES.success.fg },
+  name: { ...typography.bodyStrong },
+  amount: { ...typography.bodyStrong, fontWeight: "600" },
 });
 
 export default PaymentsScreen;

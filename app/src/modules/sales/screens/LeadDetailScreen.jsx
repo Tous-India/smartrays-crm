@@ -1,9 +1,12 @@
 import { useRef, useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
+import ListGroup from "../../../components/ListGroup";
+import ListRow from "../../../components/ListRow";
+import SectionTitle from "../../../components/SectionTitle";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import TextField from "../../../components/TextField";
@@ -48,8 +51,8 @@ import { confirmDone, showProblem } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { formatDate, formatTime, startOfDay } from "../../../utils/date.utils";
 import { SCREENS } from "../../../constants/screens.constants";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { INK, TONES } from "../../../theme/tones";
+import { colors, spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
 import { markT, t } from "../../../i18n";
 
 // The follow-up sheet's one-tap days.
@@ -268,7 +271,6 @@ function LeadDetailScreen({ route, navigation }) {
           icon: record.isHot ? "flame" : "flame-outline",
           label: record.isHot ? t("Not hot") : t("Mark hot"),
           onPress: flipHot,
-          tone: record.isHot ? "danger" : undefined,
         },
         { key: "edit", icon: "create-outline", label: t("Edit lead"), onPress: () => navigation.navigate(SCREENS.EDIT_LEAD, { lead: record }) },
         mayAssignOwner ? { key: "owner", icon: "person-add-outline", label: t("Assign owner"), onPress: openOwner } : null,
@@ -286,7 +288,7 @@ function LeadDetailScreen({ route, navigation }) {
       <Card>
         <View style={styles.pills}>
           <StatusPill label={leadStatusLabel(record.status)} tone={leadStatusTone(record.status)} testID="lead-status" />
-          {record.isHot ? <StatusPill label={t("Hot")} tone="danger" icon="flame" testID="lead-hot" /> : null}
+          {record.isHot ? <StatusPill label={t("Hot")} tone="orange" testID="lead-hot" /> : null}
           {followUp ? <StatusPill label={followUp.label} tone={followUp.tone} testID="lead-followup" /> : null}
         </View>
         {record.followUpNote ? <Text style={[typography.body, styles.note]}>{record.followUpNote}</Text> : null}
@@ -299,7 +301,7 @@ function LeadDetailScreen({ route, navigation }) {
       {converted ? (
         <Card testID="lead-converted">
           <View style={styles.convertedRow}>
-            <Ionicons name="checkmark-circle" size={24} color={TONES.success.solid} />
+            <Ionicons name="checkmark-circle-outline" size={24} color={colors.brandNavy} />
             <Text style={[typography.body, styles.convertedText]}>{t("This lead is now a customer.")}</Text>
           </View>
           <Button
@@ -313,11 +315,11 @@ function LeadDetailScreen({ route, navigation }) {
       ) : null}
 
       {tiles.length ? (
-        <View style={styles.actions}>
+        <ListGroup title={t("Actions")}>
           {tiles.map((tile) => (
-            <ActionTile key={tile.key} icon={tile.icon} label={tile.label} onPress={tile.onPress} disabled={busy} tone={tile.tone} testID={`lead-${tile.key}`} />
+            <ListRow key={tile.key} icon={tile.icon} title={tile.label} onPress={tile.onPress} disabled={busy} accessibilityLabel={tile.label} testID={`lead-${tile.key}`} />
           ))}
-        </View>
+        </ListGroup>
       ) : null}
 
       <Card>
@@ -329,10 +331,11 @@ function LeadDetailScreen({ route, navigation }) {
         ))}
       </Card>
 
-      <View style={styles.sectionRow}>
-        <Text style={[typography.label, styles.sectionTitle]}>{t("Notes")}</Text>
-        {canEdit ? <Button title={t("Edit notes")} icon="create-outline" variant="ghost" onPress={openNotes} testID="lead-edit-notes" /> : null}
-      </View>
+      <SectionTitle
+        title={t("Notes")}
+        style={styles.section}
+        action={canEdit ? { label: t("Edit notes"), onPress: openNotes, testID: "lead-edit-notes" } : undefined}
+      />
       <Card>
         <Text style={[typography.body, !record.notes && styles.muted]} testID="lead-notes">
           {record.notes || t("No notes yet.")}
@@ -341,7 +344,7 @@ function LeadDetailScreen({ route, navigation }) {
 
       <SurveyList target={{ leadId, name: record.name, phone: record.phone, address: record.siteAddress }} navigation={navigation} testID="lead-surveys" />
 
-      <Text style={[typography.label, styles.section]}>{t("Calls")}</Text>
+      <SectionTitle title={t("Calls")} style={styles.section} />
       <ListState
         isLoading={calls.isLoading}
         error={calls.error}
@@ -363,7 +366,7 @@ function LeadDetailScreen({ route, navigation }) {
         </Card>
       ))}
 
-      <Text style={[typography.label, styles.section]}>{t("Activity")}</Text>
+      <SectionTitle title={t("Activity")} style={styles.section} />
       <Card testID="lead-timeline">
         {timeline.map((entry) => (
           <View key={entry.key} style={styles.timelineRow} testID={`lead-timeline-${entry.key}`}>
@@ -477,52 +480,14 @@ function LeadDetailScreen({ route, navigation }) {
   );
 }
 
-function ActionTile({ icon, label, onPress, disabled, tone, testID }) {
-  const palette = tone ? TONES[tone] : null;
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.tile, palette && { backgroundColor: palette.bg, borderColor: palette.border }, pressed && styles.pressed]}
-      testID={testID}
-    >
-      <Ionicons name={icon} size={26} color={palette ? palette.fg : colors.brandNavy} />
-      <Text style={[typography.small, styles.tileText, palette && { color: palette.fg }]} numberOfLines={2}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   note: { marginTop: spacing.sm },
   lost: { marginTop: spacing.sm, color: TONES.danger.fg },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md },
-  tile: {
-    flexBasis: "31%",
-    flexGrow: 1,
-    minHeight: 80,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: INK[200],
-    backgroundColor: "#ffffff",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: spacing.sm,
-    gap: spacing.xs,
-  },
-  tileText: { color: colors.brandNavy, fontWeight: "700", textAlign: "center" },
-  pressed: { opacity: 0.8 },
-  detail: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
+  detail: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.cardBorder },
   detailLabel: { color: colors.textSecondary },
   detailValue: { marginTop: 2 },
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
-  sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.md },
-  sectionTitle: { flex: 1 },
+  section: { marginTop: spacing.md },
   muted: { color: colors.textSecondary },
   callTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   callWhen: { color: colors.textSecondary },
@@ -532,7 +497,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   notesBox: { minHeight: 140, textAlignVertical: "top" },
   convertedRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
-  convertedText: { flex: 1, fontWeight: "700" },
+  convertedText: { flex: 1, fontWeight: "600" },
   timelineRow: { flexDirection: "row", gap: spacing.md, paddingVertical: spacing.sm },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brandNavy, marginTop: 7 },
   timelineText: { flex: 1 },

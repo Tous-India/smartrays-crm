@@ -20,10 +20,10 @@ function ExpenseCard({ expense, showName = false, children, testID }) {
   return (
     <Card testID={testID}>
       <View style={styles.header}>
-        <Text style={typography.title}>{formatAmount(expense.amount)}</Text>
+        <Text style={typography.heading}>{formatAmount(expense.amount)}</Text>
         <StatusPill label={status.label} tone={status.tone} />
       </View>
-      {showName ? <Text style={[typography.body, styles.name]}>{expense.employeeId?.name}</Text> : null}
+      {showName ? <Text style={typography.bodyStrong}>{expense.employeeId?.name}</Text> : null}
       <Text style={typography.body}>
         {categoryName(expense.category, expense.categoryLabel)}
         {expense.paidTo ? ` · ${expense.paidTo}` : ""}
@@ -53,11 +53,10 @@ function ExpenseCard({ expense, showName = false, children, testID }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, marginBottom: spacing.xs },
-  name: { fontWeight: "600" },
   line: { marginTop: spacing.xs },
   danger: { color: colors.danger },
-  receipt: { width: 72, height: 96, marginTop: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.brandPanelAlt },
-  receiptOpen: { width: "100%", aspectRatio: 3 / 4, marginTop: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.brandPanelAlt },
+  receipt: { width: 72, height: 96, marginTop: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.page },
+  receiptOpen: { width: "100%", aspectRatio: 3 / 4, marginTop: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.page },
 });
 
 export default ExpenseCard;

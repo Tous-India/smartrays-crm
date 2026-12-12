@@ -16,6 +16,11 @@ export const InTabContext = createContext(false);
 const BOTH = ["top", "bottom"];
 const NONE = [];
 
+/** True inside a tab (the tab bar already keeps clear of the phone's buttons). */
+export function useInTab() {
+  return useContext(InTabContext);
+}
+
 function useScreenEdges() {
   return useContext(InTabContext) ? NONE : BOTH;
 }

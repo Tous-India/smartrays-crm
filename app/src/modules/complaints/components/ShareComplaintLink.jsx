@@ -17,14 +17,14 @@ function ShareComplaintLink() {
   const text = complaintShareText(url);
 
   const options = [
-    { key: "whatsapp", label: "WhatsApp", icon: "logo-whatsapp", color: "#1d8343", run: () => Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`) },
-    { key: "sms", label: "SMS", icon: "chatbubble-outline", color: colors.brandNavy, run: () => Linking.openURL(`sms:?body=${encodeURIComponent(text)}`) },
-    { key: "more", label: t("More / Copy"), icon: "share-social-outline", color: colors.brandNavy, run: () => Share.share({ message: text }) },
+    { key: "whatsapp", label: "WhatsApp", icon: "logo-whatsapp", run: () => Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`) },
+    { key: "sms", label: "SMS", icon: "chatbubble-outline", run: () => Linking.openURL(`sms:?body=${encodeURIComponent(text)}`) },
+    { key: "more", label: t("More / Copy"), icon: "share-social-outline", run: () => Share.share({ message: text }) },
   ];
 
   return (
     <Card testID="share-complaint-link">
-      <Text style={typography.label}>{t("Share complaint link")}</Text>
+      <Text style={typography.heading}>{t("Share complaint link")}</Text>
       <Text style={[typography.small, styles.line]}>{t("Customers tell us about a problem — or a new requirement — without logging in.")}</Text>
       <View style={styles.row}>
         {options.map((option) => (
@@ -33,10 +33,10 @@ function ShareComplaintLink() {
             onPress={() => option.run().catch(() => {})}
             accessibilityRole="button"
             accessibilityLabel={t("Share on {app}", { app: option.label })}
-            style={styles.button}
+            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
             testID={`share-${option.key}`}
           >
-            <Ionicons name={option.icon} size={22} color={option.color} />
+            <Ionicons name={option.icon} size={20} color={colors.brandNavy} />
             <Text style={styles.buttonText}>{option.label}</Text>
           </Pressable>
         ))}
@@ -53,13 +53,15 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
     paddingHorizontal: spacing.xs,
   },
-  buttonText: { fontSize: 13, fontWeight: "600", color: colors.textPrimary, textAlign: "center" },
+  buttonText: { ...typography.caption, fontWeight: "600", color: colors.brandNavy, textAlign: "center" },
+  pressed: { opacity: 0.85 },
 });
 
 export default ShareComplaintLink;

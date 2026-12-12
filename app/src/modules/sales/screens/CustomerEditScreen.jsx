@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import TextField from "../../../components/TextField";
@@ -110,56 +112,64 @@ function CustomerEditScreen({ route, navigation }) {
   }
 
   return (
-    <Screen testID="customer-edit-screen">
+    <Screen
+      testID="customer-edit-screen"
+      footer={
+        <StickyFooter>
+          <Button title={t("Save")} icon="checkmark-circle" size="lg" onPress={save} loading={saving} disabled={statusBusy} testID="customer-edit-save" />
+        </StickyFooter>
+      }
+    >
       <ScreenHeader title={t("Edit customer")} subtitle={record.companyName} onBack={() => navigation.goBack()} />
 
-      <Text style={[typography.label, styles.section]}>{t("Customer")}</Text>
-      <TextField label={t("Name")} value={form.companyName} onChangeText={set("companyName")} error={errors.companyName} autoCapitalize="words" testID="edit-companyName" />
-      <TextField label={t("Phone")} value={form.phone} onChangeText={set("phone")} keyboardType="phone-pad" testID="edit-phone" />
-      <TextField label={t("Email")} value={form.email} onChangeText={set("email")} error={errors.email} keyboardType="email-address" testID="edit-email" />
-      <TextField label={t("Site address")} value={form.siteAddress} onChangeText={set("siteAddress")} multiline style={styles.multi} testID="edit-siteAddress" />
-      <TextField label={t("Billing address")} value={form.billingAddress} onChangeText={set("billingAddress")} multiline style={styles.multi} testID="edit-billingAddress" />
+      <FormSection title={t("Customer")}>
+        <TextField label={t("Name")} value={form.companyName} onChangeText={set("companyName")} error={errors.companyName} autoCapitalize="words" testID="edit-companyName" />
+        <TextField label={t("Phone")} value={form.phone} onChangeText={set("phone")} keyboardType="phone-pad" testID="edit-phone" />
+        <TextField label={t("Email")} value={form.email} onChangeText={set("email")} error={errors.email} keyboardType="email-address" testID="edit-email" />
+        <TextField label={t("Site address")} value={form.siteAddress} onChangeText={set("siteAddress")} multiline style={styles.multi} testID="edit-siteAddress" />
+        <TextField label={t("Billing address")} value={form.billingAddress} onChangeText={set("billingAddress")} multiline style={styles.multi} testID="edit-billingAddress" />
+      </FormSection>
 
-      <Text style={[typography.label, styles.section]}>{t("Installed system")}</Text>
-      <TextField
-        label={t("System")}
-        value={form.systemDescription}
-        onChangeText={set("systemDescription")}
-        placeholder={t("e.g. 10 kW on-grid, 18 x 550 W panels")}
-        multiline
-        style={styles.multi}
-        testID="edit-systemDescription"
-      />
-      <TextField
-        label={t("Installed capacity (kW)")}
-        value={form.installedCapacityKw}
-        onChangeText={set("installedCapacityKw")}
-        error={errors.installedCapacityKw}
-        keyboardType="decimal-pad"
-        testID="edit-installedCapacityKw"
-      />
-      <DateField label={t("Commissioning date")} value={form.commissioningDate} onChange={set("commissioningDate")} maximumDate={new Date()} testID="edit-commissioningDate" />
-      {form.commissioningDate ? <Button title={t("Clear the date")} variant="ghost" onPress={() => set("commissioningDate")(null)} style={styles.clear} testID="edit-commissioningDate-clear" /> : null}
-      <TextField
-        label={t("System warranty (years)")}
-        value={form.systemWarrantyYears}
-        onChangeText={set("systemWarrantyYears")}
-        error={errors.systemWarrantyYears}
-        keyboardType="number-pad"
-        maxLength={2}
-        testID="edit-systemWarrantyYears"
-      />
-      <Text style={[typography.small, styles.hint]} testID="edit-warranty-end">
-        {warrantyEnd ? t("Warranty ends on {date}", { date: formatDate(warrantyEnd) }) : t("Fill both to see when the warranty ends")}
-      </Text>
-      <TextField label={t("Panel brand")} value={form.panelBrand} onChangeText={set("panelBrand")} testID="edit-panelBrand" />
-      <TextField label={t("Panel model")} value={form.panelModel} onChangeText={set("panelModel")} testID="edit-panelModel" />
-      <TextField label={t("Inverter brand")} value={form.inverterBrand} onChangeText={set("inverterBrand")} testID="edit-inverterBrand" />
-      <TextField label={t("Inverter model")} value={form.inverterModel} onChangeText={set("inverterModel")} testID="edit-inverterModel" />
-      <TextField label={t("Notes")} value={form.notes} onChangeText={set("notes")} multiline style={styles.multi} testID="edit-notes" />
+      <FormSection title={t("Installed system")}>
+        <TextField
+          label={t("System")}
+          value={form.systemDescription}
+          onChangeText={set("systemDescription")}
+          placeholder={t("e.g. 10 kW on-grid, 18 x 550 W panels")}
+          multiline
+          style={styles.multi}
+          testID="edit-systemDescription"
+        />
+        <TextField
+          label={t("Installed capacity (kW)")}
+          value={form.installedCapacityKw}
+          onChangeText={set("installedCapacityKw")}
+          error={errors.installedCapacityKw}
+          keyboardType="decimal-pad"
+          testID="edit-installedCapacityKw"
+        />
+        <DateField label={t("Commissioning date")} value={form.commissioningDate} onChange={set("commissioningDate")} maximumDate={new Date()} testID="edit-commissioningDate" />
+        {form.commissioningDate ? <Button title={t("Clear the date")} variant="ghost" onPress={() => set("commissioningDate")(null)} style={styles.clear} testID="edit-commissioningDate-clear" /> : null}
+        <TextField
+          label={t("System warranty (years)")}
+          value={form.systemWarrantyYears}
+          onChangeText={set("systemWarrantyYears")}
+          error={errors.systemWarrantyYears}
+          keyboardType="number-pad"
+          maxLength={2}
+          testID="edit-systemWarrantyYears"
+        />
+        <Text style={[typography.small, styles.hint]} testID="edit-warranty-end">
+          {warrantyEnd ? t("Warranty ends on {date}", { date: formatDate(warrantyEnd) }) : t("Fill both to see when the warranty ends")}
+        </Text>
+        <TextField label={t("Panel brand")} value={form.panelBrand} onChangeText={set("panelBrand")} testID="edit-panelBrand" />
+        <TextField label={t("Panel model")} value={form.panelModel} onChangeText={set("panelModel")} testID="edit-panelModel" />
+        <TextField label={t("Inverter brand")} value={form.inverterBrand} onChangeText={set("inverterBrand")} testID="edit-inverterBrand" />
+        <TextField label={t("Inverter model")} value={form.inverterModel} onChangeText={set("inverterModel")} testID="edit-inverterModel" />
+        <TextField label={t("Notes")} value={form.notes} onChangeText={set("notes")} multiline style={styles.multi} testID="edit-notes" />
+      </FormSection>
 
       <ErrorBanner message={saveError} testID="customer-edit-error" />
-      <Button title={t("Save")} icon="checkmark-circle" size="lg" onPress={save} loading={saving} disabled={statusBusy} style={styles.save} testID="customer-edit-save" />
 
       <Card testID="customer-active-card">
         <View style={styles.statusRow}>
@@ -182,7 +192,7 @@ function CustomerEditScreen({ route, navigation }) {
         )}
       </Card>
 
-      <Text style={[typography.small, styles.hint]}>{t("Owner, project manager, billing and GST are changed in the CRM.")}</Text>
+      <Text style={[typography.small, styles.note]}>{t("Owner, project manager, billing and GST are changed in the CRM.")}</Text>
       <OpenInCrmButton path={`/customers/${customerId}`} style={styles.crm} testID="customer-edit-open-crm" />
 
       <ConfirmSheet
@@ -202,11 +212,10 @@ function CustomerEditScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: spacing.md, marginBottom: spacing.sm },
   multi: { minHeight: 72, textAlignVertical: "top" },
   hint: { color: colors.textSecondary, marginTop: -spacing.sm, marginBottom: spacing.lg },
   clear: { alignSelf: "flex-start", marginTop: -spacing.md, marginBottom: spacing.sm },
-  save: { marginTop: spacing.md, marginBottom: spacing.lg },
+  note: { color: colors.textSecondary, marginTop: spacing.sm },
   statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   statusText: { flex: 1 },
   statusButton: { marginTop: spacing.md },

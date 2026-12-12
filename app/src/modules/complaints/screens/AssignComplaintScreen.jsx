@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
-import Card from "../../../components/Card";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
 import ListState from "../../../components/ListState";
 import PrimaryButton from "../../../components/PrimaryButton";
 import DateField from "../../../components/DateField";
@@ -13,13 +14,13 @@ import { assignComplaint, getComplaint, listComplaintAssignees } from "../api/co
 import { PRIORITIES } from "../complaints.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { startOfDay, toDateKey } from "../../../utils/date.utils";
-import { colors, radius, spacing, typography } from "../../../theme";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 
 /**
  * Assign / reassign a complaint (2026-10-23) — who goes, how urgent, which
- * day. Big taps, no typing: a person from the staff list, one of four
+ * day. Clear taps, no typing: a person from the staff list, one of four
  * priorities, Today / Tomorrow or a picked date. The server tells the
  * technician who assigned it.
  */
@@ -83,69 +84,84 @@ function AssignComplaintScreen({ navigation, route }) {
   const isSameDay = (a, b) => Boolean(a && b) && toDateKey(a) === toDateKey(b);
 
   return (
-    <Screen testID="assign-complaint-screen">
+    <Screen
+      testID="assign-complaint-screen"
+      footer={
+        <StickyFooter>
+          <PrimaryButton title={t("Assign")} icon="person-add" onPress={save} loading={isSaving} disabled={isSaving} testID="assign-save" />
+        </StickyFooter>
+      }
+    >
       <ScreenHeader
         title={record?.assignedTo ? t("Reassign complaint") : t("Assign complaint")}
         subtitle={record ? `${record.number} · ${record.contactName || t("Customer")}` : undefined}
         onBack={() => navigation.goBack()}
       />
 
-      <Text style={[typography.label, styles.section]}>{t("Who should go?")}</Text>
-      <ListState isLoading={people.isLoading} error={people.error} onRetry={people.refetch} isEmpty={(people.data || []).length === 0} emptyText={t("No staff found.")} skeleton="service" testID="assignees" />
-      {(people.data || []).map((person) => {
-        const selected = assignedToId === person._id;
-        return (
-          <Card key={person._id} onPress={() => setAssignedToId(person._id)} style={selected && styles.personSelected} testID={`assignee-${person._id}`}>
-            <View style={styles.personRow}>
-              <Text style={[typography.body, styles.personName]}>{person.name}</Text>
+      <FormSection title={t("Who should go?")}>
+        <ListState isLoading={people.isLoading} error={people.error} onRetry={people.refetch} isEmpty={(people.data || []).length === 0} emptyText={t("No staff found.")} skeleton="service" testID="assignees" />
+        {(people.data || []).map((person, index) => {
+          const selected = assignedToId === person._id;
+          return (
+            <Pressable
+              key={person._id}
+              onPress={() => setAssignedToId(person._id)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={({ pressed }) => [styles.person, index > 0 && styles.personDivider, pressed && styles.pressed]}
+              testID={`assignee-${person._id}`}
+            >
+              <Text style={[typography.body, styles.personName, selected && styles.personNameSelected]}>{person.name}</Text>
               <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={22} color={selected ? colors.brandNavy : colors.textSecondary} />
-            </View>
-          </Card>
-        );
-      })}
+            </Pressable>
+          );
+        })}
+      </FormSection>
 
-      <Text style={[typography.label, styles.section]}>{t("Priority")}</Text>
-      <View style={styles.row}>
-        {PRIORITIES.map((p) => (
-          <Choice key={p.value} label={t(p.label)} selected={priority === p.value} onPress={() => setPriority(p.value)} testID={`priority-${p.value}`} />
-        ))}
-      </View>
+      <FormSection title={t("Priority and visit")}>
+        <Text style={[typography.label, styles.label]}>{t("Priority")}</Text>
+        <View style={styles.row}>
+          {PRIORITIES.map((p) => (
+            <Choice key={p.value} label={t(p.label)} selected={priority === p.value} onPress={() => setPriority(p.value)} testID={`priority-${p.value}`} />
+          ))}
+        </View>
 
-      <Text style={[typography.label, styles.section]}>{t("Visit date")}</Text>
-      <View style={styles.row}>
-        <Choice label={t("Today")} selected={isSameDay(visitDay, plusDays(0))} onPress={() => setVisitDay(plusDays(0))} testID="visit-today" />
-        <Choice label={t("Tomorrow")} selected={isSameDay(visitDay, plusDays(1))} onPress={() => setVisitDay(plusDays(1))} testID="visit-tomorrow" />
-      </View>
-      <DateField label={t("Or pick a day")} value={visitDay} onChange={setVisitDay} minimumDate={plusDays(0)} testID="visit-pick" />
+        <Text style={[typography.label, styles.label]}>{t("Visit date")}</Text>
+        <View style={styles.row}>
+          <Choice label={t("Today")} selected={isSameDay(visitDay, plusDays(0))} onPress={() => setVisitDay(plusDays(0))} testID="visit-today" />
+          <Choice label={t("Tomorrow")} selected={isSameDay(visitDay, plusDays(1))} onPress={() => setVisitDay(plusDays(1))} testID="visit-tomorrow" />
+        </View>
+        <DateField label={t("Or pick a day")} value={visitDay} onChange={setVisitDay} minimumDate={plusDays(0)} testID="visit-pick" />
+      </FormSection>
 
       <ErrorBanner message={problem} testID="assign-error" />
-      <PrimaryButton title={t("Assign")} icon="person-add" onPress={save} loading={isSaving} disabled={isSaving} style={styles.save} testID="assign-save" />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
-  personRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
-  personName: { flex: 1, fontWeight: "600" },
-  personSelected: { borderWidth: 2, borderColor: colors.brandNavy },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.sm },
+  label: { marginBottom: spacing.sm },
+  person: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, minHeight: layout.listItem },
+  personDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder },
+  personName: { flex: 1 },
+  personNameSelected: { color: colors.brandNavy, fontWeight: "600" },
+  pressed: { opacity: 0.85 },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.lg },
   choice: {
     flexGrow: 1,
     minWidth: 72,
-    minHeight: 48,
-    borderRadius: radius.md,
+    minHeight: layout.minTap,
+    borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     backgroundColor: colors.card,
   },
-  choiceSelected: { borderColor: colors.brandNavy, borderWidth: 2, backgroundColor: "#e8eef8" },
-  choiceText: { fontSize: 15, fontWeight: "600", color: colors.textPrimary },
-  choiceTextSelected: { color: colors.brandNavy },
-  save: { marginTop: spacing.lg },
+  choiceSelected: { borderColor: colors.brandNavy, backgroundColor: colors.navyTint },
+  choiceText: { ...typography.small, fontWeight: "500", color: colors.textPrimary },
+  choiceTextSelected: { color: colors.brandNavy, fontWeight: "600" },
 });
 
 export default AssignComplaintScreen;

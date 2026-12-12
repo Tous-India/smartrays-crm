@@ -108,11 +108,11 @@ describe("the Service tab opens complaints and AMC", () => {
   });
 });
 
-describe("field Me: the tiles follow the web's menu", () => {
+describe("field Work: the More work rows follow the web's menu (moved from Me, 2026-12-12)", () => {
   test("sales associate: customers, my complaints, my services, AMC", async () => {
     useSessionStore.setState({ user: { _id: "u2", name: "Meena", role: "sales_associate" } });
     mockPermissions = { customers: { view: true, edit: true }, amc: { view: true, edit: true }, services: { view: true }, expenses: { create: true } };
-    const screen = await render(<FieldMeScreen navigation={navigation} route={{ params: {} }} />);
+    const screen = await render(<MyWorkScreen navigation={navigation} route={{ params: { asTab: true } }} />);
     for (const [tile, target] of [
       ["customers", "Customers"],
       ["complaints", "Complaints"],
@@ -128,7 +128,7 @@ describe("field Me: the tiles follow the web's menu", () => {
   test("accountant: customers and complaints only", async () => {
     useSessionStore.setState({ user: { _id: "u3", name: "Asha", role: "accountant" } });
     mockPermissions = { customers: { view: true }, payments: { view: true } };
-    const screen = await render(<FieldMeScreen navigation={navigation} route={{ params: {} }} />);
+    const screen = await render(<MyWorkScreen navigation={navigation} route={{ params: { asTab: true } }} />);
     expect(screen.getByTestId("me-tile-customers")).toBeTruthy();
     expect(screen.getByTestId("me-tile-complaints")).toBeTruthy();
     expect(screen.queryByTestId("me-tile-amc")).toBeNull();
@@ -138,14 +138,14 @@ describe("field Me: the tiles follow the web's menu", () => {
   test("a Service-department assigner sees Complaints (the full list) and New complaint", async () => {
     useSessionStore.setState({ user: { _id: "u4", name: "Kiran", role: "employee", department: "service" } });
     mockPermissions = { complaints: { assign: true, view_all: true }, services: { view: true } };
-    const screen = await render(<FieldMeScreen navigation={navigation} route={{ params: {} }} />);
+    const screen = await render(<MyWorkScreen navigation={navigation} route={{ params: { asTab: true } }} />);
     expect(screen.getByText("Complaints")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("me-tile-complaint"));
     expect(navigation.navigate).toHaveBeenLastCalledWith("NewComplaint");
   });
 
   test("until the permissions arrive: none of these tiles", async () => {
-    const screen = await render(<FieldMeScreen navigation={navigation} route={{ params: {} }} />);
+    const screen = await render(<MyWorkScreen navigation={navigation} route={{ params: { asTab: true } }} />);
     ["customers", "complaints", "services", "amc"].forEach((tile) => expect(screen.queryByTestId(`me-tile-${tile}`)).toBeNull());
   });
 });

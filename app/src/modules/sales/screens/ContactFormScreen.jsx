@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { StyleSheet } from "react-native";
 import Screen from "../../../components/Screen";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
 import ScreenHeader from "../../../components/ScreenHeader";
 import TextField from "../../../components/TextField";
 import ToggleRow from "../../../components/ToggleRow";
@@ -10,7 +11,6 @@ import ConfirmSheet from "../../../components/ConfirmSheet";
 import { addCustomerContact, editCustomerContact, removeCustomerContact } from "../api/customerApi";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { confirmDone } from "../../../feedback/feedback";
-import { spacing } from "../../../theme";
 import { t } from "../../../i18n";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -77,17 +77,25 @@ function ContactFormScreen({ route, navigation }) {
   }
 
   return (
-    <Screen testID="contact-form-screen">
+    <Screen
+      testID="contact-form-screen"
+      footer={
+        <StickyFooter>
+          <Button title={t("Save")} icon="checkmark-circle" size="lg" onPress={save} loading={busy === "save"} disabled={busy !== null} testID="contact-save" />
+        </StickyFooter>
+      }
+    >
       <ScreenHeader title={isNew ? t("Add contact") : t("Change contact")} onBack={() => navigation.goBack()} />
 
-      <TextField label={t("Name")} value={form.name} onChangeText={set("name")} error={errors.name} autoCapitalize="words" testID="contact-name" />
-      <TextField label={t("Phone")} value={form.phone} onChangeText={set("phone")} keyboardType="phone-pad" testID="contact-phone" />
-      <TextField label={t("Designation")} value={form.designation} onChangeText={set("designation")} placeholder={t("e.g. Owner, Site in-charge")} testID="contact-designation" />
-      <TextField label={t("Email")} value={form.email} onChangeText={set("email")} error={errors.email} keyboardType="email-address" testID="contact-email" />
-      <ToggleRow label={t("Main contact")} hint={t("The first person we call")} value={form.isPrimary} onValueChange={set("isPrimary")} testID="contact-primary" />
+      <FormSection title={t("Contact details")}>
+        <TextField label={t("Name")} value={form.name} onChangeText={set("name")} error={errors.name} autoCapitalize="words" testID="contact-name" />
+        <TextField label={t("Phone")} value={form.phone} onChangeText={set("phone")} keyboardType="phone-pad" testID="contact-phone" />
+        <TextField label={t("Designation")} value={form.designation} onChangeText={set("designation")} placeholder={t("e.g. Owner, Site in-charge")} testID="contact-designation" />
+        <TextField label={t("Email")} value={form.email} onChangeText={set("email")} error={errors.email} keyboardType="email-address" testID="contact-email" />
+        <ToggleRow label={t("Main contact")} hint={t("The first person we call")} value={form.isPrimary} onValueChange={set("isPrimary")} testID="contact-primary" />
+      </FormSection>
 
       <ErrorBanner message={saveError} testID="contact-error" />
-      <Button title={t("Save")} icon="checkmark-circle" size="lg" onPress={save} loading={busy === "save"} disabled={busy !== null} style={styles.save} testID="contact-save" />
       {!isNew ? (
         <Button title={t("Remove contact")} icon="trash-outline" variant="ghost" onPress={() => setAskRemove(true)} disabled={busy !== null} testID="contact-remove" />
       ) : null}
@@ -107,9 +115,5 @@ function ContactFormScreen({ route, navigation }) {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  save: { marginTop: spacing.md, marginBottom: spacing.sm },
-});
 
 export default ContactFormScreen;

@@ -52,12 +52,9 @@ import NewComplaintScreen from "../modules/complaints/screens/NewComplaintScreen
 import LeadFormScreen from "../modules/sales/screens/LeadFormScreen";
 import ConvertLeadScreen from "../modules/sales/screens/ConvertLeadScreen";
 import AssignVisitScreen from "../modules/visits/screens/AssignVisitScreen";
-import HubScreen from "../modules/home/screens/HubScreen";
 import MyTeamScreen from "../modules/hr/screens/MyTeamScreen";
 import useMyPermissions from "../hooks/useMyPermissions";
 import TabsLoading from "../components/TabsLoading";
-import useSessionStore from "../store/sessionStore";
-import { fieldTabKeys } from "./tabs.config";
 import { tabBarOptions, tabScreenLayout } from "./tabBarOptions";
 import { t } from "../i18n";
 
@@ -66,54 +63,36 @@ const Tab = createBottomTabNavigator();
 
 const TAB_ICONS = {
   [SCREENS.FIELD_HOME_TAB]: ["home", "home-outline"],
+  [SCREENS.FIELD_WORK_TAB]: ["briefcase", "briefcase-outline"],
   [SCREENS.FIELD_LEAVE_TAB]: ["calendar", "calendar-outline"],
+  [SCREENS.FIELD_MESSAGES_TAB]: ["chatbubbles", "chatbubbles-outline"],
   [SCREENS.FIELD_ME_TAB]: ["person", "person-outline"],
-  [SCREENS.FIELD_WORK_TAB]: ["clipboard", "clipboard-outline"],
-  [SCREENS.LEADS_TAB]: ["funnel", "funnel-outline"],
-  [SCREENS.FIELD_MONEY_TAB]: ["wallet", "wallet-outline"],
 };
 
 // A tab's copy of a stack screen: no back arrow (`asTab`), the bar stays.
 const AS_TAB = { asTab: true };
 
 /**
- * The field app's bottom tabs (2026-12-11, redesign B1) — see tabs.config.js:
- *   employee         Home · Leave · Me
- *   sales associate  Home · Leads · My Work · Me
- *   accountant       Home · Money · Me
- * Home is the same four big tiles as before, and they still open the
- * full-screen flows in the stack below (Check In, My Work, Leave, Me) —
- * nothing a person learned changes; the tabs are a second, quicker way.
+ * The field app's bottom tabs (2026-12-12, app redesign v2, owner's spec):
+ * Home · Work · Leave · Messages · Me for every role — employee, sales
+ * associate and accountant alike. A sales associate's leads and an
+ * accountant's money screens are rows inside Work (tabs.config.js
+ * fieldWorkExtras) and quick actions on Home. Every screen is still
+ * registered in the stack below, so notifications land where they did.
  */
 export function FieldTabs() {
-  const role = useSessionStore((state) => state.user?.role);
   const { permissions, error } = useMyPermissions();
   const insets = useSafeAreaInsets();
-  const keys = fieldTabKeys(role, permissions);
 
-  // Draw the bar once, with its final tabs (see the note below).
+  // Wait for the permissions once, so Home and Work draw with the right rows.
   if (!permissions && !error) return <TabsLoading />;
 
-  // The tab SET used to change once, when the permissions arrived after sign-in.
-  // Changing the routes of a mounted tab navigator crashed react-native-screens
-  // on the emulator (2026-12-11, accountant: "addViewAt: failed to insert view
-  // ... at index 2", Money tab appeared late, then Me was tapped). A key per
-  // tab set rebuilds the navigator cleanly instead.
   return (
-    <Tab.Navigator key={keys.join("|")} screenLayout={tabScreenLayout} screenOptions={tabBarOptions({ icons: TAB_ICONS, insets })}>
+    <Tab.Navigator screenLayout={tabScreenLayout} screenOptions={tabBarOptions({ icons: TAB_ICONS, insets, messagesRoute: SCREENS.FIELD_MESSAGES_TAB })}>
       <Tab.Screen name={SCREENS.FIELD_HOME_TAB} component={FieldHomeScreen} options={{ title: t("Home"), tabBarButtonTestID: "tab-home" }} />
-      {keys.includes("leads") ? (
-        <Tab.Screen name={SCREENS.LEADS_TAB} component={LeadsScreen} initialParams={AS_TAB} options={{ title: t("Leads"), tabBarButtonTestID: "tab-leads" }} />
-      ) : null}
-      {keys.includes("work") ? (
-        <Tab.Screen name={SCREENS.FIELD_WORK_TAB} component={MyWorkScreen} initialParams={AS_TAB} options={{ title: t("My Work"), tabBarButtonTestID: "tab-work" }} />
-      ) : null}
-      {keys.includes("money") ? (
-        <Tab.Screen name={SCREENS.FIELD_MONEY_TAB} component={HubScreen} initialParams={{ hub: "fieldMoney" }} options={{ title: t("Money"), tabBarButtonTestID: "tab-money" }} />
-      ) : null}
-      {keys.includes("leave") ? (
-        <Tab.Screen name={SCREENS.FIELD_LEAVE_TAB} component={FieldLeaveScreen} initialParams={AS_TAB} options={{ title: t("Leave"), tabBarButtonTestID: "tab-leave" }} />
-      ) : null}
+      <Tab.Screen name={SCREENS.FIELD_WORK_TAB} component={MyWorkScreen} initialParams={AS_TAB} options={{ title: t("Work"), tabBarButtonTestID: "tab-work" }} />
+      <Tab.Screen name={SCREENS.FIELD_LEAVE_TAB} component={FieldLeaveScreen} initialParams={AS_TAB} options={{ title: t("Leave"), tabBarButtonTestID: "tab-leave" }} />
+      <Tab.Screen name={SCREENS.FIELD_MESSAGES_TAB} component={NotificationsScreen} initialParams={AS_TAB} options={{ title: t("Messages"), tabBarButtonTestID: "tab-messages" }} />
       <Tab.Screen name={SCREENS.FIELD_ME_TAB} component={FieldMeScreen} initialParams={AS_TAB} options={{ title: t("Me"), tabBarButtonTestID: "tab-me" }} />
     </Tab.Navigator>
   );

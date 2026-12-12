@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import SetupPicture from "../components/SetupPicture";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Screen from "../../../components/Screen";
+import StickyFooter from "../../../components/StickyFooter";
+import Button from "../../../components/Button";
+import Chip from "../../../components/Chip";
+import Checklist from "../../../components/Checklist";
+import Illustration from "../../../components/Illustration";
 import {
   allowCamera,
   allowLocation,
@@ -21,21 +24,26 @@ import { LANGUAGES, chooseLanguage, t, useLanguage } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 import { openAppSettings } from "../../../utils/permissions.utils";
 import { SCREENS } from "../../../constants/screens.constants";
-import { colors, spacing } from "../../../theme";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 
 /**
- * First-time setup (2026-12-08, owner's brief): picture by picture, ideally
+ * First-time setup (2026-12-08, owner's brief): page by page, ideally
  * done once by an office person with the phone in hand —
  *
  *   language → camera → location "Allow all the time" → notifications →
  *   battery → (the phone brand's own setting, on brands that need it) → done
  *
  * Each page: the picture, one or two words, ONE line saying why, one button
- * that asks or opens the right settings page, and a big green tick when it
- * is done (read back from the phone each time the app comes back to the
- * front). "Next" always works — a phone can be finished later from
+ * that asks or opens the right settings page, and "Done" when it is done
+ * (read back from the phone each time the app comes back to the front).
+ * "Next" always works — a phone can be finished later from
  * Me → Setup check. Location goes through the Google Play disclosure screen
  * first, as before.
+ *
+ * Restyled 2026-12-12 (app redesign v2): a clean white card per page with a
+ * small navy illustration, the steps as a numbered checklist, ONE navy
+ * button; progress dots in navy and grey; Back / Next (or Later, outlined)
+ * in the bottom bar.
  */
 function SetupWizardScreen({ navigation, route }) {
   const fromCheck = Boolean(route.params?.fromCheck);
@@ -92,81 +100,98 @@ function SetupWizardScreen({ navigation, route }) {
     brand: state?.oemConfirmed,
   };
 
+  const ready = Boolean(okFor[page]) || page === "language";
+
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]} testID={`setup-wizard-${page}`}>
+    <Screen
+      centered
+      testID={`setup-wizard-${page}`}
+      footer={
+        <StickyFooter>
+          <View style={styles.footerRow}>
+            {index > 0 ? (
+              <Pressable
+                onPress={() => setIndex(index - 1)}
+                style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
+                accessibilityRole="button"
+                accessibilityLabel={t("Back")}
+                testID="setup-back"
+              >
+                <Ionicons name="arrow-back" size={24} color={colors.brandNavy} />
+              </Pressable>
+            ) : null}
+            {page === "done" ? (
+              <Button title={t("Start")} icon="checkmark-circle-outline" size="lg" onPress={finish} style={styles.next} testID="setup-finish" />
+            ) : (
+              <Button
+                title={ready ? t("Next") : t("Later")}
+                icon="arrow-forward"
+                size="lg"
+                // The page's own button is the one primary; until it is done, Later is outlined.
+                variant={ready ? "primary" : "secondary"}
+                onPress={() => setIndex(index + 1)}
+                style={styles.next}
+                testID="setup-next"
+              />
+            )}
+          </View>
+        </StickyFooter>
+      }
+    >
       <View style={styles.dots}>
         {pages.map((name, dotIndex) => (
-          <View key={name} style={[styles.dot, dotIndex === index && styles.dotNow, dotIndex < index && styles.dotDone]} />
+          <View key={name} style={[styles.dot, dotIndex < index && styles.dotDone, dotIndex === index && styles.dotNow]} />
         ))}
       </View>
 
-      <ScrollView contentContainerStyle={styles.body}>
-        {page === "language" ? (
-          <LanguagePage language={language} />
-        ) : page === "done" ? (
-          <DonePage okFor={okFor} pages={pages} />
-        ) : (
-          <View style={styles.page}>
-            <SetupPicture icon={SETUP_LOOK[page].icon} color={SETUP_LOOK[page].color} ok={okFor[page]} size={160} />
-            <Text style={styles.title}>{page === "brand" && state?.oem ? state.oem.label : SETUP_LOOK[page].title()}</Text>
-            <Text style={styles.why}>{SETUP_LOOK[page].why()}</Text>
+      {page === "language" ? (
+        <LanguagePage language={language} />
+      ) : page === "done" ? (
+        <DonePage okFor={okFor} pages={pages} />
+      ) : (
+        <View style={styles.card}>
+          <Illustration icon={SETUP_LOOK[page].icon} />
+          <Text style={styles.title}>{page === "brand" && state?.oem ? state.oem.label : SETUP_LOOK[page].title()}</Text>
+          <Text style={styles.why}>{SETUP_LOOK[page].why()}</Text>
 
-            {okFor[page] ? (
-              <View style={styles.okRow} testID={`setup-ok-${page}`}>
-                <Ionicons name="checkmark-circle" size={44} color="#1d8343" />
-                <Text style={styles.okText}>{t("Done")}</Text>
-              </View>
-            ) : (
-              <PageAction page={page} state={state} busy={busy} run={run} navigation={navigation} />
-            )}
-          </View>
-        )}
-      </ScrollView>
-
-      <View style={styles.footer}>
-        {index > 0 ? (
-          <Pressable onPress={() => setIndex(index - 1)} style={styles.back} accessibilityRole="button" accessibilityLabel={t("Back")} testID="setup-back">
-            <Ionicons name="arrow-back" size={34} color={colors.textPrimary} />
-          </Pressable>
-        ) : null}
-        {page === "done" ? (
-          <PrimaryButton title={t("Start")} icon="checkmark-circle" size="large" onPress={finish} style={styles.next} testID="setup-finish" />
-        ) : (
-          <PrimaryButton
-            title={okFor[page] || page === "language" ? t("Next") : t("Later")}
-            icon="arrow-forward"
-            size="large"
-            onPress={() => setIndex(index + 1)}
-            style={[styles.next, (okFor[page] || page === "language") && styles.nextReady]}
-            testID="setup-next"
-          />
-        )}
-      </View>
-    </SafeAreaView>
+          {okFor[page] ? (
+            <View style={styles.okRow} testID={`setup-ok-${page}`}>
+              <Chip label={t("Done")} tone="success" />
+            </View>
+          ) : (
+            <PageAction page={page} state={state} busy={busy} run={run} navigation={navigation} />
+          )}
+        </View>
+      )}
+    </Screen>
   );
 }
 
 function LanguagePage({ language }) {
   return (
-    <View style={styles.page}>
-      <SetupPicture icon="language" color="#1565c0" size={160} />
-      <View style={styles.languages}>
+    <View style={styles.card}>
+      <Illustration icon="language-outline" />
+      <Text style={styles.title}>{t("Language")}</Text>
+      <View style={styles.languages} accessibilityRole="radiogroup">
         {[
           { value: LANGUAGES.HI, label: "हिंदी" },
           { value: LANGUAGES.EN, label: "English" },
-        ].map((option) => (
-          <Pressable
-            key={option.value}
-            onPress={() => chooseLanguage(option.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: language === option.value }}
-            style={[styles.languageButton, language === option.value && styles.languageChosen]}
-            testID={`setup-language-${option.value}`}
-          >
-            <Text style={[styles.languageText, language === option.value && styles.languageTextChosen]}>{option.label}</Text>
-            {language === option.value ? <Ionicons name="checkmark-circle" size={36} color={colors.textOnBrand} /> : null}
-          </Pressable>
-        ))}
+        ].map((option) => {
+          const chosen = language === option.value;
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => chooseLanguage(option.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: chosen }}
+              style={({ pressed }) => [styles.languageButton, chosen && styles.languageChosen, pressed && styles.backPressed]}
+              testID={`setup-language-${option.value}`}
+            >
+              <Text style={[styles.languageText, chosen && styles.languageTextChosen]}>{option.label}</Text>
+              <Ionicons name={chosen ? "radio-button-on" : "radio-button-off"} size={24} color={chosen ? colors.brandNavy : colors.textMuted} />
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -174,18 +199,18 @@ function LanguagePage({ language }) {
 
 function PageAction({ page, state, busy, run, navigation }) {
   if (page === "camera") {
-    return <PrimaryButton title={t("Allow")} icon="camera" size="large" loading={busy} onPress={() => run(allowCamera)} style={styles.action} testID="setup-allow-camera" />;
+    return <Button title={t("Allow")} icon="camera-outline" size="lg" loading={busy} onPress={() => run(allowCamera)} style={styles.action} testID="setup-allow-camera" />;
   }
 
   if (page === "location") {
     if (state && !state.locationOn) {
-      return <PrimaryButton title={t("Turn on location")} icon="location" size="large" onPress={() => run(openLocationSwitch)} style={styles.action} testID="setup-location-switch" />;
+      return <Button title={t("Turn on location")} icon="location-outline" size="lg" onPress={() => run(openLocationSwitch)} style={styles.action} testID="setup-location-switch" />;
     }
     return (
-      <PrimaryButton
+      <Button
         title={t("Allow all the time")}
-        icon="location"
-        size="large"
+        icon="location-outline"
+        size="lg"
         loading={busy}
         onPress={() =>
           run(async () => {
@@ -201,13 +226,13 @@ function PageAction({ page, state, busy, run, navigation }) {
   }
 
   if (page === "notifications") {
-    return <PrimaryButton title={t("Allow")} icon="notifications" size="large" loading={busy} onPress={() => run(allowNotifications)} style={styles.action} testID="setup-allow-notifications" />;
+    return <Button title={t("Allow")} icon="notifications-outline" size="lg" loading={busy} onPress={() => run(allowNotifications)} style={styles.action} testID="setup-allow-notifications" />;
   }
 
   if (page === "battery") {
     return (
       <>
-        <PrimaryButton title={t("Allow")} icon="battery-charging" size="large" onPress={() => run(openBatterySettings)} style={styles.action} testID="setup-open-battery" />
+        <Button title={t("Allow")} icon="battery-charging-outline" size="lg" onPress={() => run(openBatterySettings)} style={styles.action} testID="setup-open-battery" />
         <Text style={styles.hint}>{t("Then tap \"Allow\". If a list opens: find Smartrays, choose \"Not optimised\".")}</Text>
       </>
     );
@@ -216,13 +241,11 @@ function PageAction({ page, state, busy, run, navigation }) {
   // The brand's own switch: no API reads it, so the person says it is done.
   return (
     <>
-      {(state?.oem?.steps || []).map((step, stepIndex) => (
-        <Text key={step} style={styles.brandStep}>
-          {`${stepIndex + 1}. ${t(step)}`}
-        </Text>
-      ))}
-      <PrimaryButton title={t("Open app settings")} icon="settings" size="large" onPress={() => run(openAppSettings)} style={styles.action} testID="setup-open-app-settings" />
-      <PrimaryButton title={t("I did it")} icon="checkmark-circle" size="large" onPress={() => run(confirmBrandSetting)} style={[styles.action, styles.nextReady]} testID="setup-brand-done" />
+      {(state?.oem?.steps || []).length > 0 ? (
+        <Checklist steps={state.oem.steps.map((step) => ({ key: step, title: t(step) }))} style={styles.steps} />
+      ) : null}
+      <Button title={t("Open app settings")} icon="settings-outline" size="lg" onPress={() => run(openAppSettings)} style={styles.action} testID="setup-open-app-settings" />
+      <Button title={t("I did it")} icon="checkmark-circle-outline" variant="secondary" size="lg" onPress={() => run(confirmBrandSetting)} style={styles.action} testID="setup-brand-done" />
     </>
   );
 }
@@ -232,61 +255,68 @@ function DonePage({ okFor, pages }) {
   const allOk = items.every((name) => okFor[name]);
 
   return (
-    <View style={styles.page}>
-      <SetupPicture icon={allOk ? "checkmark-done" : "alert"} color={allOk ? "#1d8343" : "#e8710a"} size={160} />
+    <View style={styles.card}>
+      <Illustration icon={allOk ? "checkmark-done-outline" : "alert-circle-outline"} />
       <Text style={styles.title}>{allOk ? t("Phone is ready") : t("Some items still to do")}</Text>
-      <View style={styles.summary}>
-        {items.map((name) => (
-          <View key={name} style={styles.summaryRow}>
-            <SetupPicture icon={SETUP_LOOK[name].icon} color={SETUP_LOOK[name].color} ok={Boolean(okFor[name])} size={56} />
-            <Text style={styles.summaryText}>{SETUP_LOOK[name].title()}</Text>
-          </View>
-        ))}
-      </View>
+      <Checklist
+        steps={items.map((name) => ({ key: name, title: SETUP_LOOK[name].title(), done: Boolean(okFor[name]) }))}
+        style={styles.steps}
+      />
       {!allOk ? <Text style={styles.why}>{t("You can finish these later in Me → Setup check.")}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.page },
-  dots: { flexDirection: "row", justifyContent: "center", gap: 8, paddingTop: spacing.lg },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.inputBorder },
-  dotNow: { width: 32, backgroundColor: colors.brandNavy },
-  dotDone: { backgroundColor: "#1d8343" },
-  body: { flexGrow: 1, padding: spacing.xl, justifyContent: "center" },
-  page: { alignItems: "center", gap: spacing.lg },
+  dots: { flexDirection: "row", justifyContent: "center", gap: spacing.sm, marginBottom: spacing.xl },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.inputBorder },
+  dotDone: { backgroundColor: colors.brandNavy },
+  dotNow: { width: 24, backgroundColor: colors.brandNavy },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: spacing.xl,
+    gap: spacing.lg,
+    alignItems: "center",
+  },
   // Stretched: a centred, wrapping Text on Android can be measured one line
   // short at large font and lose its last line.
-  title: { alignSelf: "stretch", fontSize: 30, fontWeight: "800", color: colors.textPrimary, textAlign: "center" },
-  why: { alignSelf: "stretch", fontSize: 20, color: colors.textLabel, textAlign: "center", lineHeight: 28 },
-  hint: { alignSelf: "stretch", fontSize: 17, color: colors.textSecondary, textAlign: "center" },
-  okRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  okText: { fontSize: 26, fontWeight: "800", color: "#1d8343" },
+  title: { ...typography.title, alignSelf: "stretch", textAlign: "center" },
+  why: { ...typography.body, alignSelf: "stretch", color: colors.textSecondary, textAlign: "center" },
+  hint: { ...typography.small, alignSelf: "stretch", textAlign: "center" },
+  okRow: { minHeight: layout.minTap, justifyContent: "center" },
   action: { alignSelf: "stretch" },
-  brandStep: { alignSelf: "stretch", fontSize: 17, color: colors.textPrimary, lineHeight: 24 },
-  languages: { alignSelf: "stretch", gap: spacing.lg },
+  steps: { alignSelf: "stretch", marginBottom: 0 },
+  languages: { alignSelf: "stretch", gap: spacing.sm },
   languageButton: {
-    minHeight: 96,
-    borderRadius: 20,
-    borderWidth: 3,
-    borderColor: colors.brandNavy,
+    minHeight: layout.listItem,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.md,
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.lg,
     backgroundColor: colors.card,
   },
-  languageChosen: { backgroundColor: colors.brandNavy },
-  languageText: { fontSize: 34, fontWeight: "800", color: colors.brandNavy },
-  languageTextChosen: { color: colors.textOnBrand },
-  summary: { alignSelf: "stretch", gap: spacing.md },
-  summaryRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
-  summaryText: { fontSize: 22, fontWeight: "700", color: colors.textPrimary },
-  footer: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg },
-  back: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: colors.brandPanelAlt },
-  next: { flex: 1, backgroundColor: colors.textSecondary },
-  nextReady: { backgroundColor: "#1d8343" },
+  languageChosen: { backgroundColor: colors.navyTint, borderColor: colors.brandNavy },
+  languageText: { ...typography.bodyStrong },
+  languageTextChosen: { color: colors.brandNavy, fontWeight: "600" },
+  footerRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  back: {
+    width: layout.buttonLarge,
+    height: layout.buttonLarge,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backPressed: { backgroundColor: colors.pressed },
+  next: { flex: 1 },
 });
 
 export default SetupWizardScreen;

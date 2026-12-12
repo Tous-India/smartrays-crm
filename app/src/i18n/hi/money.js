@@ -91,4 +91,6 @@ export default {
   "{count} projects": "{count} प्रोजेक्ट",
   "Earlier payments (before projects): {amount} in {count}": "पहले के पेमेंट (प्रोजेक्ट से पहले): {count} में {amount}",
   "Run or approve in CRM": "CRM में चलाएँ या मंज़ूर करें",
+  // 2026-12-12 (app redesign v2): the chosen claims filter's total.
+  "Total: {amount}": "कुल: {amount}",
 };

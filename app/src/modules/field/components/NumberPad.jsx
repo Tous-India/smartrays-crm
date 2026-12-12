@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { colors, spacing } from "../../../theme";
+import { colors, radius, spacing, typography } from "../../../theme";
 
 /**
- * The amount, typed on big keys only (2026-12-08) — no phone keyboard. Whole
- * rupees (a bill's paise do not matter to a claim), at most 7 digits. The
- * number shows above in big type with the ₹ sign and Indian commas.
+ * The amount, typed on the number keys only (2026-12-08) — no phone
+ * keyboard. Whole rupees (a bill's paise do not matter to a claim), at most 7
+ * digits. The number shows above with the ₹ sign and Indian commas.
+ * Restyled 2026-12-12 (app redesign v2): white keys with a thin outline.
  */
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "back"];
 const MAX_DIGITS = 7;
@@ -58,9 +59,9 @@ function NumberPad({ value, onChange, testID }) {
             testID={testID ? `${testID}-key-${key}` : undefined}
           >
             {key === "back" ? (
-              <Ionicons name="backspace-outline" size={34} color={colors.textPrimary} />
+              <Ionicons name="backspace-outline" size={24} color={colors.brandNavy} />
             ) : key === "clear" ? (
-              <Ionicons name="close-circle-outline" size={34} color={colors.danger} />
+              <Ionicons name="close-circle-outline" size={24} color={colors.brandNavy} />
             ) : (
               <Text style={styles.keyText}>{key}</Text>
             )}
@@ -72,21 +73,21 @@ function NumberPad({ value, onChange, testID }) {
 }
 
 const styles = StyleSheet.create({
-  amount: { fontSize: 44, fontWeight: "800", color: colors.textPrimary, textAlign: "center", marginBottom: spacing.md },
+  amount: { ...typography.display, textAlign: "center", marginBottom: spacing.md },
   keys: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.sm },
   key: {
     width: "31.5%",
-    height: 68,
-    borderRadius: 14,
+    height: 56,
+    borderRadius: radius.md,
     backgroundColor: colors.card,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.inputBorder,
     alignItems: "center",
     justifyContent: "center",
   },
-  actionKey: { backgroundColor: colors.brandPanelAlt },
-  pressed: { backgroundColor: "#dbe4f3" },
-  keyText: { fontSize: 32, fontWeight: "700", color: colors.textPrimary },
+  actionKey: { backgroundColor: colors.page },
+  pressed: { backgroundColor: colors.navyTint },
+  keyText: { ...typography.title },
 });
 
 export default NumberPad;

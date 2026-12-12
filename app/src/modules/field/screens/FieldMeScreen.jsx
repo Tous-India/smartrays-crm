@@ -1,10 +1,11 @@
 import { useCallback } from "react";
-import { StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
-import FieldHeader from "../components/FieldHeader";
-import BigTile from "../components/BigTile";
+import ScreenHeader from "../../../components/ScreenHeader";
+import ProfileCard from "../../me/components/ProfileCard";
+import AppVersionLine from "../../me/components/AppVersionLine";
+import ListGroup from "../../../components/ListGroup";
+import ListRow from "../../../components/ListRow";
 import useSessionStore from "../../../store/sessionStore";
 import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can, canAny } from "../../../hooks/useMyPermissions";
@@ -12,30 +13,33 @@ import { canSeeProjects } from "../../money/projects.utils";
 import { listNotifications } from "../../notifications/api/notificationApi";
 import { signOut } from "../../auth/session.service";
 import { askConfirm, confirmDone, setVoiceEnabled, useVoiceStore } from "../../../feedback/feedback";
+import { fieldTabKeys } from "../../../navigation/tabs.config";
 import { SCREENS } from "../../../constants/screens.constants";
-import { roleLabel } from "../../../constants/roles.constants";
-import { canAddComplaint } from "../../complaints/complaints.utils";
 import { t } from "../../../i18n";
-import { colors, spacing } from "../../../theme";
 
 /**
- * Me for field staff (2026-12-08, tap-only app): everything that is not a
- * daily action, one tap away, as big pictures — claim an expense, my
- * expenses, my hours, payslips, notifications, language, the spoken
- * confirmations on/off, the setup check, and log out (which asks once, so a
- * stray tap does not sign anyone out in the field).
+ * Me for field staff, sales associates and the accountant (2026-12-12, app
+ * redesign v2): who you are, then everything that is not a daily action as
+ * settings-style list rows in groups — my things (hours, payslips, claims,
+ * team), the money screens when there is no Money tab, and the phone
+ * (messages, language, voice, setup check) — then Log out (it asks once,
+ * so a stray tap does not sign anyone out in the field) and the app version.
+ *
+ * The same doors, the same permissions as before; the work screens
+ * (complaints, services, AMC, customers, a new complaint) moved to the Work
+ * tab.
  */
 function FieldMeScreen({ navigation, route }) {
   const user = useSessionStore((state) => state.user);
   const { permissions } = useMyPermissions();
   const canClaim = permissions !== null && can(permissions, "expenses", "create");
   const hasPayslips = permissions === null || can(permissions, "payroll", "view");
-  // The accountant (2026-12-11): the money screens, by permission — read only.
+  // The money screens, by permission — read only. In the Money tab when it shows; here otherwise.
+  const moneyTab = fieldTabKeys(user?.role, permissions).includes("money");
   const seesPayments = can(permissions, "payments", "view");
   const seesProjects = canSeeProjects(permissions);
   const seesOfficeExpenses = canAny(permissions, "expenses", ["view_all", "view_team"]);
   const seesMoney = can(permissions, "expenses", "view_all") && seesPayments;
-  const isComplaintAssigner = canAny(permissions, "complaints", ["assign", "view_all"]);
   const voiceOn = useVoiceStore((state) => state.enabled);
   const notifications = useServerData(async () => (await listNotifications()).data.data, { initialData: [], deps: [user?._id] });
   const unread = notifications.data.filter((notification) => !notification.isRead).length;
@@ -56,90 +60,51 @@ function FieldMeScreen({ navigation, route }) {
     askConfirm({ message: t("Log out?"), answer: { label: t("Log out"), icon: "log-out-outline", onPress: signOut } });
   }
 
-  const tiles = [
-    seesProjects && { key: "projects", icon: "construct", label: t("Projects"), color: "#1565c0", onPress: () => navigation.navigate(SCREENS.PROJECTS) },
-    seesPayments && { key: "payments", icon: "wallet", label: t("Payments"), color: "green", onPress: () => navigation.navigate(SCREENS.PAYMENTS) },
-    seesOfficeExpenses && { key: "office-expenses", icon: "receipt-outline", label: t("Office expenses"), color: "#ef6c00", onPress: () => navigation.navigate(SCREENS.EXPENSES_OFFICE) },
-    seesMoney && { key: "money", icon: "swap-vertical", label: t("Money In vs Out"), color: "#3949ab", onPress: () => navigation.navigate(SCREENS.MONEY) },
-    canClaim && { key: "claim", icon: "receipt", label: t("Expense"), color: "purple", onPress: () => navigation.navigate(SCREENS.QUICK_CLAIM) },
-    canClaim && { key: "expenses", icon: "list", label: t("My expenses"), color: "#8e24aa", onPress: () => navigation.navigate(SCREENS.MY_EXPENSES) },
-    // 2026-12-11: the Service department adds a complaint (a customer called, or they saw it themselves).
-    canAddComplaint(user) && { key: "complaint", icon: "build", label: t("New complaint"), color: "#c62828", onPress: () => navigation.navigate(SCREENS.NEW_COMPLAINT) },
-    // 2026-12-11 (app B3): customers, complaints, services and AMC — the same rules as the web's menu.
-    can(permissions, "customers", "view") && { key: "customers", icon: "business", label: t("Customers"), color: "#2e7d32", onPress: () => navigation.navigate(SCREENS.CUSTOMERS) },
-    permissions !== null && {
-      key: "complaints",
-      icon: "alert-circle",
-      label: isComplaintAssigner ? t("Complaints") : t("My complaints"),
-      color: "#d84315",
-      onPress: () => navigation.navigate(SCREENS.COMPLAINTS),
-    },
-    can(permissions, "services", "view") && { key: "services", icon: "list", label: t("My services"), color: "#1565c0", onPress: () => navigation.navigate(SCREENS.SERVICES) },
-    can(permissions, "amc", "view") && { key: "amc", icon: "shield-checkmark", label: t("AMC"), color: "#00695c", onPress: () => navigation.navigate(SCREENS.AMC_LIST) },
-    { key: "hours", icon: "time", label: t("My hours"), color: "teal", onPress: () => navigation.navigate(SCREENS.ATTENDANCE_HISTORY) },
-    // 2026-12-11 (app parity B5): who leads my team and who else is on it.
-    { key: "team", icon: "people", label: t("My team"), color: "#3949ab", onPress: () => navigation.navigate(SCREENS.MY_TEAM) },
-    hasPayslips && { key: "payslips", icon: "document-text", label: t("Payslips"), color: "navy", onPress: () => navigation.navigate(SCREENS.PAYSLIPS) },
-    { key: "notifications", icon: "notifications", label: t("Messages"), color: "orange", badge: unread, onPress: () => navigation.navigate(SCREENS.NOTIFICATIONS) },
-    { key: "language", icon: "language", label: t("Language"), color: "blue", onPress: () => navigation.navigate(SCREENS.LANGUAGE) },
-    {
-      key: "voice",
-      icon: voiceOn ? "volume-high" : "volume-mute",
-      label: voiceOn ? t("Voice on") : t("Voice off"),
-      color: voiceOn ? "green" : "grey",
-      onPress: toggleVoice,
-    },
-    { key: "setup", icon: "shield-checkmark", label: t("Setup check"), color: "#00897b", onPress: () => navigation.navigate(SCREENS.SETUP_CHECK) },
-    { key: "logout", icon: "log-out-outline", label: t("Log out"), color: "red", onPress: askSignOut },
-  ].filter(Boolean);
-
-  const rows = [];
-  for (let index = 0; index < tiles.length; index += 2) rows.push(tiles.slice(index, index + 2));
+  const go = (screen) => () => navigation.navigate(screen);
 
   return (
     <Screen testID="field-me-screen">
-      <FieldHeader icon="person" title={t("Me")} color="#546e7a" onBack={route?.params?.asTab ? undefined : () => navigation.goBack()} />
+      <ScreenHeader title={t("Me")} onBack={route?.params?.asTab ? undefined : () => navigation.goBack()} />
 
-      <View style={styles.who}>
-        <Ionicons name="person-circle" size={56} color={colors.brandNavy} />
-        <View style={styles.whoText}>
-          <Text style={styles.name} numberOfLines={1}>
-            {user?.name}
-          </Text>
-          <Text style={styles.role}>{roleLabel(user?.role)}</Text>
-        </View>
-      </View>
+      <ProfileCard user={user} />
 
-      {rows.map((row) => (
-        <View key={row.map((tile) => tile.key).join("-")} style={styles.row}>
-          {row.map((tile) => (
-            <BigTile
-              key={tile.key}
-              icon={tile.icon}
-              label={tile.label}
-              color={tile.color}
-              badge={tile.badge}
-              onPress={tile.onPress}
-              iconSize={52}
-              style={styles.tile}
-              testID={`me-tile-${tile.key}`}
-            />
-          ))}
-          {row.length === 1 ? <View style={styles.spacer} /> : null}
-        </View>
-      ))}
+      <ListGroup title={t("My things")} testID="me-group-mine">
+        <ListRow icon="time-outline" title={t("My hours")} subtitle={t("Your days, times and hours by month")} onPress={go(SCREENS.ATTENDANCE_HISTORY)} testID="me-tile-hours" />
+        {hasPayslips ? <ListRow icon="document-text-outline" title={t("Payslips")} subtitle={t("Approved payroll runs, as PDFs")} onPress={go(SCREENS.PAYSLIPS)} testID="me-tile-payslips" /> : null}
+        {canClaim ? <ListRow icon="receipt-outline" title={t("Claim an expense")} subtitle={t("Money you paid for work, with the receipt")} onPress={go(SCREENS.QUICK_CLAIM)} testID="me-tile-claim" /> : null}
+        {canClaim ? <ListRow icon="list-outline" title={t("My expenses")} subtitle={t("Your claims and their answers")} onPress={go(SCREENS.MY_EXPENSES)} testID="me-tile-expenses" /> : null}
+        <ListRow icon="people-outline" title={t("My team")} subtitle={t("Who leads your team and who is on it")} onPress={go(SCREENS.MY_TEAM)} testID="me-tile-team" />
+      </ListGroup>
+
+      {!moneyTab ? (
+        <ListGroup title={t("Money")} testID="me-group-money">
+          {seesProjects ? <ListRow icon="construct-outline" title={t("Projects")} onPress={go(SCREENS.PROJECTS)} testID="me-tile-projects" /> : null}
+          {seesPayments ? <ListRow icon="wallet-outline" title={t("Payments")} onPress={go(SCREENS.PAYMENTS)} testID="me-tile-payments" /> : null}
+          {seesOfficeExpenses ? <ListRow icon="receipt-outline" title={t("Office expenses")} onPress={go(SCREENS.EXPENSES_OFFICE)} testID="me-tile-office-expenses" /> : null}
+          {seesMoney ? <ListRow icon="swap-vertical-outline" title={t("Money In vs Out")} onPress={go(SCREENS.MONEY)} testID="me-tile-money" /> : null}
+        </ListGroup>
+      ) : null}
+
+      <ListGroup title={t("This phone")} testID="me-group-phone">
+        <ListRow icon="notifications-outline" title={t("Messages")} badge={unread} onPress={go(SCREENS.NOTIFICATIONS)} testID="me-tile-notifications" />
+        <ListRow icon="language-outline" title={t("Language")} right={t("हिंदी / English")} onPress={go(SCREENS.LANGUAGE)} testID="me-tile-language" />
+        <ListRow
+          icon={voiceOn ? "volume-high-outline" : "volume-mute-outline"}
+          title={voiceOn ? t("Voice on") : t("Voice off")}
+          subtitle={t("Speak a short confirmation after each action")}
+          onPress={toggleVoice}
+          testID="me-tile-voice"
+        />
+        <ListRow icon="shield-checkmark-outline" title={t("Setup check")} subtitle={t("Camera, location, notifications and battery on this phone")} onPress={go(SCREENS.SETUP_CHECK)} testID="me-tile-setup" />
+      </ListGroup>
+
+      <ListGroup testID="me-group-account">
+        <ListRow icon="log-out-outline" title={t("Log out")} danger onPress={askSignOut} testID="me-tile-logout" />
+      </ListGroup>
+
+      <AppVersionLine />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  who: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.lg },
-  whoText: { flex: 1 },
-  name: { fontSize: 22, fontWeight: "800", color: colors.textPrimary },
-  role: { fontSize: 16, color: colors.textSecondary },
-  row: { flexDirection: "row", gap: spacing.md, marginBottom: spacing.md },
-  tile: { minHeight: 140 },
-  spacer: { flex: 1 },
-});
 
 export default FieldMeScreen;

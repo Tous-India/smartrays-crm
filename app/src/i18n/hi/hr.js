@@ -149,4 +149,7 @@ export default {
   "Team head": "टीम हेड",
   "The people you work with": "जिनके साथ आप काम करते हैं",
   "You are not in a team yet.": "आप अभी किसी टीम में नहीं हैं।",
+  // 2026-12-12 (app redesign v2): form section titles.
+  "Details": "जानकारी",
+  "Role and work": "रोल और काम",
 };

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { Camera, useCameraDevice } from "react-native-vision-camera";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
 import LinkText from "../../../components/LinkText";
 import { compressPhoto } from "../../attendance/photo.utils";
 import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
@@ -54,11 +54,11 @@ function ReceiptCamera({ onTaken, onCancel }) {
         <Camera ref={cameraRef} style={styles.preview} device={device} isActive={isFocused} photo testID="receipt-camera-view" />
       ) : (
         <View style={[styles.preview, styles.centre]}>
-          <ActivityIndicator color={colors.brandNavy} />
+          <ActivityIndicator color={colors.textOnBrand} />
         </View>
       )}
       {error ? <Text style={[typography.small, styles.error]}>{error}</Text> : null}
-      <PrimaryButton title={t("Take photo")} icon="camera" onPress={take} loading={isCapturing} disabled={blocked || !device || isCapturing} testID="receipt-take" />
+      <Button title={t("Take photo")} icon="camera-outline" size="lg" onPress={take} loading={isCapturing} disabled={blocked || !device || isCapturing} testID="receipt-take" />
       <View style={styles.cancel}>
         <LinkText title={t("Cancel")} onPress={onCancel} testID="receipt-cancel" />
       </View>
@@ -67,7 +67,7 @@ function ReceiptCamera({ onTaken, onCancel }) {
 }
 
 const styles = StyleSheet.create({
-  preview: { width: "100%", aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: colors.brandPanelAlt, marginBottom: spacing.md, overflow: "hidden" },
+  preview: { width: "100%", aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: colors.textPrimary, marginBottom: spacing.md, overflow: "hidden" },
   centre: { alignItems: "center", justifyContent: "center" },
   message: { paddingVertical: spacing.xl, gap: spacing.md },
   error: { color: colors.danger, marginBottom: spacing.sm },

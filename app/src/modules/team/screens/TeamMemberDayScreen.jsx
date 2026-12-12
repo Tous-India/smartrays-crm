@@ -47,7 +47,7 @@ function Moment({ label, moment, testID }) {
 function Row({ label, value, testID }) {
   return (
     <>
-      <Text style={[typography.label, styles.rowLabel]}>{label}</Text>
+      <Text style={styles.rowLabel}>{label}</Text>
       <Text style={typography.body} testID={testID}>
         {value}
       </Text>
@@ -102,8 +102,8 @@ function TeamMemberDayScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   pills: { flexDirection: "row", gap: spacing.sm },
-  rowLabel: { marginTop: spacing.md, marginBottom: 2 },
-  photo: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.md, marginTop: spacing.sm, backgroundColor: colors.brandPanelAlt },
+  rowLabel: { ...typography.small, marginTop: spacing.md, marginBottom: 2 },
+  photo: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.md, marginTop: spacing.sm, backgroundColor: colors.pressed },
 });
 
 export default TeamMemberDayScreen;

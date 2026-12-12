@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
 import TextField from "../../../components/TextField";
 import ErrorBanner from "../../../components/ErrorBanner";
 import OfflineNote from "../../../components/OfflineNote";
@@ -52,7 +53,7 @@ function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto, onFillSur
   return (
     <Card testID="visit-panel">
       <View style={styles.header}>
-        <Text style={typography.label}>{t("Site visit")}</Text>
+        <Text style={typography.heading}>{t("Site visit")}</Text>
         <StatusPill label={visitStatusLabel(visit.status)} tone={VISIT_STATUS_TONE[visit.status]} testID="visit-status" />
       </View>
       {visit.siteAddress ? <Text style={[typography.body, styles.line]}>{visit.siteAddress}</Text> : null}
@@ -89,7 +90,7 @@ function VisitPanel({ visit, canAct, isOnline, onChanged, onTakePhoto, onFillSur
 
       {canAct && arrived && !done ? (
         <>
-          <PrimaryButton title={t("Take a site photo")} icon="camera" onPress={onTakePhoto} disabled={!isOnline || busy !== null} style={styles.button} testID="visit-photo" />
+          <Button title={t("Take a site photo")} icon="camera-outline" variant="secondary" onPress={onTakePhoto} disabled={!isOnline || busy !== null} style={styles.button} testID="visit-photo" />
           <TextField label={t("What did you find? (optional)")} value={notes} onChangeText={setNotes} maxLength={1000} containerStyle={styles.button} testID="visit-notes" />
           <PrimaryButton
             title={t("Mark visit done")}

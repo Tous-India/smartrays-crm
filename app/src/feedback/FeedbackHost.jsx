@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   },
   close: { position: "absolute", top: spacing.md, right: spacing.md, zIndex: 1 },
   circle: { width: 160, height: 160, borderRadius: 80, alignItems: "center", justifyContent: "center" },
-  message: { fontSize: 24, fontWeight: "700", color: colors.textPrimary, textAlign: "center" },
+  message: { fontFamily: "Inter", fontSize: 24, fontWeight: "700", color: colors.textPrimary, textAlign: "center" },
   fix: {
     alignSelf: "stretch",
     minHeight: 72,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
   },
-  fixText: { fontSize: 22, fontWeight: "700", color: colors.textOnBrand, flexShrink: 1, textAlign: "center" },
+  fixText: { fontFamily: "Inter", fontSize: 20, fontWeight: "700", color: colors.textOnBrand, flexShrink: 1, textAlign: "center" },
 });
 
 export default FeedbackHost;

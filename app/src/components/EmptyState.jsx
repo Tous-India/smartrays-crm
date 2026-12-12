@@ -4,15 +4,17 @@ import Button from "./Button";
 import { colors, spacing, typography } from "../theme";
 
 /**
- * "Nothing here" (2026-12-11, redesign B1): a soft picture, the caller's
- * words, and optionally one button to do something about it. Every list
- * draws this instead of a blank screen (via ListState).
+ * "Nothing here" (2026-12-12, app redesign v2): a small navy icon in a soft
+ * circle and one short line — calm, not a big picture. Optionally a title
+ * above the line and one button to do something about it. `compact` for a
+ * section on a longer screen (Home's "Today"). Every list draws this
+ * instead of a blank screen (via ListState).
  */
-function EmptyState({ icon = "file-tray-outline", title, text, actionTitle, actionIcon, onAction, testID }) {
+function EmptyState({ icon = "file-tray-outline", title, text, actionTitle, actionIcon, onAction, compact = false, testID }) {
   return (
-    <View style={styles.block} testID={testID}>
+    <View style={[styles.block, compact && styles.compact]} testID={testID}>
       <View style={styles.icon}>
-        <Ionicons name={icon} size={32} color={colors.brandNavy} />
+        <Ionicons name={icon} size={24} color={colors.brandNavy} />
       </View>
       {title ? <Text style={styles.title}>{title}</Text> : null}
       {text ? <Text style={styles.text}>{text}</Text> : null}
@@ -24,10 +26,11 @@ function EmptyState({ icon = "file-tray-outline", title, text, actionTitle, acti
 }
 
 const styles = StyleSheet.create({
-  block: { paddingVertical: spacing.xxl, alignItems: "center", gap: spacing.sm },
-  icon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.navyTint, alignItems: "center", justifyContent: "center" },
+  block: { paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg, alignItems: "center", gap: spacing.sm },
+  compact: { paddingVertical: spacing.lg, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.cardBorder, marginBottom: spacing.xl },
+  icon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.navyTint, alignItems: "center", justifyContent: "center" },
   title: { ...typography.heading, textAlign: "center" },
-  text: { ...typography.subtitle, textAlign: "center" },
+  text: { ...typography.small, textAlign: "center" },
   action: { marginTop: spacing.sm, alignSelf: "stretch" },
 });
 

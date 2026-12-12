@@ -39,7 +39,7 @@ function TimeField({ label, value, onChange, error, testID }) {
         style={[styles.field, error && styles.fieldError]}
         testID={testID}
       >
-        <Text style={[typography.body, styles.value, !value && styles.placeholder]}>{value || t("Pick a time")}</Text>
+        <Text style={[typography.body, !value && styles.placeholder]}>{value || t("Pick a time")}</Text>
         <Ionicons name="time-outline" size={20} color={colors.textSecondary} />
       </Pressable>
       {error ? (
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   fieldError: { borderColor: colors.danger },
-  value: { fontSize: 16 },
+
   placeholder: { color: colors.disabled },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
 });

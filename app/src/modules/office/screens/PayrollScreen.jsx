@@ -14,8 +14,7 @@ import { payrollStatus } from "../payroll.utils";
 import { formatAmount } from "../../expenses/expenses.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatMonth } from "../../../utils/date.utils";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { INK } from "../../../theme/tones";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 /**
@@ -42,7 +41,7 @@ function PayrollScreen({ navigation }) {
         <Pressable onPress={() => setYear(year - 1)} disabled={year <= Math.min(...years)} accessibilityRole="button" accessibilityLabel={t("Year before")} style={styles.arrow} testID="payroll-year-prev">
           <Ionicons name="chevron-back" size={24} color={colors.brandNavy} />
         </Pressable>
-        <Text style={[typography.title, styles.year]}>{year}</Text>
+        <Text style={styles.year}>{year}</Text>
         <Pressable onPress={() => setYear(year + 1)} disabled={year >= new Date().getFullYear()} accessibilityRole="button" accessibilityLabel={t("Next year")} style={styles.arrow} testID="payroll-year-next">
           <Ionicons name="chevron-forward" size={24} color={colors.brandNavy} />
         </Pressable>
@@ -63,11 +62,11 @@ function PayrollScreen({ navigation }) {
         return (
           <Card key={row.month} onPress={() => navigation.navigate(SCREENS.PAYROLL_MONTH, { month: row.month, year: row.year })} testID={`payroll-month-${row.month}`}>
             <View style={styles.row}>
-              <Text style={[typography.body, styles.name]}>{formatMonth(new Date(row.year, row.month - 1, 1))}</Text>
+              <Text style={styles.name}>{formatMonth(new Date(row.year, row.month - 1, 1))}</Text>
               <StatusPill label={status.label} tone={status.tone} />
             </View>
-            <Text style={[typography.title, styles.net]}>{formatAmount(row.netTotal)}</Text>
-            <Text style={[typography.small, styles.sub]}>
+            <Text style={styles.net}>{formatAmount(row.netTotal)}</Text>
+            <Text style={styles.sub}>
               {t("{count} people · gross {gross} · deductions {deductions}", {
                 count: row.employeeCount,
                 gross: formatAmount(row.grossTotal),
@@ -82,14 +81,14 @@ function PayrollScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  yearBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md, padding: spacing.xs, borderRadius: radius.lg, borderWidth: 1, borderColor: INK[200], backgroundColor: "#ffffff" },
-  arrow: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: INK[100] },
-  year: { color: colors.textPrimary },
+  yearBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.lg, padding: spacing.xs, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card },
+  arrow: { width: layout.minTap, height: layout.minTap, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  year: { ...typography.heading },
   crm: { marginBottom: spacing.md },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  name: { flex: 1, fontWeight: "700" },
-  net: { marginTop: spacing.xs },
-  sub: { marginTop: 2, color: colors.textSecondary },
+  name: { ...typography.heading, flex: 1 },
+  net: { ...typography.kpi, marginTop: spacing.xs },
+  sub: { ...typography.small, marginTop: 2 },
 });
 
 export default PayrollScreen;

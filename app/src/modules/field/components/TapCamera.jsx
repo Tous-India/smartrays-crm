@@ -4,13 +4,14 @@ import { useIsFocused } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Camera, useCameraDevice } from "react-native-vision-camera";
 import Ionicons from "@react-native-vector-icons/ionicons";
+import Button from "../../../components/Button";
 import { compressPhoto } from "../../attendance/photo.utils";
 import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
 import { t } from "../../../i18n";
-import { colors, spacing } from "../../../theme";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 
 /**
- * The whole screen is the camera; one big round button takes the photo
+ * The whole screen is the camera; one round button takes the photo
  * (2026-12-08, tap-only app). No preview-and-confirm step: the photo goes as
  * soon as it is taken — `onPhoto(photo)` does the rest and shows the result
  * (a green tick, or a red sign with one fixing button).
@@ -19,6 +20,10 @@ import { colors, spacing } from "../../../theme";
  * your location"); `busy` turns the button into a spinner and turns the camera
  * off (its shutdown then happens while the photo is sent, not as the screen
  * closes — which held up the green tick, 2026-12-08).
+ *
+ * Restyled 2026-12-12 (app redesign v2): the camera area stays dark (the
+ * photo is what matters); everything on it is the app's navy and white —
+ * white title, a white status card, a white shutter with a navy camera.
  */
 function TapCamera({ facing = "back", title, icon, status, busy = false, onPhoto, onClose, ready = true, testID }) {
   const isFocused = useIsFocused();
@@ -59,10 +64,10 @@ function TapCamera({ facing = "back", title, icon, status, busy = false, onPhoto
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]} testID={testID}>
       <View style={styles.top}>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("Back")} hitSlop={12} style={styles.close} testID="tap-camera-close">
-          <Ionicons name="arrow-back" size={34} color="#ffffff" />
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("Back")} hitSlop={8} style={styles.close} testID="tap-camera-close">
+          <Ionicons name="arrow-back" size={24} color={colors.textOnBrand} />
         </Pressable>
-        {icon ? <Ionicons name={icon} size={30} color="#ffffff" /> : null}
+        {icon ? <Ionicons name={icon} size={20} color={colors.textOnBrand} /> : null}
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
@@ -72,20 +77,25 @@ function TapCamera({ facing = "back", title, icon, status, busy = false, onPhoto
         {granted && device ? (
           <Camera ref={cameraRef} style={StyleSheet.absoluteFill} device={device} isActive={isFocused && !busy} photo testID="tap-camera-view" />
         ) : permission === null ? (
-          <ActivityIndicator size="large" color="#ffffff" />
+          <ActivityIndicator size="large" color={colors.textOnBrand} />
         ) : (
           <View style={styles.blocked} testID="tap-camera-blocked">
-            <Ionicons name="videocam-off" size={96} color="#ff8a80" />
+            <View style={styles.blockedIcon}>
+              <Ionicons name="videocam-off-outline" size={24} color={colors.brandNavy} />
+            </View>
             <Text style={styles.blockedText}>{t("Camera is off")}</Text>
-            <Pressable onPress={permission === PERMISSION_STATUS.DENIED ? ask : openAppSettings} style={styles.fix} accessibilityRole="button" testID="tap-camera-allow">
-              <Ionicons name="camera" size={30} color="#ffffff" />
-              <Text style={styles.fixText}>{t("Allow camera")}</Text>
-            </Pressable>
+            <Button
+              title={t("Allow camera")}
+              icon="camera-outline"
+              onPress={permission === PERMISSION_STATUS.DENIED ? ask : openAppSettings}
+              style={styles.fix}
+              testID="tap-camera-allow"
+            />
           </View>
         )}
         {status ? (
           <View style={styles.statusBox} testID="tap-camera-status">
-            {working ? <ActivityIndicator color="#ffffff" /> : null}
+            {working ? <ActivityIndicator color={colors.brandNavy} /> : null}
             <Text style={styles.statusText}>{status}</Text>
           </View>
         ) : null}
@@ -100,7 +110,7 @@ function TapCamera({ facing = "back", title, icon, status, busy = false, onPhoto
           style={({ pressed }) => [styles.shutter, (!granted || !ready) && styles.shutterOff, pressed && styles.shutterPressed]}
           testID="tap-camera-shutter"
         >
-          {working ? <ActivityIndicator size="large" color={colors.brandNavy} /> : <Ionicons name="camera" size={52} color={colors.brandNavy} />}
+          {working ? <ActivityIndicator size="large" color={colors.brandNavy} /> : <Ionicons name="camera-outline" size={32} color={colors.brandNavy} />}
         </Pressable>
       </View>
     </SafeAreaView>
@@ -108,15 +118,24 @@ function TapCamera({ facing = "back", title, icon, status, busy = false, onPhoto
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#000000" },
-  top: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  close: { padding: 4 },
-  title: { flex: 1, fontSize: 24, fontWeight: "800", color: "#ffffff" },
+  // The darkest ink — the camera area's backdrop.
+  screen: { flex: 1, backgroundColor: colors.textPrimary },
+  top: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.sm, minHeight: layout.appHeader },
+  close: { width: layout.minTap, height: layout.minTap, alignItems: "center", justifyContent: "center" },
+  title: { ...typography.title, flex: 1, color: colors.textOnBrand },
   cameraBox: { flex: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  blocked: { alignItems: "center", gap: spacing.lg, padding: spacing.xl },
-  blockedText: { fontSize: 24, fontWeight: "800", color: "#ffffff", textAlign: "center" },
-  fix: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.brandNavy, borderRadius: 16, paddingHorizontal: spacing.xl, minHeight: 72 },
-  fixText: { fontSize: 22, fontWeight: "800", color: "#ffffff" },
+  blocked: {
+    alignItems: "center",
+    alignSelf: "stretch",
+    gap: spacing.md,
+    margin: spacing.lg,
+    padding: spacing.xl,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+  },
+  blockedIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.navyTint, alignItems: "center", justifyContent: "center" },
+  blockedText: { ...typography.heading, textAlign: "center" },
+  fix: { alignSelf: "stretch" },
   statusBox: {
     position: "absolute",
     bottom: spacing.lg,
@@ -126,19 +145,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    backgroundColor: "rgba(0,0,0,0.65)",
-    borderRadius: 14,
-    padding: spacing.md,
+    minHeight: layout.minTap,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
-  statusText: { fontSize: 20, fontWeight: "700", color: "#ffffff", textAlign: "center", flexShrink: 1 },
+  statusText: { ...typography.bodyStrong, textAlign: "center", flexShrink: 1 },
   bottom: { alignItems: "center", paddingVertical: spacing.xl },
   shutter: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    backgroundColor: "#ffffff",
-    borderWidth: 8,
-    borderColor: "#9e9e9e",
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: colors.card,
+    borderWidth: 4,
+    borderColor: colors.navyTintStrong,
     alignItems: "center",
     justifyContent: "center",
   },

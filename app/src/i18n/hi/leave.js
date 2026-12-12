@@ -55,4 +55,7 @@ export default {
   "Short leaves this month: {used} of {limit} used": "इस महीने की शॉर्ट लीव: {limit} में से {used} ली गई",
   "Recorded as Comp-off: one earned comp-off is used for each day.": "कॉम्प-ऑफ़ दर्ज होगी: हर दिन के लिए एक कमाया हुआ कॉम्प-ऑफ़ लगेगा।",
   "Recorded as a short leave: part of one day.": "शॉर्ट लीव दर्ज होगी: एक दिन का कुछ हिस्सा।",
+  // 2026-12-12 (app redesign v2): section titles on the leave forms.
+  "Leave type": "छुट्टी की तरह",
+  Dates: "तारीख़ें",
 };

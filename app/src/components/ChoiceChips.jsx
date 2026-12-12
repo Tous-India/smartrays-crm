@@ -1,12 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { colors, radius, spacing, typography } from "../theme";
-import { INK } from "../theme/tones";
+import { colors, layout, radius, spacing, typography } from "../theme";
 
 /**
- * A wrap of big choice chips (2026-12-10) for filters and pickers inside a
- * bottom sheet: one is selected, ticked and navy. Each chip is at least 48
- * high.
+ * Pick one of a few (2026-12-12, app redesign v2): round filter chips like
+ * the web's — white with a thin outline, the chosen one soft navy with a
+ * tick. 48dp tall, the tap minimum. `value` "" or null is the "any" option.
  */
 function ChoiceChips({ options, value, onChange, testID }) {
   return (
@@ -22,8 +21,8 @@ function ChoiceChips({ options, value, onChange, testID }) {
             style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}
             testID={testID ? `${testID}-${option.value || "any"}` : undefined}
           >
-            {selected ? <Ionicons name="checkmark" size={18} color="#ffffff" /> : null}
-            <Text style={[typography.body, styles.text, selected && styles.selectedText]}>{option.label}</Text>
+            {selected ? <Ionicons name="checkmark" size={16} color={colors.brandNavy} /> : null}
+            <Text style={[styles.text, selected && styles.selectedText]}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -32,22 +31,22 @@ function ChoiceChips({ options, value, onChange, testID }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md },
   chip: {
-    minHeight: 48,
+    minHeight: layout.minTap,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
+    borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: INK[300],
-    backgroundColor: "#ffffff",
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
   },
-  selected: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
+  selected: { backgroundColor: colors.navyTint, borderColor: colors.brandNavy },
   pressed: { opacity: 0.85 },
-  text: { color: colors.textPrimary, fontWeight: "600" },
-  selectedText: { color: "#ffffff" },
+  text: { ...typography.small, color: colors.textPrimary, fontWeight: "500" },
+  selectedText: { color: colors.brandNavy, fontWeight: "600" },
 });
 
 export default ChoiceChips;

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Card from "../../../components/Card";
+import SectionTitle from "../../../components/SectionTitle";
 import ListState from "../../../components/ListState";
 import PrimaryButton from "../../../components/PrimaryButton";
 import useServerData from "../../../hooks/useServerData";
@@ -10,7 +11,7 @@ import { SCREENS } from "../../../constants/screens.constants";
 import { listSiteSurveys } from "../api/siteSurveyApi";
 import { choiceLabel } from "../survey.utils";
 import { formatDate } from "../../../utils/date.utils";
-import { colors, spacing, typography } from "../../../theme";
+import { colors, radius, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 /**
@@ -32,7 +33,7 @@ function SurveyList({ target, navigation, testID = "surveys" }) {
 
   return (
     <View testID={testID}>
-      <Text style={[typography.label, styles.section]}>{t("Site surveys")}</Text>
+      <SectionTitle title={t("Site surveys")} style={styles.section} />
       <ListState
         isLoading={surveys.isLoading}
         error={surveys.error}
@@ -45,9 +46,11 @@ function SurveyList({ target, navigation, testID = "surveys" }) {
       {rows.map((survey) => (
         <Card key={survey._id} onPress={() => navigation.navigate(SCREENS.SITE_SURVEY, { surveyId: survey._id })} testID={`${testID}-row-${survey._id}`}>
           <View style={styles.row}>
-            <Ionicons name="clipboard" size={26} color={colors.brandNavy} />
+            <View style={styles.icon}>
+              <Ionicons name="clipboard-outline" size={20} color={colors.brandNavy} />
+            </View>
             <View style={styles.text}>
-              <Text style={[typography.body, styles.title]}>
+              <Text style={typography.bodyStrong}>
                 {formatDate(survey.surveyDate)} · {choiceLabel("systemType", survey.systemType)}
               </Text>
               <Text style={[typography.small, styles.sub]} numberOfLines={2}>
@@ -59,14 +62,14 @@ function SurveyList({ target, navigation, testID = "surveys" }) {
                   .join(" · ")}
               </Text>
             </View>
-            <Ionicons name={survey.canEdit ? "create-outline" : "eye-outline"} size={22} color={colors.textSecondary} />
+            <Ionicons name={survey.canEdit ? "create-outline" : "eye-outline"} size={20} color={colors.textSecondary} />
           </View>
         </Card>
       ))}
       {canStart && !surveys.isLoading && !surveys.error ? (
         <PrimaryButton
           title={t("New site survey")}
-          icon="add-circle"
+          icon="add-circle-outline"
           onPress={() => navigation.navigate(SCREENS.SITE_SURVEY, { ...filter, name: target.name, phone: target.phone, address: target.address })}
           style={styles.button}
           testID={`${testID}-new`}
@@ -77,10 +80,10 @@ function SurveyList({ target, navigation, testID = "surveys" }) {
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
+  section: { marginTop: spacing.md },
+  icon: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.navyTint, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   text: { flex: 1 },
-  title: { fontWeight: "700" },
   sub: { marginTop: 2, color: colors.textSecondary },
   button: { marginTop: spacing.sm },
 });

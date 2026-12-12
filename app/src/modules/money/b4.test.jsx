@@ -13,7 +13,7 @@ import { addProjectExpense, addProjectReceipt, getCustomerMoney, getMoneySummary
 import { approveExpense, rejectExpense } from "../expenses/api/expenseApi";
 import { getPayrollPeriods } from "../office/api/officeApi";
 import { crmUrl } from "./crmLink";
-import { hubItems, fieldTabKeys } from "../../navigation/tabs.config";
+import { hubItems, fieldTabKeys, fieldWorkExtras } from "../../navigation/tabs.config";
 import { fieldRouteForNotification, rootRouteForNotification } from "../push/pushNavigation";
 import { clearPermissionsCache } from "../../hooks/useMyPermissions";
 import useSessionStore from "../../store/sessionStore";
@@ -276,7 +276,9 @@ describe("Payroll for the accountant's field app", () => {
   test("the Money tab lists Payroll for payroll.run, and the field stack registers its screens", () => {
     expect(hubItems("fieldMoney", ACCOUNTANT).map((item) => item.key)).toEqual(["payments", "expenses", "money", "projects", "payroll"]);
     expect(hubItems("fieldMoney", { ...ACCOUNTANT, payroll: { view: true } }).map((item) => item.key)).not.toContain("payroll");
-    expect(fieldTabKeys("accountant", ACCOUNTANT)).toEqual(["home", "money", "me"]);
+    // 2026-12-12: the same five tabs for everyone; the money screens are rows of Work.
+    expect(fieldTabKeys("accountant", ACCOUNTANT)).toEqual(["home", "work", "leave", "messages", "me"]);
+    expect(fieldWorkExtras("accountant", ACCOUNTANT).map((item) => item.key)).toContain("payroll");
 
     const source = fs.readFileSync(path.join(__dirname, "../../navigation/EmployeeNavigator.jsx"), "utf8");
     ["PAYROLL_OFFICE", "PAYROLL_MONTH", "PROJECT_ENTRY"].forEach((name) => expect(source).toContain(`name={SCREENS.${name}}`));

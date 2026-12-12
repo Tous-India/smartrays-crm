@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Linking, ScrollView, StyleSheet, Text } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import ListState from "../../../components/ListState";
-import TextField from "../../../components/TextField";
+import SearchBar from "../../../components/SearchBar";
+import ChoiceChips from "../../../components/ChoiceChips";
 import DayBar from "../../../components/DayBar";
 import Button from "../../../components/Button";
 import ConfirmSheet from "../../../components/ConfirmSheet";
@@ -14,13 +15,12 @@ import useServerData from "../../../hooks/useServerData";
 import useSessionStore from "../../../store/sessionStore";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { approveSunday, decideEarly, decideLate, getAttendanceDay, markByAdmin, reviewSuspicion } from "../../hr/api/hrApi";
-import { DAY_TABS, MARK_OPTIONS, STATE_TONES, countRows, crmUrl, rowMatchesTab } from "../../hr/hr.utils";
+import { DAY_TABS, MARK_OPTIONS, countRows, crmUrl, rowMatchesTab } from "../../hr/hr.utils";
 import { todayKey } from "../../live/live.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { confirmDone } from "../../../feedback/feedback";
 import { SCREENS } from "../../../constants/screens.constants";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { TONES } from "../../../theme/tones";
+import { colors, spacing, typography } from "../../../theme";
 import { markT, t } from "../../../i18n";
 
 /** A record's day on India's calendar, "YYYY-MM-DD". */
@@ -84,8 +84,8 @@ const DECISIONS = {
  * Attendance for one day (2026-12-11, app parity B5 — was a read-only list
  * of four statuses): the web's daily view on a phone. `GET /attendance/day`
  * gives one row per person in scope (everyone for attendance.view_all, the
- * team for view_team) with the server's own state, counts and flags. Count
- * tabs on top — Everyone, Present, Late, Orange, Absent, On leave,
+ * team for view_team) with the server's own state, counts and flags. Filter
+ * chips with counts on top (2026-12-12, app redesign v2: no coloured tiles) — Everyone, Present, Late, Orange, Absent, On leave,
  * Suspicious, Not checked in — then one card per person.
  *
  * The admin decides from the card: lates and early check-outs (Confirm /
@@ -166,30 +166,14 @@ function AttendanceOfficeScreen({ navigation }) {
         testID="attendance-day"
       />
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={styles.tabStrip}>
-        {tabs.map((item) => {
-          const selected = tab === item.key;
-          const tone = TONES[STATE_TONES[item.key]] || TONES.neutral;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => setTab(item.key)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={`${item.label}: ${item.count}`}
-              style={[styles.tab, item.count && item.key !== "all" ? { backgroundColor: tone.bg, borderColor: tone.border } : null, selected && styles.selected]}
-              testID={`attendance-count-${item.key}`}
-            >
-              <Text style={[typography.title, { color: item.count && item.key !== "all" ? tone.fg : colors.textPrimary }]}>{item.count}</Text>
-              <Text style={[typography.small, styles.tabLabel]} numberOfLines={1}>
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+      {/* One row of filter chips that scrolls sideways — eight would wrap into three lines. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabStrip}>
+        <ChoiceChips options={tabs.map((item) => ({ value: item.key, label: `${item.label} · ${item.count}` }))} value={tab} onChange={setTab} testID="attendance-count" />
       </ScrollView>
 
-      {rows.length > 5 ? <TextField value={query} onChangeText={setQuery} placeholder={t("Search by name")} accessibilityLabel={t("Search by name")} testID="attendance-search" /> : null}
+      {rows.length > 5 ? (
+        <SearchBar value={query} onChangeText={setQuery} placeholder={t("Search by name")} accessibilityLabel={t("Search by name")} style={styles.search} testID="attendance-search" />
+      ) : null}
 
       <ListState
         isLoading={view.isLoading}
@@ -223,7 +207,7 @@ function AttendanceOfficeScreen({ navigation }) {
           testID="attendance-open-crm"
         />
       ) : null}
-      {webAttendance ? <Text style={[typography.small, styles.crmNote]}>{t("Downloads and the office location are on the CRM website.")}</Text> : null}
+      {webAttendance ? <Text style={styles.crmNote}>{t("Downloads and the office location are on the CRM website.")}</Text> : null}
 
       <ConfirmSheet
         visible={Boolean(asking)}
@@ -278,23 +262,10 @@ function AttendanceOfficeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  tabStrip: { marginBottom: spacing.md, flexGrow: 0 },
-  tabs: { gap: spacing.sm, paddingRight: spacing.sm },
-  tab: {
-    minWidth: 84,
-    minHeight: 64,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    justifyContent: "center",
-  },
-  selected: { borderWidth: 2, borderColor: colors.brandNavy },
-  tabLabel: { fontWeight: "600", color: colors.textLabel },
+  tabStrip: { flexGrow: 0, marginBottom: spacing.xs },
+  search: { marginBottom: spacing.md },
   crm: { marginTop: spacing.md },
-  crmNote: { textAlign: "center", color: colors.textSecondary, marginBottom: spacing.lg },
+  crmNote: { ...typography.small, textAlign: "center", color: colors.textSecondary, marginBottom: spacing.lg },
 });
 
 export default AttendanceOfficeScreen;

@@ -4,6 +4,7 @@ import { getMyAttendance } from "../../attendance/api/attendanceApi";
 import { listNotifications } from "../../notifications/api/notificationApi";
 import { listComplaints } from "../../complaints/api/complaintApi";
 import { listServices } from "../../services/api/serviceApi";
+import { getLeaveBalance } from "../../leave/api/leaveApi";
 import { getMyLiveStatus, getTeamLiveStatus } from "../../live/api/liveApi";
 import useTrackingLifecycle from "../../tracking/hooks/useTrackingLifecycle";
 import useSessionStore from "../../../store/sessionStore";
@@ -13,6 +14,7 @@ jest.mock("../../attendance/api/attendanceApi", () => ({ getMyAttendance: jest.f
 jest.mock("../../notifications/api/notificationApi", () => ({ listNotifications: jest.fn() }));
 jest.mock("../../complaints/api/complaintApi", () => ({ listComplaints: jest.fn() }));
 jest.mock("../../services/api/serviceApi", () => ({ listServices: jest.fn() }));
+jest.mock("../../leave/api/leaveApi", () => ({ getLeaveBalance: jest.fn() }));
 jest.mock("../../live/api/liveApi", () => ({ getMyLiveStatus: jest.fn(), getTeamLiveStatus: jest.fn() }));
 jest.mock("../../live/hooks/useLiveMeta", () => () => ({}));
 jest.mock("../../../hooks/useMyPermissions", () => {
@@ -37,13 +39,14 @@ beforeEach(() => {
   listServices.mockReturnValue(ok([]));
   getMyLiveStatus.mockReturnValue(ok(null));
   getTeamLiveStatus.mockReturnValue(ok({ people: [] }));
+  getLeaveBalance.mockReturnValue(ok({ paidLeaveRemaining: 1 }));
 });
 
 afterEach(async () => {
   await cleanup();
 });
 
-test("admin: no Check In, no tracking — a big Open Live Map tile that opens the live map", async () => {
+test("admin: no Check In, no tracking — a Live map row that opens the team's live list", async () => {
   useSessionStore.setState({ user: { _id: "a1", name: "Arjun", role: "admin" } });
   const screen = await render(<HomeScreen navigation={navigation} />);
 
@@ -53,8 +56,9 @@ test("admin: no Check In, no tracking — a big Open Live Map tile that opens th
   expect(useTrackingLifecycle).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
 
   await fireEvent.press(screen.getByTestId("home-live-map-tile"));
+  // 2026-12-12: the team lives inside the Work tab now.
   expect(navigation.navigate).toHaveBeenCalledWith(
-    SCREENS.TEAM_TAB,
+    SCREENS.SERVICES_TAB,
     expect.objectContaining({ screen: SCREENS.TEAM, params: expect.objectContaining({ segment: "live", filter: null }) })
   );
 }, 20000);
@@ -83,15 +87,38 @@ test("admin: 'Open in CRM' opens the web's live map; still no Check In", async (
   openURL.mockRestore();
 }, 20000);
 
-test("the staff checked-in KPI tile opens the live list; the bell is no longer drawn inside Home", async () => {
+test("manager: the team's check-ins as a row that opens the live list; the bell is not drawn inside Home", async () => {
   getTeamLiveStatus.mockReturnValue(ok({ people: [{ status: "moving" }, { status: "location_off" }, { status: "not_checked_in" }] }));
-  useSessionStore.setState({ user: { _id: "m1", name: "Neha", role: "manager" } });
+  useSessionStore.setState({ user: { _id: "m1", name: "Neha Arora", role: "manager" } });
   const screen = await render(<HomeScreen navigation={navigation} />);
 
-  await waitFor(() => expect(screen.getByTestId("kpi-staff-checked-in-value").props.children).toBe("2 / 3"));
+  await waitFor(() => expect(screen.getByText("2 of 3 checked in")).toBeTruthy());
   expect(screen.queryByTestId("notification-bell")).toBeNull();
   expect(screen.queryByTestId("home-live-map-web")).toBeNull();
 
   await fireEvent.press(screen.getByTestId("kpi-staff-checked-in"));
-  expect(navigation.navigate).toHaveBeenCalledWith(SCREENS.TEAM_TAB, expect.objectContaining({ screen: SCREENS.TEAM }));
+  expect(navigation.navigate).toHaveBeenCalledWith(SCREENS.SERVICES_TAB, expect.objectContaining({ screen: SCREENS.TEAM }));
+}, 20000);
+
+// 2026-12-12 (app redesign v2, owner's spec): greeting, three stats, quick actions, today.
+test("Home: greeting with the first name, three stat cards that open their lists, quick actions, today's rows with a chip", async () => {
+  listServices.mockReturnValue(ok([{ _id: "s1", title: "Panel cleaning", assignedToId: "m1", dueDate: new Date().toISOString() }]));
+  listNotifications.mockReturnValue(ok([{ _id: "n1", isRead: false }, { _id: "n2", isRead: true }]));
+  useSessionStore.setState({ user: { _id: "m1", name: "Neha Arora", role: "manager" } });
+  const screen = await render(<HomeScreen navigation={navigation} />);
+
+  await waitFor(() => expect(screen.getByTestId("services-due-row-s1")).toBeTruthy());
+  expect(screen.getByTestId("home-greeting")).toHaveTextContent(/^Good (morning|afternoon|evening), Neha/);
+  expect(screen.getByTestId("stat-open-work-value").props.children).toBe("1");
+  expect(screen.getByTestId("stat-leave-balance-value").props.children).toBe("1");
+  expect(screen.getByTestId("stat-messages-value").props.children).toBe("1");
+  expect(screen.getByTestId("home-shortcuts")).toBeTruthy();
+  expect(screen.getByText("To do")).toBeTruthy();
+
+  await fireEvent.press(screen.getByTestId("stat-messages"));
+  expect(navigation.navigate).toHaveBeenCalledWith(SCREENS.MESSAGES_TAB);
+  await fireEvent.press(screen.getByTestId("stat-leave-balance"));
+  expect(navigation.navigate).toHaveBeenCalledWith(SCREENS.LEAVE_TAB);
+  await fireEvent.press(screen.getByTestId("services-due-row-s1"));
+  expect(navigation.navigate).toHaveBeenCalledWith(SCREENS.SERVICES_TAB, expect.objectContaining({ screen: SCREENS.SERVICE_DETAIL, params: { serviceId: "s1" } }));
 }, 20000);

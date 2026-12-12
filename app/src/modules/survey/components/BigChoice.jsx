@@ -1,13 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { bothParts } from "../survey.utils";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { INK } from "../../../theme/tones";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 
 /**
- * Big side-by-side answer buttons for the survey (2026-12-11) — no small
- * dropdowns in the field. Each button shows the English word and the Hindi
- * under it; the chosen one is navy with a tick. Tapping the chosen one again
+ * Side-by-side answer options for the survey (2026-12-11) — no small
+ * dropdowns in the field. Each option shows the English word and the Hindi
+ * under it. 2026-12-12 (app redesign v2): white options with a thin outline,
+ * 48dp tall; the chosen one is soft navy with a navy outline and a tick (no
+ * filled navy tiles). Tapping the chosen one again
  * leaves it chosen (a required answer cannot be un-picked by accident).
  *
  * `options` is `[{ value, label }]` with `label` an English key (markT).
@@ -36,10 +37,12 @@ function BigChoice({ label, required, options, value, onChange, error, disabled,
               style={({ pressed }) => [styles.option, selected && styles.selected, error && (value === null || value === undefined) && styles.optionError, pressed && styles.pressed]}
               testID={testID ? `${testID}-${option.value}` : undefined}
             >
-              {selected ? <Ionicons name="checkmark-circle" size={20} color="#ffffff" style={styles.tick} /> : null}
-              <Text style={[styles.en, selected && styles.selectedText]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                {words.en}
-              </Text>
+              <View style={styles.top}>
+                {selected ? <Ionicons name="checkmark" size={16} color={colors.brandNavy} /> : null}
+                <Text style={[styles.en, selected && styles.selectedText]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                  {words.en}
+                </Text>
+              </View>
               {words.hi ? (
                 <Text style={[styles.hi, selected && styles.selectedText]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                   {words.hi}
@@ -65,23 +68,23 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: spacing.sm },
   option: {
     flex: 1,
-    minHeight: 64,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: INK[300],
-    backgroundColor: "#ffffff",
+    minHeight: layout.minTap,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
   },
-  selected: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
+  selected: { backgroundColor: colors.navyTint, borderColor: colors.brandNavy },
   optionError: { borderColor: colors.danger },
   pressed: { opacity: 0.85 },
-  tick: { position: "absolute", top: 4, right: 4 },
-  en: { ...typography.body, fontWeight: "700", color: colors.textPrimary },
-  hi: { ...typography.small, color: colors.textSecondary, marginTop: 2 },
-  selectedText: { color: "#ffffff" },
+  top: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  en: { ...typography.small, fontWeight: "500", color: colors.textPrimary },
+  hi: { ...typography.caption },
+  selectedText: { color: colors.brandNavy, fontWeight: "600" },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
 });
 

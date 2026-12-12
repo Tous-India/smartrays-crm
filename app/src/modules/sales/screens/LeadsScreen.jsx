@@ -6,7 +6,7 @@ import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
-import TextField from "../../../components/TextField";
+import SearchBar from "../../../components/SearchBar";
 import BottomSheet from "../../../components/BottomSheet";
 import PrimaryButton from "../../../components/PrimaryButton";
 import ChoiceChips from "../../../components/ChoiceChips";
@@ -17,8 +17,7 @@ import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { listLeads } from "../api/salesApi";
 import { CLIENT_TYPES, FOLLOW_UP_FILTERS, LEAD_STATUSES, crmUrl, clientTypeLabel, followUpState, leadStatusLabel, leadStatusTone, leadTitle } from "../sales.utils";
 import { SCREENS } from "../../../constants/screens.constants";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { INK, TONES } from "../../../theme/tones";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 export const SEARCH_DELAY_MS = 350;
@@ -90,20 +89,19 @@ function LeadsScreen({ navigation, route }) {
               style={styles.add}
               testID="leads-add"
             >
-              <Ionicons name="add" size={26} color="#ffffff" />
+              <Ionicons name="add" size={24} color={colors.textOnBrand} />
             </Pressable>
           ) : null
         }
       />
 
       <View style={styles.searchRow}>
-        <TextField
+        <SearchBar
           value={query}
           onChangeText={setQuery}
           placeholder={t("Search name, company or phone")}
           accessibilityLabel={t("Search leads")}
-          returnKeyType="search"
-          containerStyle={styles.search}
+          style={styles.search}
           testID="leads-search"
         />
         <Pressable
@@ -113,7 +111,7 @@ function LeadsScreen({ navigation, route }) {
           style={[styles.filterButton, activeCount > 0 && styles.filterOn]}
           testID="leads-filters"
         >
-          <Ionicons name="options" size={22} color={activeCount ? "#ffffff" : colors.brandNavy} />
+          <Ionicons name="options-outline" size={20} color={colors.brandNavy} />
           {activeCount ? <Text style={styles.filterCount}>{activeCount}</Text> : null}
         </Pressable>
       </View>
@@ -129,7 +127,7 @@ function LeadsScreen({ navigation, route }) {
               style={styles.chip}
               testID={`leads-chip-${chip.key}`}
             >
-              <Text style={[typography.small, styles.chipText]}>{chip.label}</Text>
+              <Text style={styles.chipText}>{chip.label}</Text>
               <Ionicons name="close" size={16} color={colors.brandNavy} />
             </Pressable>
           ))}
@@ -174,7 +172,7 @@ function LeadsScreen({ navigation, route }) {
         footer={
           <View style={styles.sheetFooter}>
             <Pressable onPress={clear} accessibilityRole="button" style={styles.clear} testID="leads-filter-clear">
-              <Text style={[typography.body, styles.clearText]}>{t("Clear all")}</Text>
+              <Text style={styles.clearText}>{t("Clear all")}</Text>
             </Pressable>
             <PrimaryButton title={t("Show leads")} icon="checkmark" onPress={apply} style={styles.apply} testID="leads-filter-apply" />
           </View>
@@ -199,12 +197,9 @@ function LeadRow({ lead, onPress }) {
     <Card onPress={onPress} testID={`lead-row-${lead._id}`}>
       <View style={styles.rowTop}>
         <View style={styles.rowText}>
-          <View style={styles.nameRow}>
-            {lead.isHot ? <Ionicons name="flame" size={18} color={TONES.danger.solid} accessibilityLabel={t("Hot lead")} testID={`lead-hot-${lead._id}`} /> : null}
-            <Text style={[typography.body, styles.name]} numberOfLines={1}>
-              {leadTitle(lead)}
-            </Text>
-          </View>
+          <Text style={typography.bodyStrong} numberOfLines={1}>
+            {leadTitle(lead)}
+          </Text>
           {sub ? (
             <Text style={[typography.small, styles.sub]} numberOfLines={1}>
               {sub}
@@ -215,6 +210,11 @@ function LeadRow({ lead, onPress }) {
       </View>
       <View style={styles.pills}>
         <StatusPill label={leadStatusLabel(lead.status)} tone={leadStatusTone(lead.status)} />
+        {lead.isHot ? (
+          <View accessibilityLabel={t("Hot lead")} testID={`lead-hot-${lead._id}`}>
+            <StatusPill label={t("Hot")} tone="orange" />
+          </View>
+        ) : null}
         {followUp ? <StatusPill label={followUp.label} tone={followUp.tone} testID={`lead-followup-${lead._id}`} /> : null}
         {lead.clientType ? <Text style={[typography.small, styles.type]}>{clientTypeLabel(lead.clientType)}</Text> : null}
       </View>
@@ -223,46 +223,46 @@ function LeadRow({ lead, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  add: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brandGreen, alignItems: "center", justifyContent: "center" },
+  add: { width: layout.minTap, height: layout.minTap, borderRadius: radius.md, backgroundColor: colors.action, alignItems: "center", justifyContent: "center" },
   searchRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   search: { flex: 1 },
   filterButton: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.md,
+    minWidth: layout.minTap,
+    height: layout.minTap,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: INK[300],
-    backgroundColor: "#ffffff",
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
+    gap: spacing.xs,
   },
-  filterOn: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
-  filterCount: { color: "#ffffff", fontWeight: "700", marginLeft: 2 },
+  filterOn: { backgroundColor: colors.navyTint, borderColor: colors.brandNavy },
+  filterCount: { ...typography.small, color: colors.brandNavy, fontWeight: "600" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md },
   chip: {
-    minHeight: 40,
+    minHeight: layout.minTap,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: TONES.info.bg,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.full,
+    backgroundColor: colors.navyTint,
     borderWidth: 1,
-    borderColor: TONES.info.border,
+    borderColor: colors.brandNavy,
   },
-  chipText: { color: colors.brandNavy, fontWeight: "600" },
+  chipText: { ...typography.small, color: colors.brandNavy, fontWeight: "600" },
   rowTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   rowText: { flex: 1 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  name: { flex: 1, fontWeight: "700" },
-  sub: { marginTop: 2, color: colors.textSecondary },
+  sub: { marginTop: 2 },
   pills: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   type: { color: colors.textSecondary },
   sheetLabel: { marginTop: spacing.lg, marginBottom: spacing.sm },
   sheetFooter: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  clear: { minHeight: 52, paddingHorizontal: spacing.lg, justifyContent: "center" },
-  clearText: { color: colors.brandNavy, fontWeight: "700" },
+  clear: { minHeight: layout.minTap, paddingHorizontal: spacing.lg, justifyContent: "center" },
+  clearText: { ...typography.button, color: colors.brandNavy },
   apply: { flex: 1 },
   crm: { marginTop: spacing.lg },
   crmHint: { marginTop: spacing.xs, color: colors.textSecondary, textAlign: "center" },

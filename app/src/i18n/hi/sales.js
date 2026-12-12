@@ -84,4 +84,9 @@ export default {
   "Status": "स्टेटस",
   "Follow-up": "फॉलो-अप",
   "Hot lead": "हॉट लीड",
+  // 2026-12-12 (app redesign v2): form section and list headings.
+  "Contact details": "संपर्क की जानकारी",
+  "Customer details": "ग्राहक की जानकारी",
+  "Project and contract": "प्रोजेक्ट और कॉन्ट्रैक्ट",
+  "Actions": "काम",
 };

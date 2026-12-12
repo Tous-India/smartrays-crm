@@ -19,26 +19,24 @@ import TeamMemberDayScreen from "../modules/team/screens/TeamMemberDayScreen";
 import ServiceFormScreen from "../modules/team/screens/ServiceFormScreen";
 import PersonDayScreen from "../modules/live/screens/PersonDayScreen";
 import HubScreen from "../modules/home/screens/HubScreen";
+import NotificationsScreen from "../modules/notifications/screens/NotificationsScreen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useMyPermissions from "../hooks/useMyPermissions";
 import TabsLoading from "../components/TabsLoading";
-import { managerTabKeys } from "./tabs.config";
 import { HIDDEN_TAB, tabBarOptions, tabScreenLayout } from "./tabBarOptions";
 import { t } from "../i18n";
 
 /**
- * 2026-12-11 (redesign B1): the tabs are now chosen per role and permission
- * — see MainTabs below and tabs.config.js. The note under this one is the
- * history of the stacks each tab owns.
+ * The office app's bottom tabs (managers and admins) — 2026-12-12, app
+ * redesign v2, owner's spec: Home · Work · Leave · Messages · Me, the same
+ * five as the field app. Work opens on a list of every work screen this
+ * person may open (services, complaints, AMC, sales, money, team, office);
+ * each tab that drills down owns a small stack, so Back inside a tab never
+ * leaves it. Full-screen flows that hide the bar live in the role navigator
+ * above this one.
  *
- * The signed-in app's bottom tabs — Home · Services · Leave · Me for the
- * employee, with Team between Services and Leave for the manager
- * (app-plan.md §3.1; a manager checks in, has services and takes leave
- * exactly as an employee does). Each tab that drills down owns a small
- * stack, so Back inside a tab never leaves it. Full-screen flows that must
- * hide the bar (the camera, the disclosure) live in the role navigator
- * above this one. The Team tab and its screens are registered ONLY in the
- * manager's tabs: an employee has no route to them at all.
+ * The old Team, Sales and Money tabs stay registered but are not drawn, so a
+ * notification that lands on them (a staff location alert → Team) still works.
  */
 const Tab = createBottomTabNavigator();
 const ServicesStack = createNativeStackNavigator();
@@ -53,11 +51,19 @@ const NO_HEADER = { headerShown: false };
 function ServicesTab() {
   return (
     <ServicesStack.Navigator screenOptions={NO_HEADER}>
-      <ServicesStack.Screen name={SCREENS.SERVICES} component={ServicesScreen} />
+      {/* 2026-12-12 (app redesign v2): Work opens on its list of work screens. */}
+      <ServicesStack.Screen name={SCREENS.WORK_HUB} component={HubScreen} initialParams={{ hub: "work" }} />
+      <ServicesStack.Screen name={SCREENS.SERVICES} component={ServicesScreen} initialParams={{ withBack: true }} />
       <ServicesStack.Screen name={SCREENS.SERVICE_DETAIL} component={ServiceDetailScreen} />
       <ServicesStack.Screen name={SCREENS.COMPLAINTS} component={ComplaintsScreen} />
       <ServicesStack.Screen name={SCREENS.COMPLAINT_DETAIL} component={ComplaintDetailScreen} />
       <ServicesStack.Screen name={SCREENS.ASSIGN_COMPLAINT} component={AssignComplaintScreen} />
+      {/* The team, now a row of Work (the Team tab left the bar). */}
+      <ServicesStack.Screen name={SCREENS.TEAM} component={TeamScreen} initialParams={{ withBack: true }} />
+      <ServicesStack.Screen name={SCREENS.TEAM_MEMBER_DAY} component={TeamMemberDayScreen} />
+      <ServicesStack.Screen name={SCREENS.PERSON_DAY} component={PersonDayScreen} />
+      <ServicesStack.Screen name={SCREENS.TEAM_SERVICE_DETAIL} component={ServiceDetailScreen} />
+      <ServicesStack.Screen name={SCREENS.SERVICE_FORM} component={ServiceFormScreen} />
     </ServicesStack.Navigator>
   );
 }
@@ -116,44 +122,32 @@ function MeTab() {
 
 const TAB_ICONS = {
   [SCREENS.HOME]: ["home", "home-outline"],
-  [SCREENS.SALES_TAB]: ["funnel", "funnel-outline"],
-  [SCREENS.SERVICES_TAB]: ["construct", "construct-outline"],
-  [SCREENS.MONEY_TAB]: ["wallet", "wallet-outline"],
-  [SCREENS.TEAM_TAB]: ["people", "people-outline"],
+  [SCREENS.SERVICES_TAB]: ["briefcase", "briefcase-outline"],
   [SCREENS.LEAVE_TAB]: ["calendar", "calendar-outline"],
+  [SCREENS.MESSAGES_TAB]: ["chatbubbles", "chatbubbles-outline"],
   [SCREENS.ME_TAB]: ["person", "person-outline"],
 };
 
-/**
- * The office app's tabs (2026-12-11, redesign B1) — see tabs.config.js:
- * Home · Sales · Service · Money · Team by permission, Me as a tab when there
- * is room and always behind the header's person button. Leave (a manager
- * takes leave too) and Me stay registered even when not drawn, so Me →
- * "My leave", a leave or expense notification, and the person button land.
- */
+const AS_TAB = { asTab: true };
+
 function MainTabs() {
   const { permissions, error } = useMyPermissions();
   const insets = useSafeAreaInsets();
-  const keys = managerTabKeys(permissions);
-  const meIsTab = keys.includes("me");
 
-  // Draw the bar once, with its final tabs (see the note below).
+  // Wait for the permissions once, so Work and Home draw with the right rows.
   if (!permissions && !error) return <TabsLoading />;
 
-  // The tab SET used to change once, when the permissions arrived after sign-in.
-  // Changing the routes of a mounted tab navigator crashed react-native-screens
-  // on the emulator (2026-12-11, accountant: "addViewAt: failed to insert view
-  // ... at index 2", Money tab appeared late, then Me was tapped). A key per
-  // tab set rebuilds the navigator cleanly instead.
   return (
-    <Tab.Navigator key={keys.join("|")} screenLayout={tabScreenLayout} screenOptions={tabBarOptions({ icons: TAB_ICONS, insets, meRoute: meIsTab ? null : SCREENS.ME_TAB })}>
+    <Tab.Navigator screenLayout={tabScreenLayout} screenOptions={tabBarOptions({ icons: TAB_ICONS, insets, messagesRoute: SCREENS.MESSAGES_TAB })}>
       <Tab.Screen name={SCREENS.HOME} component={HomeScreen} options={{ title: t("Home"), tabBarButtonTestID: "tab-home" }} />
-      {keys.includes("sales") ? <Tab.Screen name={SCREENS.SALES_TAB} component={SalesTab} options={{ title: t("Sales"), tabBarButtonTestID: "tab-sales" }} /> : null}
-      <Tab.Screen name={SCREENS.SERVICES_TAB} component={ServicesTab} options={{ title: t("Service"), tabBarButtonTestID: "tab-services" }} />
-      {keys.includes("money") ? <Tab.Screen name={SCREENS.MONEY_TAB} component={MoneyTab} options={{ title: t("Money"), tabBarButtonTestID: "tab-money" }} /> : null}
-      <Tab.Screen name={SCREENS.TEAM_TAB} component={TeamTab} options={{ title: t("Team"), tabBarButtonTestID: "tab-team" }} />
-      <Tab.Screen name={SCREENS.LEAVE_TAB} component={LeaveTab} options={{ title: t("Leave"), ...HIDDEN_TAB }} />
-      <Tab.Screen name={SCREENS.ME_TAB} component={MeTab} options={meIsTab ? { title: t("Me"), tabBarButtonTestID: "tab-me" } : { title: t("Me"), ...HIDDEN_TAB }} />
+      <Tab.Screen name={SCREENS.SERVICES_TAB} component={ServicesTab} options={{ title: t("Work"), tabBarButtonTestID: "tab-work" }} />
+      <Tab.Screen name={SCREENS.LEAVE_TAB} component={LeaveTab} options={{ title: t("Leave"), tabBarButtonTestID: "tab-leave" }} />
+      <Tab.Screen name={SCREENS.MESSAGES_TAB} component={NotificationsScreen} initialParams={AS_TAB} options={{ title: t("Messages"), tabBarButtonTestID: "tab-messages" }} />
+      <Tab.Screen name={SCREENS.ME_TAB} component={MeTab} options={{ title: t("Me"), tabBarButtonTestID: "tab-me" }} />
+      {/* Registered, not drawn: notifications and older links land here. */}
+      <Tab.Screen name={SCREENS.TEAM_TAB} component={TeamTab} options={{ title: t("Team"), ...HIDDEN_TAB }} />
+      <Tab.Screen name={SCREENS.SALES_TAB} component={SalesTab} options={{ title: t("Sales"), ...HIDDEN_TAB }} />
+      <Tab.Screen name={SCREENS.MONEY_TAB} component={MoneyTab} options={{ title: t("Money"), ...HIDDEN_TAB }} />
     </Tab.Navigator>
   );
 }

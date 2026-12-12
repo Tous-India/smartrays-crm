@@ -3,7 +3,9 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
-import Card from "../../../components/Card";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
+import SearchBar from "../../../components/SearchBar";
 import TextField from "../../../components/TextField";
 import ChoiceChips from "../../../components/ChoiceChips";
 import PrimaryButton from "../../../components/PrimaryButton";
@@ -15,8 +17,7 @@ import { COMPLAINT_SOURCES, canAddComplaint } from "../complaints.utils";
 import { useRequestKeys } from "../../../api/sendOnce";
 import { confirmDone } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { INK } from "../../../theme/tones";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 const SEARCH_DELAY_MS = 350;
@@ -121,11 +122,17 @@ function NewComplaintScreen({ navigation }) {
   const sourceOptions = COMPLAINT_SOURCES.map((item) => ({ value: item.value, label: t(item.label) }));
 
   return (
-    <Screen testID="new-complaint-screen">
+    <Screen
+      testID="new-complaint-screen"
+      footer={
+        <StickyFooter>
+          <PrimaryButton title={t("Add complaint")} icon="checkmark-circle" size="large" onPress={save} loading={saving} disabled={saving} testID="new-complaint-save" />
+        </StickyFooter>
+      }
+    >
       <ScreenHeader title={t("New complaint")} subtitle={t("It goes to the complaint list to be assigned")} onBack={() => navigation.goBack()} />
 
-      <Card style={styles.section}>
-        <Text style={styles.label}>{t("How did it come in?")}</Text>
+      <FormSection title={t("How did it come in?")}>
         <ChoiceChips
           options={sourceOptions}
           value={source}
@@ -136,24 +143,22 @@ function NewComplaintScreen({ navigation }) {
           testID="new-complaint-source"
         />
         {errors.source ? <Text style={styles.error}>{errors.source}</Text> : null}
-      </Card>
+      </FormSection>
 
-      <Card style={styles.section}>
-        <Text style={styles.label}>{t("Customer")}</Text>
+      <FormSection title={t("Customer")}>
         {customer ? (
           <View style={styles.picked} testID="new-complaint-customer">
-            <Ionicons name="business" size={24} color={colors.brandNavy} />
-            <Text style={[typography.body, styles.pickedName]}>{customer.companyName}</Text>
+            <Ionicons name="business-outline" size={20} color={colors.brandNavy} />
+            <Text style={[typography.bodyStrong, styles.pickedName]}>{customer.companyName}</Text>
             <LinkText title={t("Change")} onPress={() => setCustomer(null)} testID="new-complaint-customer-change" />
           </View>
         ) : (
           <>
-            <TextField
+            <SearchBar
               value={search}
               onChangeText={setSearch}
               placeholder={t("Search a customer by name")}
               accessibilityLabel={t("Search a customer by name")}
-              containerStyle={styles.searchField}
               testID="new-complaint-search"
             />
             {searching ? <ActivityIndicator color={colors.brandNavy} style={styles.searching} /> : null}
@@ -169,7 +174,7 @@ function NewComplaintScreen({ navigation }) {
                 style={({ pressed }) => [styles.option, pressed && styles.pressed]}
                 testID={`new-complaint-option-${option._id}`}
               >
-                <Ionicons name="business-outline" size={22} color={colors.brandNavy} />
+                <Ionicons name="business-outline" size={20} color={colors.brandNavy} />
                 <Text style={[typography.body, styles.optionText]}>{option.companyName}</Text>
               </Pressable>
             ))}
@@ -199,9 +204,9 @@ function NewComplaintScreen({ navigation }) {
           testID="new-complaint-phone"
         />
         <TextField label={t("Address (optional)")} value={address} onChangeText={setAddress} multiline testID="new-complaint-address" />
-      </Card>
+      </FormSection>
 
-      <Card style={styles.section}>
+      <FormSection>
         <TextField
           label={t("What is the problem?")}
           value={description}
@@ -216,36 +221,43 @@ function NewComplaintScreen({ navigation }) {
           containerStyle={styles.lastField}
           testID="new-complaint-description"
         />
-      </Card>
+      </FormSection>
 
       <ErrorBanner message={message} testID="new-complaint-error" />
-      <PrimaryButton title={t("Add complaint")} icon="checkmark-circle" size="large" onPress={save} loading={saving} disabled={saving} testID="new-complaint-save" />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { marginBottom: spacing.md },
-  label: { ...typography.label, marginBottom: spacing.sm },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
-  picked: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
-  pickedName: { flex: 1, fontWeight: "700" },
-  searchField: { marginBottom: spacing.sm },
+  picked: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    minHeight: layout.listItem,
+    paddingLeft: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.brandNavy,
+    backgroundColor: colors.navyTint,
+    marginBottom: spacing.lg,
+  },
+  pickedName: { flex: 1 },
   searching: { marginVertical: spacing.sm },
   option: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 52,
+    minHeight: layout.minTap,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: INK[200],
+    borderColor: colors.cardBorder,
     marginBottom: spacing.sm,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.card,
   },
   optionText: { flex: 1 },
-  pressed: { opacity: 0.8 },
+  pressed: { opacity: 0.85 },
   hint: { color: colors.textSecondary, marginBottom: spacing.md },
   multiline: { minHeight: 100, textAlignVertical: "top" },
   lastField: { marginBottom: 0 },

@@ -3,15 +3,13 @@ import { useIsFocused } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "../components/AppHeader";
 import { refreshUnread, useUnreadCount } from "../modules/notifications/unreadStore";
-import { SCREENS } from "../constants/screens.constants";
 
 /**
- * The header React Navigation draws above every tab (2026-12-11, redesign
- * B1): the logo, the bell with the unread count, and — when Me is not a tab
- * of its own (`meRoute`) — a person button that opens it. The count is read
- * again whenever a tab comes into view.
+ * The header React Navigation draws above every tab (2026-12-12, app
+ * redesign v2): the logo, and the bell with the unread count, which opens
+ * the Messages tab. The count is read again whenever a tab comes into view.
  */
-function TabHeader({ navigation, meRoute }) {
+function TabHeader({ navigation, messagesRoute }) {
   const unread = useUnreadCount();
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
@@ -22,19 +20,12 @@ function TabHeader({ navigation, meRoute }) {
     }
   }, [focused]);
 
-  return (
-    <AppHeader
-      unread={unread}
-      topInset={insets.top}
-      onBell={() => navigation.navigate(SCREENS.NOTIFICATIONS)}
-      onMe={meRoute ? () => navigation.navigate(meRoute) : undefined}
-    />
-  );
+  return <AppHeader unread={unread} topInset={insets.top} onBell={() => navigation.navigate(messagesRoute)} />;
 }
 
-/** `header` option for a tab navigator: `tabHeader({ meRoute })`. */
-export function tabHeader({ meRoute } = {}) {
-  return (props) => <TabHeader {...props} meRoute={meRoute} />;
+/** `header` option for a tab navigator: `tabHeader({ messagesRoute })`. */
+export function tabHeader({ messagesRoute } = {}) {
+  return (props) => <TabHeader {...props} messagesRoute={messagesRoute} />;
 }
 
 export default TabHeader;

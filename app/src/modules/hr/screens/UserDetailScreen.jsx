@@ -59,8 +59,8 @@ const ACTIONS = {
 function InfoRow({ label, value, testID }) {
   return (
     <View style={styles.info} testID={testID}>
-      <Text style={[typography.small, styles.infoLabel]}>{label}</Text>
-      <Text style={[typography.body, styles.infoValue]}>{value || "—"}</Text>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue}>{value || "—"}</Text>
     </View>
   );
 }
@@ -154,7 +154,7 @@ function UserDetailScreen({ navigation, route }) {
           {seesAttendance ? (
             <Button
               title={t("Attendance this month")}
-              icon="calendar"
+              icon="calendar-outline"
               variant="secondary"
               onPress={() => navigation.navigate(SCREENS.MONTH_SHEET, { employeeId: person._id, name: person.name })}
               style={styles.button}
@@ -164,7 +164,9 @@ function UserDetailScreen({ navigation, route }) {
 
           {isAdmin ? (
             <>
-              <Text style={[typography.label, styles.heading]}>{t("Admin")}</Text>
+              <Text style={styles.heading} accessibilityRole="header">
+                {t("Admin")}
+              </Text>
               <Button
                 title={t("Change department / work type")}
                 icon="briefcase-outline"
@@ -218,7 +220,7 @@ function UserDetailScreen({ navigation, route }) {
               {webUrl ? (
                 <>
                   <Button title={t("Open in CRM")} icon="open-outline" variant="ghost" onPress={() => Linking.openURL(webUrl)} style={styles.button} testID="user-detail-open-crm" />
-                  <Text style={[typography.small, styles.note]}>{t("Password, salary, permissions, team and delete are on the CRM website.")}</Text>
+                  <Text style={styles.note}>{t("Password, salary, permissions, team and delete are on the CRM website.")}</Text>
                 </>
               ) : null}
             </>
@@ -238,7 +240,7 @@ function UserDetailScreen({ navigation, route }) {
         testID="user-action-confirm"
       >
         <ErrorBanner message={problem} testID="user-action-error" />
-        {problem && asking === "deactivate" ? <Text style={[typography.small, styles.note]}>{t("To hand over their team or leads first, use Open in CRM.")}</Text> : null}
+        {problem && asking === "deactivate" ? <Text style={styles.note}>{t("To hand over their team or leads first, use Open in CRM.")}</Text> : null}
       </ConfirmSheet>
 
       <BottomSheet
@@ -250,21 +252,21 @@ function UserDetailScreen({ navigation, route }) {
       >
         {editing ? (
           <>
-            <Text style={[typography.label, styles.sheetLabel]}>{t("Department")}</Text>
+            <Text style={styles.sheetLabel}>{t("Department")}</Text>
             <ChoiceChips
               options={DEPARTMENT_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))}
               value={editing.department}
               onChange={(department) => setEditing({ ...editing, department })}
               testID="user-work-department"
             />
-            <Text style={[typography.label, styles.sheetLabel]}>{t("Work type")}</Text>
+            <Text style={styles.sheetLabel}>{t("Work type")}</Text>
             <ChoiceChips
               options={WORK_TYPE_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))}
               value={editing.workType}
               onChange={(workType) => setEditing({ ...editing, workType })}
               testID="user-work-type"
             />
-            <Text style={[typography.small, styles.note]}>{t("Office staff are expected at the office; field staff check in anywhere with a photo.")}</Text>
+            <Text style={styles.note}>{t("Office staff are expected at the office; field staff check in anywhere with a photo.")}</Text>
             <ErrorBanner message={problem} testID="user-work-error" />
           </>
         ) : null}
@@ -275,13 +277,13 @@ function UserDetailScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   tags: { flexDirection: "row", marginBottom: spacing.sm },
-  info: { paddingVertical: spacing.xs },
-  infoLabel: { color: colors.textSecondary },
-  infoValue: { color: colors.textPrimary },
-  heading: { marginTop: spacing.lg, marginBottom: spacing.sm },
+  info: { paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder },
+  infoLabel: { ...typography.caption },
+  infoValue: { ...typography.body, marginTop: 2 },
+  heading: { ...typography.heading, marginTop: spacing.xl, marginBottom: spacing.xs },
   button: { marginTop: spacing.sm },
-  note: { color: colors.textSecondary, textAlign: "center", marginTop: spacing.sm },
-  sheetLabel: { marginTop: spacing.md, marginBottom: spacing.sm },
+  note: { ...typography.small, textAlign: "center", marginTop: spacing.sm },
+  sheetLabel: { ...typography.label, marginTop: spacing.md, marginBottom: spacing.sm },
 });
 
 export default UserDetailScreen;

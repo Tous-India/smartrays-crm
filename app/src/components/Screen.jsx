@@ -2,27 +2,33 @@ import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet,
 import { SafeAreaView } from "react-native-safe-area-context";
 import useIsOnline from "../hooks/useIsOnline";
 import useScreenEdges from "./useScreenEdges";
-import { colors, spacing, typography } from "../theme";
+import { colors, layout, spacing, typography } from "../theme";
 import { t } from "../i18n";
 
 /**
- * The frame every screen renders in: safe area, the page background, and a
+ * The frame every screen renders in: safe area, the light grey page, and a
  * scroll view that keeps taps on buttons working while the keyboard is up.
  * `centered` puts short content (a form) in the vertical middle. `onRefresh`
  * adds pull-to-refresh to the scroll view (`refreshing` is the spinner).
- * Offline (2026-10-23), a slim banner on top says so — on every screen, the
- * same way; the screens still decide which of their buttons need the server.
+ * Offline, a slim line on top says so — on every screen, the same way; the
+ * screens still decide which of their buttons need the server.
+ *
+ * 2026-12-12 (app redesign v2): 16dp at the sides, like the web's cards on a
+ * phone; `footer` (a StickyFooter with the form's main button) stays on
+ * screen under the scrolling content, above the keyboard.
  */
-function Screen({ children, centered = false, scroll = true, onRefresh, refreshing = false, scrollRef, testID }) {
+function Screen({ children, centered = false, scroll = true, onRefresh, refreshing = false, scrollRef, footer, testID }) {
   const edges = useScreenEdges();
   const content = (
     <View style={[styles.content, centered && styles.centered]} testID={testID}>
       {children}
     </View>
   );
+  // A footer keeps the bottom edge itself (StickyFooter pads for the phone's buttons).
+  const safeEdges = footer ? edges.filter((edge) => edge !== "bottom") : edges;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={edges}>
+    <SafeAreaView style={styles.safeArea} edges={safeEdges}>
       <OfflineBanner />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {scroll ? (
@@ -39,6 +45,7 @@ function Screen({ children, centered = false, scroll = true, onRefresh, refreshi
         ) : (
           content
         )}
+        {footer || null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -61,12 +68,12 @@ function OfflineBanner() {
 }
 
 const styles = StyleSheet.create({
-  offline: { backgroundColor: colors.dangerBg, borderBottomWidth: 1, borderBottomColor: colors.dangerBorder, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
-  offlineText: { color: colors.danger, fontWeight: "600" },
+  offline: { backgroundColor: colors.dangerBg, borderBottomWidth: 1, borderBottomColor: colors.dangerBorder, paddingHorizontal: layout.screenPadding, paddingVertical: spacing.sm },
+  offlineText: { color: colors.danger, fontWeight: "500" },
   safeArea: { flex: 1, backgroundColor: colors.page },
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1 },
-  content: { flexGrow: 1, paddingHorizontal: spacing.xl, paddingVertical: spacing.xl },
+  content: { flexGrow: 1, paddingHorizontal: layout.screenPadding, paddingTop: spacing.lg, paddingBottom: spacing.xl },
   centered: { justifyContent: "center" },
 });
 

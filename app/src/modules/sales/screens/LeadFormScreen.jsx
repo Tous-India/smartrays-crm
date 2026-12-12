@@ -2,7 +2,8 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
-import Card from "../../../components/Card";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
 import TextField from "../../../components/TextField";
 import DateField from "../../../components/DateField";
 import ToggleRow from "../../../components/ToggleRow";
@@ -164,14 +165,22 @@ function LeadFormScreen({ navigation, route }) {
   );
 
   return (
-    <Screen testID={editing ? "edit-lead-screen" : "add-lead-screen"}>
+    <Screen
+      testID={editing ? "edit-lead-screen" : "add-lead-screen"}
+      footer={
+        <StickyFooter>
+          <Button title={editing ? t("Save changes") : t("Save lead")} icon="checkmark" onPress={save} loading={busy} disabled={!isOnline} size="lg" testID="add-lead-save" />
+          {!isOnline ? <OfflineNote what={t("saving a lead")} /> : null}
+        </StickyFooter>
+      }
+    >
       <ScreenHeader
         title={editing ? t("Edit lead") : t("Add lead")}
         subtitle={editing ? undefined : mayAssignOwner ? t("You will be its owner unless you choose someone.") : t("You will be its owner.")}
         onBack={() => navigation.goBack()}
       />
 
-      <Card>
+      <FormSection title={t("Lead")}>
         <TextField
           label={t("Name (required)")}
           value={values.name}
@@ -185,7 +194,7 @@ function LeadFormScreen({ navigation, route }) {
         <Text style={[typography.label, styles.label]}>{t("Client type")}</Text>
         <ChoiceChips options={typeOptions} value={values.clientType} onChange={set("clientType")} testID="add-lead-type" />
         <TextField label={t("Notes (optional)")} value={values.notes} onChangeText={set("notes")} multiline containerStyle={styles.gap} style={styles.multiline} testID="add-lead-notes" />
-      </Card>
+      </FormSection>
 
       {!showMore ? (
         <Button
@@ -198,8 +207,7 @@ function LeadFormScreen({ navigation, route }) {
         />
       ) : (
         <>
-          <Card>
-            <Text style={[typography.label, styles.heading]}>{t("Contact")}</Text>
+          <FormSection title={t("Contact")}>
             <TextField
               label={t("Email")}
               value={values.email}
@@ -222,10 +230,9 @@ function LeadFormScreen({ navigation, route }) {
               />
             ) : null}
             {numberField("budget", t("Budget (₹)"))}
-          </Card>
+          </FormSection>
 
-          <Card>
-            <Text style={[typography.label, styles.heading]}>{t("Next follow-up")}</Text>
+          <FormSection title={t("Next follow-up")}>
             <DateField label={t("Follow-up date")} value={values.followUpDay} onChange={set("followUpDay")} testID="lead-form-followup-date" />
             {values.followUpDay ? (
               <>
@@ -234,10 +241,9 @@ function LeadFormScreen({ navigation, route }) {
               </>
             ) : null}
             <TextField label={t("Follow-up note")} value={values.followUpNote} onChangeText={set("followUpNote")} testID="lead-form-followUpNote" />
-          </Card>
+          </FormSection>
 
-          <Card>
-            <Text style={[typography.label, styles.heading]}>{t("Site details")}</Text>
+          <FormSection title={t("Site details")}>
             <TextField label={t("Site address")} value={values.siteAddress} onChangeText={set("siteAddress")} multiline style={styles.multiline} testID="lead-form-siteAddress" />
             <Text style={[typography.label, styles.label]}>{t("Roof type")}</Text>
             <ChoiceChips options={[notSet, ...roofTypeOptions()]} value={values.roofType} onChange={set("roofType")} testID="lead-form-roof" />
@@ -255,20 +261,17 @@ function LeadFormScreen({ navigation, route }) {
             {values.siteSurveyStatus !== "not_scheduled" ? (
               <DateField label={t("Site survey date")} value={values.siteSurveyDate} onChange={set("siteSurveyDate")} testID="lead-form-survey-date" />
             ) : null}
-          </Card>
+          </FormSection>
         </>
       )}
 
       {error ? <ErrorBanner message={error} testID="lead-form-error" /> : null}
-      <Button title={editing ? t("Save changes") : t("Save lead")} icon="checkmark" onPress={save} loading={busy} disabled={!isOnline} size="lg" testID="add-lead-save" />
-      {!isOnline ? <OfflineNote what={t("saving a lead")} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { marginTop: spacing.sm, marginBottom: spacing.sm },
-  heading: { marginBottom: spacing.md },
+  label: { marginBottom: spacing.sm },
   gap: { marginTop: spacing.lg },
   multiline: { minHeight: 80, textAlignVertical: "top" },
   more: { marginBottom: spacing.md },

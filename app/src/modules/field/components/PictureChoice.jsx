@@ -1,17 +1,19 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { colors, spacing } from "../../../theme";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 
 /**
- * A row (wrapping) of picture choices — Full day / Half day, a leave reason,
- * an expense category (2026-12-08). The chosen one turns solid with a tick in
- * its corner, so the choice is visible without reading.
+ * A grid of option cards — Full day / Half day, a leave reason, an expense
+ * category (2026-12-08; restyled 2026-12-12, app redesign v2). Each card is
+ * white with a thin outline: a navy icon over a short word. The chosen one
+ * turns navy-tint with a navy outline and a small tick, so the choice is
+ * visible without reading.
  *
- * options: [{ value, icon, label }]
+ * options: [{ value, icon, label, disabled? }]
  */
-function PictureChoice({ options, value, onChange, columns = 2, color = colors.brandNavy, testID }) {
+function PictureChoice({ options, value, onChange, columns = 2, testID }) {
   return (
-    <View style={styles.grid} testID={testID}>
+    <View style={styles.grid} accessibilityRole="radiogroup" testID={testID}>
       {options.map((option) => {
         const selected = option.value === value;
         const disabled = Boolean(option.disabled);
@@ -26,49 +28,53 @@ function PictureChoice({ options, value, onChange, columns = 2, color = colors.b
             accessibilityLabel={option.label}
             style={({ pressed }) => [
               styles.choice,
-              { width: `${100 / columns - 3}%`, borderColor: color },
-              selected && { backgroundColor: color },
+              { width: `${100 / columns - 2}%` },
+              selected && styles.selected,
               pressed && styles.pressed,
               disabled && styles.disabled,
             ]}
             testID={testID ? `${testID}-${option.value}` : undefined}
           >
-            <Ionicons name={option.icon} size={44} color={selected ? colors.textOnBrand : color} />
-            <Text style={[styles.label, { color: selected ? colors.textOnBrand : colors.textPrimary }]} numberOfLines={2}>
+            <Ionicons name={option.icon} size={24} color={colors.brandNavy} />
+            <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={2}>
               {option.label}
             </Text>
             {selected ? (
               <View style={styles.tick}>
-                <Ionicons name="checkmark-circle" size={28} color="#ffffff" />
+                <Ionicons name="checkmark-circle" size={20} color={colors.brandNavy} />
               </View>
             ) : null}
           </Pressable>
         );
       })}
-      {/* Empty cells fill a short last row, so every picture stays in its column. */}
+      {/* Empty cells fill a short last row, so every card stays in its column. */}
       {Array.from({ length: (columns - (options.length % columns)) % columns }, (_, index) => (
-        <View key={`empty-${index}`} style={{ width: `${100 / columns - 3}%` }} />
+        <View key={`empty-${index}`} style={{ width: `${100 / columns - 2}%` }} />
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.md },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.sm },
   choice: {
-    minHeight: 108,
-    borderWidth: 3,
-    borderRadius: 18,
+    minHeight: 80,
+    minWidth: layout.minTap,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: radius.lg,
     backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.sm,
-    gap: 6,
+    gap: spacing.xs,
   },
-  pressed: { opacity: 0.8 },
-  disabled: { opacity: 0.35 },
-  label: { fontSize: 18, fontWeight: "700", textAlign: "center" },
-  tick: { position: "absolute", top: 6, right: 6 },
+  selected: { backgroundColor: colors.navyTint, borderColor: colors.brandNavy },
+  pressed: { backgroundColor: colors.pressed },
+  disabled: { opacity: 0.4 },
+  label: { ...typography.small, color: colors.textPrimary, fontWeight: "500", textAlign: "center" },
+  labelSelected: { color: colors.brandNavy, fontWeight: "600" },
+  tick: { position: "absolute", top: spacing.xs, right: spacing.xs },
 });
 
 export default PictureChoice;

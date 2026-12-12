@@ -16,7 +16,7 @@ import { formatAmount } from "../../expenses/expenses.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatDate } from "../../../utils/date.utils";
 import { colors, spacing, typography } from "../../../theme";
-import { INK, TONES } from "../../../theme/tones";
+import { TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 /**
@@ -73,36 +73,36 @@ export function ProjectCard({ project, onPress }) {
     <Card onPress={onPress} testID={`project-card-${project._id}`}>
       <View style={styles.header}>
         <View style={styles.headText}>
-          <Text style={[typography.body, styles.name]} numberOfLines={2}>
+          <Text style={styles.name} numberOfLines={2}>
             {project.name || project.customerId?.companyName || t("Project")}
           </Text>
           {project.customerId?.companyName && project.name ? (
-            <Text style={[typography.small, styles.muted]} numberOfLines={1}>
+            <Text style={typography.small} numberOfLines={1}>
               {project.customerId.companyName}
             </Text>
           ) : null}
         </View>
         <StatusPill label={projectStatusLabel(project.status)} tone={projectStatusTone(project.status)} />
       </View>
-      {place ? <Text style={[typography.small, styles.line]}>{place}</Text> : null}
-      {people.length ? <Text style={[typography.small, styles.line]}>{people.join(" · ")}</Text> : null}
+      {place ? <Text style={styles.line}>{place}</Text> : null}
+      {people.length ? <Text style={styles.line}>{people.join(" · ")}</Text> : null}
 
       <View style={styles.figures}>
         <Figure label={t("Total")} value={formatAmount(money.total)} />
-        <Figure label={t("Received")} value={formatAmount(money.received)} tone="success" />
-        <Figure label={t("Still to receive")} value={formatAmount(money.pending)} tone={money.overdue ? "danger" : money.pending > 0 ? "warning" : undefined} testID={`project-pending-${project._id}`} />
+        <Figure label={t("Received")} value={formatAmount(money.received)} />
+        <Figure label={t("Still to receive")} value={formatAmount(money.pending)} tone={money.overdue ? "danger" : undefined} testID={`project-pending-${project._id}`} />
       </View>
       <View style={[styles.figures, styles.noRule]}>
         <Figure label={t("Expenses")} value={formatAmount(money.expenses)} />
-        <Figure label={t("Profit")} value={formatAmount(money.profit)} tone={money.profit < 0 ? "danger" : "success"} />
+        <Figure label={t("Profit")} value={formatAmount(money.profit)} tone={money.profit < 0 ? "danger" : undefined} />
         <View style={styles.figure} />
       </View>
       {money.overdue ? (
-        <Text style={[typography.small, styles.overdue]} testID={`project-overdue-${project._id}`}>
+        <Text style={styles.overdue} testID={`project-overdue-${project._id}`}>
           {t("Overdue since {date}", { date: formatDate(money.dueDate) })}
         </Text>
       ) : money.dueDate && money.pending > 0 ? (
-        <Text style={[typography.small, styles.line]}>{t("Money due by {date}", { date: formatDate(money.dueDate) })}</Text>
+        <Text style={styles.line}>{t("Money due by {date}", { date: formatDate(money.dueDate) })}</Text>
       ) : null}
     </Card>
   );
@@ -111,8 +111,9 @@ export function ProjectCard({ project, onPress }) {
 export function Figure({ label, value, tone, testID }) {
   return (
     <View style={styles.figure} testID={testID}>
-      <Text style={[typography.small, styles.muted]}>{label}</Text>
-      <Text style={[typography.body, styles.value, tone && { color: TONES[tone].fg }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={styles.figureLabel}>{label}</Text>
+      {/* Only a problem is coloured (red: overdue, a loss); every other figure is plain ink. */}
+      <Text style={[styles.value, tone === "danger" && styles.danger]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
     </View>
@@ -124,14 +125,15 @@ const styles = StyleSheet.create({
   crm: { marginTop: spacing.md },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.sm },
   headText: { flex: 1 },
-  name: { fontWeight: "700", color: colors.textPrimary },
-  muted: { color: colors.textSecondary },
-  line: { marginTop: spacing.xs },
-  figures: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: INK[200] },
+  name: { ...typography.heading },
+  line: { ...typography.small, marginTop: spacing.xs },
+  figures: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder },
   noRule: { borderTopWidth: 0, paddingTop: 0, marginTop: spacing.sm },
   figure: { flex: 1 },
-  value: { fontWeight: "700", marginTop: 2 },
-  overdue: { marginTop: spacing.sm, color: TONES.danger.fg, fontWeight: "700" },
+  figureLabel: { ...typography.caption },
+  value: { ...typography.bodyStrong, fontWeight: "600", marginTop: 2 },
+  danger: { color: TONES.danger.fg },
+  overdue: { ...typography.small, marginTop: spacing.sm, color: TONES.danger.fg, fontWeight: "600" },
 });
 
 export default ProjectsScreen;

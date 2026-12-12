@@ -2,7 +2,7 @@ import { useState } from "react";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import SegmentedControl from "../../../components/SegmentedControl";
-import TextField from "../../../components/TextField";
+import SearchBar from "../../../components/SearchBar";
 import ListState from "../../../components/ListState";
 import ServiceRow from "../components/ServiceRow";
 import ListItem from "../../../components/ListItem";
@@ -51,8 +51,7 @@ function ServicesScreen({ navigation, route }) {
     <Screen onRefresh={services.refetch} refreshing={services.isRefreshing} testID="services-screen">
       <ScreenHeader title={t("Services")} subtitle={t("Work assigned to you")} onBack={route?.params?.withBack ? () => navigation.goBack() : undefined} />
       <ListItem
-        icon="alert-circle"
-        tone="danger"
+        icon="alert-circle-outline"
         title={isAssigner ? t("Complaints") : t("My complaints")}
         subtitle={isAssigner ? t("Assign, follow up and share the complaint link") : t("Complaints assigned to you")}
         onPress={() => navigation.navigate(SCREENS.COMPLAINTS)}
@@ -60,8 +59,7 @@ function ServicesScreen({ navigation, route }) {
       />
       {can(permissions, "amc", "view") ? (
         <ListItem
-          icon="shield-checkmark"
-          tone="success"
+          icon="shield-checkmark-outline"
           title={t("AMC")}
           subtitle={t("Contracts ending soon come first")}
           onPress={() => navigation.navigate(SCREENS.AMC_LIST)}
@@ -71,7 +69,7 @@ function ServicesScreen({ navigation, route }) {
       <View style={styles.gap} />
       <SegmentedControl options={FILTERS.map((option) => ({ ...option, label: t(option.label) }))} value={status} onChange={setStatus} testID="services-filter" />
       {services.data.length > 3 ? (
-        <TextField value={query} onChangeText={setQuery} placeholder={t("Search services")} accessibilityLabel={t("Search services")} containerStyle={styles.search} testID="services-search" />
+        <SearchBar value={query} onChangeText={setQuery} placeholder={t("Search services")} accessibilityLabel={t("Search services")} testID="services-search" />
       ) : null}
 
       <ListState
@@ -98,6 +96,6 @@ function ServicesScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({ search: { marginTop: spacing.md, marginBottom: 0 }, gap: { height: spacing.sm } });
+const styles = StyleSheet.create({ gap: { height: spacing.md } });
 
 export default ServicesScreen;

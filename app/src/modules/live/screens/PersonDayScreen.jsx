@@ -12,8 +12,8 @@ import { getDayTimeline } from "../api/liveApi";
 import { detailLine, liveLabel, todayKey } from "../live.utils";
 import { t } from "../../../i18n";
 import { formatDate, formatTime } from "../../../utils/date.utils";
-import { TONES, INK, NAVY } from "../../../theme/tones";
-import { colors, radius, spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 
 /** "2026-12-10" moved by `days`, as a key — whole days, no time zone in play. */
 export function shiftDayKey(key, days) {
@@ -54,7 +54,7 @@ function PersonDayScreen({ navigation, route }) {
           label={`${liveLabel(status.label)}${person.since ? ` · ${t("since {time}", { time: formatTime(person.since) })}` : ""}`}
           tone={status.tone}
         />
-        {detailLine(person) ? <Text style={[typography.body, styles.line]}>{detailLine(person)}</Text> : null}
+        {detailLine(person) ? <Text style={styles.line}>{detailLine(person)}</Text> : null}
         <View style={styles.facts}>
           {typeof person.battery === "number" ? (
             <Text style={[typography.small, person.batteryLow && styles.warn]}>
@@ -74,9 +74,9 @@ function PersonDayScreen({ navigation, route }) {
           style={styles.dayButton}
           testID="person-day-prev"
         >
-          <Ionicons name="chevron-back" size={26} color={NAVY[700]} />
+          <Ionicons name="chevron-back" size={24} color={colors.brandNavy} />
         </Pressable>
-        <Text style={[typography.body, styles.dayTitle]} testID="person-day-title">
+        <Text style={styles.dayTitle} testID="person-day-title">
           {dayTitle(dayKey, today)}
         </Text>
         <Pressable
@@ -88,7 +88,7 @@ function PersonDayScreen({ navigation, route }) {
           style={[styles.dayButton, isToday && styles.dayButtonOff]}
           testID="person-day-next"
         >
-          <Ionicons name="chevron-forward" size={26} color={isToday ? INK[300] : NAVY[700]} />
+          <Ionicons name="chevron-forward" size={24} color={isToday ? colors.textMuted : colors.brandNavy} />
         </Pressable>
       </View>
 
@@ -103,16 +103,17 @@ function PersonDayScreen({ navigation, route }) {
       {entries.length > 0 ? (
         <Card style={styles.timeline}>
           {entries.map((entry, index) => {
+            // The status colour is the small dot only; the words stay ink.
             const tone = TONES[meta[entry.status]?.tone] || TONES.info;
             const last = index === entries.length - 1;
             return (
               <View key={`${entry.at}-${entry.status}-${index}`} style={styles.step} testID={`person-day-step-${index}`}>
-                <Text style={[typography.small, styles.time]}>{formatTime(entry.at)}</Text>
+                <Text style={styles.time}>{formatTime(entry.at)}</Text>
                 <View style={styles.rail}>
                   <View style={[styles.stepDot, { backgroundColor: tone.solid, borderColor: tone.bg }]} />
                   {!last ? <View style={styles.railLine} /> : null}
                 </View>
-                <Text style={[typography.body, styles.stepLabel, { color: tone.fg }]}>{liveLabel(entry.label)}</Text>
+                <Text style={styles.stepLabel}>{liveLabel(entry.label)}</Text>
               </View>
             );
           })}
@@ -123,9 +124,9 @@ function PersonDayScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  line: { marginTop: spacing.sm },
+  line: { ...typography.body, marginTop: spacing.sm },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, marginTop: spacing.sm },
-  warn: { color: "#b54708", fontWeight: "700" },
+  warn: { color: TONES.warning.fg, fontWeight: "600" },
   dayBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -134,18 +135,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: INK[200],
+    borderColor: colors.cardBorder,
   },
-  dayButton: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
+  dayButton: { width: layout.minTap, height: layout.minTap, alignItems: "center", justifyContent: "center" },
   dayButtonOff: { opacity: 0.5 },
-  dayTitle: { flex: 1, textAlign: "center", fontWeight: "700", fontSize: 17 },
+  dayTitle: { ...typography.heading, flex: 1, textAlign: "center" },
   timeline: { paddingVertical: spacing.md },
   step: { flexDirection: "row", alignItems: "stretch", gap: spacing.md, minHeight: 48 },
-  time: { width: 72, textAlign: "right", paddingTop: 2 },
+  time: { ...typography.small, width: 72, textAlign: "right", paddingTop: 2 },
   rail: { width: 16, alignItems: "center" },
-  stepDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 3, marginTop: 2 },
-  railLine: { flex: 1, width: 2, backgroundColor: INK[200], marginVertical: 2 },
-  stepLabel: { flex: 1, fontWeight: "600", paddingTop: 1, paddingBottom: spacing.md },
+  stepDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 3, marginTop: 3 },
+  railLine: { flex: 1, width: 2, backgroundColor: colors.cardBorder, marginVertical: 2 },
+  stepLabel: { ...typography.bodyStrong, flex: 1, paddingTop: 1, paddingBottom: spacing.md },
 });
 
 export default PersonDayScreen;

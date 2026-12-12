@@ -13,7 +13,8 @@ import { t } from "../../../i18n";
  * B5) — the web's DayRow as a card: name, department and work type, the
  * day's state, in / out / hours, the late and early lines with their
  * reasons, leave and short leave, a worked Sunday, the warning flags. The
- * admin's buttons sit under it, two to a row, each at least 52dp:
+ * admin's buttons sit under it, two to a row, each at least 48dp (white
+ * outline buttons; only "Fake" is red — the confirm sheet still warns):
  * Confirm late / Ignore, Half day / Ignore early, Genuine / Fake, Approve
  * comp-off, Mark. Tapping the name opens the person's month.
  */
@@ -31,11 +32,11 @@ function DayRowCard({ row, isAdmin, onOpenMonth, onDecide }) {
 
   const buttons = [];
   if (isAdmin && lateWaiting) {
-    buttons.push({ key: "late-confirm", title: t("Confirm late"), variant: "danger", action: "late-confirm" });
+    buttons.push({ key: "late-confirm", title: t("Confirm late"), variant: "secondary", action: "late-confirm" });
     buttons.push({ key: "late-ignore", title: t("Ignore"), variant: "secondary", action: "late-ignore" });
   }
   if (isAdmin && earlyWaiting) {
-    buttons.push({ key: "early-half", title: t("Half day"), variant: "danger", action: "early-half" });
+    buttons.push({ key: "early-half", title: t("Half day"), variant: "secondary", action: "early-half" });
     buttons.push({ key: "early-ignore", title: t("Ignore early"), variant: "secondary", action: "early-ignore" });
   }
   if (isAdmin && suspiciousWaiting) {
@@ -65,18 +66,18 @@ function DayRowCard({ row, isAdmin, onOpenMonth, onDecide }) {
         testID={`day-row-open-${id}`}
       >
         <View style={styles.who}>
-          <Text style={[typography.body, styles.name]} numberOfLines={1}>
+          <Text style={styles.name} numberOfLines={1}>
             {employee.name}
           </Text>
-          <Text style={[typography.small, styles.sub]} numberOfLines={1}>
+          <Text style={typography.small} numberOfLines={1}>
             {departmentLine(employee)}
           </Text>
         </View>
         <Tag label={stateLabel(state) || "—"} tone={STATE_TONES[state] || "neutral"} />
-        <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
       </Pressable>
 
-      <Text style={[typography.small, styles.times]}>
+      <Text style={styles.times}>
         {[
           t("In {time}", { time: record?.checkIn?.time ? formatClockTime(record.checkIn.time) : "—" }),
           record?.checkOut?.time ? t("Out {time}", { time: formatClockTime(record.checkOut.time) }) : row.stillOpen ? t("still on shift") : t("Out {time}", { time: "—" }),
@@ -157,9 +158,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48 },
   pressed: { opacity: 0.8 },
   who: { flex: 1 },
-  name: { fontWeight: "700", color: colors.textPrimary },
-  sub: { color: colors.textSecondary },
-  times: { marginTop: spacing.xs, color: colors.textLabel },
+  name: { ...typography.heading },
+  times: { ...typography.small, marginTop: spacing.xs, color: colors.textLabel },
   line: { marginTop: spacing.xs, color: colors.textPrimary },
   flags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
   buttons: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },

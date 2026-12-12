@@ -3,7 +3,9 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "rea
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
-import Card from "../../../components/Card";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
+import AlertCard from "../../../components/AlertCard";
 import TextField from "../../../components/TextField";
 import DateField from "../../../components/DateField";
 import PrimaryButton from "../../../components/PrimaryButton";
@@ -17,8 +19,7 @@ import { BATTERY_TYPES, DISCOMS, LABELS, PLANT_TYPES, SYSTEM_TYPES, YES_NO, both
 import { useRequestKeys } from "../../../api/sendOnce";
 import { confirmDone } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { INK } from "../../../theme/tones";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 import { markT, t } from "../../../i18n";
 
 const MISSING = markT("Some answers are missing — see the red lines.");
@@ -169,17 +170,22 @@ function SiteSurveyScreen({ navigation, route }) {
   });
 
   return (
-    <Screen testID="site-survey-screen">
+    <Screen
+      testID="site-survey-screen"
+      footer={
+        canEdit ? (
+          <StickyFooter>
+            <PrimaryButton title={t("Save survey")} icon="checkmark-circle" size="large" onPress={save} loading={busy === "save"} disabled={busy !== null} testID="survey-save" />
+          </StickyFooter>
+        ) : null
+      }
+    >
       <ScreenHeader title={title} subtitle={subtitle} onBack={() => navigation.goBack()} />
 
-      {!canEdit ? (
-        <Text style={[typography.body, styles.readOnly]} testID="survey-read-only">
-          {t("You can read this survey but not change it.")}
-        </Text>
-      ) : null}
+      {!canEdit ? <AlertCard tone="info" icon="eye-outline" text={t("You can read this survey but not change it.")} testID="survey-read-only" /> : null}
       <Text style={[typography.small, styles.hint]}>{both(markT("* must be filled in"))}</Text>
 
-      <Card style={styles.section}>
+      <FormSection title={t("System")}>
         <DateField label={`${both(LABELS.surveyDate)} *`} value={form.surveyDate} onChange={canEdit ? set("surveyDate") : () => {}} error={errorOf("surveyDate")} testID="survey-surveyDate" />
         <TextField {...field("sanctionedLoadKw", { required: true })} keyboardType="decimal-pad" />
         <BigChoice label={both(LABELS.systemType)} required options={SYSTEM_TYPES} value={form.systemType} onChange={set("systemType")} error={errorOf("systemType")} disabled={!canEdit} testID="survey-systemType" />
@@ -191,9 +197,9 @@ function SiteSurveyScreen({ navigation, route }) {
             <TextField {...field("criticalLoad")} />
           </View>
         ) : null}
-      </Card>
+      </FormSection>
 
-      <Card style={styles.section}>
+      <FormSection title={t("Customer details")}>
         <TextField {...field("customerName")} autoCapitalize="words" />
         <TextField {...field("mobile", { required: true })} keyboardType="phone-pad" />
         <TextField {...field("mobile2")} keyboardType="phone-pad" />
@@ -207,18 +213,18 @@ function SiteSurveyScreen({ navigation, route }) {
           testID="survey-shippingSameAsBilling"
         />
         {!form.shippingSameAsBilling ? <TextField {...field("shippingAddress")} multiline style={styles.multiline} /> : null}
-      </Card>
+      </FormSection>
 
-      <Card style={styles.section}>
+      <FormSection title={t("Site and connection")}>
         <TextField {...field("areaAvailable")} placeholder={t("e.g. 800 sq ft")} />
         <TextField {...field("proposedCapacityKw", { required: true })} keyboardType="decimal-pad" />
         <BigChoice label={both(LABELS.netMeterRequired)} options={YES_NO} value={form.netMeterRequired} onChange={set("netMeterRequired")} disabled={!canEdit} testID="survey-netMeterRequired" />
         <BigChoice label={both(LABELS.discom)} options={DISCOMS} value={form.discom} onChange={set("discom")} disabled={!canEdit} testID="survey-discom" />
         {form.discom === "other" ? <TextField {...field("discomOther", { required: true })} /> : null}
         <BigChoice label={both(LABELS.plantType)} options={PLANT_TYPES} value={form.plantType} onChange={set("plantType")} disabled={!canEdit} testID="survey-plantType" />
-      </Card>
+      </FormSection>
 
-      <Card style={styles.section}>
+      <FormSection title={t("Photo and notes")}>
         <Text style={styles.photoLabel}>{both(LABELS.roofPhoto)}</Text>
         {photoUri || savedPhotoUrl ? (
           <Image source={{ uri: photoUri || savedPhotoUrl }} style={styles.photo} testID="survey-roof-photo" />
@@ -232,7 +238,7 @@ function SiteSurveyScreen({ navigation, route }) {
               style={({ pressed }) => [styles.photoButton, pressed && styles.pressed]}
               testID="survey-take-photo"
             >
-              <Ionicons name="camera" size={32} color={colors.brandNavy} />
+              <Ionicons name="camera-outline" size={20} color={colors.brandNavy} />
               <Text style={styles.photoButtonText}>{both(photoUri || savedPhotoUrl ? markT("Take the roof photo again") : markT("Take roof photo"))}</Text>
             </Pressable>
             {photoUri ? <LinkText title={t("Do not use this photo")} onPress={() => setPhotoUri(null)} testID="survey-drop-photo" /> : null}
@@ -246,18 +252,14 @@ function SiteSurveyScreen({ navigation, route }) {
           </View>
         ) : null}
         <TextField {...field("specialInstruction")} multiline style={styles.multiline} containerStyle={styles.lastField} />
-      </Card>
+      </FormSection>
 
       <ErrorBanner message={message} testID="survey-error" />
-
-      {canEdit ? (
-        <PrimaryButton title={t("Save survey")} icon="checkmark-circle" size="large" onPress={save} loading={busy === "save"} disabled={busy !== null} testID="survey-save" />
-      ) : null}
     </Screen>
   );
 }
 
-/** A big tick box with its words (the "same as billing" tick). */
+/** A tick box row with its words (the "same as billing" tick). */
 function TickBox({ label, checked, onToggle, disabled, testID }) {
   return (
     <Pressable
@@ -269,50 +271,48 @@ function TickBox({ label, checked, onToggle, disabled, testID }) {
       style={({ pressed }) => [styles.tick, checked && styles.tickOn, pressed && styles.pressed]}
       testID={testID}
     >
-      <Ionicons name={checked ? "checkbox" : "square-outline"} size={32} color={checked ? colors.brandNavy : INK[500]} />
+      <Ionicons name={checked ? "checkbox" : "square-outline"} size={24} color={checked ? colors.brandNavy : colors.textSecondary} />
       <Text style={[typography.body, styles.tickText]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  readOnly: { marginBottom: spacing.md, color: colors.textSecondary, fontWeight: "600" },
   hint: { marginBottom: spacing.md, color: colors.textSecondary },
-  section: { marginBottom: spacing.md },
-  hybrid: { borderLeftWidth: 4, borderLeftColor: colors.brandNavy, paddingLeft: spacing.md },
+  hybrid: { borderLeftWidth: 2, borderLeftColor: colors.cardBorder, paddingLeft: spacing.md },
   multiline: { minHeight: 80, textAlignVertical: "top" },
   tick: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    minHeight: 56,
-    borderRadius: radius.lg,
+    minHeight: layout.listItem,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: INK[300],
+    borderColor: colors.inputBorder,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.lg,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.card,
   },
-  tickOn: { borderColor: colors.brandNavy, borderWidth: 2 },
-  tickText: { flex: 1, fontWeight: "600" },
+  tickOn: { borderColor: colors.brandNavy, backgroundColor: colors.navyTint },
+  tickText: { flex: 1 },
   photoLabel: { ...typography.label, marginBottom: spacing.sm },
-  photo: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: INK[100], marginBottom: spacing.sm },
+  photo: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.pressed, marginBottom: spacing.sm },
   photoActions: { gap: spacing.sm, marginBottom: spacing.lg, alignItems: "center" },
   photoButton: {
     alignSelf: "stretch",
-    minHeight: 64,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: colors.brandNavy,
-    borderStyle: "dashed",
+    minHeight: layout.button,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
   },
-  photoButtonText: { ...typography.body, fontWeight: "700", color: colors.brandNavy, flexShrink: 1 },
-  pressed: { opacity: 0.8 },
+  photoButtonText: { ...typography.button, color: colors.brandNavy, flexShrink: 1 },
+  pressed: { opacity: 0.85 },
   lastField: { marginBottom: 0 },
 });
 

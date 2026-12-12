@@ -49,4 +49,6 @@ export default {
   "No claims yet.": "अभी कोई खर्चा नहीं।",
   "Withdrawing…": "वापस ले रहे हैं…",
   "Withdraw claim": "खर्चा वापस लें",
+  // 2026-12-12 (app redesign v2): a section title on the claim form.
+  Payment: "भुगतान",
 };

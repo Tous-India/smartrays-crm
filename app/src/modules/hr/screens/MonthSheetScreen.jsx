@@ -6,6 +6,7 @@ import ScreenHeader from "../../../components/ScreenHeader";
 import ListState from "../../../components/ListState";
 import Tag from "../../../components/Tag";
 import Button from "../../../components/Button";
+import StatCard, { StatRow } from "../../../components/StatCard";
 import useServerData from "../../../hooks/useServerData";
 import { getMonthSheet } from "../api/hrApi";
 import { STATE_TONES, addMonths, crmUrl, departmentLine, stateLabel } from "../hr.utils";
@@ -13,7 +14,6 @@ import { formatClockTime } from "../../attendance/attendance.utils";
 import { formatMonth, weekdayShort } from "../../../utils/date.utils";
 import { todayKey } from "../../live/live.utils";
 import { colors, layout, radius, spacing, typography } from "../../../theme";
-import { TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 const SUMMARY_STATES = ["present", "late", "orange", "half_day", "absent", "on_leave", "not_checked_in"];
@@ -41,9 +41,9 @@ function MonthSheetScreen({ navigation, route }) {
 
       <View style={styles.monthBar}>
         <Pressable onPress={() => setMonth(addMonths(month, -1))} accessibilityRole="button" accessibilityLabel={t("Previous month")} style={styles.arrow} testID="month-sheet-prev">
-          <Ionicons name="chevron-back" size={26} color={colors.brandNavy} />
+          <Ionicons name="chevron-back" size={24} color={colors.brandNavy} />
         </Pressable>
-        <Text style={[typography.heading, styles.monthTitle]} testID="month-sheet-title">
+        <Text style={styles.monthTitle} testID="month-sheet-title">
           {formatMonth(new Date(year, monthNumber - 1, 1))}
         </Text>
         <Pressable
@@ -55,7 +55,7 @@ function MonthSheetScreen({ navigation, route }) {
           style={[styles.arrow, month >= thisMonth && styles.off]}
           testID="month-sheet-next"
         >
-          <Ionicons name="chevron-forward" size={26} color={colors.brandNavy} />
+          <Ionicons name="chevron-forward" size={24} color={colors.brandNavy} />
         </Pressable>
       </View>
 
@@ -63,27 +63,19 @@ function MonthSheetScreen({ navigation, route }) {
 
       {data && !sheet.error ? (
         <>
-          <View style={styles.summary} testID="month-sheet-summary">
-            {SUMMARY_STATES.filter((state) => data.summary?.[state]).map((state) => {
-              const tone = TONES[STATE_TONES[state]] || TONES.neutral;
-              return (
-                <View key={state} style={[styles.count, { backgroundColor: tone.bg, borderColor: tone.border }]} testID={`month-sheet-count-${state}`}>
-                  <Text style={[typography.title, { color: tone.fg }]}>{data.summary[state]}</Text>
-                  <Text style={[typography.small, { color: tone.fg }]} numberOfLines={1}>
-                    {stateLabel(state)}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-          <Text style={[typography.small, styles.lates]} testID="month-sheet-lates">
+          <StatRow testID="month-sheet-summary">
+            {SUMMARY_STATES.filter((state) => data.summary?.[state]).map((state) => (
+              <StatCard key={state} label={stateLabel(state)} value={data.summary[state]} testID={`month-sheet-count-${state}`} />
+            ))}
+          </StatRow>
+          <Text style={styles.lates} testID="month-sheet-lates">
             {t("Confirmed lates: {count} · deduction {days} day(s)", { count: data.confirmedLates ?? 0, days: data.lateDeductionDays ?? 0 })}
           </Text>
 
           {days.map((day) => (
             <View key={day.day} style={styles.day} testID={`month-sheet-day-${day.day}`}>
               <View style={styles.date}>
-                <Text style={[typography.heading, styles.dayNumber]}>{day.day}</Text>
+                <Text style={styles.dayNumber}>{day.day}</Text>
                 <Text style={[typography.small, day.weekday === 0 && styles.sunday]}>{weekdayShort(day.weekday)}</Text>
               </View>
               <View style={styles.dayBody}>
@@ -115,13 +107,11 @@ function MonthSheetScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  monthBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
+  monthBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card },
   arrow: { width: layout.minTap, height: layout.minTap, alignItems: "center", justifyContent: "center" },
   off: { opacity: 0.3 },
-  monthTitle: { flex: 1, textAlign: "center" },
-  summary: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.sm },
-  count: { minWidth: 84, borderRadius: radius.lg, borderWidth: 1, padding: spacing.sm },
-  lates: { color: colors.textLabel, marginBottom: spacing.md },
+  monthTitle: { ...typography.heading, flex: 1, textAlign: "center" },
+  lates: { ...typography.small, color: colors.textLabel, marginTop: -spacing.md, marginBottom: spacing.md },
   day: {
     flexDirection: "row",
     gap: spacing.md,
@@ -130,8 +120,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.cardBorder,
   },
   date: { width: 44, alignItems: "center" },
-  dayNumber: { color: colors.textPrimary },
-  sunday: { color: TONES.danger.fg },
+  dayNumber: { ...typography.heading },
+  sunday: { color: colors.textPrimary, fontWeight: "600" },
   dayBody: { flex: 1 },
   dayHead: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   line: { marginTop: 2, color: colors.textPrimary },

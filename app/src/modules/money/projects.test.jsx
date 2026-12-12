@@ -43,7 +43,8 @@ test("who sees projects: payments.view or projects.create (with projects.view)",
   expect(canSeeProjects({ projects: { view: true, create: true } })).toBe(true);
   expect(canSeeProjects({ projects: { view: true } })).toBe(false);
   expect(canSeeProjects(null)).toBe(false);
-  expect(visibleShortcuts({ projects: { view: true, create: true } }).map((s) => s.key)).toEqual(["projects"]);
+  // Services and Team are always there (2026-12-12: rows of the office Work tab).
+  expect(visibleShortcuts({ projects: { view: true, create: true } }).map((s) => s.key)).toEqual(["services", "projects", "team"]);
 });
 
 test("the list: ongoing by default, a card per project with its money; Completed asks the server again", async () => {

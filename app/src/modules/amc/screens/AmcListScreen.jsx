@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import ListItem from "../../../components/ListItem";
 import ListState from "../../../components/ListState";
 import StatusPill from "../../../components/StatusPill";
-import TextField from "../../../components/TextField";
+import SearchBar from "../../../components/SearchBar";
 import SegmentedControl from "../../../components/SegmentedControl";
 import OpenInCrmButton from "../../../components/OpenInCrmButton";
 import useServerData from "../../../hooks/useServerData";
@@ -57,17 +57,8 @@ function AmcListScreen({ navigation, route }) {
       />
       <SegmentedControl options={FILTERS.map((option) => ({ value: option.value, label: t(option.label) }))} value={filter} onChange={setFilter} testID="amc-filter" />
       {all.length > 3 ? (
-        <TextField
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t("Search customer")}
-          accessibilityLabel={t("Search customer")}
-          containerStyle={styles.search}
-          testID="amc-search"
-        />
-      ) : (
-        <View style={styles.gap} />
-      )}
+        <SearchBar value={query} onChangeText={setQuery} placeholder={t("Search customer")} accessibilityLabel={t("Search customer")} testID="amc-search" />
+      ) : null}
 
       <ListState
         isLoading={contracts.isLoading}
@@ -86,8 +77,7 @@ function AmcListScreen({ navigation, route }) {
         return (
           <ListItem
             key={record._id}
-            icon="shield-checkmark"
-            tone={state.tone}
+            icon="shield-checkmark-outline"
             title={record.customerName || t("Customer")}
             subtitle={subtitle}
             right={<StatusPill label={state.label} tone={state.tone} testID={`amc-state-${record._id}`} />}
@@ -113,8 +103,6 @@ function AmcListScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  search: { marginTop: spacing.md },
-  gap: { height: spacing.md },
   note: { color: colors.textSecondary, marginTop: spacing.lg },
   crm: { marginTop: spacing.sm, marginBottom: spacing.lg },
 });

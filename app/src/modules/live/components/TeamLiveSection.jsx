@@ -2,16 +2,17 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import TeamMap from "../../team/components/TeamMap";
 import ListState from "../../../components/ListState";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
 import StatusPill from "../../../components/StatusPill";
-import TextField from "../../../components/TextField";
+import SearchBar from "../../../components/SearchBar";
 import BottomSheet from "../../../components/BottomSheet";
 import LiveCounts from "./LiveCounts";
 import LivePersonRow from "./LivePersonRow";
 import { GROUP_LABELS, detailLine, liveLabel, matchesFilter } from "../live.utils";
 import { t } from "../../../i18n";
 import { formatTime } from "../../../utils/date.utils";
-import { colors, spacing, typography } from "../../../theme";
+import { spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
 
 /**
  * Everyone live (2026-10-23) — the main purpose of the app: the counts at the
@@ -65,18 +66,11 @@ function TeamLiveSection({ live, meta, onOpenPerson, initialFilter = null }) {
       <LiveCounts counts={live.data.counts} meta={meta} filter={filter} onFilter={setFilter} />
       <TeamMap markers={markers} selectedId={selectedId} onSelect={(marker) => setSelectedId(marker.id)} style={styles.map} />
 
-      <TextField
-        value={query}
-        onChangeText={setQuery}
-        placeholder={t("Search by name")}
-        accessibilityLabel={t("Search by name")}
-        containerStyle={styles.search}
-        testID="team-live-search"
-      />
+      <SearchBar value={query} onChangeText={setQuery} placeholder={t("Search by name")} accessibilityLabel={t("Search by name")} style={styles.search} testID="team-live-search" />
 
-      <Text style={[typography.label, styles.section]}>{filter ? liveLabel(meta[filter]?.label ?? GROUP_LABELS[filter]) : t("Everyone — problems first")}</Text>
+      <Text style={styles.section}>{filter ? liveLabel(meta[filter]?.label ?? GROUP_LABELS[filter]) : t("Everyone — problems first")}</Text>
       {shown.length === 0 ? (
-        <Text style={[typography.subtitle, styles.empty]} testID="team-live-empty">
+        <Text style={styles.empty} testID="team-live-empty">
           {filter || query ? t("Nobody in this state right now.") : t("No one on the team yet.")}
         </Text>
       ) : (
@@ -92,8 +86,9 @@ function TeamLiveSection({ live, meta, onOpenPerson, initialFilter = null }) {
         testID="team-live-selected"
         footer={
           selected ? (
-            <PrimaryButton
+            <Button
               title={t("Open their day")}
+              size="lg"
               icon="time-outline"
               onPress={() => {
                 const person = selected;
@@ -130,9 +125,9 @@ const styles = StyleSheet.create({
   map: { minHeight: 300, marginTop: spacing.md },
   search: { marginTop: spacing.md },
   details: { gap: spacing.sm },
-  warn: { color: "#b54708", fontWeight: "700" },
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
-  empty: { textAlign: "center", marginVertical: spacing.lg, color: colors.textSecondary },
+  warn: { color: TONES.warning.fg, fontWeight: "600" },
+  section: { ...typography.heading, marginTop: spacing.xl, marginBottom: spacing.sm },
+  empty: { ...typography.small, textAlign: "center", marginVertical: spacing.lg },
 });
 
 export default TeamLiveSection;

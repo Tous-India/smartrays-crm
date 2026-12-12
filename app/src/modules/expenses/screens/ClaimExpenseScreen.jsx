@@ -5,7 +5,9 @@ import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import DateField from "../../../components/DateField";
 import TextField from "../../../components/TextField";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
 import ErrorBanner from "../../../components/ErrorBanner";
 import OfflineNote from "../../../components/OfflineNote";
 import LinkText from "../../../components/LinkText";
@@ -31,6 +33,9 @@ const MAX_CUSTOMERS_SHOWN = 8;
  * checks). The claim then waits for the person's manager or an admin.
  * Offline the button stays, disabled, with the reason: a claim is a server
  * record, not something to queue.
+ *
+ * Restyled 2026-12-12 (app redesign v2): white sections (Amount, Payment,
+ * Receipt), labels above fields, Send in the sticky footer.
  */
 function ClaimExpenseScreen({ navigation }) {
   // Safe automatic retry (sendOnce.js): one ID per distinct request.
@@ -114,119 +119,129 @@ function ClaimExpenseScreen({ navigation }) {
   if (picked && !shown.includes(picked)) shown.unshift(picked);
 
   return (
-    <Screen testID="claim-expense-screen">
+    <Screen
+      testID="claim-expense-screen"
+      footer={
+        <StickyFooter>
+          {!isOnline ? <OfflineNote what={t("claiming an expense")} /> : null}
+          <Button
+            title={t("Send for approval")}
+            icon="send-outline"
+            size="lg"
+            onPress={handleSubmit}
+            loading={isSubmitting}
+            disabled={!isOnline}
+            testID="claim-expense-submit"
+          />
+        </StickyFooter>
+      }
+    >
       <ScreenHeader title={t("Claim an expense")} subtitle={t("Money you paid for work")} onBack={() => navigation.goBack()} />
 
       <ErrorBanner message={serverError} testID="claim-expense-error" />
 
-      <TextField
-        label={t("Amount (₹)")}
-        value={amountText}
-        onChangeText={(text) => {
-          setAmountText(text);
-          clearFieldError("amount");
-        }}
-        error={fieldErrors.amount}
-        keyboardType="decimal-pad"
-        placeholder="0"
-        editable={!isSubmitting}
-        testID="claim-expense-amount"
-      />
+      <FormSection title={t("Amount")}>
+        <TextField
+          label={t("Amount (₹)")}
+          value={amountText}
+          onChangeText={(text) => {
+            setAmountText(text);
+            clearFieldError("amount");
+          }}
+          error={fieldErrors.amount}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          editable={!isSubmitting}
+          testID="claim-expense-amount"
+        />
 
-      <Text style={[typography.label, styles.label]}>{t("What for")}</Text>
-      <ChoiceChips
-        options={translatedOptions(EXPENSE_CATEGORIES)}
-        value={category}
-        onChange={(value) => {
-          setCategory(value);
-          clearFieldError("category");
-        }}
-        testID="claim-expense-category"
-      />
-      {fieldErrors.category ? <Text style={styles.error}>{fieldErrors.category}</Text> : null}
+        <Text style={[typography.label, styles.label]}>{t("What for")}</Text>
+        <ChoiceChips
+          options={translatedOptions(EXPENSE_CATEGORIES)}
+          value={category}
+          onChange={(value) => {
+            setCategory(value);
+            clearFieldError("category");
+          }}
+          testID="claim-expense-category"
+        />
+        {fieldErrors.category ? <Text style={styles.error}>{fieldErrors.category}</Text> : null}
 
-      <Text style={[typography.label, styles.label]}>{t("Paid by")}</Text>
-      <ChoiceChips options={translatedOptions(PAYMENT_MODES)} value={paymentMode} onChange={setPaymentMode} testID="claim-expense-mode" />
+        <DateField label={t("Date")} value={date} onChange={setDate} maximumDate={new Date()} testID="claim-expense-date" />
+      </FormSection>
 
-      <DateField label={t("Date")} value={date} onChange={setDate} maximumDate={new Date()} testID="claim-expense-date" />
+      <FormSection title={t("Payment")}>
+        <Text style={[typography.label, styles.label]}>{t("Paid by")}</Text>
+        <ChoiceChips options={translatedOptions(PAYMENT_MODES)} value={paymentMode} onChange={setPaymentMode} testID="claim-expense-mode" />
 
-      <TextField
-        label={t("Paid to")}
-        value={paidTo}
-        onChangeText={setPaidTo}
-        placeholder={t("Shop, pump or person")}
-        autoCapitalize="words"
-        editable={!isSubmitting}
-        testID="claim-expense-paid-to"
-      />
+        <TextField
+          label={t("Paid to")}
+          value={paidTo}
+          onChangeText={setPaidTo}
+          placeholder={t("Shop, pump or person")}
+          autoCapitalize="words"
+          editable={!isSubmitting}
+          testID="claim-expense-paid-to"
+        />
 
-      {options.data.customers.length > 0 ? (
-        <>
-          <Text style={[typography.label, styles.label]}>{t("Customer (optional)")}</Text>
-          {options.data.customers.length > MAX_CUSTOMERS_SHOWN ? (
-            <TextField value={customerFilter} onChangeText={setCustomerFilter} placeholder={t("Search customers")} testID="claim-expense-customer-search" />
-          ) : null}
-          <ChoiceChips
-            options={[{ value: null, label: t("None") }, ...shown.map((customer) => ({ value: customer._id, label: customer.name }))]}
-            value={customerId}
-            onChange={setCustomerId}
-            testID="claim-expense-customer"
-          />
-        </>
-      ) : null}
+        {options.data.customers.length > 0 ? (
+          <>
+            <Text style={[typography.label, styles.label]}>{t("Customer (optional)")}</Text>
+            {options.data.customers.length > MAX_CUSTOMERS_SHOWN ? (
+              <TextField value={customerFilter} onChangeText={setCustomerFilter} placeholder={t("Search customers")} testID="claim-expense-customer-search" />
+            ) : null}
+            <ChoiceChips
+              options={[{ value: null, label: t("None") }, ...shown.map((customer) => ({ value: customer._id, label: customer.name }))]}
+              value={customerId}
+              onChange={setCustomerId}
+              testID="claim-expense-customer"
+            />
+          </>
+        ) : null}
 
-      <TextField
-        label={t("Notes")}
-        value={notes}
-        onChangeText={setNotes}
-        placeholder={t("What was it for? (optional)")}
-        multiline
-        numberOfLines={2}
-        autoCapitalize="sentences"
-        editable={!isSubmitting}
-        style={styles.notes}
-        testID="claim-expense-notes"
-      />
+        <TextField
+          label={t("Notes")}
+          value={notes}
+          onChangeText={setNotes}
+          placeholder={t("What was it for? (optional)")}
+          multiline
+          numberOfLines={2}
+          autoCapitalize="sentences"
+          editable={!isSubmitting}
+          style={styles.notes}
+          testID="claim-expense-notes"
+        />
+      </FormSection>
 
-      <Text style={[typography.label, styles.label]}>{t("Receipt photo")}</Text>
-      {receipt ? (
-        <View style={styles.receiptRow}>
-          <Image source={{ uri: receipt.uri }} style={styles.thumb} testID="claim-expense-receipt-preview" />
-          <LinkText title={t("Take again")} onPress={() => setIsCameraOpen(true)} testID="claim-expense-retake" />
-        </View>
-      ) : (
-        <Pressable
-          onPress={() => setIsCameraOpen(true)}
-          accessibilityRole="button"
-          style={[styles.addReceipt, fieldErrors.receipt && styles.addReceiptError]}
-          testID="claim-expense-add-receipt"
-        >
-          <Ionicons name="camera-outline" size={24} color={colors.brandNavy} />
-          <Text style={[typography.body, styles.addReceiptText]}>{t("Take receipt photo")}</Text>
-        </Pressable>
-      )}
-      {fieldErrors.receipt ? <Text style={styles.error}>{fieldErrors.receipt}</Text> : null}
-
-      <PrimaryButton
-        title={t("Send for approval")}
-        icon="send"
-        onPress={handleSubmit}
-        loading={isSubmitting}
-        disabled={!isOnline}
-        style={styles.submit}
-        testID="claim-expense-submit"
-      />
-      {!isOnline ? <OfflineNote what={t("claiming an expense")} /> : null}
+      <FormSection title={t("Receipt photo")}>
+        {receipt ? (
+          <View style={styles.receiptRow}>
+            <Image source={{ uri: receipt.uri }} style={styles.thumb} testID="claim-expense-receipt-preview" />
+            <LinkText title={t("Take again")} onPress={() => setIsCameraOpen(true)} testID="claim-expense-retake" />
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => setIsCameraOpen(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.addReceipt, fieldErrors.receipt && styles.addReceiptError, pressed && styles.pressed]}
+            testID="claim-expense-add-receipt"
+          >
+            <Ionicons name="camera-outline" size={20} color={colors.brandNavy} />
+            <Text style={styles.addReceiptText}>{t("Take receipt photo")}</Text>
+          </Pressable>
+        )}
+        {fieldErrors.receipt ? <Text style={styles.error}>{fieldErrors.receipt}</Text> : null}
+      </FormSection>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   label: { marginBottom: spacing.sm },
-  error: { color: colors.danger, marginTop: -spacing.sm, marginBottom: spacing.md },
+  error: { ...typography.small, color: colors.danger, marginTop: -spacing.sm, marginBottom: spacing.md },
   notes: { minHeight: 64, textAlignVertical: "top" },
   receiptRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg, marginBottom: spacing.md },
-  thumb: { width: 88, height: 110, borderRadius: radius.md, backgroundColor: colors.brandPanelAlt },
+  thumb: { width: 88, height: 110, borderRadius: radius.md, backgroundColor: colors.page, borderWidth: 1, borderColor: colors.cardBorder },
   addReceipt: {
     flexDirection: "row",
     alignItems: "center",
@@ -235,13 +250,14 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: colors.brandNavy,
+    borderColor: colors.inputBorder,
     borderRadius: radius.md,
+    backgroundColor: colors.card,
     marginBottom: spacing.md,
   },
   addReceiptError: { borderColor: colors.danger },
-  addReceiptText: { color: colors.brandNavy, fontWeight: "600" },
-  submit: { marginTop: spacing.md },
+  pressed: { backgroundColor: colors.pressed },
+  addReceiptText: { ...typography.button, color: colors.brandNavy },
 });
 
 export default ClaimExpenseScreen;

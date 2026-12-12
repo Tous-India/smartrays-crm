@@ -70,9 +70,10 @@ test("WhatsApp links add India's code to a 10-digit mobile; follow-ups past thei
 });
 
 test("Home shows only the CRM tiles this person may open", async () => {
-  expect(visibleShortcuts({ leads: { view: true } }).map((s) => s.key)).toEqual(["leads", "reports"]);
-  expect(visibleShortcuts({ complaints: { assign: true }, services: { create: true } }).map((s) => s.key)).toEqual(["complaints", "visits"]);
-  expect(visibleShortcuts({}).length).toBe(0);
+  // 2026-12-12: Services and Team are always there (rows of the office Work tab).
+  expect(visibleShortcuts({ leads: { view: true } }).map((s) => s.key)).toEqual(["services", "leads", "team", "reports"]);
+  expect(visibleShortcuts({ complaints: { assign: true }, services: { create: true } }).map((s) => s.key)).toEqual(["services", "complaints", "visits", "team"]);
+  expect(visibleShortcuts({}).map((s) => s.key)).toEqual(["services", "team"]);
   const onOpen = jest.fn();
   const screen = await render(<WorkShortcuts permissions={{ leads: { view: true }, customers: { view: true } }} onOpen={onOpen} />);
   await fireEvent.press(screen.getByTestId("home-shortcut-customers"));

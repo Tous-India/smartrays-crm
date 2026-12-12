@@ -1,9 +1,10 @@
 import { Linking, StyleSheet, Text, View } from "react-native";
 import Card from "../../../components/Card";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
 import { FIX_TEXT, detailLine, liveLabel } from "../live.utils";
 import { t } from "../../../i18n";
 import { colors, spacing, typography } from "../../../theme";
+import { TONES } from "../../../theme/tones";
 
 /**
  * "What the office sees" (2026-10-23): the employee's own live status, as
@@ -24,10 +25,10 @@ function MyStatusCard({ status, meta, onCheckTracking }) {
 
   return (
     <Card testID="my-status-card">
-      <Text style={typography.label}>{t("What the office sees")}</Text>
+      <Text style={typography.heading}>{t("What the office sees")}</Text>
       <View style={styles.row}>
         <View style={[styles.dot, { backgroundColor: shown.color }]} />
-        <Text style={[typography.body, styles.status]} testID="my-status">
+        <Text style={styles.status} testID="my-status">
           {liveLabel(shown.label)}
         </Text>
       </View>
@@ -37,10 +38,10 @@ function MyStatusCard({ status, meta, onCheckTracking }) {
       ) : null}
       {fix ? (
         <>
-          <Text style={[typography.body, styles.fix]} testID="my-status-fix-text">
+          <Text style={styles.fix} testID="my-status-fix-text">
             {fix.message}
           </Text>
-          {fix.action && runFix ? <PrimaryButton title={t(fix.action)} icon={fix.icon} onPress={runFix} style={styles.button} testID="my-status-fix" /> : null}
+          {fix.action && runFix ? <Button title={t(fix.action)} icon={fix.icon} onPress={runFix} style={styles.button} testID="my-status-fix" /> : null}
         </>
       ) : null}
     </Card>
@@ -49,10 +50,10 @@ function MyStatusCard({ status, meta, onCheckTracking }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
-  dot: { width: 16, height: 16, borderRadius: 8 },
-  status: { fontWeight: "700", fontSize: 18 },
-  warn: { color: "#ad6800", fontWeight: "700" },
-  fix: { marginTop: spacing.md, color: colors.danger, fontWeight: "600" },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  status: { ...typography.bodyStrong },
+  warn: { color: TONES.warning.fg, fontWeight: "600" },
+  fix: { ...typography.small, marginTop: spacing.md, color: colors.danger, fontWeight: "500" },
   button: { marginTop: spacing.md },
 });
 

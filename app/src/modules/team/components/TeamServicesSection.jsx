@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import ListState from "../../../components/ListState";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
 import OfflineNote from "../../../components/OfflineNote";
 import ServiceRow from "../../services/components/ServiceRow";
 import { groupServicesByAssignee } from "../team.utils";
@@ -20,7 +20,7 @@ function TeamServicesSection({ services, nameById, canCreate, isOnline, onAssign
     <>
       {canCreate ? (
         <>
-          <PrimaryButton title={t("Assign a service")} icon="add-circle" onPress={onAssign} disabled={!isOnline} style={styles.assign} testID="team-assign-service" />
+          <Button title={t("Assign a service")} icon="add-circle-outline" onPress={onAssign} disabled={!isOnline} style={styles.assign} testID="team-assign-service" />
           {!isOnline ? <OfflineNote what={t("assigning a service")} /> : null}
         </>
       ) : null}
@@ -38,7 +38,7 @@ function TeamServicesSection({ services, nameById, canCreate, isOnline, onAssign
       {services.data && !services.error
         ? groups.map((group) => (
             <View key={group.assigneeId} testID={`team-services-group-${group.assigneeId}`}>
-              <Text style={[typography.label, styles.groupTitle]}>
+              <Text style={styles.groupTitle}>
                 {group.name} · {group.services.length}
               </Text>
               {group.services.map((service) => (
@@ -53,7 +53,7 @@ function TeamServicesSection({ services, nameById, canCreate, isOnline, onAssign
 
 const styles = StyleSheet.create({
   assign: { marginBottom: spacing.lg },
-  groupTitle: { marginTop: spacing.md, marginBottom: spacing.sm },
+  groupTitle: { ...typography.heading, marginTop: spacing.md, marginBottom: spacing.sm },
 });
 
 export default TeamServicesSection;

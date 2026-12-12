@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import BrandHeader from "../../../components/BrandHeader";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
 import { colors, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
@@ -16,7 +16,7 @@ function SplashScreen({ unreachable = false, onRetry }) {
       {unreachable ? (
         <View style={styles.message}>
           <Text style={styles.text}>{t("Could not reach the server. Check your connection and try again.")}</Text>
-          <PrimaryButton title={t("Retry")} icon="refresh" onPress={onRetry} testID="splash-retry" style={styles.retry} />
+          <Button title={t("Retry")} icon="refresh-outline" size="lg" onPress={onRetry} testID="splash-retry" style={styles.retry} />
         </View>
       ) : (
         <ActivityIndicator size="large" color={colors.brandNavy} />
@@ -28,7 +28,7 @@ function SplashScreen({ unreachable = false, onRetry }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.brandPanel,
+    backgroundColor: colors.page,
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.xl,

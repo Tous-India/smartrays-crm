@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
+import SectionTitle from "../../../components/SectionTitle";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
-import TextField from "../../../components/TextField";
+import SearchBar from "../../../components/SearchBar";
+import ChoiceChips from "../../../components/ChoiceChips";
 import { CallIconButton } from "../../sales/components/ContactButtons";
 import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
@@ -16,8 +18,7 @@ import useSessionStore from "../../../store/sessionStore";
 import ShareComplaintLink from "../components/ShareComplaintLink";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatDate } from "../../../utils/date.utils";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { TONES } from "../../../theme/tones";
+import { colors, spacing, typography } from "../../../theme";
 import { markT, t } from "../../../i18n";
 
 /**
@@ -31,10 +32,10 @@ import { markT, t } from "../../../i18n";
  * Tap → the complaint.
  */
 const FILTERS = [
-  { value: "all", label: markT("All"), match: () => true, tone: "neutral" },
-  { value: "unassigned", label: markT("Unassigned"), match: (row) => row.status === "open", tone: "danger" },
-  { value: "assigned", label: markT("Assigned"), match: (row) => isActive(row) && row.status !== "open", tone: "info" },
-  { value: "resolved", label: markT("Resolved"), match: isResolved, tone: "success" },
+  { value: "all", label: markT("All"), match: () => true },
+  { value: "unassigned", label: markT("Unassigned"), match: (row) => row.status === "open" },
+  { value: "assigned", label: markT("Assigned"), match: (row) => isActive(row) && row.status !== "open" },
+  { value: "resolved", label: markT("Resolved"), match: isResolved },
 ];
 
 /** Search (2026-12-10): number, customer, caller, phone or what is wrong. */
@@ -78,45 +79,23 @@ function ComplaintsScreen({ navigation }) {
       />
 
       {canAdd ? (
-        <PrimaryButton title={t("New complaint")} icon="add-circle" onPress={() => navigation.navigate(SCREENS.NEW_COMPLAINT)} style={styles.newButton} testID="complaint-new" />
+        <PrimaryButton title={t("New complaint")} icon="add-circle-outline" onPress={() => navigation.navigate(SCREENS.NEW_COMPLAINT)} style={styles.newButton} testID="complaint-new" />
       ) : null}
 
       {isAssigner ? (
         <>
           <ShareComplaintLink />
-          <View style={styles.filters} accessibilityRole="tablist" testID="complaint-filter">
-            {FILTERS.map((f) => {
-              const tone = TONES[f.tone];
-              const selected = filter === f.value;
-              return (
-                <Pressable
-                  key={f.value}
-                  onPress={() => setFilter(f.value)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={`${t(f.label)}: ${rows.filter(f.match).length}`}
-                  style={[styles.count, { backgroundColor: tone.bg, borderColor: selected ? tone.fg : tone.border }, selected && styles.countSelected]}
-                  testID={`complaint-filter-${f.value}`}
-                >
-                  <Text style={[typography.title, { color: tone.fg }]}>{rows.filter(f.match).length}</Text>
-                  <Text style={[typography.small, styles.countLabel, { color: tone.fg }]} numberOfLines={1}>
-                    {t(f.label)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <ChoiceChips
+            options={FILTERS.map((f) => ({ value: f.value, label: `${t(f.label)} · ${rows.filter(f.match).length}` }))}
+            value={filter}
+            onChange={setFilter}
+            testID="complaint-filter"
+          />
         </>
       ) : null}
 
       {(complaints.data || []).length > 3 ? (
-        <TextField
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t("Search number, name or phone")}
-          accessibilityLabel={t("Search complaints")}
-          testID="complaints-search"
-        />
+        <SearchBar value={query} onChangeText={setQuery} placeholder={t("Search number, name or phone")} accessibilityLabel={t("Search complaints")} testID="complaints-search" />
       ) : null}
 
       <ListState
@@ -140,7 +119,7 @@ function ComplaintsScreen({ navigation }) {
       {sections.map((section) =>
         section.rows.length > 0 ? (
           <View key={section.key}>
-            {section.title ? <Text style={[typography.label, styles.section]}>{section.title}</Text> : null}
+            {section.title ? <SectionTitle title={section.title} style={styles.section} /> : null}
             {section.rows.map((row) => (
               <ComplaintRow key={row._id} row={row} onPress={() => open(row)} />
             ))}
@@ -158,10 +137,10 @@ function ComplaintRow({ row, onPress }) {
   const source = complaintSourceLabel(row.complaintSource);
 
   return (
-    <Card onPress={onPress} style={unassigned && styles.unassigned} testID={`complaint-row-${row._id}`}>
+    <Card onPress={onPress} testID={`complaint-row-${row._id}`}>
       <View style={styles.header}>
         <View style={styles.headText}>
-          <Text style={[typography.body, styles.name]} numberOfLines={1}>
+          <Text style={typography.bodyStrong} numberOfLines={1}>
             {row.number} · {row.customerName || row.companyName || row.contactName || t("Customer")}
           </Text>
           <View style={styles.pills}>
@@ -189,20 +168,14 @@ function ComplaintRow({ row, onPress }) {
 
 const styles = StyleSheet.create({
   newButton: { marginBottom: spacing.md },
-  filters: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
-  count: { flex: 1, minHeight: 64, borderRadius: radius.lg, borderWidth: 1, padding: spacing.sm, justifyContent: "center" },
-  countSelected: { borderWidth: 2 },
-  countLabel: { fontWeight: "600" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md },
   headText: { flex: 1 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xs },
-  name: { fontWeight: "700" },
   line: { marginTop: spacing.xs },
   footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
   meta: { flex: 1 },
   late: { marginTop: spacing.xs, color: colors.danger, fontWeight: "600" },
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
-  unassigned: { borderLeftWidth: 4, borderLeftColor: colors.danger },
+  section: { marginTop: spacing.md },
 });
 
 export default ComplaintsScreen;

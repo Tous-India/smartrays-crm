@@ -4,7 +4,8 @@ import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
 import ListState from "../../../components/ListState";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import SectionTitle from "../../../components/SectionTitle";
 import OfflineNote from "../../../components/OfflineNote";
 import LinkText from "../../../components/LinkText";
 import ErrorBanner from "../../../components/ErrorBanner";
@@ -59,9 +60,10 @@ function MyExpensesScreen({ navigation }) {
         </Card>
       ) : null}
 
-      <PrimaryButton
+      <Button
         title={t("Claim an expense")}
-        icon="receipt"
+        icon="add-circle-outline"
+        size="lg"
         onPress={() => navigation.navigate(SCREENS.CLAIM_EXPENSE)}
         disabled={!isOnline}
         testID="my-expenses-claim"
@@ -69,7 +71,7 @@ function MyExpensesScreen({ navigation }) {
       {!isOnline ? <OfflineNote what={t("claiming an expense")} /> : null}
 
       <ErrorBanner message={error} testID="my-expenses-error" />
-      <Text style={[typography.label, styles.section]}>{t("My claims")}</Text>
+      <SectionTitle title={t("My claims")} style={styles.section} />
       <ListState
         isLoading={expenses.isLoading}
         error={expenses.error}
@@ -98,8 +100,8 @@ function MyExpensesScreen({ navigation }) {
 function Total({ label, value }) {
   return (
     <View style={styles.total}>
-      <Text style={typography.label}>{label}</Text>
-      <Text style={typography.title}>{formatAmount(value)}</Text>
+      <Text style={typography.small}>{label}</Text>
+      <Text style={typography.kpi}>{formatAmount(value)}</Text>
     </View>
   );
 }
@@ -107,7 +109,7 @@ function Total({ label, value }) {
 const styles = StyleSheet.create({
   totals: { flexDirection: "row", gap: spacing.lg },
   total: { flex: 1 },
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
+  section: { marginTop: spacing.xl },
   action: { marginTop: spacing.sm, alignSelf: "flex-start" },
 });
 

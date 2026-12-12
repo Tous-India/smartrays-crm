@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
+import SectionTitle from "../../../components/SectionTitle";
 import ListItem from "../../../components/ListItem";
 import ListState from "../../../components/ListState";
 import StatusPill from "../../../components/StatusPill";
@@ -23,7 +24,6 @@ import { messageFromError } from "../../../utils/apiError.utils";
 import { confirmDone } from "../../../feedback/feedback";
 import { SCREENS } from "../../../constants/screens.constants";
 import { colors, spacing, typography } from "../../../theme";
-import { INK } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 /**
@@ -126,8 +126,7 @@ function AmcDetailScreen({ route, navigation }) {
 
       {canSeeCustomer ? (
         <ListItem
-          icon="business"
-          tone="success"
+          icon="business-outline"
           title={record.customerName || t("Customer")}
           subtitle={t("Open the customer")}
           onPress={() => navigation.navigate(SCREENS.CUSTOMER_DETAIL, { customerId: record.customerId })}
@@ -142,7 +141,7 @@ function AmcDetailScreen({ route, navigation }) {
 
       {canSeeServices ? (
         <>
-          <Text style={[typography.label, styles.section]}>{t("Cleaning visits")}</Text>
+          <SectionTitle title={t("Cleaning visits")} style={styles.section} />
           <ListState
             isLoading={services.isLoading}
             error={services.error}
@@ -159,10 +158,9 @@ function AmcDetailScreen({ route, navigation }) {
             return (
               <ListItem
                 key={service._id}
-                icon={done ? "checkmark-circle" : "water"}
-                tone={done ? "success" : late ? "danger" : "info"}
+                icon={done ? "checkmark-circle-outline" : "water-outline"}
                 title={service.dueDate ? formatDate(service.dueDate) : t("No due date")}
-                subtitle={done ? t("Done") : late ? t("Overdue") : t("To Do")}
+                right={<StatusPill label={done ? t("Done") : late ? t("Overdue") : t("To Do")} tone={done ? "success" : late ? "danger" : "info"} />}
                 onPress={() => navigation.navigate(SCREENS.AMC_SERVICE_DETAIL, { serviceId: service._id, hideEdit: true })}
                 testID={`amc-visit-${service._id}`}
               />
@@ -191,11 +189,11 @@ function AmcDetailScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.xs },
-  row: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
+  row: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.cardBorder },
   label: { color: colors.textSecondary },
   value: { marginTop: 2 },
   renew: { marginTop: spacing.md },
-  section: { marginTop: spacing.lg, marginBottom: spacing.sm },
+  section: { marginTop: spacing.xl },
   crm: { marginTop: spacing.lg, marginBottom: spacing.lg },
 });
 

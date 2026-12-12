@@ -1,7 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing, typography } from "../../../theme";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { colors, layout, radius, spacing, typography } from "../../../theme";
 
-/** Options that wrap onto as many lines as they need — one selected. */
+/**
+ * Options that wrap onto as many lines as they need — one selected.
+ * 2026-12-12 (app redesign v2): the shared ChoiceChips' look (neutral pill,
+ * selected = navy tint with a tick). Kept separate because a `null` option
+ * ("None") has the testID suffix "none" here.
+ */
 function ChoiceChips({ options, value, onChange, testID }) {
   return (
     <View style={styles.row} accessibilityRole="radiogroup" testID={testID}>
@@ -13,10 +19,11 @@ function ChoiceChips({ options, value, onChange, testID }) {
             onPress={() => onChange(option.value)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            style={[styles.chip, selected && styles.chipSelected]}
+            style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}
             testID={testID ? `${testID}-${option.value ?? "none"}` : undefined}
           >
-            <Text style={[typography.body, styles.label, selected && styles.labelSelected]}>{option.label}</Text>
+            {selected ? <Ionicons name="checkmark" size={16} color={colors.brandNavy} /> : null}
+            <Text style={[styles.label, selected && styles.labelSelected]}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -27,17 +34,20 @@ function ChoiceChips({ options, value, onChange, testID }) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md },
   chip: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    minHeight: layout.minTap,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
     backgroundColor: colors.card,
   },
-  chipSelected: { backgroundColor: colors.brandNavy, borderColor: colors.brandNavy },
-  label: { color: colors.textPrimary },
-  labelSelected: { color: colors.textOnBrand, fontWeight: "600" },
+  chipSelected: { backgroundColor: colors.navyTint, borderColor: colors.brandNavy },
+  pressed: { opacity: 0.85 },
+  label: { ...typography.small, color: colors.textPrimary, fontWeight: "500" },
+  labelSelected: { color: colors.brandNavy, fontWeight: "600" },
 });
 
 export default ChoiceChips;

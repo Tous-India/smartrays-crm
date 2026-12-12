@@ -16,7 +16,7 @@ import { gstLineLabel, projectActions, projectStatusLabel, projectStatusTone } f
 import { categoryName, formatAmount, paymentModeName } from "../../expenses/expenses.utils";
 import { formatDate } from "../../../utils/date.utils";
 import { colors, spacing, typography } from "../../../theme";
-import { INK, TONES } from "../../../theme/tones";
+import { TONES } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 /**
@@ -63,7 +63,7 @@ function ProjectDetailScreen({ route, navigation }) {
 
       <Card>
         <View style={styles.header}>
-          <Text style={[typography.label, styles.flex]}>{t("Project")}</Text>
+          <Text style={[styles.cardTitleText, styles.flex]}>{t("Project")}</Text>
           <StatusPill label={projectStatusLabel(record.status)} tone={projectStatusTone(record.status)} />
         </View>
         {facts.map(([label, value]) => (
@@ -72,32 +72,32 @@ function ProjectDetailScreen({ route, navigation }) {
       </Card>
 
       <Card testID="project-money">
-        <Text style={[typography.label, styles.cardTitle]}>{t("Money")}</Text>
+        <Text style={styles.cardTitle}>{t("Money")}</Text>
         <View style={styles.figures}>
-          <Figure label={t("Received")} value={formatAmount(money.received)} tone="success" />
-          <Figure label={t("Still to receive")} value={formatAmount(money.pending)} tone={money.overdue ? "danger" : money.pending > 0 ? "warning" : undefined} />
+          <Figure label={t("Received")} value={formatAmount(money.received)} />
+          <Figure label={t("Still to receive")} value={formatAmount(money.pending)} tone={money.overdue ? "danger" : undefined} />
         </View>
         <View style={styles.figures}>
           <Figure label={t("Expenses")} value={formatAmount(money.expenses)} />
-          <Figure label={t("Profit")} value={formatAmount(money.profit)} tone={money.profit < 0 ? "danger" : "success"} testID="project-profit" />
+          <Figure label={t("Profit")} value={formatAmount(money.profit)} tone={money.profit < 0 ? "danger" : undefined} testID="project-profit" />
         </View>
         {money.overdue ? (
-          <Text style={[typography.small, styles.overdue]}>{t("Overdue since {date}", { date: formatDate(money.dueDate) })}</Text>
+          <Text style={styles.overdue}>{t("Overdue since {date}", { date: formatDate(money.dueDate) })}</Text>
         ) : money.dueDate && money.pending > 0 ? (
-          <Text style={[typography.small, styles.muted]}>{t("Money due by {date}", { date: formatDate(money.dueDate) })}</Text>
+          <Text style={typography.small}>{t("Money due by {date}", { date: formatDate(money.dueDate) })}</Text>
         ) : null}
-        <Text style={[typography.small, styles.muted, styles.note]}>{t("Profit = received − expenses.")}</Text>
+        <Text style={[typography.caption, styles.note]}>{t("Profit = received − expenses.")}</Text>
       </Card>
 
       {canReceive || canSpend ? (
         <View style={styles.actions}>
-          {canReceive ? <Button title={t("Record receipt")} icon="add-circle" size="lg" onPress={() => openEntry("receipt")} testID="project-record-receipt" /> : null}
-          {canSpend ? <Button title={t("Add expense")} icon="remove-circle" variant="secondary" size="lg" onPress={() => openEntry("expense")} testID="project-add-expense" /> : null}
+          {canReceive ? <Button title={t("Record receipt")} icon="add-circle-outline" onPress={() => openEntry("receipt")} testID="project-record-receipt" /> : null}
+          {canSpend ? <Button title={t("Add expense")} icon="remove-circle-outline" variant="secondary" onPress={() => openEntry("expense")} testID="project-add-expense" /> : null}
         </View>
       ) : null}
 
       <Card testID="project-gst">
-        <Text style={[typography.label, styles.cardTitle]}>{t("Amount and GST")}</Text>
+        <Text style={styles.cardTitle}>{t("Amount and GST")}</Text>
         <Row label={t("Amount before GST")} value={formatAmount(money.base)} />
         {(money.lines || []).map((line, index) => (
           <Row key={`${line.label}-${index}`} label={gstLineLabel(line, formatAmount)} value={formatAmount(line.tax)} testID={`project-gst-line-${index}`} />
@@ -106,29 +106,27 @@ function ProjectDetailScreen({ route, navigation }) {
       </Card>
 
       <Card testID="project-receipts">
-        <Text style={[typography.label, styles.cardTitle]}>{t("Received ({count})", { count: receipts.length })}</Text>
-        {receipts.length === 0 ? <Text style={[typography.small, styles.muted]}>{t("Nothing received yet.")}</Text> : null}
+        <Text style={styles.cardTitle}>{t("Received ({count})", { count: receipts.length })}</Text>
+        {receipts.length === 0 ? <Text style={typography.small}>{t("Nothing received yet.")}</Text> : null}
         {receipts.map((receipt) => (
           <Entry
             key={receipt._id}
             title={formatDate(receipt.date)}
             detail={[receipt.paymentMode ? paymentModeName(receipt.paymentMode) : null, receipt.notes].filter(Boolean).join(" · ")}
             amount={formatAmount(receipt.amount)}
-            tone="success"
           />
         ))}
       </Card>
 
       <Card testID="project-expenses">
-        <Text style={[typography.label, styles.cardTitle]}>{t("Expenses ({count})", { count: expenses.length })}</Text>
-        {expenses.length === 0 ? <Text style={[typography.small, styles.muted]}>{t("No expenses yet.")}</Text> : null}
+        <Text style={styles.cardTitle}>{t("Expenses ({count})", { count: expenses.length })}</Text>
+        {expenses.length === 0 ? <Text style={typography.small}>{t("No expenses yet.")}</Text> : null}
         {expenses.map((expense) => (
           <Entry
             key={expense._id}
             title={`${formatDate(expense.date)} · ${categoryName(expense.category)}`}
             detail={[expense.paidTo, expense.notes].filter(Boolean).join(" · ")}
             amount={formatAmount(expense.amount)}
-            tone="danger"
           />
         ))}
       </Card>
@@ -141,20 +139,20 @@ function ProjectDetailScreen({ route, navigation }) {
 function Row({ label, value, strong, testID }) {
   return (
     <View style={styles.row} testID={testID}>
-      <Text style={[typography.body, styles.flex, styles.muted]}>{label}</Text>
-      <Text style={[typography.body, styles.rowValue, strong && styles.strong]}>{value}</Text>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={[styles.rowValue, strong && styles.strong]}>{value}</Text>
     </View>
   );
 }
 
-function Entry({ title, detail, amount, tone }) {
+function Entry({ title, detail, amount }) {
   return (
     <View style={styles.entry}>
       <View style={styles.flex}>
-        <Text style={[typography.body, styles.entryTitle]}>{title}</Text>
-        {detail ? <Text style={[typography.small, styles.muted]}>{detail}</Text> : null}
+        <Text style={styles.entryTitle}>{title}</Text>
+        {detail ? <Text style={typography.small}>{detail}</Text> : null}
       </View>
-      <Text style={[typography.body, styles.strong, { color: TONES[tone].fg }]}>{amount}</Text>
+      <Text style={styles.entryAmount}>{amount}</Text>
     </View>
   );
 }
@@ -162,16 +160,18 @@ function Entry({ title, detail, amount, tone }) {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
   flex: { flex: 1 },
-  cardTitle: { marginBottom: spacing.sm },
+  cardTitleText: { ...typography.heading },
+  cardTitle: { ...typography.heading, marginBottom: spacing.sm },
   figures: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm },
-  muted: { color: colors.textSecondary },
   note: { marginTop: spacing.xs },
-  overdue: { color: TONES.danger.fg, fontWeight: "700" },
-  row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
-  rowValue: { fontWeight: "600", color: colors.textPrimary, flexShrink: 1, textAlign: "right" },
-  strong: { fontWeight: "800" },
-  entry: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: INK[200] },
-  entryTitle: { fontWeight: "600" },
+  overdue: { ...typography.small, color: TONES.danger.fg, fontWeight: "600" },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.cardBorder },
+  rowLabel: { ...typography.small, flex: 1 },
+  rowValue: { ...typography.body, fontWeight: "500", flexShrink: 1, textAlign: "right" },
+  strong: { fontWeight: "700" },
+  entry: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.cardBorder },
+  entryTitle: { ...typography.bodyStrong },
+  entryAmount: { ...typography.bodyStrong, fontWeight: "600" },
   actions: { gap: spacing.sm, marginBottom: spacing.md },
   crm: { marginTop: spacing.md },
 });

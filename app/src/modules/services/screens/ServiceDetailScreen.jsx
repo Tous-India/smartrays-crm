@@ -22,7 +22,7 @@ import { SERVICE_STATUS, isOverdue } from "../services.utils";
 import { formatDate } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { SCREENS } from "../../../constants/screens.constants";
-import { colors, spacing, typography } from "../../../theme";
+import { colors, layout, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 import { confirmDone } from "../../../feedback/feedback";
 
@@ -128,7 +128,7 @@ function ServiceDetailScreen({ navigation, route }) {
           </Card>
 
           <Card>
-            <Text style={typography.label}>{t("Subtasks")}</Text>
+            <Text style={typography.heading}>{t("Subtasks")}</Text>
             {record.subtasks.length === 0 ? (
               <Text style={[typography.subtitle, styles.rowValue]}>{t("No subtasks.")}</Text>
             ) : (
@@ -145,7 +145,7 @@ function ServiceDetailScreen({ navigation, route }) {
                   <Ionicons
                     name={subtask.isDone ? "checkbox" : "square-outline"}
                     size={24}
-                    color={subtask.isDone ? colors.brandGreen : colors.textSecondary}
+                    color={subtask.isDone ? colors.brandNavy : colors.textSecondary}
                   />
                   <Text style={[typography.body, styles.subtaskTitle, subtask.isDone && styles.subtaskDone]}>{subtask.title}</Text>
                 </Pressable>
@@ -196,10 +196,10 @@ const styles = StyleSheet.create({
   pills: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm },
   rowLabel: { marginTop: spacing.md },
   rowValue: { marginTop: spacing.xs },
-  subtask: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, minHeight: 44 },
+  subtask: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, minHeight: layout.minTap },
   subtaskTitle: { flex: 1 },
   subtaskDone: { color: colors.textSecondary, textDecorationLine: "line-through" },
-  edit: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  edit: { width: layout.minTap, height: layout.minTap, alignItems: "center", justifyContent: "center" },
 });
 
 export default ServiceDetailScreen;

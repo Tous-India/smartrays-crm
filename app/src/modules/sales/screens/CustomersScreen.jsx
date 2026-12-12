@@ -5,7 +5,7 @@ import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
-import TextField from "../../../components/TextField";
+import SearchBar from "../../../components/SearchBar";
 import SegmentedControl from "../../../components/SegmentedControl";
 import { CallIconButton } from "../components/ContactButtons";
 import OpenInCrmButton from "../../../components/OpenInCrmButton";
@@ -15,7 +15,7 @@ import { listCustomers } from "../api/salesApi";
 import { customerStatus } from "../sales.utils";
 import { SEARCH_DELAY_MS } from "./LeadsScreen";
 import { SCREENS } from "../../../constants/screens.constants";
-import { colors, spacing, typography } from "../../../theme";
+import { spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 /**
@@ -51,12 +51,11 @@ function CustomersScreen({ navigation }) {
         subtitle={customers.isLoading ? undefined : t("{count} shown", { count: rows.length })}
         onBack={() => navigation.goBack()}
       />
-      <TextField
+      <SearchBar
         value={query}
         onChangeText={setQuery}
         placeholder={t("Search company, phone or email")}
         accessibilityLabel={t("Search customers")}
-        returnKeyType="search"
         testID="customers-search"
       />
       <View style={styles.filters}>
@@ -103,7 +102,7 @@ function CustomerRow({ customer, onPress }) {
     <Card onPress={onPress} testID={`customer-row-${customer._id}`}>
       <View style={styles.row}>
         <View style={styles.text}>
-          <Text style={[typography.body, styles.name]} numberOfLines={1}>
+          <Text style={typography.bodyStrong} numberOfLines={1}>
             {customer.companyName}
           </Text>
           {sub ? (
@@ -126,8 +125,7 @@ const styles = StyleSheet.create({
   crm: { marginTop: spacing.lg, marginBottom: spacing.lg },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   text: { flex: 1 },
-  name: { fontWeight: "700" },
-  sub: { marginTop: 2, color: colors.textSecondary },
+  sub: { marginTop: 2 },
   pills: { flexDirection: "row", marginTop: spacing.sm },
 });
 

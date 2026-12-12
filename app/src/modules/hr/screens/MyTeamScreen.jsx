@@ -3,7 +3,8 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import ListState from "../../../components/ListState";
-import ListItem from "../../../components/ListItem";
+import ListGroup from "../../../components/ListGroup";
+import ListRow from "../../../components/ListRow";
 import useServerData from "../../../hooks/useServerData";
 import { getMyTeam } from "../api/hrApi";
 import { colors, layout, spacing, typography } from "../../../theme";
@@ -32,37 +33,38 @@ function MyTeamScreen({ navigation }) {
         emptyText={t("You are not in a team yet.")}
         testID="my-team"
       />
-      {people.map((person) => (
-        <ListItem
-          key={person._id}
-          icon={person.isHead ? "star" : "person"}
-          tone={person.isHead ? "accent" : "info"}
-          title={person.name}
-          subtitle={[person.isHead ? t("Team head") : null, person.phone, person.email].filter(Boolean).join(" · ") || null}
-          right={
-            person.phone ? (
-              <Pressable
-                onPress={() => Linking.openURL(`tel:${person.phone}`)}
-                accessibilityRole="button"
-                accessibilityLabel={t("Call {name}", { name: person.name })}
-                style={styles.call}
-                testID={`my-team-call-${person._id}`}
-              >
-                <Ionicons name="call" size={24} color={colors.brandNavy} />
-              </Pressable>
-            ) : null
-          }
-          testID={`my-team-person-${person._id}`}
-        />
-      ))}
-      {data && people.length === 0 ? <Text style={[typography.small, styles.empty]}>{t("No teammates yet.")}</Text> : null}
+      <ListGroup>
+        {people.map((person) => (
+          <ListRow
+            key={person._id}
+            icon={person.isHead ? "star-outline" : "person-outline"}
+            title={person.name}
+            subtitle={[person.isHead ? t("Team head") : null, person.phone, person.email].filter(Boolean).join(" · ") || null}
+            right={
+              person.phone ? (
+                <Pressable
+                  onPress={() => Linking.openURL(`tel:${person.phone}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("Call {name}", { name: person.name })}
+                  style={styles.call}
+                  testID={`my-team-call-${person._id}`}
+                >
+                  <Ionicons name="call-outline" size={24} color={colors.brandNavy} />
+                </Pressable>
+              ) : null
+            }
+            testID={`my-team-person-${person._id}`}
+          />
+        ))}
+      </ListGroup>
+      {data && people.length === 0 ? <Text style={styles.empty}>{t("No teammates yet.")}</Text> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   call: { width: layout.minTap, height: layout.minTap, alignItems: "center", justifyContent: "center" },
-  empty: { textAlign: "center", color: colors.textSecondary, marginTop: spacing.md },
+  empty: { ...typography.small, textAlign: "center", marginTop: spacing.md },
 });
 
 export default MyTeamScreen;

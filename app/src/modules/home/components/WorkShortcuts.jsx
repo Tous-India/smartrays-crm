@@ -1,61 +1,68 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Ionicons from "@react-native-vector-icons/ionicons";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { INK, TONES } from "../../../theme/tones";
+import SectionTitle from "../../../components/SectionTitle";
+import QuickActionGrid from "../../../components/QuickAction";
 import { can, canAny } from "../../../hooks/useMyPermissions";
 import { SCREENS } from "../../../constants/screens.constants";
 import { canSeeProjects } from "../../money/projects.utils";
 import { markT, t } from "../../../i18n";
 
 /**
- * The CRM on the phone (2026-12-10, app redesign): one big tile per part of
- * the CRM this person may open — the same permissions as the web's sidebar
- * (admins see all). Later phases add their tiles to this list.
+ * The CRM on the phone: one entry per part of the CRM this person may open —
+ * the same permissions as the web's sidebar (admins see all). Home draws
+ * them as Quick actions (2026-12-12, app redesign v2: a neat 4-column grid
+ * of small navy icon buttons, no coloured tiles); the Work and Money tabs
+ * list them as rows (HubScreen, tabs.config.js HUB_KEYS).
+ *
+ * `section` groups the Work tab's rows; `tone` is no longer drawn (one
+ * colour for every action) and stays only for old callers.
  */
 export const SHORTCUTS = [
-  { key: "leads", label: markT("Leads"), icon: "funnel", tone: "teal", screen: SCREENS.LEADS, allowed: (p) => can(p, "leads", "view") },
-  { key: "customers", label: markT("Customers"), icon: "business", tone: "success", screen: SCREENS.CUSTOMERS, allowed: (p) => can(p, "customers", "view") },
-  // Complaints live in the Services tab's stack, so the tile opens it there.
+  // 2026-12-12: Services, the first row of the office Work tab (always there, as the old Service tab was).
+  { key: "services", label: markT("Services"), icon: "list-outline", section: "service", screen: SCREENS.SERVICES_TAB, params: { screen: SCREENS.SERVICES, initial: false }, allowed: () => true },
+  // Complaints live in the Work tab's stack, so the entry opens it there.
   {
     key: "complaints",
     label: markT("Complaints"),
-    icon: "alert-circle",
-    tone: "danger",
+    icon: "alert-circle-outline",
+    section: "service",
     screen: SCREENS.SERVICES_TAB,
     params: { screen: SCREENS.COMPLAINTS, initial: false },
     allowed: (p) => canAny(p, "complaints", ["assign", "view_all"]),
   },
+  { key: "amc", label: markT("AMC"), icon: "shield-checkmark-outline", section: "service", screen: SCREENS.AMC_LIST, allowed: (p) => can(p, "amc", "view") },
   // Whoever sends people out (services.create) sees the day's visits.
-  { key: "visits", label: markT("Site visits"), icon: "location", tone: "info", screen: SCREENS.SITE_VISITS, allowed: (p) => can(p, "services", "create") },
+  { key: "visits", label: markT("Site visits"), icon: "location-outline", section: "service", screen: SCREENS.SITE_VISITS, allowed: (p) => can(p, "services", "create") },
+  { key: "leads", label: markT("Leads"), icon: "funnel-outline", section: "sales", screen: SCREENS.LEADS, allowed: (p) => can(p, "leads", "view") },
+  { key: "customers", label: markT("Customers"), icon: "business-outline", section: "sales", screen: SCREENS.CUSTOMERS, allowed: (p) => can(p, "customers", "view") },
   // Money (phase D).
-  { key: "payments", label: markT("Payments"), icon: "wallet", tone: "success", screen: SCREENS.PAYMENTS, allowed: (p) => can(p, "payments", "view") },
+  { key: "payments", label: markT("Payments"), icon: "wallet-outline", section: "money", screen: SCREENS.PAYMENTS, allowed: (p) => can(p, "payments", "view") },
   {
     key: "expenses",
     label: markT("Expenses"),
-    icon: "receipt",
-    tone: "warning",
+    icon: "receipt-outline",
+    section: "money",
     screen: SCREENS.EXPENSES_OFFICE,
     allowed: (p) => canAny(p, "expenses", ["view_all", "view_team"]),
   },
   {
     key: "money",
     label: markT("Money In vs Out"),
-    icon: "swap-vertical",
-    tone: "progress",
+    icon: "swap-vertical-outline",
+    section: "money",
     screen: SCREENS.MONEY,
     allowed: (p) => can(p, "expenses", "view_all") && can(p, "payments", "view"),
   },
   // Project money, read only (2026-12-11, owner Part 3).
-  { key: "projects", label: markT("Projects"), icon: "construct", tone: "info", screen: SCREENS.PROJECTS, allowed: (p) => canSeeProjects(p) },
-  // People (phase E).
-  { key: "attendance", label: markT("Attendance"), icon: "time", tone: "success", screen: SCREENS.ATTENDANCE_OFFICE, allowed: (p) => canAny(p, "attendance", ["view_team", "view_all"]) },
-  { key: "leave", label: markT("Leave requests"), icon: "calendar", tone: "accent", screen: SCREENS.LEAVE_APPROVALS, allowed: (p) => canAny(p, "leave", ["view_team", "view_all"]) },
-  { key: "payroll", label: markT("Payroll"), icon: "cash", tone: "orange", screen: SCREENS.PAYROLL_OFFICE, allowed: (p) => can(p, "payroll", "run") },
+  { key: "projects", label: markT("Projects"), icon: "construct-outline", section: "money", screen: SCREENS.PROJECTS, allowed: (p) => canSeeProjects(p) },
+  // People (phase E). 2026-12-12: the team, inside Work (the Team tab left the bar).
+  { key: "team", label: markT("Team"), icon: "people-outline", section: "office", screen: SCREENS.SERVICES_TAB, params: { screen: SCREENS.TEAM, initial: false }, allowed: () => true },
+  { key: "attendance", label: markT("Attendance"), icon: "time-outline", section: "office", screen: SCREENS.ATTENDANCE_OFFICE, allowed: (p) => canAny(p, "attendance", ["view_team", "view_all"]) },
+  { key: "leave", label: markT("Leave requests"), icon: "calendar-outline", section: "office", screen: SCREENS.LEAVE_APPROVALS, allowed: (p) => canAny(p, "leave", ["view_team", "view_all"]) },
+  { key: "payroll", label: markT("Payroll"), icon: "cash-outline", section: "money", screen: SCREENS.PAYROLL_OFFICE, allowed: (p) => can(p, "payroll", "run") },
   {
     key: "reports",
     label: markT("Reports"),
-    icon: "bar-chart",
-    tone: "progress",
+    icon: "bar-chart-outline",
+    section: "office",
     screen: SCREENS.REPORTS,
     allowed: (p) => can(p, "leads", "view") || canAny(p, "attendance", ["view_team", "view_all"]),
   },
@@ -65,60 +72,26 @@ export function visibleShortcuts(permissions) {
   return SHORTCUTS.filter((shortcut) => shortcut.allowed(permissions));
 }
 
+/** Home's quick actions: the shortcuts this person may open, as a 4-column grid. */
 function WorkShortcuts({ permissions, onOpen }) {
   const shortcuts = visibleShortcuts(permissions);
   if (shortcuts.length === 0) return null;
 
   return (
-    <View style={styles.wrap} testID="home-shortcuts">
-      <Text style={[typography.label, styles.heading]}>{t("CRM")}</Text>
-      <View style={styles.grid}>
-        {shortcuts.map((shortcut) => {
-          const tone = TONES[shortcut.tone];
-          return (
-            <Pressable
-              key={shortcut.key}
-              onPress={() => onOpen(shortcut.screen, shortcut.params)}
-              accessibilityRole="button"
-              accessibilityLabel={t(shortcut.label)}
-              style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-              testID={`home-shortcut-${shortcut.key}`}
-            >
-              <View style={[styles.icon, { backgroundColor: tone.bg, borderColor: tone.border }]}>
-                <Ionicons name={shortcut.icon} size={26} color={tone.fg} />
-              </View>
-              <Text style={[typography.body, styles.label]} numberOfLines={1}>
-                {t(shortcut.label)}
-              </Text>
-              <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
+    <>
+      <SectionTitle title={t("Quick actions")} />
+      <QuickActionGrid
+        testID="home-shortcuts"
+        actions={shortcuts.map((shortcut) => ({
+          key: shortcut.key,
+          icon: shortcut.icon,
+          label: t(shortcut.label),
+          onPress: () => onOpen(shortcut.screen, shortcut.params),
+          testID: `home-shortcut-${shortcut.key}`,
+        }))}
+      />
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { marginBottom: spacing.lg },
-  heading: { marginBottom: spacing.sm },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  tile: {
-    flexGrow: 1,
-    flexBasis: "45%",
-    minHeight: 64,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: INK[200],
-    backgroundColor: "#ffffff",
-  },
-  pressed: { opacity: 0.85 },
-  icon: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  label: { flex: 1, fontWeight: "700", color: colors.textPrimary },
-});
 
 export default WorkShortcuts;

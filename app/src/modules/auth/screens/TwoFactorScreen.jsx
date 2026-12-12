@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import BrandHeader from "../../../components/BrandHeader";
 import TextField from "../../../components/TextField";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import FormSection from "../../../components/FormSection";
 import ErrorBanner from "../../../components/ErrorBanner";
 import LinkText from "../../../components/LinkText";
 import { completeTwoFactor } from "../session.service";
@@ -21,6 +22,9 @@ import { t } from "../../../i18n";
  * A pre-auth token lives five minutes and the server locks the attempt after
  * too many wrong codes (429). Both answers are shown verbatim; "Back to sign
  * in" is the way to start over, since a new login mints a new pre-auth token.
+ *
+ * Restyled 2026-12-12 (app redesign v2): the form in one white card, one
+ * navy Verify button.
  */
 function TwoFactorScreen({ navigation, route }) {
   const { preAuthToken, email } = route.params;
@@ -58,47 +62,47 @@ function TwoFactorScreen({ navigation, route }) {
   return (
     <Screen centered testID="two-factor-screen">
       <BrandHeader />
-      <Text style={typography.title}>{t("Two-factor verification")}</Text>
-      <Text style={[typography.subtitle, styles.subtitle]}>
-        {t("Enter the code from your authenticator app for {email}. Lost it? A recovery code works here too.", { email })}
-      </Text>
-
-      <ErrorBanner message={errorMessage} testID="two-factor-error" />
-
-      <TextField
-        label={t("Verification code")}
-        value={token}
-        onChangeText={setToken}
-        error={fieldErrors.token}
-        placeholder="123456"
-        keyboardType="default"
-        autoComplete="one-time-code"
-        textContentType="oneTimeCode"
-        returnKeyType="done"
-        onSubmitEditing={handleSubmit}
-        editable={!isSubmitting}
-        testID="two-factor-code"
-      />
-
-      <Pressable
-        style={styles.rememberRow}
-        onPress={() => setRememberDevice((current) => !current)}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: rememberDevice }}
-        disabled={isSubmitting}
-        testID="two-factor-remember"
+      <FormSection
+        title={t("Two-factor verification")}
+        description={t("Enter the code from your authenticator app for {email}. Lost it? A recovery code works here too.", { email })}
       >
-        <Switch
-          value={rememberDevice}
-          onValueChange={setRememberDevice}
-          disabled={isSubmitting}
-          trackColor={{ true: colors.brandNavy, false: colors.disabledBg }}
-          thumbColor={colors.card}
-        />
-        <Text style={[typography.body, styles.rememberLabel]}>{t("Remember this device")}</Text>
-      </Pressable>
+        <ErrorBanner message={errorMessage} testID="two-factor-error" />
 
-      <PrimaryButton title={t("Verify")} icon="shield-checkmark-outline" onPress={handleSubmit} loading={isSubmitting} testID="two-factor-submit" />
+        <TextField
+          label={t("Verification code")}
+          value={token}
+          onChangeText={setToken}
+          error={fieldErrors.token}
+          placeholder="123456"
+          keyboardType="default"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          returnKeyType="done"
+          onSubmitEditing={handleSubmit}
+          editable={!isSubmitting}
+          testID="two-factor-code"
+        />
+
+        <Pressable
+          style={styles.rememberRow}
+          onPress={() => setRememberDevice((current) => !current)}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: rememberDevice }}
+          disabled={isSubmitting}
+          testID="two-factor-remember"
+        >
+          <Switch
+            value={rememberDevice}
+            onValueChange={setRememberDevice}
+            disabled={isSubmitting}
+            trackColor={{ true: colors.brandNavy, false: colors.disabledBg }}
+            thumbColor={colors.card}
+          />
+          <Text style={[typography.body, styles.rememberLabel]}>{t("Remember this device")}</Text>
+        </Pressable>
+
+        <Button title={t("Verify")} icon="shield-checkmark-outline" size="lg" onPress={handleSubmit} loading={isSubmitting} style={styles.submit} testID="two-factor-submit" />
+      </FormSection>
 
       <View style={styles.footer}>
         <LinkText title={t("Back to sign in")} onPress={() => navigation.goBack()} testID="two-factor-back" />
@@ -108,10 +112,10 @@ function TwoFactorScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  subtitle: { marginTop: spacing.xs + 2, marginBottom: spacing.xl },
-  rememberRow: { flexDirection: "row", alignItems: "center", marginBottom: spacing.xl },
+  rememberRow: { flexDirection: "row", alignItems: "center", minHeight: 48, marginBottom: spacing.lg },
   rememberLabel: { marginLeft: spacing.md },
-  footer: { marginTop: spacing.lg, alignItems: "center" },
+  submit: { marginBottom: spacing.md },
+  footer: { alignItems: "center" },
 });
 
 export default TwoFactorScreen;

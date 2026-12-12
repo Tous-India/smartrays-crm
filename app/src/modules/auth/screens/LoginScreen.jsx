@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 import Config from "react-native-config";
 import Screen from "../../../components/Screen";
 import BrandHeader from "../../../components/BrandHeader";
 import TextField from "../../../components/TextField";
 import PasswordField from "../../../components/PasswordField";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import FormSection from "../../../components/FormSection";
 import ErrorBanner from "../../../components/ErrorBanner";
 import LinkText from "../../../components/LinkText";
 import { SCREENS } from "../../../constants/screens.constants";
 import { signIn } from "../session.service";
 import { validateLoginForm } from "../../../utils/validation.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
-import { spacing, typography } from "../../../theme";
+import { spacing } from "../../../theme";
 import { t } from "../../../i18n";
 import LanguageSwitch from "../../setup/components/LanguageSwitch";
 
@@ -29,6 +30,9 @@ import LanguageSwitch from "../../setup/components/LanguageSwitch";
  * The password starts hidden and goes back to hidden whenever the screen is
  * left (the code step is pushed on top of it), so returning never finds it
  * showing.
+ *
+ * Restyled 2026-12-12 (app redesign v2): the form in one white card under
+ * the logo, one navy Log in button.
  */
 function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
@@ -87,9 +91,7 @@ function LoginScreen({ navigation }) {
     <Screen centered testID="login-screen">
       <LanguageSwitch />
       <BrandHeader />
-      <Text style={typography.title}>{t("Welcome back")}</Text>
-      <Text style={[typography.subtitle, styles.subtitle]}>{t("Sign in to your account to continue")}</Text>
-
+      <FormSection title={t("Welcome back")} description={t("Sign in to your account to continue")}>
       <ErrorBanner message={errorMessage} testID="login-error" />
 
       <TextField
@@ -123,7 +125,8 @@ function LoginScreen({ navigation }) {
         testID="login-password"
       />
 
-      <PrimaryButton title={t("Log in")} icon="log-in-outline" onPress={handleSubmit} loading={isSubmitting} testID="login-submit" />
+      <Button title={t("Log in")} icon="log-in-outline" size="lg" onPress={handleSubmit} loading={isSubmitting} style={styles.submit} testID="login-submit" />
+      </FormSection>
 
       <View style={styles.footer}>
         <LinkText title={t("Forgot password?")} onPress={handleForgotPassword} testID="login-forgot" />
@@ -133,8 +136,8 @@ function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  subtitle: { marginTop: spacing.xs + 2, marginBottom: spacing.xl },
-  footer: { marginTop: spacing.lg, alignItems: "center" },
+  submit: { marginBottom: spacing.md },
+  footer: { alignItems: "center" },
 });
 
 export default LoginScreen;

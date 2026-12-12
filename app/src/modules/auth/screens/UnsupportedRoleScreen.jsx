@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import Screen from "../../../components/Screen";
 import BrandHeader from "../../../components/BrandHeader";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import Card from "../../../components/Card";
 import useSessionStore from "../../../store/sessionStore";
 import { signOut } from "../session.service";
 import { roleLabel } from "../../../constants/roles.constants";
@@ -20,21 +21,20 @@ function UnsupportedRoleScreen() {
   return (
     <Screen centered testID="unsupported-role-screen">
       <BrandHeader />
-      <View style={styles.body}>
+      <Card>
         <Text style={typography.title}>{t("This app is for field staff")}</Text>
-        <Text style={[typography.subtitle, styles.text]}>
+        <Text style={[typography.small, styles.text]}>
           {user?.name
             ? t("{name}, your account ({role}) uses the web CRM. Employee, sales associate, manager and admin accounts sign in here.", { name: user.name, role: roleLabel(user?.role) })
             : t("Your account ({role}) uses the web CRM. Employee, sales associate, manager and admin accounts sign in here.", { role: roleLabel(user?.role) })}
         </Text>
-        <PrimaryButton title={t("Sign out")} icon="log-out-outline" onPress={signOut} testID="unsupported-sign-out" />
-      </View>
+        <Button title={t("Sign out")} icon="log-out-outline" size="lg" onPress={signOut} testID="unsupported-sign-out" />
+      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { alignItems: "stretch" },
   text: { marginTop: spacing.sm, marginBottom: spacing.xl },
 });
 

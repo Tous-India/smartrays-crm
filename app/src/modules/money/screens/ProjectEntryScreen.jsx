@@ -9,6 +9,8 @@ import ChoiceChips from "../../../components/ChoiceChips";
 import ErrorBanner from "../../../components/ErrorBanner";
 import OfflineNote from "../../../components/OfflineNote";
 import ConfirmSheet from "../../../components/ConfirmSheet";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { addProjectExpense, addProjectReceipt } from "../api/moneyApi";
 import { PROJECT_PAYMENT_MODES } from "../projects.utils";
@@ -89,7 +91,23 @@ function ProjectEntryScreen({ route, navigation }) {
   }
 
   return (
-    <Screen testID="project-entry-screen">
+    <Screen
+      testID="project-entry-screen"
+      footer={
+        <StickyFooter>
+          <Button
+            title={isExpense ? t("Add expense") : t("Record receipt")}
+            icon={isExpense ? "remove-circle-outline" : "add-circle-outline"}
+            size="lg"
+            onPress={handleCheck}
+            loading={isSaving}
+            disabled={!isOnline}
+            testID="project-entry-submit"
+          />
+          {!isOnline ? <OfflineNote what={isExpense ? t("adding an expense") : t("recording a receipt")} /> : null}
+        </StickyFooter>
+      }
+    >
       <ScreenHeader
         title={isExpense ? t("Add expense") : t("Record receipt")}
         subtitle={projectName || (isExpense ? t("Money spent on this project") : t("Money received for this project"))}
@@ -98,81 +116,73 @@ function ProjectEntryScreen({ route, navigation }) {
 
       <ErrorBanner message={serverError} testID="project-entry-error" />
 
-      <TextField
-        label={t("Amount (₹)")}
-        value={amountText}
-        onChangeText={(text) => {
-          setAmountText(text);
-          clearError("amount");
-        }}
-        error={errors.amount}
-        keyboardType="decimal-pad"
-        placeholder="0"
-        editable={!isSaving}
-        testID="project-entry-amount"
-      />
+      <FormSection>
+        <TextField
+          label={t("Amount (₹)")}
+          value={amountText}
+          onChangeText={(text) => {
+            setAmountText(text);
+            clearError("amount");
+          }}
+          error={errors.amount}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          editable={!isSaving}
+          testID="project-entry-amount"
+        />
 
-      <DateField label={t("Date")} value={date} onChange={setDate} maximumDate={new Date()} testID="project-entry-date" />
+        <DateField label={t("Date")} value={date} onChange={setDate} maximumDate={new Date()} testID="project-entry-date" />
 
-      <Text style={[typography.label, styles.label]}>{isExpense ? t("Paid by") : t("How it came")}</Text>
-      <ChoiceChips
-        options={translatedOptions(PROJECT_PAYMENT_MODES)}
-        value={paymentMode}
-        onChange={(value) => {
-          setPaymentMode(value);
-          clearError("paymentMode");
-        }}
-        testID="project-entry-mode"
-      />
-      {errors.paymentMode ? <Text style={styles.error}>{errors.paymentMode}</Text> : null}
+        <Text style={styles.label}>{isExpense ? t("Paid by") : t("How it came")}</Text>
+        <ChoiceChips
+          options={translatedOptions(PROJECT_PAYMENT_MODES)}
+          value={paymentMode}
+          onChange={(value) => {
+            setPaymentMode(value);
+            clearError("paymentMode");
+          }}
+          testID="project-entry-mode"
+        />
+        {errors.paymentMode ? <Text style={styles.error}>{errors.paymentMode}</Text> : null}
+      </FormSection>
 
-      {isExpense ? (
-        <>
-          <Text style={[typography.label, styles.label]}>{t("What for")}</Text>
-          <ChoiceChips
-            options={translatedOptions(EXPENSE_CATEGORIES)}
-            value={category}
-            onChange={(value) => {
-              setCategory(value);
-              clearError("category");
-            }}
-            testID="project-entry-category"
-          />
-          {errors.category ? <Text style={styles.error}>{errors.category}</Text> : null}
+      <FormSection>
+        {isExpense ? (
+          <>
+            <Text style={styles.label}>{t("What for")}</Text>
+            <ChoiceChips
+              options={translatedOptions(EXPENSE_CATEGORIES)}
+              value={category}
+              onChange={(value) => {
+                setCategory(value);
+                clearError("category");
+              }}
+              testID="project-entry-category"
+            />
+            {errors.category ? <Text style={styles.error}>{errors.category}</Text> : null}
 
-          <TextField
-            label={t("Paid to")}
-            value={paidTo}
-            onChangeText={setPaidTo}
-            placeholder={t("Shop, pump or person")}
-            autoCapitalize="words"
-            editable={!isSaving}
-            testID="project-entry-paid-to"
-          />
-        </>
-      ) : null}
+            <TextField
+              label={t("Paid to")}
+              value={paidTo}
+              onChangeText={setPaidTo}
+              placeholder={t("Shop, pump or person")}
+              autoCapitalize="words"
+              editable={!isSaving}
+              testID="project-entry-paid-to"
+            />
+          </>
+        ) : null}
 
-      <TextField
-        label={t("Notes (optional)")}
-        value={notes}
-        onChangeText={setNotes}
-        multiline
-        style={styles.notes}
-        editable={!isSaving}
-        testID="project-entry-notes"
-      />
-
-      <Button
-        title={isExpense ? t("Add expense") : t("Record receipt")}
-        icon={isExpense ? "remove-circle" : "add-circle"}
-        size="lg"
-        onPress={handleCheck}
-        loading={isSaving}
-        disabled={!isOnline}
-        style={styles.submit}
-        testID="project-entry-submit"
-      />
-      {!isOnline ? <OfflineNote what={isExpense ? t("adding an expense") : t("recording a receipt")} /> : null}
+        <TextField
+          label={t("Notes (optional)")}
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          style={styles.notes}
+          editable={!isSaving}
+          testID="project-entry-notes"
+        />
+      </FormSection>
 
       <ConfirmSheet
         visible={asking}
@@ -195,10 +205,9 @@ function ProjectEntryScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  label: { marginBottom: spacing.sm },
-  error: { color: colors.danger, marginTop: -spacing.sm, marginBottom: spacing.md },
+  label: { ...typography.label, marginBottom: spacing.sm },
+  error: { ...typography.small, color: colors.danger, marginTop: -spacing.sm, marginBottom: spacing.md },
   notes: { minHeight: 64, textAlignVertical: "top" },
-  submit: { marginTop: spacing.md },
 });
 
 export default ProjectEntryScreen;

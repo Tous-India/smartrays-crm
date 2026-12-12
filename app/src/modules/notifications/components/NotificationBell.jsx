@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { colors } from "../../../theme";
+import { colors, layout, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 /** The bell at the top of Home (2026-10-23): unread count, opens the notifications list. */
@@ -14,7 +14,7 @@ function NotificationBell({ unread, onPress }) {
       style={styles.bell}
       testID="notification-bell"
     >
-      <Ionicons name="notifications-outline" size={26} color={colors.brandNavy} />
+      <Ionicons name="notifications-outline" size={24} color={colors.brandNavy} />
       {unread > 0 ? (
         <View style={styles.badge}>
           <Text style={styles.count} testID="notification-bell-count">
@@ -27,7 +27,7 @@ function NotificationBell({ unread, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  bell: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  bell: { width: layout.minTap, height: layout.minTap, alignItems: "center", justifyContent: "center" },
   badge: {
     position: "absolute",
     top: 4,
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  count: { color: colors.textOnBrand, fontSize: 11, fontWeight: "700" },
+  count: { ...typography.caption, color: colors.textOnBrand, fontWeight: "700" },
 });
 
 export default NotificationBell;

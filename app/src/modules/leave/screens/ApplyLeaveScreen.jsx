@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import DateField from "../../../components/DateField";
 import ToggleRow from "../../../components/ToggleRow";
 import ChoiceChips from "../../../components/ChoiceChips";
 import TextField from "../../../components/TextField";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
 import ErrorBanner from "../../../components/ErrorBanner";
 import OfflineNote from "../../../components/OfflineNote";
 import TimeField from "../components/TimeField";
@@ -47,6 +49,9 @@ import { confirmDone } from "../../../feedback/feedback";
  *
  * Offline the button stays, disabled, with the reason (§3.3): a request is
  * a server record, not something to queue.
+ *
+ * Restyled 2026-12-12 (app redesign v2): the fields grouped in white
+ * sections (Leave type, Dates, Reason), Submit in the sticky footer.
  */
 function ApplyLeaveScreen({ navigation }) {
   // Safe automatic retry (sendOnce.js): one ID per distinct request.
@@ -188,100 +193,105 @@ function ApplyLeaveScreen({ navigation }) {
   }
 
   return (
-    <Screen testID="apply-leave-screen">
+    <Screen
+      testID="apply-leave-screen"
+      footer={
+        <StickyFooter>
+          {!isOnline ? <OfflineNote what={t("applying for leave")} /> : null}
+          <Button title={t("Submit request")} icon="send-outline" size="lg" onPress={handleSubmit} loading={isSubmitting} disabled={!isOnline} testID="apply-leave-submit" />
+        </StickyFooter>
+      }
+    >
       <ScreenHeader title={t("Apply for leave")} onBack={() => navigation.goBack()} />
 
       <ErrorBanner message={serverError} testID="apply-leave-error" />
 
-      {showType ? (
-        <>
-          <Text style={[typography.label, styles.typeLabel]}>{t("Type")}</Text>
-          <View style={styles.types}>
-            <ChoiceChips options={LEAVE_TYPES.map((option) => ({ ...option, label: t(option.label) }))} value={type} onChange={handleTypeChange} testID="apply-leave-type" />
-          </View>
-        </>
-      ) : (
-        <Text style={[typography.small, styles.typeLabel]} testID="apply-leave-paid-note">
-          {t("You don't choose paid or unpaid. If this month's free paid day is unused, one day becomes paid when your leave is approved.")}
-        </Text>
-      )}
-
-      <DateField
-        label={isShort ? t("Day") : t("From")}
-        value={startDate}
-        onChange={handleStartChange}
-        error={fieldErrors.startDate}
-        testID="apply-leave-start"
-      />
-
-      {isShort ? (
-        <>
-          <TimeField label={t("Starts at")} value={shortFrom} onChange={handleShortFromChange} error={fieldErrors.shortFrom} testID="apply-leave-short-from" />
-          <Text style={[typography.label, styles.typeLabel]}>{t("How many hours")}</Text>
-          <ChoiceChips
-            options={SHORT_LEAVE_HOURS.map((hours) => ({ value: hours, label: t("{hours} h", { hours }) }))}
-            value={shortHours}
-            onChange={handleShortHoursChange}
-            testID="apply-leave-short-hours"
-          />
-          {fieldErrors.shortHours ? <Text style={styles.error}>{fieldErrors.shortHours}</Text> : null}
-          <Text style={[typography.small, styles.note]} testID="apply-leave-short-note">
-            {t("A short leave is part of one day, up to 2 hours. Up to 2 short leaves a month.")}
+      <FormSection title={t("Leave type")}>
+        {showType ? (
+          <ChoiceChips options={LEAVE_TYPES.map((option) => ({ ...option, label: t(option.label) }))} value={type} onChange={handleTypeChange} testID="apply-leave-type" />
+        ) : (
+          <Text style={[typography.small, styles.note]} testID="apply-leave-paid-note">
+            {t("You don't choose paid or unpaid. If this month's free paid day is unused, one day becomes paid when your leave is approved.")}
           </Text>
-        </>
-      ) : (
-        <>
-          <DateField
-            label={t("To")}
-            value={endDate}
-            onChange={handleEndChange}
-            minimumDate={startDate || undefined}
-            error={fieldErrors.endDate}
-            testID="apply-leave-end"
-          />
-          {allowsHalfDay ? (
-            <ToggleRow
-              label={t("Half day")}
-              hint={t("One day only — the end date follows the start")}
-              value={isHalfDay}
-              onValueChange={handleHalfDayChange}
-              testID="apply-leave-half-day"
+        )}
+      </FormSection>
+
+      <FormSection title={t("Dates")}>
+        <DateField
+          label={isShort ? t("Day") : t("From")}
+          value={startDate}
+          onChange={handleStartChange}
+          error={fieldErrors.startDate}
+          testID="apply-leave-start"
+        />
+
+        {isShort ? (
+          <>
+            <TimeField label={t("Starts at")} value={shortFrom} onChange={handleShortFromChange} error={fieldErrors.shortFrom} testID="apply-leave-short-from" />
+            <Text style={[typography.label, styles.fieldLabel]}>{t("How many hours")}</Text>
+            <ChoiceChips
+              options={SHORT_LEAVE_HOURS.map((hours) => ({ value: hours, label: t("{hours} h", { hours }) }))}
+              value={shortHours}
+              onChange={handleShortHoursChange}
+              testID="apply-leave-short-hours"
             />
-          ) : (
-            <Text style={[typography.small, styles.note]} testID="apply-leave-comp-off-note">
-              {t("A comp-off is a full day off, earned by working on a Sunday.")}
+            {fieldErrors.shortHours ? <Text style={styles.error}>{fieldErrors.shortHours}</Text> : null}
+            <Text style={[typography.small, styles.note]} testID="apply-leave-short-note">
+              {t("A short leave is part of one day, up to 2 hours. Up to 2 short leaves a month.")}
             </Text>
-          )}
-        </>
-      )}
+          </>
+        ) : (
+          <>
+            <DateField
+              label={t("To")}
+              value={endDate}
+              onChange={handleEndChange}
+              minimumDate={startDate || undefined}
+              error={fieldErrors.endDate}
+              testID="apply-leave-end"
+            />
+            {allowsHalfDay ? (
+              <ToggleRow
+                label={t("Half day")}
+                hint={t("One day only — the end date follows the start")}
+                value={isHalfDay}
+                onValueChange={handleHalfDayChange}
+                testID="apply-leave-half-day"
+              />
+            ) : (
+              <Text style={[typography.small, styles.note]} testID="apply-leave-comp-off-note">
+                {t("A comp-off is a full day off, earned by working on a Sunday.")}
+              </Text>
+            )}
+          </>
+        )}
+      </FormSection>
 
-      <TextField
-        label={t("Reason")}
-        value={reason}
-        onChangeText={handleReasonChange}
-        error={fieldErrors.reason}
-        placeholder={t("Why you need the time off")}
-        multiline
-        numberOfLines={3}
-        autoCapitalize="sentences"
-        editable={!isSubmitting}
-        style={styles.reason}
-        testID="apply-leave-reason"
-      />
+      <FormSection>
+        <TextField
+          label={t("Reason")}
+          value={reason}
+          onChangeText={handleReasonChange}
+          error={fieldErrors.reason}
+          placeholder={t("Why you need the time off")}
+          multiline
+          numberOfLines={3}
+          autoCapitalize="sentences"
+          editable={!isSubmitting}
+          style={styles.reason}
+          testID="apply-leave-reason"
+        />
 
-      {needsLongReason ? <LongLeaveReason value={longReason} onChangeText={handleLongReasonChange} error={fieldErrors.longReason} editable={!isSubmitting} /> : null}
-
-      <PrimaryButton title={t("Submit request")} icon="send" onPress={handleSubmit} loading={isSubmitting} disabled={!isOnline} testID="apply-leave-submit" />
-      {!isOnline ? <OfflineNote what={t("applying for leave")} /> : null}
+        {needsLongReason ? <LongLeaveReason value={longReason} onChangeText={handleLongReasonChange} error={fieldErrors.longReason} editable={!isSubmitting} /> : null}
+      </FormSection>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  typeLabel: { marginBottom: spacing.sm },
-  types: { marginBottom: spacing.lg },
-  note: { marginBottom: spacing.lg, marginTop: spacing.sm },
-  error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
+  fieldLabel: { marginBottom: spacing.sm },
+  note: { marginBottom: spacing.md },
+  error: { ...typography.small, color: colors.danger, marginTop: -spacing.sm, marginBottom: spacing.md },
   reason: { minHeight: 88, textAlignVertical: "top" },
 });
 

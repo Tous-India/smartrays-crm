@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
-import TextField from "../../../components/TextField";
+import SearchBar from "../../../components/SearchBar";
+import ChoiceChips from "../../../components/ChoiceChips";
 import DayBar from "../../../components/DayBar";
 import AssignVisitButton from "../components/AssignVisitButton";
 import { CallIconButton } from "../../sales/components/ContactButtons";
@@ -15,8 +16,7 @@ import { NEW_LEAD_TAG, VISIT_STATUS_TONE, isLeadVisit, visitStatusLabel, visitTa
 import { todayKey } from "../../live/live.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatTime } from "../../../utils/date.utils";
-import { colors, radius, spacing, typography } from "../../../theme";
-import { TONES } from "../../../theme/tones";
+import { spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 // Problems first, then the ones in progress, then done.
@@ -56,32 +56,19 @@ function SiteVisitsScreen({ navigation }) {
       <AssignVisitButton navigation={navigation} testID="visits-assign" />
 
       {all.length ? (
-        <View style={styles.counts}>
-          {STATUS_ORDER.filter((key) => counts[key] > 0).map((key) => {
-            const tone = TONES[VISIT_STATUS_TONE[key]] || TONES.neutral;
-            const selected = status === key;
-            return (
-              <Pressable
-                key={key}
-                onPress={() => setStatus(selected ? null : key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${visitStatusLabel(key)}: ${counts[key]}`}
-                style={[styles.count, { backgroundColor: tone.bg, borderColor: selected ? tone.fg : tone.border }, selected && styles.countSelected]}
-                testID={`visits-count-${key}`}
-              >
-                <Text style={[typography.title, { color: tone.fg }]}>{counts[key]}</Text>
-                <Text style={[typography.small, styles.countLabel, { color: tone.fg }]} numberOfLines={1}>
-                  {visitStatusLabel(key)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ChoiceChips
+          options={[
+            { value: null, label: `${t("All")} · ${all.length}` },
+            ...STATUS_ORDER.filter((key) => counts[key] > 0).map((key) => ({ value: key, label: `${visitStatusLabel(key)} · ${counts[key]}` })),
+          ]}
+          value={status}
+          onChange={(next) => setStatus(next === status ? null : next)}
+          testID="visits-count"
+        />
       ) : null}
 
       {all.length > 3 ? (
-        <TextField value={query} onChangeText={setQuery} placeholder={t("Search person or customer")} accessibilityLabel={t("Search visits")} testID="visits-search" />
+        <SearchBar value={query} onChangeText={setQuery} placeholder={t("Search person or customer")} accessibilityLabel={t("Search visits")} testID="visits-search" />
       ) : null}
 
       <ListState
@@ -113,7 +100,7 @@ function VisitRow({ visit, onPress }) {
     <Card onPress={onPress} testID={`visit-row-${visit._id}`}>
       <View style={styles.row}>
         <View style={styles.text}>
-          <Text style={[typography.body, styles.name]} numberOfLines={1}>
+          <Text style={typography.bodyStrong} numberOfLines={1}>
             {visitTargetName(visit) || t("Customer")}
           </Text>
           <Text style={[typography.small, styles.sub]} numberOfLines={2}>
@@ -131,14 +118,9 @@ function VisitRow({ visit, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  counts: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md },
-  count: { flexGrow: 1, flexBasis: "30%", minHeight: 64, borderRadius: radius.lg, borderWidth: 1, padding: spacing.sm, justifyContent: "center" },
-  countSelected: { borderWidth: 2 },
-  countLabel: { fontWeight: "600" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   text: { flex: 1 },
-  name: { fontWeight: "700" },
-  sub: { marginTop: 2, color: colors.textSecondary },
+  sub: { marginTop: 2 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm },
 });
 

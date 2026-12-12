@@ -5,7 +5,8 @@ import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import { SkeletonBlock } from "../../../components/Skeleton";
-import PrimaryButton from "../../../components/PrimaryButton";
+import Button from "../../../components/Button";
+import SectionTitle from "../../../components/SectionTitle";
 import OfflineNote from "../../../components/OfflineNote";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
@@ -39,7 +40,7 @@ function LeaveScreen({ navigation, route }) {
       <ScreenHeader title={t("Leave")} subtitle={t("Your balance and requests")} onBack={route?.params?.fromMe ? () => navigation.goBack() : undefined} />
 
       <Card testID="leave-balance-card">
-        <Text style={typography.label}>{t("Paid leave this month")}</Text>
+        <Text style={typography.small}>{t("Paid leave this month")}</Text>
         {balance.isLoading ? (
           <View testID="leave-balance-loading">
             <SkeletonBlock width={180} height={24} style={styles.balance} />
@@ -54,23 +55,24 @@ function LeaveScreen({ navigation, route }) {
             <Text style={[typography.title, styles.balance]} testID="leave-balance-remaining">
               {t("{remaining} of {limit} left", { remaining: balance.data.paidLeaveRemaining, limit: balance.data.paidLeaveLimit })}
             </Text>
-            <Text style={[typography.subtitle, styles.line]}>{t("{used} used, as the server counts it", { used: balance.data.paidLeaveUsed })}</Text>
+            <Text style={[typography.small, styles.line]}>{t("{used} used, as the server counts it", { used: balance.data.paidLeaveUsed })}</Text>
             {/* Part 2 (2026-12-11): comp-offs and short leaves — only from a server that sends them. */}
             <LeaveBalanceExtras balance={balance.data} style={styles.extra} />
           </>
         )}
       </Card>
 
-      <PrimaryButton
+      <Button
         title={t("Apply for leave")}
-        icon="calendar"
+        icon="add-circle-outline"
+        size="lg"
         onPress={() => navigation.navigate(SCREENS.APPLY_LEAVE)}
         disabled={!isOnline}
         testID="leave-apply"
       />
       {!isOnline ? <OfflineNote what={t("applying for leave")} /> : null}
 
-      <Text style={[typography.label, styles.sectionTitle]}>{t("My requests")}</Text>
+      <SectionTitle title={t("My requests")} style={styles.sectionTitle} />
       <ListState
         isLoading={leaves.isLoading}
         error={leaves.error}
@@ -84,7 +86,7 @@ function LeaveScreen({ navigation, route }) {
         ? leaves.data.map((leave) => (
             <Card key={leave._id} testID={`leave-row-${leave._id}`}>
               <View style={styles.rowHeader}>
-                <Text style={[typography.body, styles.span]}>{formatLeaveSpan(leave)}</Text>
+                <Text style={[typography.bodyStrong, styles.span]}>{formatLeaveSpan(leave)}</Text>
                 <StatusPill label={outcomeLabel(leave)} tone={statusTone(leave.status)} testID={`leave-status-${leave._id}`} />
               </View>
               {/* The type is final only once decided (2026-12-10): the pill already
@@ -119,10 +121,10 @@ const styles = StyleSheet.create({
   line: { marginTop: spacing.xs },
   balance: { marginTop: spacing.sm },
   danger: { color: colors.danger },
-  extra: { marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  sectionTitle: { marginTop: spacing.xl, marginBottom: spacing.md },
+  extra: { marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder },
+  sectionTitle: { marginTop: spacing.xl },
   rowHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.sm },
-  span: { flex: 1, fontWeight: "600" },
+  span: { flex: 1 },
 });
 
 export default LeaveScreen;

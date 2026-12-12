@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
+import ChoiceChips from "../../../components/ChoiceChips";
 import TeamClaimsSection from "../../team/components/TeamClaimsSection";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
@@ -9,21 +10,21 @@ import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import useSessionStore from "../../../store/sessionStore";
 import { listExpenses } from "../api/moneyApi";
 import { formatAmount } from "../../expenses/expenses.utils";
-import { radius, spacing, typography } from "../../../theme";
-import { TONES } from "../../../theme/tones";
+import { spacing, typography } from "../../../theme";
 import { markT, t } from "../../../i18n";
 
 const VIEWS = [
-  { value: "pending", label: markT("Waiting"), tone: "warning", total: "pending", match: (e) => e.status === "pending" },
-  { value: "owed", label: markT("Owed back"), tone: "info", total: "owedBack", match: (e) => e.kind === "claim" && e.status === "approved" && !e.paidBackAt },
-  { value: "approved", label: markT("Approved"), tone: "success", total: "approved", match: (e) => e.status === "approved" },
-  { value: "rejected", label: markT("Rejected"), tone: "danger", total: "rejected", match: (e) => e.status === "rejected" },
+  { value: "pending", label: markT("Waiting"), total: "pending", match: (e) => e.status === "pending" },
+  { value: "owed", label: markT("Owed back"), total: "owedBack", match: (e) => e.kind === "claim" && e.status === "approved" && !e.paidBackAt },
+  { value: "approved", label: markT("Approved"), total: "approved", match: (e) => e.status === "approved" },
+  { value: "rejected", label: markT("Rejected"), total: "rejected", match: (e) => e.status === "rejected" },
 ];
 
 /**
  * Expenses for the office (2026-12-10, app redesign phase D): everyone's
  * (expenses.view_all) or the team's claims, by what needs doing — Waiting,
- * Owed back, Approved, Rejected — each tile with its count and total.
+ * Owed back, Approved, Rejected — filter chips with the count, and the
+ * chosen one's total under them (2026-12-12, app redesign v2: no tiles).
  * Approve, Reject and Mark paid back all confirm first (TeamClaimsSection).
  *
  * 2026-12-11 (app parity B4): titled "Claims", as on the web. With
@@ -54,31 +55,15 @@ function ExpensesOfficeScreen({ navigation }) {
         subtitle={scope === "all" ? t("Everyone's claims and spending") : t("Your team's claims")}
         onBack={() => navigation.goBack()}
       />
-      <View style={styles.tiles} accessibilityRole="tablist">
-        {VIEWS.map((v) => {
-          const tone = TONES[v.tone];
-          const selected = v.value === view;
-          const count = items.filter(v.match).length;
-          return (
-            <Pressable
-              key={v.value}
-              onPress={() => setView(v.value)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={`${t(v.label)}: ${count}, ${formatAmount(totals[v.total] || 0)}`}
-              style={[styles.tile, { backgroundColor: tone.bg, borderColor: selected ? tone.fg : tone.border }, selected && styles.selected]}
-              testID={`expenses-view-${v.value}`}
-            >
-              <Text style={[typography.small, styles.tileLabel, { color: tone.fg }]}>
-                {t(v.label)} · {count}
-              </Text>
-              <Text style={[typography.body, styles.tileAmount, { color: tone.fg }]} numberOfLines={1} adjustsFontSizeToFit>
-                {formatAmount(totals[v.total] || 0)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ChoiceChips
+        options={VIEWS.map((v) => ({ value: v.value, label: `${t(v.label)} · ${items.filter(v.match).length}` }))}
+        value={view}
+        onChange={setView}
+        testID="expenses-view"
+      />
+      <Text style={styles.total} testID="expenses-view-total">
+        {t("Total: {amount}", { amount: formatAmount(totals[current.total] || 0) })}
+      </Text>
       <TeamClaimsSection
         claims={shown}
         canApprove={can(permissions, "expenses", "approve")}
@@ -91,11 +76,7 @@ function ExpensesOfficeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  tiles: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md },
-  tile: { flexGrow: 1, flexBasis: "45%", minHeight: 64, borderWidth: 1, borderRadius: radius.lg, padding: spacing.sm, justifyContent: "center" },
-  selected: { borderWidth: 2 },
-  tileLabel: { fontWeight: "600" },
-  tileAmount: { fontWeight: "700", marginTop: 2 },
+  total: { ...typography.small, marginBottom: spacing.lg },
 });
 
 export default ExpensesOfficeScreen;

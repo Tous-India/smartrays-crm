@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
-import Card from "../../../components/Card";
+import FormSection from "../../../components/FormSection";
+import StickyFooter from "../../../components/StickyFooter";
+import SearchBar from "../../../components/SearchBar";
 import TextField from "../../../components/TextField";
 import DateField from "../../../components/DateField";
 import ToggleRow from "../../../components/ToggleRow";
@@ -22,7 +24,6 @@ import { confirmDone } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { startOfDay } from "../../../utils/date.utils";
 import { colors, layout, radius, spacing, typography } from "../../../theme";
-import { TONES } from "../../../theme/tones";
 import { markT, t } from "../../../i18n";
 
 // The web's list (visit.constants.js#VISIT_PURPOSES); the English word is what is saved.
@@ -176,12 +177,19 @@ function AssignVisitScreen({ navigation, route }) {
   const purposeOptions = VISIT_PURPOSES.map((option) => ({ value: option.value, label: t(option.label) }));
 
   return (
-    <Screen testID="assign-visit-screen">
+    <Screen
+      testID="assign-visit-screen"
+      footer={
+        <StickyFooter>
+          <Button title={t("Assign visit")} icon="send" onPress={save} loading={busy} disabled={!isOnline} size="lg" testID="visit-save" />
+          {!isOnline ? <OfflineNote what={t("assigning a visit")} /> : null}
+        </StickyFooter>
+      }
+    >
       <ScreenHeader title={t("Assign a site visit")} subtitle={targetName || undefined} onBack={() => navigation.goBack()} />
 
       {!fixedKind ? (
-        <Card>
-          <Text style={[typography.label, styles.label]}>{t("Visit for")}</Text>
+        <FormSection title={t("Visit for")}>
           <ChoiceChips
             options={[
               { value: "customer", label: t("Existing customer") },
@@ -193,13 +201,13 @@ function AssignVisitScreen({ navigation, route }) {
           />
           {target ? (
             <Pressable onPress={() => setTargetId(null)} accessibilityRole="button" accessibilityLabel={t("Change")} style={styles.chosen} testID="visit-target-change">
-              <Ionicons name="checkmark-circle" size={24} color={TONES.success.solid} />
-              <Text style={[typography.body, styles.chosenText]}>{targetName}</Text>
-              <Text style={[typography.small, styles.change]}>{t("Change")}</Text>
+              <Ionicons name="checkmark-circle" size={20} color={colors.brandNavy} />
+              <Text style={[typography.bodyStrong, styles.chosenText]}>{targetName}</Text>
+              <Text style={styles.change}>{t("Change")}</Text>
             </Pressable>
           ) : (
             <>
-              <TextField value={query} onChangeText={setQuery} placeholder={t("Search by name")} accessibilityLabel={t("Search by name")} containerStyle={styles.gap} testID="visit-target-search" />
+              <SearchBar value={query} onChangeText={setQuery} placeholder={t("Search by name")} accessibilityLabel={t("Search by name")} style={styles.gap} testID="visit-target-search" />
               <ListState
                 isLoading={options.isLoading}
                 error={options.error}
@@ -220,48 +228,15 @@ function AssignVisitScreen({ navigation, route }) {
             </>
           )}
           {touched && problems.target ? <Text style={styles.error}>{problems.target}</Text> : null}
-        </Card>
+        </FormSection>
       ) : null}
 
-      <Card>
+      <FormSection title={t("Visit details")}>
         <Text style={[typography.label, styles.label]}>{t("What is the visit for?")}</Text>
         <ChoiceChips options={purposeOptions} value={purpose} onChange={setPurpose} testID="visit-purpose" />
         <View style={styles.gap} />
         <PersonPicker label={t("Who goes")} people={Array.isArray(people.data) ? people.data : []} value={assignedToId} onChange={setAssignedToId} error={touched ? problems.person || undefined : undefined} testID="visit-person" />
         <DateField label={t("Day")} value={day} onChange={setDay} minimumDate={startOfDay(new Date())} error={touched ? problems.day || undefined : undefined} testID="visit-day" />
-      </Card>
-
-      <Card>
-        <Text style={[typography.label, styles.label]}>{t("Where exactly")}</Text>
-        <TextField label={t("Site address")} value={address} onChangeText={setAddress} multiline style={styles.multiline} testID="visit-address" />
-        <View style={styles.row}>
-          <Button title={t("Find")} icon="search" variant="secondary" onPress={find} loading={finding === "find"} disabled={Boolean(finding)} style={styles.half} testID="visit-find" />
-          <Button title={t("I am here")} icon="locate" variant="secondary" onPress={useHere} loading={finding === "here"} disabled={Boolean(finding)} style={styles.half} testID="visit-here" />
-        </View>
-        {site ? (
-          <View style={styles.place} testID="visit-site-set">
-            <Ionicons name="location" size={22} color={TONES.success.solid} />
-            <Text style={[typography.small, styles.placeText]}>
-              {site.how === "here" ? t("The site is where you are now.") : t("Found: {place}", { place: site.label || "" })}
-            </Text>
-          </View>
-        ) : savedSite ? (
-          <View style={styles.place} testID="visit-site-saved">
-            <Ionicons name="location" size={22} color={TONES.success.solid} />
-            <Text style={[typography.small, styles.placeText]}>{t("The customer's saved site will be used.")}</Text>
-          </View>
-        ) : null}
-        {placeNote ? <Text style={styles.error}>{placeNote}</Text> : null}
-        {touched && problems.site ? <Text style={styles.error}>{problems.site}</Text> : null}
-        <Text style={[typography.small, styles.sub]}>{t("Arrived and Done work only near the site. To move the pin exactly, use the CRM.")}</Text>
-        {kind === "customer" && target && site ? (
-          <View style={styles.gap}>
-            <ToggleRow label={t("Save this spot as the customer's site")} value={saveToCustomer} onValueChange={setSaveToCustomer} testID="visit-save-site" />
-          </View>
-        ) : null}
-      </Card>
-
-      <Card>
         <TextField
           label={t("Instructions (optional)")}
           value={instructions}
@@ -272,11 +247,38 @@ function AssignVisitScreen({ navigation, route }) {
           placeholder={t("For example: check the inverter error and photograph the meter.")}
           testID="visit-instructions"
         />
-      </Card>
+      </FormSection>
+
+      <FormSection title={t("Where exactly")}>
+        <TextField label={t("Site address")} value={address} onChangeText={setAddress} multiline style={styles.multiline} testID="visit-address" />
+        <View style={styles.row}>
+          <Button title={t("Find")} icon="search" variant="secondary" onPress={find} loading={finding === "find"} disabled={Boolean(finding)} style={styles.half} testID="visit-find" />
+          <Button title={t("I am here")} icon="locate" variant="secondary" onPress={useHere} loading={finding === "here"} disabled={Boolean(finding)} style={styles.half} testID="visit-here" />
+        </View>
+        {site ? (
+          <View style={styles.place} testID="visit-site-set">
+            <Ionicons name="location" size={20} color={colors.brandNavy} />
+            <Text style={[typography.small, styles.placeText]}>
+              {site.how === "here" ? t("The site is where you are now.") : t("Found: {place}", { place: site.label || "" })}
+            </Text>
+          </View>
+        ) : savedSite ? (
+          <View style={styles.place} testID="visit-site-saved">
+            <Ionicons name="location" size={20} color={colors.brandNavy} />
+            <Text style={[typography.small, styles.placeText]}>{t("The customer's saved site will be used.")}</Text>
+          </View>
+        ) : null}
+        {placeNote ? <Text style={styles.error}>{placeNote}</Text> : null}
+        {touched && problems.site ? <Text style={styles.error}>{problems.site}</Text> : null}
+        <Text style={[typography.small, styles.hint]}>{t("Arrived and Done work only near the site. To move the pin exactly, use the CRM.")}</Text>
+        {kind === "customer" && target && site ? (
+          <View style={styles.gap}>
+            <ToggleRow label={t("Save this spot as the customer's site")} value={saveToCustomer} onValueChange={setSaveToCustomer} testID="visit-save-site" />
+          </View>
+        ) : null}
+      </FormSection>
 
       {error ? <ErrorBanner message={error} testID="visit-error" /> : null}
-      <Button title={t("Assign visit")} icon="send" onPress={save} loading={busy} disabled={!isOnline} size="lg" testID="visit-save" />
-      {!isOnline ? <OfflineNote what={t("assigning a visit")} /> : null}
     </Screen>
   );
 }
@@ -285,26 +287,27 @@ const styles = StyleSheet.create({
   label: { marginBottom: spacing.sm },
   gap: { marginTop: spacing.lg },
   multiline: { minHeight: 72, textAlignVertical: "top" },
-  row: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm },
+  row: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
   half: { flex: 1 },
   place: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginVertical: spacing.sm },
   placeText: { flex: 1, color: colors.textPrimary },
   sub: { color: colors.textSecondary, marginTop: 2 },
+  hint: { color: colors.textSecondary, marginTop: spacing.xs, marginBottom: spacing.md },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
   chosen: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
     minHeight: layout.minTap + 4,
-    marginTop: spacing.md,
+    marginBottom: spacing.md,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: TONES.success.border,
-    backgroundColor: TONES.success.bg,
+    borderColor: colors.brandNavy,
+    backgroundColor: colors.navyTint,
   },
-  chosenText: { flex: 1, fontWeight: "700" },
-  change: { color: colors.brandNavy, fontWeight: "700" },
+  chosenText: { flex: 1 },
+  change: { ...typography.small, color: colors.brandNavy, fontWeight: "600" },
   option: {
     minHeight: layout.minTap + 4,
     justifyContent: "center",

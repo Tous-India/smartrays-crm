@@ -70,7 +70,7 @@ function PayslipsScreen({ navigation }) {
         ? payroll.data.map((record) => (
             <Card key={record._id} onPress={isOnline && !openingId ? () => handleOpen(record) : undefined} testID={`payslip-row-${record._id}`}>
               <View style={styles.rowHeader}>
-                <Text style={[typography.body, styles.month]}>{formatPayrollMonth(record)}</Text>
+                <Text style={typography.bodyStrong}>{formatPayrollMonth(record)}</Text>
                 <StatusPill label={payslipStatusLabel(record.status)} tone={record.status === "paid" ? "success" : "neutral"} />
               </View>
               <View style={styles.rowFooter}>
@@ -94,7 +94,6 @@ function PayslipsScreen({ navigation }) {
 const styles = StyleSheet.create({
   rowHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
   rowFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.sm },
-  month: { fontWeight: "600" },
   openHint: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   openText: { color: colors.brandNavy, fontWeight: "600" },
 });
