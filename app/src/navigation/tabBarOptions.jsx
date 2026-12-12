@@ -21,6 +21,8 @@ export function tabBarOptions({ icons, insets, messagesRoute }) {
       const [active, inactive] = icons[route.name] || ["ellipse", "ellipse-outline"];
       return <Ionicons name={focused ? active : inactive} size={24} color={color} />;
     },
+    // The owner's 11sp labels stay 11sp on a phone set to large text, so "Messages" fits.
+    tabBarAllowFontScaling: false,
     tabBarActiveTintColor: colors.brandNavy,
     tabBarInactiveTintColor: colors.textMuted,
     tabBarStyle: {

@@ -30,7 +30,7 @@ function StatCard({ label, value, hint, hintTone = "neutral", isLoading = false,
           {value}
         </Text>
       )}
-      <Text style={styles.label} numberOfLines={2}>
+      <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>
         {label}
       </Text>
       {!isLoading && !error && hint ? (
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   value: { ...typography.kpi },
   skeleton: { marginVertical: 4 },
   error: { ...typography.small, color: TONES.danger.fg, minHeight: 32 },
-  label: { ...typography.small, marginTop: 2 },
+  label: { ...typography.caption, marginTop: 2 },
   hint: { ...typography.caption, marginTop: 2 },
 });
 

@@ -29,7 +29,8 @@ export function QuickAction({ icon, label, onPress, badge, disabled = false, tes
           </View>
         ) : null}
       </View>
-      <Text style={styles.label} numberOfLines={2}>
+      {/* A phone set to large text grows these small labels a little, not past the 4-column grid. */}
+      <Text style={styles.label} numberOfLines={2} maxFontSizeMultiplier={1.15}>
         {label}
       </Text>
     </Pressable>
@@ -42,8 +43,8 @@ function QuickActionGrid({ actions, testID, style }) {
 
   return (
     <View style={[styles.grid, style]} testID={testID}>
-      {list.map((action) => (
-        <QuickAction key={action.key} {...action} />
+      {list.map(({ key, ...action }) => (
+        <QuickAction key={key} {...action} />
       ))}
       {/* Keep the last row left-aligned: fill it with empty cells. */}
       {Array.from({ length: (4 - (list.length % 4)) % 4 }).map((_, index) => (

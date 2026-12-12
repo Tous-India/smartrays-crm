@@ -12,6 +12,11 @@ export function greetingFor(date, name) {
   return t("Good evening, {name}", { name });
 }
 
+/** "employee" → "Employee" (the role reads on its own line here, not mid-sentence). */
+function capitalize(text) {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+}
+
 /** The first word of a person's name: "Deepak Yadav" → "Deepak". */
 export function firstName(name) {
   return String(name || "").trim().split(/\s+/)[0] || "";
@@ -29,7 +34,7 @@ function HomeGreeting({ user, now = new Date(), testID = "home-greeting" }) {
         {greetingFor(now, firstName(user?.name))}
       </Text>
       <Text style={styles.meta} numberOfLines={1}>
-        {formatShortDate(now.toISOString())} · {roleLabel(user?.role)}
+        {formatShortDate(now.toISOString())} · {capitalize(roleLabel(user?.role))}
       </Text>
     </View>
   );
