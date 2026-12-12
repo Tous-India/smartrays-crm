@@ -96,6 +96,21 @@ describe("attendance day tabs", () => {
 });
 
 describe("DailyAttendanceView", () => {
+  // Overnight walk 12 Dec: at 1440 px a row with many buttons squeezed the
+  // late/early note to one word per line. The note keeps a readable width,
+  // so it gets its own full-width line under the row; the row wraps instead
+  // of overflowing at 1024 px; the buttons wrap in a capped column.
+  it("keeps the late/early note readable next to many buttons", async () => {
+    render(<DailyAttendanceView />);
+    const row = await screen.findByTestId("day-row-emp-2");
+    const note = within(row).getByText("Bus was late").closest("div.text-sm");
+    expect(note.className).toMatch(/md:basis-full/);
+    expect(row.className).toMatch(/md:flex-wrap/);
+    const actions = row.lastElementChild;
+    expect(actions.className).toMatch(/md:max-w-\[20rem\]/);
+    expect(row.firstElementChild.className).toMatch(/md:shrink-0/);
+  });
+
   it("shows one row per person with the count tabs, and filters by tab", async () => {
     render(<DailyAttendanceView />);
 

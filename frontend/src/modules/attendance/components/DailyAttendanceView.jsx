@@ -288,17 +288,17 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
 
   return (
     <div
-      className="flex flex-col gap-2 rounded-lg border border-ink-200 bg-white p-3 md:flex-row md:items-center md:gap-4"
+      className="flex flex-col gap-2 rounded-lg border border-ink-200 bg-white p-3 md:flex-row md:flex-wrap md:items-center md:gap-x-4 md:gap-y-2"
       data-testid={`day-row-${employee._id}`}
     >
-      <div className="min-w-0 md:w-56">
+      <div className="min-w-0 md:w-56 md:shrink-0">
         <div className="truncate font-medium text-ink-900">{employee.name}</div>
         <div className="text-xs text-ink-500">
           {[DEPARTMENT_LABELS[employee.department], WORK_TYPE_LABELS[employee.workType]].filter(Boolean).join(" · ") || "—"}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 md:w-40">
+      <div className="flex flex-wrap items-center gap-2 md:w-40 md:shrink-0">
         <StatusTag domain="attendance" status={state}>
           {DAY_STATE_LABELS[state] || state}
         </StatusTag>
@@ -309,7 +309,7 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
         )}
       </div>
 
-      <div className="flex gap-4 text-sm text-ink-700 md:w-52">
+      <div className="flex gap-4 text-sm text-ink-700 md:w-52 md:shrink-0">
         <span>
           <span className="text-ink-500">In </span>
           {record?.checkIn?.time ? formatTime(record.checkIn.time) : "—"}
@@ -324,7 +324,7 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
         </span>
       </div>
 
-      <div className="min-w-0 flex-1 text-sm">
+      <div className="min-w-0 text-sm empty:hidden md:order-last md:basis-full">
         {late && late.level !== "on_time" && (
           <div className="text-ink-700">
             <span className="text-ink-500">Late {late.minutesLate} min: </span>
@@ -369,7 +369,7 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2 md:justify-end">
+      <div className="flex flex-wrap gap-2 md:ml-auto md:max-w-[20rem] md:justify-end">
         {photo && (
           <Button size="small" icon={<PictureOutlined />} href={photo} target="_blank" rel="noreferrer">
             Photo
