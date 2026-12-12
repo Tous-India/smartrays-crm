@@ -90,7 +90,7 @@ function ShiftAlert({ trackingState, isOnline, onFixTracking, onCheckOut }) {
       <AlertCard
         tone="danger"
         icon="time-outline"
-        text={t("Shift running {hours} h — please check out", { hours: trackingState.hoursLimit }) + queued}
+        text={t("Shift over {hours} h — tracking stopped, please check out", { hours: trackingState.hoursLimit }) + queued}
         actionLabel={isOnline ? t("Check out") : undefined}
         onAction={onCheckOut}
         actionTestID="shift-alert-check-out"

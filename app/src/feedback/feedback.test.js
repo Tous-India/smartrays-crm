@@ -1,5 +1,5 @@
-import { Vibration } from "react-native";
-import { AFTER_LEAVING_MS, confirmDone, doneShown, hideFeedback, showProblem, useFeedbackStore } from "./feedback";
+import { NativeModules, Vibration } from "react-native";
+import { AFTER_LEAVING_MS, alertForPush, confirmDone, doneShown, hideFeedback, showProblem, useFeedbackStore } from "./feedback";
 
 /**
  * On the phone a tick drawn while its screen was closing never showed
@@ -54,4 +54,16 @@ test("a problem that comes first cancels a pending tick", () => {
   showProblem({ message: "No internet" });
   jest.advanceTimersByTime(AFTER_LEAVING_MS + 10);
   expect(useFeedbackStore.getState().current).toMatchObject({ kind: "problem" });
+});
+
+test("a push while the app is open plays the phone's notification sound and buzzes; attendance stays quiet", () => {
+  const playNotificationSound = jest.fn();
+  NativeModules.SmartraysFeedback = { playNotificationSound };
+  alertForPush("complaint_assigned");
+  expect(playNotificationSound).toHaveBeenCalledTimes(1);
+  expect(Vibration.vibrate).toHaveBeenLastCalledWith([0, 200, 100, 200]);
+  alertForPush("attendance_check_in");
+  expect(playNotificationSound).toHaveBeenCalledTimes(1);
+  delete NativeModules.SmartraysFeedback;
+  expect(() => alertForPush("leave_approved")).not.toThrow();
 });

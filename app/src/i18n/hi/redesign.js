@@ -20,7 +20,7 @@ export default {
   "Smartrays CRM · version {version} ({build})": "Smartrays CRM · वर्ज़न {version} ({build})",
   // Home, tabs and lists (2026-12-12, owner's exact layout).
   "{h} h {m} m": "{h} घं {m} मि",
-  "Shift running {hours} h — please check out": "शिफ़्ट {hours} घंटे से चल रही है — कृपया चेक आउट करें",
+  "Shift over {hours} h — tracking stopped, please check out": "शिफ़्ट {hours} घंटे से ज़्यादा — ट्रैकिंग बंद, कृपया चेक आउट करें",
   "In {time} · {elapsed}": "आए {time} · {elapsed}",
   "On shift": "शिफ़्ट पर",
   "To do": "करना है",

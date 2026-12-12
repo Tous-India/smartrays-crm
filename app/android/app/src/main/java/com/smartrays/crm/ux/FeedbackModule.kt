@@ -1,6 +1,7 @@
 package com.smartrays.crm.ux
 
 import android.media.AudioManager
+import android.media.RingtoneManager
 import android.media.ToneGenerator
 import android.speech.tts.TextToSpeech
 import com.facebook.react.bridge.ReactApplicationContext
@@ -33,6 +34,21 @@ class FeedbackModule(private val context: ReactApplicationContext) : ReactContex
       android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ generator.release() }, (ms + 200).toLong())
     } catch (_: Exception) {
       // No audio on this phone right now: the tick and the vibration carry it.
+    }
+  }
+
+  /**
+   * The phone's own notification sound, for a push that arrives while the app
+   * is open (Android shows nothing then, so it plays no sound either). Silent
+   * and vibrate-only modes are respected by the notification stream.
+   */
+  @ReactMethod
+  fun playNotificationSound() {
+    try {
+      val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return
+      RingtoneManager.getRingtone(context.applicationContext, uri)?.play()
+    } catch (_: Exception) {
+      // No sound on this phone right now: the banner and the vibration carry it.
     }
   }
 

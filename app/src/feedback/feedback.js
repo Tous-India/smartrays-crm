@@ -41,6 +41,20 @@ function play(kind) {
   nativeFeedback()?.playTone?.(kind);
 }
 
+/**
+ * A push that arrived while the app is open: the phone's notification sound
+ * and a short buzz, as a closed app would get from Android. Attendance pushes
+ * stay quiet, like their silent channel.
+ */
+export function alertForPush(type) {
+  if (String(type || "").startsWith("attendance_")) {
+    return;
+  }
+
+  nativeFeedback()?.playNotificationSound?.();
+  Vibration.vibrate([0, 200, 100, 200]);
+}
+
 /** Speaks a line in the app's language, if spoken confirmations are on. */
 export function speak(text) {
   if (!text || !useVoiceStore.getState().enabled) {

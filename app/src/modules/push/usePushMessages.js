@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { getInitialNotification, onMessage, onNotificationOpenedApp } from "@react-native-firebase/messaging";
+import { alertForPush } from "../../feedback/feedback";
 import { isFirebaseAvailable, messaging } from "./firebase";
 import { navigateForNotification } from "./pushNavigation";
 import usePushStore from "./pushStore";
@@ -8,7 +9,8 @@ import usePushStore from "./pushStore";
  * The three ways a push reaches the app (STEP 4), wired once while signed in:
  *
  *   foreground  — `onMessage`: the system shows nothing; the app shows its
- *                 own banner (pushStore) and a tap on it navigates
+ *                 own banner (pushStore), plays the phone's notification
+ *                 sound with a buzz, and a tap on the banner navigates
  *   background  — Android showed the notification; `onNotificationOpenedApp`
  *                 fires on the tap and the app navigates
  *   quit        — Android showed it; the tap launched the app, and
@@ -27,6 +29,7 @@ function usePushMessages(navigationRef, isSignedIn) {
     const instance = messaging();
 
     const stopForeground = onMessage(instance, (message) => {
+      alertForPush(message.data?.type);
       showNotice({
         title: message.notification?.title || "Smartrays",
         body: message.notification?.body || "",
