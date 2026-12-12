@@ -69,7 +69,7 @@ export async function startTestDatabase() {
   process.env.SMTP_PORT = process.env.SMTP_PORT || "587";
   process.env.SMTP_USER = process.env.SMTP_USER || "test@smartrayssolutions.com";
   process.env.SMTP_PASSWORD = process.env.SMTP_PASSWORD || "test-smtp-password";
-  process.env.SMTP_FROM = process.env.SMTP_FROM || "Smartrays CMS <no-reply@smartrayssolutions.com>";
+  process.env.SMTP_FROM = process.env.SMTP_FROM || "Smartrays CRM <no-reply@smartrayssolutions.com>";
 
   mongoServer = await MongoMemoryServer.create();
   process.env.MONGODB_URI = mongoServer.getUri();

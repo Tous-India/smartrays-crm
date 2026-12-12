@@ -434,12 +434,12 @@ async function notifyDecision(expense, decider) {
 }
 
 /**
- * The owner's Money In vs Out (GET /expenses/summary). Since Part 3
- * (owner, 2026-12-11) it counts PROJECT money only: Money In = payments
- * received against a project (not deleted); Money Out = approved expenses
- * linked to a project. Older payments still show on their customer, and
- * older non-project expenses are simply not counted here (nothing changed
- * on those records). Months are India months. Needs `expenses.view_all` AND
+ * The owner's Money In vs Out (GET /expenses/summary). Money In = every
+ * payment received (not deleted): project receipts PLUS the older payments
+ * that have no project, which the breakdown shows as "Other payments"
+ * (owner, 2026-12-12). Money Out = approved expenses linked to a project
+ * (Part 3, 2026-12-11); older non-project expenses are not counted. Display
+ * only: nothing is written to any payment or expense. Months are India months. Needs `expenses.view_all` AND
  * `payments.view`, because it shows both.
  */
 export async function moneySummary({ from, to }, requestingUser) {
@@ -450,9 +450,10 @@ export async function moneySummary({ from, to }, requestingUser) {
   const range = dateRange(from, to);
   const month = { $dateToString: { format: "%Y-%m", date: "$date", timezone: INDIA } };
   const outMatch = { ...range, isDeleted: { $ne: true }, status: "approved", projectId: { $ne: null } };
-  const inMatch = { ...range, isDeleted: { $ne: true }, projectId: { $ne: null } };
+  // Every live payment, project or not (owner, 2026-12-12).
+  const inMatch = { ...range, isDeleted: { $ne: true } };
 
-  const [inByMonth, outByMonth, outByCategory, inByCustomer, outByCustomer, outByProject] = await Promise.all([
+  const [inByMonth, outByMonth, outByCategory, inByCustomer, outByCustomer, outByProject, inBySource] = await Promise.all([
     Payment.aggregate([{ $match: inMatch }, { $group: { _id: month, total: { $sum: "$amount" } } }]),
     Expense.aggregate([{ $match: outMatch }, { $group: { _id: month, total: { $sum: "$amount" } } }]),
     Expense.aggregate([{ $match: outMatch }, { $group: { _id: "$category", total: { $sum: "$amount" }, count: { $sum: 1 } } }]),
@@ -462,6 +463,10 @@ export async function moneySummary({ from, to }, requestingUser) {
     ]),
     Expense.aggregate([{ $match: { ...outMatch, customerId: { $ne: null } } }, { $group: { _id: "$customerId", total: { $sum: "$amount" } } }]),
     Expense.aggregate([{ $match: { ...outMatch, projectId: { $ne: null } } }, { $group: { _id: "$projectId", total: { $sum: "$amount" } } }]),
+    Payment.aggregate([
+      { $match: inMatch },
+      { $group: { _id: { $cond: [{ $ifNull: ["$projectId", false] }, "project", "other"] }, total: { $sum: "$amount" } } },
+    ]),
   ]);
 
   const months = new Map();
@@ -519,5 +524,17 @@ export async function moneySummary({ from, to }, requestingUser) {
   const totalIn = byMonth.reduce((sum, row) => sum + row.moneyIn, 0);
   const totalOut = byMonth.reduce((sum, row) => sum + row.moneyOut, 0);
 
-  return { from: from || null, to: to || null, totals: { moneyIn: totalIn, moneyOut: totalOut, net: totalIn - totalOut }, byMonth, byCategory, byCustomer, byProject };
+  const sourceTotal = (key) => inBySource.find((row) => row._id === key)?.total || 0;
+  const moneyInBreakdown = { projectReceipts: sourceTotal("project"), otherPayments: sourceTotal("other") };
+
+  return {
+    from: from || null,
+    to: to || null,
+    totals: { moneyIn: totalIn, moneyOut: totalOut, net: totalIn - totalOut },
+    moneyInBreakdown,
+    byMonth,
+    byCategory,
+    byCustomer,
+    byProject,
+  };
 }

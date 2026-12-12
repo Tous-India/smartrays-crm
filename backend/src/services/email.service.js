@@ -47,9 +47,9 @@ export async function sendPasswordResetEmail({ to, resetUrl }) {
   await transporter.sendMail({
     from: env.smtpFrom,
     to,
-    subject: "Reset your Smartrays CMS password",
+    subject: "Reset your Smartrays CRM password",
     html: `
-      <p>We received a request to reset your Smartrays CMS password.</p>
+      <p>We received a request to reset your Smartrays CRM password.</p>
       <p><a href="${resetUrl}">Click here to reset your password</a></p>
       <p>This link expires in 1 hour. If you didn't request this, you can safely ignore this email.</p>
     `,
@@ -61,6 +61,7 @@ const ROLE_LABELS = {
   manager: ["Manager", "मैनेजर"],
   employee: ["Employee", "कर्मचारी"],
   sales_associate: ["Sales associate", "सेल्स एसोसिएट"],
+  accountant: ["Accountant", "अकाउंटेंट"],
   customer: ["Customer", "ग्राहक"],
 };
 

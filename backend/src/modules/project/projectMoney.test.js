@@ -191,7 +191,7 @@ describe("Payments customer-wise and Money In vs Out", () => {
     expect(narrowed.body.data.map((row) => row.name)).toEqual(["Sharma Farm"]);
   });
 
-  it("counts only project money in Money In vs Out, and leaves older records untouched", async () => {
+  it("Money In = project receipts + older non-project payments (as Other payments); Money Out = project expenses; older records untouched", async () => {
     const id = (await newProject(adminAgent)).body.data._id;
     await adminAgent.post(`/api/v1/projects/${id}/receipts`).send({ amount: 4000, paymentMode: "cash", date: "2026-12-11" });
     await adminAgent.post(`/api/v1/projects/${id}/expenses`).send({ amount: 1500, paymentMode: "cash", category: "labour", date: "2026-12-11" });
@@ -209,7 +209,8 @@ describe("Payments customer-wise and Money In vs Out", () => {
 
     const summary = await adminAgent.get("/api/v1/expenses/summary?from=2026-12-01&to=2026-12-31");
     expect(summary.status).toBe(200);
-    expect(summary.body.data.totals).toMatchObject({ moneyIn: 4000, moneyOut: 1500, net: 2500 });
+    expect(summary.body.data.totals).toMatchObject({ moneyIn: 13999, moneyOut: 1500, net: 12499 });
+    expect(summary.body.data.moneyInBreakdown).toEqual({ projectReceipts: 4000, otherPayments: 9999 });
 
     const after = [await Payment.findById(oldPayment._id).lean(), await Expense.findById(oldExpense._id).lean()];
     expect(after).toEqual(before);

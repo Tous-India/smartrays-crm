@@ -64,13 +64,13 @@ function AuthLayout({ children }) {
               global reset zeroes `p` margin-top and adds `margin-bottom: 1em`,
               which silently ate this gap and the footer's until it was measured. */}
           <p className="!mt-3 !mb-0 max-w-md text-xs leading-relaxed text-slate-900">
-            Smartrays CMS keeps your team, customers, and field operations in sync — from the
+            Smartrays CRM keeps your team, customers, and field operations in sync — from the
             first lead to the last invoice.
           </p>
 
           {/*
             The connective tissue between the heading group and the footer — what
-            the CMS actually covers, in one compact line.
+            the CRM actually covers, in one compact line.
 
             A real <ul>, so it reads as a list to assistive tech; the separators
             are CSS `::before` on every item after the first rather than markup,

@@ -117,7 +117,7 @@ describe("AuthLayout", () => {
   });
 
 
-  it("carries a real list of what the CMS covers, not decorated markup", () => {
+  it("carries a real list of what the CRM covers, not decorated markup", () => {
     render(<AuthLayout>x</AuthLayout>);
 
     // A <ul>, so it announces as a list; the separators are CSS ::before on

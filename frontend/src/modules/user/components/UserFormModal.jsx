@@ -284,7 +284,12 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitti
               </Form.Item>
             </Col>
             <Col {...NARROW}>
-              <Form.Item label="Role" name="role" rules={[{ required: true, message: "Role is required" }]}>
+              <Form.Item
+                label="Role"
+                name="role"
+                rules={[{ required: true, message: "Role is required" }]}
+                extra="Changing the role resets this person's permissions to the new role's defaults."
+              >
                 <Select options={USER_ROLES.map((role) => ({ value: role, label: USER_ROLE_LABELS[role] }))} />
               </Form.Item>
             </Col>

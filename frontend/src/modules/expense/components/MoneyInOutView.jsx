@@ -10,8 +10,10 @@ import KpiCard from "../../../components/ui/KpiCard";
 import SectionCard, { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 
 /**
- * The owner's Money In vs Out (2026-12-07). Money In = payments recorded;
- * Money Out = approved expenses (company expenses and approved staff claims).
+ * The owner's Money In vs Out (2026-12-07). Money In = every payment
+ * recorded: project receipts plus the older payments with no project, shown
+ * as "Other payments" (owner, 2026-12-12). Money Out = approved project
+ * expenses (company expenses and approved staff claims).
  * By month, by category, by customer, by project. Waiting or rejected claims
  * are not money out, so they are not here.
  */
@@ -87,7 +89,7 @@ function MoneyInOutView() {
           iconTone="green"
           label="Money In"
           value={<span className="text-success-fg">{formatAmount(totals.moneyIn)}</span>}
-          highlight="Payments recorded"
+          highlight="Project receipts + other payments"
           highlightTone="neutral"
           isLoading={isLoading && !data}
         />
@@ -114,6 +116,24 @@ function MoneyInOutView() {
 
         {data && (
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <SectionCard title="Money In by source">
+              <div data-testid="money-in-source">
+                <Table
+                  rowKey="key"
+                  size="small"
+                  pagination={false}
+                  dataSource={[
+                    { key: "projects", label: "Project receipts", total: data.moneyInBreakdown?.projectReceipts ?? 0 },
+                    { key: "other", label: "Other payments", total: data.moneyInBreakdown?.otherPayments ?? 0 },
+                  ]}
+                  columns={[
+                    { title: "Source", dataIndex: "label" },
+                    { title: "In", dataIndex: "total", align: "right", render: money },
+                  ]}
+                />
+              </div>
+            </SectionCard>
+
             <SectionCard title="By month">
               <Table
                 rowKey="month"

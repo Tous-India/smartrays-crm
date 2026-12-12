@@ -321,6 +321,15 @@ export async function updateUser(targetId, payload, requestingUser) {
 
   const editableFields = isAdmin ? [...SELF_EDITABLE_FIELDS, ...PRIVILEGED_FIELDS] : SELF_EDITABLE_FIELDS;
 
+  // Owner, 2026-12-12: a real role change brings the new role's CURRENT
+  // template, so nobody keeps the screens of a role they no longer have. The
+  // admin can customise again afterwards. Same role, or no role sent: the
+  // person's permissions are not touched.
+  if (isAdmin && payload.role !== undefined && payload.role !== user.role) {
+    user.permissions = await getTemplatePermissionsForRole(payload.role);
+    user.markModified("permissions");
+  }
+
   editableFields.forEach((field) => {
     if (payload[field] !== undefined) {
       user[field] = payload[field];

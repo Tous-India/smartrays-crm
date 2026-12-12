@@ -483,8 +483,12 @@ const EXPENSES_PDF_COLUMNS = [
   { header: "Customer", key: "customer", width: 1.4 },
 ];
 
-function buildMoneyRows(summary) {
+export function buildMoneyRows(summary) {
   const rows = [{ section: "Total", item: "All", moneyIn: summary.totals.moneyIn, moneyOut: summary.totals.moneyOut, net: summary.totals.net }];
+  if (summary.moneyInBreakdown) {
+    rows.push({ section: "Money In by source", item: "Project receipts", moneyIn: summary.moneyInBreakdown.projectReceipts, moneyOut: null, net: null });
+    rows.push({ section: "Money In by source", item: "Other payments", moneyIn: summary.moneyInBreakdown.otherPayments, moneyOut: null, net: null });
+  }
   summary.byMonth.forEach((row) => rows.push({ section: "Month", item: row.month, moneyIn: row.moneyIn, moneyOut: row.moneyOut, net: row.net }));
   summary.byCategory
     .filter((row) => row.total > 0)

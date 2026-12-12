@@ -4,6 +4,7 @@ import { startTestDatabase, stopTestDatabase, clearAllCollections } from "../../
 import { getTestApp } from "../../../tests/helpers/testApp.js";
 import { createUserDirectly, loginAsAgent } from "../../../tests/helpers/authHelpers.js";
 import User from "./user.model.js";
+import { getTemplatePermissionsForRole } from "../permission/permission.service.js";
 
 let app;
 let adminAgent, managerAgent, sales1Agent, sales2Agent, sales3Agent;
@@ -961,3 +962,48 @@ describe("baseSalary visibility (§7.55)", () => {
   });
 });
 
+
+/**
+ * Owner, 2026-12-12: changing someone's role gives them the NEW role's
+ * permissions (its current template), so a promoted sales associate does not
+ * keep a sales associate's screens. The admin can still customise afterwards.
+ * Nobody's permissions change unless their role actually changes.
+ */
+describe("PATCH /users/:id — a role change resets permissions to the new role's defaults", () => {
+  async function customise(userId) {
+    const custom = structuredClone((await User.findById(userId).lean()).permissions);
+    custom.leads = { ...(custom.leads || {}), delete: true };
+    await User.updateOne({ _id: userId }, { $set: { permissions: custom } });
+    return custom;
+  }
+
+  it("a new role brings that role's template permissions, replacing the customised ones", async () => {
+    await customise(sales1._id);
+
+    const response = await adminAgent.patch(`/api/v1/users/${sales1._id}`).send({ role: "manager" });
+
+    expect(response.status).toBe(200);
+    const after = await User.findById(sales1._id).lean();
+    expect(after.role).toBe("manager");
+    expect(after.permissions).toEqual(await getTemplatePermissionsForRole("manager"));
+  });
+
+  it("the admin can still customise after the role change", async () => {
+    await adminAgent.patch(`/api/v1/users/${sales1._id}`).send({ role: "manager" });
+    const custom = await customise(sales1._id);
+
+    const after = await User.findById(sales1._id).lean();
+    expect(after.permissions).toEqual(custom);
+  });
+
+  it("an edit that keeps the same role (or does not send one) leaves customised permissions alone", async () => {
+    const custom = await customise(sales1._id);
+
+    await adminAgent.patch(`/api/v1/users/${sales1._id}`).send({ role: "sales_associate", name: "Sales Renamed" });
+    await adminAgent.patch(`/api/v1/users/${sales1._id}`).send({ phone: "9876543210" });
+
+    const after = await User.findById(sales1._id).lean();
+    expect(after.name).toBe("Sales Renamed");
+    expect(after.permissions).toEqual(custom);
+  });
+});

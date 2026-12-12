@@ -71,6 +71,7 @@ beforeEach(() => {
     data: {
       data: {
         totals: { moneyIn: 105000, moneyOut: 40500, net: 64500 },
+        moneyInBreakdown: { projectReceipts: 100000, otherPayments: 5000 },
         byMonth: [{ month: "2026-12", moneyIn: 5000, moneyOut: 40000, net: -35000 }],
         byCategory: [{ category: "material", label: "Material", total: 40000, count: 1 }],
         byCustomer: [{ customerId: "c1", name: "Sharma Residence", moneyIn: 100000, moneyOut: 40500, net: 59500 }],
@@ -139,6 +140,19 @@ describe("Money In vs Out", () => {
     // A losing month reads -₹35,000, not ₹-35,000.
     expect(screen.getByText("-₹35,000")).toBeInTheDocument();
     expect(screen.getByText("Sharma Residence")).toBeInTheDocument();
+  });
+
+  // Owner, 2026-12-12: Money In includes the older payments with no project,
+  // shown as "Other payments" in the breakdown.
+  it("breaks Money In down into project receipts and other payments", async () => {
+    useSessionStore.setState({ user: ADMIN });
+    render(<MoneyInOutView />);
+
+    const source = await screen.findByTestId("money-in-source");
+    expect(within(source).getByText("Project receipts")).toBeInTheDocument();
+    expect(within(source).getByText("₹1,00,000")).toBeInTheDocument();
+    expect(within(source).getByText("Other payments")).toBeInTheDocument();
+    expect(within(source).getByText("₹5,000")).toBeInTheDocument();
   });
 });
 

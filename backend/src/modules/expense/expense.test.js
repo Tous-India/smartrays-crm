@@ -340,10 +340,10 @@ describe("Money In vs Out", () => {
     expect((await employeeAgent.get("/api/v1/expenses/summary")).status).toBe(403);
   });
 
-  // Since Part 3 (owner, 2026-12-11) only PROJECT money counts: the walk-in
-  // payment and the approved claim with no project are left out (and left as
-  // they are).
-  it("by month (India months), by category, by customer and project; only approved project money counts", async () => {
+  // Owner, 2026-12-12: Money In = project receipts + the older non-project
+  // payments (shown as "Other payments"); Money Out still counts approved
+  // PROJECT expenses only. Display only: no record is changed.
+  it("by month (India months), by category, by customer and project; Money In includes other payments, Money Out only approved project expenses", async () => {
     await Payment.create({ customerId: customer._id, projectId: project._id, date: new Date("2026-11-10T06:00:00Z"), amount: 100000, recordedBy: admin._id });
     await Payment.create({ manualClientName: "Walk-in", date: new Date("2026-12-02T06:00:00Z"), amount: 5000, recordedBy: admin._id });
     await Payment.create({ customerId: customer._id, date: new Date("2026-12-03T06:00:00Z"), amount: 999, recordedBy: admin._id, isDeleted: true });
@@ -357,21 +357,23 @@ describe("Money In vs Out", () => {
     expect(response.status).toBe(200);
     const data = response.body.data;
 
-    expect(data.totals).toEqual({ moneyIn: 100000, moneyOut: 40000, net: 60000 });
+    expect(data.totals).toEqual({ moneyIn: 105000, moneyOut: 40000, net: 65000 });
+    expect(data.moneyInBreakdown).toEqual({ projectReceipts: 100000, otherPayments: 5000 });
     expect(data.byMonth).toEqual([
-      { month: "2026-12", moneyIn: 0, moneyOut: 40000, net: -40000 },
+      { month: "2026-12", moneyIn: 5000, moneyOut: 40000, net: -35000 },
       { month: "2026-11", moneyIn: 100000, moneyOut: 0, net: 100000 },
     ]);
     expect(data.byCategory.find((row) => row.category === "material")).toMatchObject({ total: 40000, count: 1 });
     expect(data.byCategory.find((row) => row.category === "tools")).toMatchObject({ total: 0, count: 0 });
     expect(data.byCustomer.find((row) => row.name === "Sharma Residence")).toMatchObject({ moneyIn: 100000, moneyOut: 40000, net: 60000 });
-    expect(data.byCustomer.find((row) => row.name === "Walk-in (no account)")).toBeUndefined();
+    expect(data.byCustomer.find((row) => row.name === "Walk-in (no account)")).toMatchObject({ moneyIn: 5000, moneyOut: 0 });
     expect(data.byProject).toEqual([
       expect.objectContaining({ name: "Sharma 5 kW rooftop", customerName: "Sharma Residence", moneyOut: 40000 }),
     ]);
 
     const december = (await adminAgent.get("/api/v1/expenses/summary?from=2026-12-01&to=2026-12-31")).body.data;
-    expect(december.totals).toEqual({ moneyIn: 0, moneyOut: 40000, net: -40000 });
+    expect(december.totals).toEqual({ moneyIn: 5000, moneyOut: 40000, net: -35000 });
+    expect(december.moneyInBreakdown).toEqual({ projectReceipts: 0, otherPayments: 5000 });
   });
 });
 
