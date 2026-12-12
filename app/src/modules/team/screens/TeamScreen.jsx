@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
+import useSessionStore from "../../../store/sessionStore";
+import { ROLES } from "../../../constants/roles.constants";
 import SegmentedControl from "../../../components/SegmentedControl";
 import ListState from "../../../components/ListState";
 import TeamTodaySection from "../components/TeamTodaySection";
@@ -74,6 +76,7 @@ export function availableSegments(permissions) {
 
 function TeamScreen({ navigation, route }) {
   const isOnline = useIsOnline();
+  const isAdmin = useSessionStore((state) => state.user?.role) === ROLES.ADMIN;
   const { permissions, error: permissionsError } = useMyPermissions();
   const segments = useMemo(() => availableSegments(permissions), [permissions]);
   // Opened from Home's "today at a glance": { segment: "live", filter }.
@@ -117,7 +120,7 @@ function TeamScreen({ navigation, route }) {
   return (
     <Screen onRefresh={refetchAll} refreshing={refreshing} testID="team-screen">
       {/* Opened from the Work tab (withBack) it sits above Work and has a back arrow; as a tab it has none. */}
-      <ScreenHeader title={t("Team")} subtitle={t("Your direct reports")} onBack={route?.params?.withBack ? () => navigation.goBack() : undefined} />
+      <ScreenHeader title={t("Team")} subtitle={isAdmin ? t("All staff") : t("Your direct reports")} onBack={route?.params?.withBack ? () => navigation.goBack() : undefined} />
       {/* 2026-12-11 (app parity B5): attendance, people, leave, payroll — by permission. */}
       {permissions ? <HrLinks permissions={permissions} onOpen={(screen) => navigation.navigate(screen)} /> : null}
 
@@ -129,7 +132,7 @@ function TeamScreen({ navigation, route }) {
         <>
           <SegmentedControl options={segments} value={current} onChange={setSegment} testID="team-segment" />
 
-          {current === SEGMENTS.TODAY ? <TeamTodaySection team={team} onOpenPerson={openPerson} /> : null}
+          {current === SEGMENTS.TODAY ? <TeamTodaySection team={team} onOpenPerson={openPerson} emptyText={isAdmin ? t("No staff yet.") : undefined} /> : null}
           {current === SEGMENTS.LIVE ? (
             <TeamLiveSection
               key={opened?.openedAt ?? "live"}

@@ -4,6 +4,7 @@ import ManagerNavigator from "./ManagerNavigator";
 import ServicesScreen from "../modules/services/screens/ServicesScreen";
 import FieldMeScreen from "../modules/field/screens/FieldMeScreen";
 import MyWorkScreen from "../modules/field/screens/MyWorkScreen";
+import FieldJobScreen from "../modules/field/screens/FieldJobScreen";
 import { listServices } from "../modules/services/api/serviceApi";
 import { listComplaints } from "../modules/complaints/api/complaintApi";
 import { listNotifications } from "../modules/notifications/api/notificationApi";
@@ -150,14 +151,16 @@ describe("field Work: the More work rows follow the web's menu (moved from Me, 2
   });
 });
 
-test("My Work: a complaint or a service opens its full screen with Details", async () => {
+test("Job screen: a complaint or a service opens its full screen with Details", async () => {
   listComplaints.mockReturnValue(ok([{ _id: "c1", number: "C-7", status: "assigned", assignedTo: { _id: "u1" }, customerName: "Verma Villa", contactPhone: "98100 00001" }]));
   listServices.mockReturnValue(ok([{ _id: "s1", title: "Clean panels", assignedToId: "u1", status: "todo" }]));
-  const screen = await render(<MyWorkScreen navigation={navigation} />);
+  const screen = await render(<FieldJobScreen navigation={navigation} route={{ params: { jobKey: "complaint-c1" } }} />);
 
   await waitFor(() => expect(screen.getByTestId("job-details-complaint-c1")).toBeTruthy());
   await fireEvent.press(screen.getByTestId("job-details-complaint-c1"));
   expect(navigation.navigate).toHaveBeenLastCalledWith("ComplaintDetail", { ticketId: "c1" });
-  await fireEvent.press(screen.getByTestId("job-details-service-s1"));
+  const service = await render(<FieldJobScreen navigation={navigation} route={{ params: { jobKey: "service-s1" } }} />);
+  await waitFor(() => expect(service.getByTestId("job-details-service-s1")).toBeTruthy());
+  await fireEvent.press(service.getByTestId("job-details-service-s1"));
   expect(navigation.navigate).toHaveBeenLastCalledWith("ServiceDetail", { serviceId: "s1" });
 });

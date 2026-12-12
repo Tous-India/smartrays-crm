@@ -20,6 +20,7 @@ import { getLeaveBalance } from "../../leave/api/leaveApi";
 import { canAddComplaint } from "../../complaints/complaints.utils";
 import { fieldWorkExtras } from "../../../navigation/tabs.config";
 import { JOB_KINDS, loadMyJobs } from "../field.utils";
+import { jobChip } from "../components/JobCard";
 import { ROLES } from "../../../constants/roles.constants";
 import { CAPTURE_MODES, SCREENS } from "../../../constants/screens.constants";
 import { t } from "../../../i18n";
@@ -40,13 +41,6 @@ import { t } from "../../../i18n";
  * first, once), check-out, and tracking lifecycle; the same server reads.
  */
 const JOB_ICONS = { [JOB_KINDS.COMPLAINT]: "construct-outline", [JOB_KINDS.VISIT]: "home-outline", [JOB_KINDS.SERVICE]: "list-outline" };
-
-/** A job's chip on Home, from the step it has reached (field.utils' stepIndex). */
-function jobChip(job) {
-  if (job.stepIndex >= 2) return { label: t("Working"), tone: "warning" };
-  if (job.stepIndex === 1) return { label: t("On the way"), tone: "progress" };
-  return { label: t("To do"), tone: "info" };
-}
 
 /**
  * The quick actions for this person, at most eight: the role's own work
@@ -139,7 +133,7 @@ function FieldHomeScreen({ navigation }) {
     title: job.title,
     subtitle: job.detail,
     chip: jobChip(job),
-    onPress: openWork,
+    onPress: () => go(SCREENS.FIELD_JOB, { jobKey: job.key }),
     testID: `home-job-${job.key}`,
   }));
 

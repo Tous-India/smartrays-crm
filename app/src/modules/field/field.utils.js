@@ -110,10 +110,23 @@ export async function loadMyJobs(userId) {
 }
 
 /** `{ jobs, doneVisits }` — My Work's two lists from one round of requests. */
+/**
+ * A list this person may not read (an accountant has no complaints or
+ * services, 2026-12-12 review) is no work, not "Could not load": a 403 is an
+ * empty list. Every other failure still shows as one.
+ */
+const NO_ROWS = { data: { data: [] } };
+function forbiddenIsEmpty(request) {
+  return request.catch((error) => {
+    if (error?.response?.status === 403) return NO_ROWS;
+    throw error;
+  });
+}
+
 export async function loadMyWork(userId) {
   const [complaintsResponse, servicesResponse, visitsResponse] = await Promise.all([
-    listComplaints(),
-    listServices(SERVICE_STATUS.TODO),
+    forbiddenIsEmpty(listComplaints()),
+    forbiddenIsEmpty(listServices(SERVICE_STATUS.TODO)),
     apiClient.get(API_PATHS.VISITS).catch(() => ({ data: { data: [] } })),
   ]);
   const mine = (id) => String(id) === String(userId);

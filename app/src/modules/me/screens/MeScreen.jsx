@@ -102,7 +102,7 @@ function MeScreen({ navigation }) {
         {canClaim ? (
           <ListRow
             icon="receipt-outline"
-            title={t("My expenses")}
+            title={t("My claims")}
             subtitle={t("Claim money you paid for work, with the receipt")}
             onPress={() => navigation.navigate(SCREENS.MY_EXPENSES)}
             testID="me-expenses"

@@ -7,6 +7,7 @@ import { SkeletonBlock } from "../../../components/Skeleton";
 import { formatClockTime, formatElapsed } from "../attendance.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
 import { isHindi, t } from "../../../i18n";
+import { formatShortDate } from "../../../utils/date.utils";
 import { DAY_KINDS } from "./MonthCalendar";
 
 /**
@@ -159,13 +160,21 @@ function TodayShiftCard({ openRecord, todayRecord, isLoading, error, isOnline, o
   }
 
   if (openRecord) {
+    // Review 12 Dec: a shift left open past the server's tracking limit is a
+    // forgotten check-out — say when it began, not "94 h 26 m". Display only:
+    // the record and every attendance rule are untouched.
+    const forgotten = trackingState?.reason === "shift_too_long";
+    const timeLine = forgotten
+      ? t("In {date}, {time} · no check-out", { date: formatShortDate(openRecord.checkIn.time), time: formatClockTime(openRecord.checkIn.time) })
+      : t("In {time} · {elapsed}", { time: formatClockTime(openRecord.checkIn.time), elapsed: shiftLength(openRecord.checkIn.time, now) });
+
     return (
       <>
         <ShiftAlert trackingState={trackingState} isOnline={isOnline} onFixTracking={onFixTracking} onCheckOut={onCheckOut} />
         <View style={styles.card} testID="shift-card-checked-in">
-          <Header chip={t("On shift")} tone="success" />
+          <Header chip={forgotten ? t("No check-out") : t("On shift")} tone={forgotten ? "warning" : "success"} />
           <Text style={styles.time} testID="shift-checked-in-line">
-            {t("In {time} · {elapsed}", { time: formatClockTime(openRecord.checkIn.time), elapsed: shiftLength(openRecord.checkIn.time, now) })}
+            {timeLine}
           </Text>
           <TrackingLine trackingState={trackingState} isOnline={isOnline} now={now} />
           <Button title={t("Check out")} icon="log-out-outline" onPress={onCheckOut} disabled={!isOnline} testID="shift-check-out" style={styles.button} />

@@ -45,7 +45,7 @@ export default {
   "My expenses": "मेरे खर्चे",
   Waiting: "इंतज़ार में",
   "To be paid back": "वापस मिलना है",
-  "My claims": "मेरे खर्चे",
+  "My claims": "मेरे क्लेम",
   "No claims yet.": "अभी कोई खर्चा नहीं।",
   "Withdrawing…": "वापस ले रहे हैं…",
   "Withdraw claim": "खर्चा वापस लें",

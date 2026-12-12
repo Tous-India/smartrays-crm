@@ -136,7 +136,7 @@ function ClaimExpenseScreen({ navigation }) {
         </StickyFooter>
       }
     >
-      <ScreenHeader title={t("Claim an expense")} subtitle={t("Money you paid for work")} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("New claim")} subtitle={t("Money you paid for work")} onBack={() => navigation.goBack()} />
 
       <ErrorBanner message={serverError} testID="claim-expense-error" />
 

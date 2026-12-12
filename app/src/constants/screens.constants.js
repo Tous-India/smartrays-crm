@@ -46,6 +46,8 @@ export const SCREENS = {
   FIELD_CAPTURE: "FieldCapture",
   MY_WORK: "MyWork",
   JOB_PHOTO: "JobPhoto",
+  // One job from the Work list, with Mark done (review 12 Dec).
+  FIELD_JOB: "FieldJob",
   FIELD_LEAVE: "FieldLeave",
   QUICK_CLAIM: "QuickClaim",
   FIELD_ME: "FieldMe",

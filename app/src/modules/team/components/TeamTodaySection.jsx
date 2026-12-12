@@ -46,14 +46,14 @@ function detailLine(row) {
   return parts.join(" · ");
 }
 
-function TeamTodaySection({ team, onOpenPerson }) {
+function TeamTodaySection({ team, onOpenPerson, emptyText }) {
   return (
     <>
       <ListState
         isLoading={team.isLoading}
         error={team.error}
         isEmpty={Boolean(team.data) && team.data.reports.length === 0}
-        emptyText={t("No one reports to you yet.")}
+        emptyText={emptyText || t("No one reports to you yet.")}
         onRetry={team.refetch}
         skeleton="team"
         testID="team-today"

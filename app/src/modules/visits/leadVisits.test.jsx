@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import SiteVisitsScreen from "./screens/SiteVisitsScreen";
 import SiteVisitDetailScreen from "./screens/SiteVisitDetailScreen";
 import MyWorkScreen from "../field/screens/MyWorkScreen";
+import FieldJobScreen from "../field/screens/FieldJobScreen";
 import { recentDoneVisits } from "../field/field.utils";
 import { getVisit, listVisitsForDay } from "./api/visitApi";
 import { listComplaints } from "../complaints/api/complaintApi";
@@ -108,12 +109,16 @@ test("My Work: an arrived lead visit is tagged and has the survey; a visit done 
   const doneLongAgo = { ...LEAD_VISIT, _id: "v0", completion: { at: new Date(now - 10 * 86400000).toISOString() } };
   apiClient.get.mockReturnValue(ok([arrived, doneToday, doneLongAgo]));
 
-  const screen = await render(<MyWorkScreen navigation={navigation} />);
-  await waitFor(() => expect(screen.getByTestId("job-visit-v5")).toBeTruthy());
-  expect(screen.getByTestId("job-lead-visit-v5")).toBeTruthy();
+  // The job's own screen (review 12 Dec): the lead tag and the survey.
+  const job = await render(<FieldJobScreen navigation={navigation} route={{ params: { jobKey: "visit-v5" } }} />);
+  await waitFor(() => expect(job.getByTestId("job-visit-v5")).toBeTruthy());
+  expect(job.getByTestId("job-lead-visit-v5")).toBeTruthy();
 
-  await fireEvent.press(screen.getByTestId("job-survey-visit-v5"));
+  await fireEvent.press(job.getByTestId("job-survey-visit-v5"));
   expect(navigation.navigate).toHaveBeenLastCalledWith("SiteSurvey", expect.objectContaining({ visitId: "v5", leadId: "l7" }));
+
+  const screen = await render(<MyWorkScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByTestId("job-row-visit-v5")).toBeTruthy());
 
   expect(screen.getByTestId("done-visit-v9")).toBeTruthy();
   expect(screen.queryByTestId("done-visit-v0")).toBeNull();

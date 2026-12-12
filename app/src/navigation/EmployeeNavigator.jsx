@@ -5,6 +5,7 @@ import { SCREENS } from "../constants/screens.constants";
 import FieldHomeScreen from "../modules/field/screens/FieldHomeScreen";
 import FieldCaptureScreen from "../modules/field/screens/FieldCaptureScreen";
 import MyWorkScreen from "../modules/field/screens/MyWorkScreen";
+import FieldJobScreen from "../modules/field/screens/FieldJobScreen";
 import JobPhotoScreen from "../modules/field/screens/JobPhotoScreen";
 import FieldLeaveScreen from "../modules/field/screens/FieldLeaveScreen";
 import QuickClaimScreen from "../modules/field/screens/QuickClaimScreen";
@@ -105,7 +106,7 @@ export function FieldTabs() {
  *
  *   Check In / Out  → FieldCaptureScreen (registered as SCREENS.CAPTURE, so the
  *                     tracking disclosure's "go on to check in" lands here too)
- *   My Work         → MyWorkScreen → JobPhotoScreen (Done)
+ *   My Work         → MyWorkScreen → FieldJobScreen → JobPhotoScreen (Mark done)
  *   Leave           → FieldLeaveScreen
  *   Me              → FieldMeScreen → expense claim, hours, payslips, messages,
  *                     language, setup check
@@ -131,6 +132,7 @@ function EmployeeNavigator() {
       <Stack.Screen name={SCREENS.SETUP_WIZARD} component={SetupWizardScreen} initialParams={{ home: SCREENS.FIELD_HOME }} />
       <Stack.Screen name={SCREENS.CAPTURE} component={FieldCaptureScreen} />
       <Stack.Screen name={SCREENS.MY_WORK} component={MyWorkScreen} />
+      <Stack.Screen name={SCREENS.FIELD_JOB} component={FieldJobScreen} />
       <Stack.Screen name={SCREENS.JOB_PHOTO} component={JobPhotoScreen} />
       <Stack.Screen name={SCREENS.FIELD_LEAVE} component={FieldLeaveScreen} />
       <Stack.Screen name={SCREENS.QUICK_CLAIM} component={QuickClaimScreen} />

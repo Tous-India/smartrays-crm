@@ -72,7 +72,7 @@ function FieldMeScreen({ navigation, route }) {
         <ListRow icon="time-outline" title={t("My hours")} subtitle={t("Your days, times and hours by month")} onPress={go(SCREENS.ATTENDANCE_HISTORY)} testID="me-tile-hours" />
         {hasPayslips ? <ListRow icon="document-text-outline" title={t("Payslips")} subtitle={t("Approved payroll runs, as PDFs")} onPress={go(SCREENS.PAYSLIPS)} testID="me-tile-payslips" /> : null}
         {canClaim ? <ListRow icon="receipt-outline" title={t("Claim an expense")} subtitle={t("Money you paid for work, with the receipt")} onPress={go(SCREENS.QUICK_CLAIM)} testID="me-tile-claim" /> : null}
-        {canClaim ? <ListRow icon="list-outline" title={t("My expenses")} subtitle={t("Your claims and their answers")} onPress={go(SCREENS.MY_EXPENSES)} testID="me-tile-expenses" /> : null}
+        {canClaim ? <ListRow icon="list-outline" title={t("My claims")} subtitle={t("Your claims and their answers")} onPress={go(SCREENS.MY_EXPENSES)} testID="me-tile-expenses" /> : null}
         <ListRow icon="people-outline" title={t("My team")} subtitle={t("Who leads your team and who is on it")} onPress={go(SCREENS.MY_TEAM)} testID="me-tile-team" />
       </ListGroup>
 
@@ -80,7 +80,7 @@ function FieldMeScreen({ navigation, route }) {
         <ListGroup title={t("Money")} testID="me-group-money">
           {seesProjects ? <ListRow icon="construct-outline" title={t("Projects")} onPress={go(SCREENS.PROJECTS)} testID="me-tile-projects" /> : null}
           {seesPayments ? <ListRow icon="wallet-outline" title={t("Payments")} onPress={go(SCREENS.PAYMENTS)} testID="me-tile-payments" /> : null}
-          {seesOfficeExpenses ? <ListRow icon="receipt-outline" title={t("Office expenses")} onPress={go(SCREENS.EXPENSES_OFFICE)} testID="me-tile-office-expenses" /> : null}
+          {seesOfficeExpenses ? <ListRow icon="receipt-outline" title={t("Claims")} onPress={go(SCREENS.EXPENSES_OFFICE)} testID="me-tile-office-expenses" /> : null}
           {seesMoney ? <ListRow icon="swap-vertical-outline" title={t("Money In vs Out")} onPress={go(SCREENS.MONEY)} testID="me-tile-money" /> : null}
         </ListGroup>
       ) : null}

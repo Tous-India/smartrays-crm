@@ -12,6 +12,14 @@ export function listDirectReports(managerId) {
   return apiClient.get(API_PATHS.USERS, { params: { managerId, isActive: true } });
 }
 
+/**
+ * `GET /users?isActive=true` — for an admin, everyone (review 12 Dec: an
+ * admin's Team is all staff; the server already scopes this list).
+ */
+export function listAllStaff() {
+  return apiClient.get(API_PATHS.USERS, { params: { isActive: true } });
+}
+
 /** `GET /attendance/team?month=` — the team's records; photos only when the caller may see them. */
 export function getTeamAttendance(month) {
   return apiClient.get(API_PATHS.TEAM_ATTENDANCE, { params: { month } });

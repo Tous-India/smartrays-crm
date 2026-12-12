@@ -108,7 +108,7 @@ function QuickClaimScreen({ navigation }) {
       }
     >
       <ScreenHeader
-        title={t("Expense")}
+        title={t("Claim")}
         onBack={() => navigation.goBack()}
         right={
           <Pressable onPress={() => setReceipt(null)} accessibilityRole="button" accessibilityLabel={t("Take again")} testID="quick-claim-retake">

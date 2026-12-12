@@ -37,7 +37,7 @@ export const SHORTCUTS = [
   { key: "payments", label: markT("Payments"), icon: "wallet-outline", section: "money", screen: SCREENS.PAYMENTS, allowed: (p) => can(p, "payments", "view") },
   {
     key: "expenses",
-    label: markT("Expenses"),
+    label: markT("Claims"),
     icon: "receipt-outline",
     section: "money",
     screen: SCREENS.EXPENSES_OFFICE,

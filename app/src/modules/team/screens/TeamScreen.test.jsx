@@ -6,7 +6,7 @@ import useSessionStore from "../../../store/sessionStore";
 import apiClient from "../../../api/apiClient";
 import { clearPermissionsCache } from "../../../hooks/useMyPermissions";
 import { clearUserDirectoryCache } from "../../../hooks/useUserDirectory";
-import { createService, getLiveLocations, getTeamAttendance, listAssignees, listDirectReports, listTeamLeaves, updateService } from "../api/teamApi";
+import { createService, getLiveLocations, getTeamAttendance, listAllLeaves, listAllStaff, listAssignees, listDirectReports, listTeamLeaves, updateService } from "../api/teamApi";
 import { listServices } from "../../services/api/serviceApi";
 import { getLocationConfig } from "../../tracking/locationApi";
 import { getUserDirectory } from "../../../api/userApi";
@@ -17,6 +17,8 @@ jest.mock("../api/teamApi", () => ({
   getTeamAttendance: jest.fn(),
   getLiveLocations: jest.fn(),
   listTeamLeaves: jest.fn(),
+  listAllStaff: jest.fn(),
+  listAllLeaves: jest.fn(),
   listAssignees: jest.fn(),
   createService: jest.fn(),
   updateService: jest.fn(),
@@ -82,6 +84,34 @@ beforeEach(() => {
 });
 
 describe("TeamScreen", () => {
+  test("Admin (review 12 Dec): Team lists ALL active staff, not 'No one reports to you'", async () => {
+    const ADMIN = { _id: "adm-1", name: "Arjun", role: "admin" };
+    useSessionStore.getState().setSignedIn(ADMIN);
+    listAllStaff.mockReturnValue(
+      ok([
+        ADMIN,
+        { _id: "emp-1", name: "Testing User 2", role: "employee", managerId: "mgr-1" },
+        { _id: "emp-2", name: "Other Team", role: "employee", managerId: "mgr-2" },
+        { _id: "mgr-1", name: "Testing Manager", role: "manager" },
+        { _id: "adm-2", name: "Second Admin", role: "admin" },
+        { _id: "cust-1", name: "A Customer", role: "customer" },
+      ])
+    );
+    listAllLeaves.mockReturnValue(ok([]));
+    const screen = await render(<TeamScreen navigation={navigation} />);
+
+    await waitFor(() => expect(screen.getByTestId("team-row-emp-2")).toBeTruthy());
+    expect(screen.getByTestId("team-row-emp-1")).toBeTruthy();
+    expect(screen.getByTestId("team-row-mgr-1")).toBeTruthy();
+    expect(screen.queryByTestId("team-row-adm-1")).toBeNull();
+    expect(screen.queryByTestId("team-row-adm-2")).toBeNull();
+    expect(screen.queryByTestId("team-row-cust-1")).toBeNull();
+    expect(screen.queryByText(/No one reports to you/)).toBeNull();
+    expect(listDirectReports).not.toHaveBeenCalled();
+    expect(listAllLeaves).toHaveBeenCalled();
+    expect(screen.getByText("All staff")).toBeTruthy();
+  });
+
   test("Today: the roster from the team endpoints — silent when on shift with no position", async () => {
     getTeamAttendance.mockReturnValue(ok([{ _id: "r1", employeeId: "emp-1", date: new Date().toISOString(), checkIn: { time: new Date().toISOString() }, checkOut: {} }]));
     getLiveLocations.mockReturnValue(ok({ entries: [], unlocatable: [{ employeeId: "emp-1", name: "Testing User 2", silentForMinutes: 40 }], openShiftCount: 1 }));

@@ -2,6 +2,7 @@ import { Vibration } from "react-native";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react-native";
 import FieldHomeScreen from "./screens/FieldHomeScreen";
 import MyWorkScreen from "./screens/MyWorkScreen";
+import FieldJobScreen from "./screens/FieldJobScreen";
 import FieldLeaveScreen from "./screens/FieldLeaveScreen";
 import QuickClaimScreen from "./screens/QuickClaimScreen";
 import NumberPad, { indianGrouping } from "./components/NumberPad";
@@ -77,13 +78,30 @@ test("Home: the shift card's Check in turns into Check out once checked in; stat
   expect([].concat(again.getByTestId("shift-checked-in-line").props.children).join("")).toMatch(/· 3 h 00 m$/);
 });
 
-test("My Work: a complaint moves forward with picture buttons; Done opens the camera", async () => {
+const jobRoute = (jobKey) => ({ params: { jobKey } });
+
+test("Work list (review 12 Dec): each job is a row with a status chip — no Done button; the row opens the job", async () => {
+  listComplaints.mockReturnValue(ok([{ _id: "c1", number: "C-7", status: "on_the_way", customerName: "Verma Villa", contactPhone: "98100 00001" }]));
+  listServices.mockReturnValue(ok([{ _id: "s1", title: "Clean panels", assignedToId: "u1", status: "todo" }]));
+  const screen = await render(<MyWorkScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByTestId("job-row-complaint-c1")).toBeTruthy());
+  expect(screen.getByTestId("job-chip-complaint-c1")).toBeTruthy();
+  expect(screen.getByTestId("job-chip-service-s1")).toBeTruthy();
+  expect(screen.queryByTestId("job-step-done-complaint-c1")).toBeNull();
+  expect(screen.queryByTestId("job-step-done-service-s1")).toBeNull();
+  expect(screen.queryByText("Done")).toBeNull();
+
+  await fireEvent.press(screen.getByTestId("job-row-service-s1"));
+  expect(navigation.navigate).toHaveBeenCalledWith("FieldJob", { jobKey: "service-s1" });
+});
+
+test("Job screen: a complaint moves forward with picture buttons; Mark done asks first, then opens the camera", async () => {
   listComplaints.mockReturnValue(
     ok([{ _id: "c1", number: "C-7", status: "assigned", customerName: "Verma Villa", contactPhone: "98100 00001", address: "Sector 9" }])
   );
   changeComplaintStatus.mockReturnValue(ok({}));
-  const screen = await render(<MyWorkScreen navigation={navigation} />);
-  await waitFor(() => expect(screen.getByText("Verma Villa")).toBeTruthy());
+  const screen = await render(<FieldJobScreen navigation={navigation} route={jobRoute("complaint-c1")} />);
+  await waitFor(() => expect(screen.getByTestId("job-call-complaint-c1")).toBeTruthy());
   expect(screen.getByTestId("job-call-complaint-c1")).toBeTruthy();
   expect(screen.getByTestId("job-map-complaint-c1")).toBeTruthy();
 
@@ -92,17 +110,25 @@ test("My Work: a complaint moves forward with picture buttons; Done opens the ca
   expect(useFeedbackStore.getState().current).toMatchObject({ kind: "done", message: "On the way" });
 
   await fireEvent.press(screen.getByTestId("job-step-done-complaint-c1"));
+  expect(navigation.navigate).not.toHaveBeenCalledWith("JobPhoto", expect.anything());
+  await fireEvent.press(screen.getByTestId("job-done-confirm-cancel"));
+  expect(navigation.navigate).not.toHaveBeenCalledWith("JobPhoto", expect.anything());
+
+  await fireEvent.press(screen.getByTestId("job-step-done-complaint-c1"));
+  await fireEvent.press(screen.getByTestId("job-done-confirm-yes"));
   expect(navigation.navigate).toHaveBeenCalledWith("JobPhoto", { job: expect.objectContaining({ kind: "complaint", id: "c1" }) });
 });
 
-test("My Work: a plain service has only Done, which completes it", async () => {
+test("Job screen: a plain service has only Mark done, which completes it after the confirm", async () => {
   listServices.mockReturnValue(ok([{ _id: "s1", title: "Clean panels", assignedToId: "u1", status: "todo" }]));
   setServiceStatus.mockReturnValue(ok({}));
-  const screen = await render(<MyWorkScreen navigation={navigation} />);
-  await waitFor(() => expect(screen.getByText("Clean panels")).toBeTruthy());
+  const screen = await render(<FieldJobScreen navigation={navigation} route={jobRoute("service-s1")} />);
+  await waitFor(() => expect(screen.getByTestId("job-step-done-service-s1")).toBeTruthy());
   expect(screen.queryByTestId("job-step-on_the_way-service-s1")).toBeNull();
 
   await fireEvent.press(screen.getByTestId("job-step-done-service-s1"));
+  expect(setServiceStatus).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByTestId("job-done-confirm-yes"));
   await waitFor(() => expect(setServiceStatus).toHaveBeenCalledWith("s1", "completed"));
 });
 
@@ -198,6 +224,21 @@ test("My Work: customer jobs come before office tasks, even when the task is old
   expect(jobs.map((job) => job.key)).toEqual(["complaint-c1", "service-s1"]);
 });
 
+test("Accountant (review 12 Dec): no complaints or services allowed is no work, not 'Could not load'", async () => {
+  useSessionStore.setState({ user: { _id: "u9", name: "Himanshu", role: "accountant" } });
+  const forbidden = () => Promise.reject(Object.assign(new Error("Forbidden"), { response: { status: 403 } }));
+  listComplaints.mockImplementation(forbidden);
+  listServices.mockImplementation(forbidden);
+  const screen = await render(<FieldHomeScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByTestId("stat-open-work")).toHaveTextContent(/0/));
+  expect(screen.queryByText("Could not load")).toBeNull();
+});
+
+test("Work lists: a real server failure (not a 403) still shows as one", async () => {
+  listComplaints.mockReturnValue(Promise.reject(Object.assign(new Error("Server"), { response: { status: 500 } })));
+  await expect(loadMyJobs("u1")).rejects.toThrow("Server");
+});
+
 test("Leave: a lost connection shows Try again, which repeats with the SAME ID (no second request)", async () => {
   listMyLeaves.mockReturnValue(ok([]));
   requestLeave.mockRejectedValueOnce(Object.assign(new Error("Network Error"), { request: {} })).mockReturnValueOnce(ok({}));
@@ -231,14 +272,13 @@ test("Leave: the calendar week starts on Monday", async () => {
   expect(screen.getByText("Mon")).toBeTruthy();
 });
 
-test("My Work: a site visit card calls the customer in one tap", async () => {
+test("Job screen: a site visit calls the customer in one tap", async () => {
   listServices.mockReturnValue(ok([{ _id: "s2", title: "Site check", assignedToId: "u1", status: "todo", dueDate: "2026-12-08" }]));
   apiClient.get.mockReturnValue(
     ok([{ _id: "v1", serviceId: "s2", customer: { companyName: "Sharma Residence", phone: "98100 00002" }, site: { lat: 28.5, lng: 77.1 }, siteAddress: "DLF Phase 3" }])
   );
-  const screen = await render(<MyWorkScreen navigation={navigation} />);
-  await waitFor(() => expect(screen.getByText("Sharma Residence")).toBeTruthy());
-  expect(screen.getByTestId("job-call-visit-v1")).toBeTruthy();
+  const screen = await render(<FieldJobScreen navigation={navigation} route={jobRoute("visit-v1")} />);
+  await waitFor(() => expect(screen.getByTestId("job-call-visit-v1")).toBeTruthy());
 });
 
 // Owner's leave rules (2026-12-11): field staff choose the type again, by pictures.

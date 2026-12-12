@@ -49,4 +49,19 @@ export default {
   "Requests waiting for an answer": "जवाब के इंतज़ार में अर्ज़ियाँ",
   "Leads and attendance in numbers": "लीड और हाज़िरी, अंकों में",
   "Your team today, and each person's day": "आज आपकी टीम, और हर व्यक्ति का दिन",
+  // One name everywhere (owner, 12 Dec): Claims.
+  Claim: "क्लेम",
+  "New claim": "नया क्लेम",
+  // An admin's Team is everyone (review 12 Dec).
+  "All staff": "सारा स्टाफ़",
+  "No staff yet.": "अभी कोई स्टाफ़ नहीं।",
+  // A forgotten check-out, shown by date (review 12 Dec).
+  "In {date}, {time} · no check-out": "{date}, {time} से · चेक आउट नहीं हुआ",
+  "No check-out": "चेक आउट नहीं हुआ",
+  // The job screen with Mark done (review 12 Dec).
+  "Mark done": "पूरा करें",
+  "Mark this job done?": "यह काम पूरा हुआ?",
+  "Next: a photo of the finished work": "अगला: पूरे काम की फ़ोटो",
+  "This job is no longer on your list": "यह काम अब आपकी सूची में नहीं है",
+  Job: "काम",
 };

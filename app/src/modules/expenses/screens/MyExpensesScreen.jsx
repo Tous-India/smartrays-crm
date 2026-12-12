@@ -49,7 +49,7 @@ function MyExpensesScreen({ navigation }) {
 
   return (
     <Screen onRefresh={expenses.refetch} refreshing={expenses.isRefreshing} testID="my-expenses-screen">
-      <ScreenHeader title={t("My expenses")} subtitle={t("Money you paid for work")} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("My claims")} subtitle={t("Money you paid for work")} onBack={() => navigation.goBack()} />
 
       {expenses.data ? (
         <Card testID="my-expenses-totals">
@@ -61,7 +61,7 @@ function MyExpensesScreen({ navigation }) {
       ) : null}
 
       <Button
-        title={t("Claim an expense")}
+        title={t("New claim")}
         icon="add-circle-outline"
         size="lg"
         onPress={() => navigation.navigate(SCREENS.CLAIM_EXPENSE)}

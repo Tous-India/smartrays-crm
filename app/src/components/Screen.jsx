@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useIsOnline from "../hooks/useIsOnline";
@@ -19,6 +20,7 @@ import { t } from "../i18n";
  */
 function Screen({ children, centered = false, scroll = true, onRefresh, refreshing = false, scrollRef, footer, testID }) {
   const edges = useScreenEdges();
+  const [pulled, onPull] = usePullSpinner(onRefresh);
   const content = (
     <View style={[styles.content, centered && styles.centered]} testID={testID}>
       {children}
@@ -37,7 +39,7 @@ function Screen({ children, centered = false, scroll = true, onRefresh, refreshi
             contentContainerStyle={[styles.scrollContent, centered && styles.centered]}
             keyboardShouldPersistTaps="handled"
             refreshControl={
-              onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.brandNavy]} /> : undefined
+              onRefresh ? <RefreshControl refreshing={pulled || refreshing} onRefresh={onPull} colors={[colors.brandNavy]} testID="screen-refresh" /> : undefined
             }
           >
             {content}
@@ -49,6 +51,40 @@ function Screen({ children, centered = false, scroll = true, onRefresh, refreshi
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+// Shortest time the spinner shows, so a quick reload still reads as one.
+const MIN_SPIN_MS = 600;
+
+/**
+ * The pull-to-refresh spinner (review 12 Dec: one stayed stuck over the
+ * greeting). Screens hand over `onRefresh` and mostly no `refreshing`; on
+ * Android the spinner then never hears "done". Here a pull turns it on and
+ * it goes off once the reload has finished (or at once if the reload gives
+ * nothing to wait on), never later than MIN_SPIN_MS after that.
+ */
+export function usePullSpinner(onRefresh) {
+  const [pulled, setPulled] = useState(false);
+  const alive = useRef(true);
+
+  useEffect(() => () => {
+    alive.current = false;
+  }, []);
+
+  async function onPull() {
+    setPulled(true);
+    const started = Date.now();
+    try {
+      await onRefresh?.();
+    } catch (error) {
+      // The screen shows its own error; the spinner still has to go.
+    }
+    const rest = MIN_SPIN_MS - (Date.now() - started);
+    if (rest > 0) await new Promise((resolve) => setTimeout(resolve, rest));
+    if (alive.current) setPulled(false);
+  }
+
+  return [pulled, onPull];
 }
 
 function OfflineBanner() {

@@ -45,6 +45,17 @@ test("checked in: elapsed time since the check-in, and the check-out action", as
   expect(onCheckOut).toHaveBeenCalled();
 });
 
+test("review 12 Dec: a shift left open past the server's limit shows when it began and 'No check-out', not '94 h 26 m'", async () => {
+  const forgotten = { checkIn: { time: new Date(Date.now() - (94 * 60 + 26) * 60000).toISOString() }, checkOut: {} };
+  const screen = await renderCard({ openRecord: forgotten, trackingState: { status: "paused", reason: "shift_too_long", hoursLimit: 12 } });
+
+  const line = [].concat(screen.getByTestId("shift-checked-in-line").props.children).join("");
+  expect(line).toMatch(/^In \d{2} \w{3}, \d{1,2}:\d{2} (AM|PM) · no check-out$/);
+  expect(line).not.toMatch(/94 h/);
+  expect(screen.getByText("No check-out")).toBeTruthy();
+  expect(screen.getByTestId("shift-check-out")).toBeTruthy();
+});
+
 test("checked out: the server's hours and status, and a second check-in — never a check-out", async () => {
   const onCheckIn = jest.fn();
   const screen = await renderCard({ todayRecord: CLOSED, onCheckIn });

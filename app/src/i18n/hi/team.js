@@ -53,7 +53,7 @@ export default {
   "{time} · {ago} ago": "{time} · {ago} पहले",
   "None reported today": "आज कोई लोकेशन नहीं आई",
   Live: "अभी",
-  Claims: "खर्चे",
+  Claims: "क्लेम",
   "Your direct reports": "आपकी टीम के लोग",
   "You have no team permissions. Ask an admin.": "आपको टीम देखने की इजाज़त नहीं है। एडमिन से पूछें।",
   Silent: "चुप",
