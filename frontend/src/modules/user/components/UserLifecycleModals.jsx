@@ -17,6 +17,7 @@ function UserLifecycleModals({ actions, userDirectory }) {
         initialUser={actions.editingUser}
         onCancel={actions.closeForm}
         onSubmit={actions.handleSubmitForm}
+        onOpenUser={actions.openExistingUser}
         isSubmitting={actions.isSubmittingForm}
       />
 

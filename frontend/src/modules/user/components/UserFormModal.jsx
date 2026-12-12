@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { validatedValues } from "../../../utils/form.utils";
 import dayjs from "dayjs";
-import { Modal, Form, Input, Select, InputNumber, DatePicker, Row, Col, Divider } from "antd";
+import { Modal, Form, Input, Select, InputNumber, DatePicker, Row, Col, Divider, Button } from "antd";
+import { duplicateUserMessage } from "../utils/duplicateUser.utils";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useTeams from "../../team/hooks/useTeams";
 import { USER_ROLES, USER_ROLE_LABELS, ROLE_PICKER_LABELS } from "../constants/user.constants";
@@ -163,8 +164,11 @@ function HrProfileSections() {
   );
 }
 
-function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitting }) {
+function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser, isSubmitting }) {
   const [form] = Form.useForm();
+  // The server's "this email/phone already belongs to …" (owner, 2026-12-12):
+  // { field, existingUser } — shown under that field until it is changed.
+  const [duplicate, setDuplicate] = useState(null);
   const { users } = useUserDirectory();
   const { teams } = useTeams();
 
@@ -213,11 +217,50 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitti
     // above — the real, submitted field is `managerId`, already derived
     // onto `values` by the hidden Form.Item.
     const { departmentTeamId, ...payload } = values;
-    onSubmit(payload);
+    setDuplicate(null);
+    const result = await onSubmit(payload);
+    if (result?.duplicate) {
+      setDuplicate(result.duplicate);
+    }
+  }
+
+  function handleValuesChange(changedValues) {
+    if (duplicate && changedValues[duplicate.field] !== undefined) {
+      setDuplicate(null);
+    }
+  }
+
+  /** Error status + message + "Open <name>" under the field the server named. */
+  function duplicateProps(field) {
+    if (duplicate?.field !== field) {
+      return {};
+    }
+    return {
+      validateStatus: "error",
+      help: (
+        <span>
+          {duplicateUserMessage(duplicate)}{" "}
+          {onOpenUser && (
+            <Button
+              type="link"
+              size="small"
+              className="p-0"
+              onClick={() => {
+                setDuplicate(null);
+                onOpenUser(duplicate.existingUser);
+              }}
+            >
+              Open {duplicate.existingUser.name}
+            </Button>
+          )}
+        </span>
+      ),
+    };
   }
 
   function handleCancel() {
     form.resetFields();
+    setDuplicate(null);
     onCancel();
   }
 
@@ -257,7 +300,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitti
       styles={{ body: { overflowX: "hidden", paddingTop: 8, paddingBottom: 0 } }}
     >
       {mode === "edit" ? (
-        <Form form={form} layout="vertical" className="app-compact-form">
+        <Form form={form} layout="vertical" className="app-compact-form" onValuesChange={handleValuesChange}>
           <Divider orientation="left" orientationMargin={0}>
             Account
           </Divider>
@@ -274,12 +317,13 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitti
                 label="Email"
                 name="email"
                 rules={[{ required: true, type: "email", message: "A valid email is required" }]}
+                {...duplicateProps("email")}
               >
                 <Input type="email" />
               </Form.Item>
             </Col>
             <Col {...NARROW}>
-              <Form.Item label="Phone" name="phone">
+              <Form.Item label="Phone" name="phone" {...duplicateProps("phone")}>
                 <Input />
               </Form.Item>
             </Col>
@@ -312,7 +356,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitti
           <HrProfileSections />
         </Form>
       ) : (
-        <Form form={form} layout="vertical" className="app-compact-form">
+        <Form form={form} layout="vertical" className="app-compact-form" onValuesChange={handleValuesChange}>
           <Divider orientation="left" orientationMargin={0}>
             Account
           </Divider>
@@ -330,12 +374,13 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, isSubmitti
                 label="Email"
                 name="email"
                 rules={[{ required: true, type: "email", message: "A valid email is required" }]}
+                {...duplicateProps("email")}
               >
                 <Input type="email" />
               </Form.Item>
             </Col>
             <Col {...NARROW}>
-              <Form.Item label="Phone" name="phone">
+              <Form.Item label="Phone" name="phone" {...duplicateProps("phone")}>
                 <Input />
               </Form.Item>
             </Col>

@@ -19,6 +19,69 @@ const CLOSED_LEAD_STATUSES = ["won", "lost"];
 
 const SALT_ROUNDS = 10;
 
+function normaliseEmail(email) {
+  return typeof email === "string" ? email.trim().toLowerCase() : "";
+}
+
+/** Digits only, last 10 — so "+91 98765-43210" and "9876543210" are the same number. */
+function phoneKey(phone) {
+  return typeof phone === "string" || typeof phone === "number" ? String(phone).replace(/\D/g, "").slice(-10) : "";
+}
+
+/**
+ * A stored phone is free text ("98765 43210", "+91-9876543210"), so it is
+ * matched by its digits: the key's digits in order, any non-digits between,
+ * at the END of the value (last 10 digits). A key shorter than 10 digits must
+ * be the whole number.
+ */
+function phoneKeyPattern(key) {
+  const digits = key.split("").join("\\D*");
+  return new RegExp(`${key.length < 10 ? "^\\D*" : ""}${digits}\\D*$`);
+}
+
+/**
+ * Owner, 2026-12-12: "New User with an email that already exists does
+ * nothing." The 409 now names who has the email or phone — active or not —
+ * so the form can say so under the field and offer to open that person.
+ * `errors[0]` carries ONLY `{ field, existingUser: { _id, name, isActive } }`:
+ * nothing else of the other person's record leaves the server.
+ *
+ * Phone has no unique index (and gets none — existing data may already hold
+ * duplicates); this is only a lookup before saving. `excludeUserId` is the
+ * user being edited, who may of course keep their own email and phone.
+ */
+async function ensureEmailAndPhoneAreFree({ email, phone, excludeUserId = null }) {
+  const notSelf = excludeUserId ? { _id: { $ne: excludeUserId } } : {};
+
+  const emailValue = normaliseEmail(email);
+  if (emailValue) {
+    const owner = await User.findOne({ ...notSelf, email: emailValue }).select("name isActive");
+    if (owner) {
+      throw duplicateUserError("email", owner);
+    }
+  }
+
+  const key = phoneKey(phone);
+  if (key) {
+    const owner = await User.findOne({ ...notSelf, phone: phoneKeyPattern(key) }).select("name isActive");
+    if (owner) {
+      throw duplicateUserError("phone", owner);
+    }
+  }
+}
+
+function duplicateUserError(field, owner) {
+  const what = field === "email" ? "email" : "phone number";
+  const status = owner.isActive ? "" : " (inactive)";
+  return new ApiError(409, `This ${what} already belongs to ${owner.name}${status}.`, [
+    {
+      code: "DUPLICATE_USER",
+      field,
+      existingUser: { _id: String(owner._id), name: owner.name, isActive: Boolean(owner.isActive) },
+    },
+  ]);
+}
+
 /**
  * Creates a new user account — the one place this logic lives. Called from
  * the admin-gated POST /auth/register route (auth.controller.js); there is no
@@ -29,11 +92,7 @@ const SALT_ROUNDS = 10;
  * below), this admin-facing path just lets an admin set/fix it manually too.
  */
 export async function createUser({ name, email, phone, password, role, managerId, customerId, department, workType }) {
-  const existingUser = await User.findOne({ email });
-
-  if (existingUser) {
-    throw new ApiError(409, "A user with this email already exists");
-  }
+  await ensureEmailAndPhoneAreFree({ email, phone });
 
   if (managerId) {
     await ensureValidManagerId(managerId);
@@ -317,6 +376,19 @@ export async function updateUser(targetId, payload, requestingUser) {
 
   if (isAdmin && payload.managerId) {
     await ensureValidManagerId(payload.managerId);
+  }
+
+  // Only a CHANGED email/phone is checked: the form sends every field, and an
+  // older record may already share a phone with someone — re-saving it
+  // unchanged must keep working.
+  const emailChanged = payload.email !== undefined && normaliseEmail(payload.email) !== normaliseEmail(user.email);
+  const phoneChanged = payload.phone !== undefined && phoneKey(payload.phone) !== phoneKey(user.phone);
+  if (emailChanged || phoneChanged) {
+    await ensureEmailAndPhoneAreFree({
+      email: emailChanged ? payload.email : undefined,
+      phone: phoneChanged ? payload.phone : undefined,
+      excludeUserId: user._id,
+    });
   }
 
   const editableFields = isAdmin ? [...SELF_EDITABLE_FIELDS, ...PRIVILEGED_FIELDS] : SELF_EDITABLE_FIELDS;

@@ -1007,3 +1007,124 @@ describe("PATCH /users/:id — a role change resets permissions to the new role'
     expect(after.permissions).toEqual(custom);
   });
 });
+
+/**
+ * Owner, 2026-12-12: New User with an email that already belongs to someone
+ * (often an inactive user) "did nothing". The 409 now says WHO has it, so the
+ * form can show the name and a button to open that person — only their id,
+ * name and active flag, never anything else from their record.
+ */
+describe("duplicate email / phone — 409 names the existing user", () => {
+  function duplicateEntry(response) {
+    return (response.body.errors || []).find((entry) => entry && entry.field);
+  }
+
+  it("create: an email that belongs to an INACTIVE user is refused with who has it", async () => {
+    await adminAgent.patch(`/api/v1/users/${sales2._id}/deactivate`).send({});
+
+    const response = await adminAgent.post("/api/v1/auth/register").send({
+      name: "Copy Cat",
+      email: "Sales2@Test.Local",
+      password: "Password123",
+      role: "employee",
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toMatch(/email/i);
+    const entry = duplicateEntry(response);
+    expect(entry.field).toBe("email");
+    expect(entry.existingUser).toEqual({ _id: String(sales2._id), name: "Sales Two", isActive: false });
+  });
+
+  it("create: the 409 carries only _id, name and isActive — never salary or password data", async () => {
+    await adminAgent.patch(`/api/v1/users/${sales2._id}`).send({ baseSalary: 50000 });
+
+    const response = await adminAgent.post("/api/v1/auth/register").send({
+      name: "Copy Cat",
+      email: "sales2@test.local",
+      password: "Password123",
+      role: "employee",
+    });
+
+    expect(response.status).toBe(409);
+    expect(Object.keys(duplicateEntry(response).existingUser).sort()).toEqual(["_id", "isActive", "name"]);
+    expect(JSON.stringify(response.body)).not.toMatch(/50000|passwordHash|baseSalary/);
+  });
+
+  it("create: a phone that belongs to another user (formatted differently) is refused with who has it", async () => {
+    await adminAgent.patch(`/api/v1/users/${sales1._id}`).send({ phone: "98765 43210" });
+
+    const response = await adminAgent.post("/api/v1/auth/register").send({
+      name: "Phone Twin",
+      email: "phonetwin@test.local",
+      phone: "+91-9876543210",
+      password: "Password123",
+      role: "employee",
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toMatch(/phone/i);
+    const entry = duplicateEntry(response);
+    expect(entry.field).toBe("phone");
+    expect(entry.existingUser).toEqual({ _id: String(sales1._id), name: "Sales One", isActive: true });
+    expect(await User.countDocuments({ email: "phonetwin@test.local" })).toBe(0);
+  });
+
+  it("create: a new email and a new phone still create the user", async () => {
+    await adminAgent.patch(`/api/v1/users/${sales1._id}`).send({ phone: "9876543210" });
+
+    const response = await adminAgent.post("/api/v1/auth/register").send({
+      name: "Fresh Person",
+      email: "fresh@test.local",
+      phone: "9123456789",
+      password: "Password123",
+      role: "employee",
+    });
+
+    expect(response.status).toBe(201);
+  });
+
+  it("edit: changing the email to another user's is refused with who has it", async () => {
+    const response = await adminAgent.patch(`/api/v1/users/${sales1._id}`).send({ email: "SALES3@test.local" });
+
+    expect(response.status).toBe(409);
+    const entry = duplicateEntry(response);
+    expect(entry.field).toBe("email");
+    expect(entry.existingUser).toEqual({ _id: String(sales3._id), name: "Sales Three", isActive: true });
+    expect((await User.findById(sales1._id)).email).toBe("sales1@test.local");
+  });
+
+  it("edit: changing the phone to another user's is refused with who has it", async () => {
+    await adminAgent.patch(`/api/v1/users/${sales3._id}`).send({ phone: "9876543210" });
+
+    const response = await adminAgent.patch(`/api/v1/users/${sales1._id}`).send({ phone: "098765-43210" });
+
+    expect(response.status).toBe(409);
+    const entry = duplicateEntry(response);
+    expect(entry.field).toBe("phone");
+    expect(entry.existingUser).toEqual({ _id: String(sales3._id), name: "Sales Three", isActive: true });
+  });
+
+  it("edit: re-saving a user's OWN email and phone is not a duplicate", async () => {
+    await adminAgent.patch(`/api/v1/users/${sales1._id}`).send({ phone: "9876543210" });
+
+    const response = await adminAgent
+      .patch(`/api/v1/users/${sales1._id}`)
+      .send({ name: "Sales One Again", email: "sales1@test.local", phone: "9876543210" });
+
+    expect(response.status).toBe(200);
+  });
+
+  it("edit: an unchanged phone that an older record already shares does not block other edits", async () => {
+    // Existing data may already hold the same phone twice (no check before
+    // 2026-12-12); saving the form unchanged must keep working.
+    await User.updateOne({ _id: sales1._id }, { phone: "9876543210" });
+    await User.updateOne({ _id: sales3._id }, { phone: "9876543210" });
+
+    const response = await adminAgent
+      .patch(`/api/v1/users/${sales1._id}`)
+      .send({ name: "Still Editable", phone: "9876543210" });
+
+    expect(response.status).toBe(200);
+  });
+});

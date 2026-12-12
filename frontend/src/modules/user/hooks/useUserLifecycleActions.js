@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { App } from "antd";
+import { useNavigate } from "react-router-dom";
+import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
+import { getDuplicateUser } from "../utils/duplicateUser.utils";
 import {
   createUser,
   deactivateUser,
@@ -27,6 +30,7 @@ import {
  */
 export function useUserLifecycleActions({ refetch, onDeleted }) {
   const { message, modal } = App.useApp();
+  const navigate = useNavigate();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formMode, setFormMode] = useState("create");
@@ -95,9 +99,27 @@ export function useUserLifecycleActions({ refetch, onDeleted }) {
       }
       setIsFormOpen(false);
       refetch();
+      return { ok: true };
+    } catch (error) {
+      // Owner, 2026-12-12: a refused save used to vanish (no catch here, and
+      // nobody awaited the promise), so OK "did nothing". An email/phone
+      // that belongs to someone goes back to the form to show under the
+      // field; anything else is said out loud. The form stays open either way.
+      const duplicate = getDuplicateUser(error);
+      if (duplicate) {
+        return { duplicate };
+      }
+      message.error(error?.response?.data?.message || "Could not save the user. Please try again.");
+      return { ok: false };
     } finally {
       setIsSubmittingForm(false);
     }
+  }
+
+  /** Opens the person who already has the email/phone — their detail page, where Activate and Edit live. */
+  function openExistingUser(existingUser) {
+    setIsFormOpen(false);
+    navigate(ROUTE_PATHS.USER_DETAIL.replace(":id", existingUser._id));
   }
 
   async function handleDeactivate(user, reassignments) {
@@ -180,6 +202,7 @@ export function useUserLifecycleActions({ refetch, onDeleted }) {
     openEditForm,
     closeForm: () => setIsFormOpen(false),
     handleSubmitForm,
+    openExistingUser,
 
     resetPasswordTarget,
     setResetPasswordTarget,
