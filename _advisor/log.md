@@ -3,6 +3,111 @@
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
 
+<!-- MORNING-SUMMARY-13DEC-START -->
+## MORNING SUMMARY — overnight 12→13 Dec 2026 — READ THIS FIRST
+
+**NOT DEPLOYED: everything is built, tested and pushed, but the Vercel token never arrived.**
+`D:\Tools\keys\vercel-token.txt` was absent at every check through the evening, up to the final check below. So tonight nothing went live and nothing changed on the live site or the live database.
+
+**Still live (unchanged since 12 Dec morning):**
+- backend `smartrays-crm-backend-5emswz313`
+- web `smartrays-hrre6lqz0`, with APK 2.3 (14) on /app
+
+**Ready to deploy:**
+- Branch `ui-redesign-2026-12` at commit **c1c5a13**, pushed. main untouched. (8aed270 = app/web/backend tested and built; c1c5a13 adds the Part 4 web attendance layout fix.)
+- Steps once a token file is there:
+  1. Note the live ids above as rollback targets.
+  2. Backend: `git archive` export of c1c5a13 `backend/`, then `vercel deploy --prod --scope smartrays` (the backend changed: Part 2).
+  3. Web: export of c1c5a13 `frontend/`, which already contains APK 2.4 in `public/app/`. The APKs are gitignored, so copy `frontend/public/app/*.apk` into the export. Then deploy the same way.
+  4. View-only live check (non-GET blocked), 1440 + 390: all pages, /complaint, /login, /app = 2.4 with the sizes below.
+  5. Delete the token file.
+- Rollback afterwards:
+  - `npx vercel rollback smartrays-hrre6lqz0-smartrays.vercel.app --scope smartrays`
+  - `npx vercel rollback smartrays-crm-backend-5emswz313-smartrays.vercel.app --scope smartrays`
+- Say "deploy" with the token in place and I'll do exactly this.
+
+### APK 2.4 (versionCode 15) — final build, 19:33 IST, from cf7b8cd + version.json
+| File | Size (bytes) | SHA-256 |
+|---|---|---|
+| `app/dist/smartrays-production-signed-2.4-arm64-v8a.apk` → `/app/Smartrays.apk` | 48,847,833 | 3794254354d3cea393aac89eb7cca8b91d428e7191485ff04810dadf997e52bb |
+| `app/dist/smartrays-production-signed-2.4-armeabi-v7a.apk` → `/app/Smartrays-armeabi-v7a.apk` | 37,935,237 | f1b61c283e652b3dae92463e3d8e6f96bff9e9c6951ea9367803cacc4a44dc80 |
+- Signer certificate SHA-256 59ce86e0…, the same key as live 2.3, so it installs over 2.3. API host `smartrays-crm-backend.vercel.app`. Firebase included.
+- These replace the 2.4 files built earlier on 12 Dec (48,847,585 / 37,934,989), which did not have the walk fixes.
+
+### What is in it
+**Part 1: App 2.4 review fixes, each test first**
+- Items 1–6 (commit 3104d00):
+  1. The accountant's Open work shows 0, not "Could not load".
+  2. The pull spinner always ends.
+  3. Admin → Team shows all staff; a manager sees their team.
+  4. Forgotten shift: "No check-out" chip and "In {date}, {time} · no check-out". Display only.
+  5. "Claims" everywhere.
+  6. Work list: rows with a status chip and a chevron. "Mark done" is in the job screen, with a confirm step.
+- English only in the app (99c60fd) and on the web (b252bfb).
+- Item 7, walk of every screen of all 5 roles on the emulator, local DB only (cf7b8cd):
+  - 179 screenshots across the 5 roles, including every Work-hub item, every Me row, and the job screen with its Mark-done confirm.
+  - Every screen is in the CRM look: no big coloured tiles, no oversized or cut-off text, no errors.
+  - Fixed, each test first:
+    - Pull spinner: focus reloads no longer show it over a title or greeting. Only the user's own pull shows it.
+    - Note: the circle in the review screenshots was mostly caused by my screenshot script. It swipes down to reach the top, which is a pull-to-refresh, and shot too early. The script now waits for the pull to finish.
+    - Role chip on Me and person screens: "Employee", not "employee".
+    - Accountant quick actions showed "Claims" twice. The camera claim is now "New claim"; the claims list stays "Claims".
+    - Complaints list: a complaint with no phone started its line with " · ". Fixed.
+  - AFTER screenshots:
+    - All screens: `_advisor/screenshots/app-redesign-v2/final/<role>/` (`final-*`, `final2-*` for the Work-hub items).
+    - The changed screens after the fixes: `final3-*`.
+
+**Part 2: CRM, New/Edit User with an existing email or phone (a9e1617)**
+- Cause: the form swallowed the server's 409, so OK did nothing. On Edit, a duplicate email was a 500.
+- Now, under Email or Phone: "This email already belongs to <name> (inactive). Activate and edit that user instead.", with an "Open <name>" button to that user's page.
+  - "… <name>. Open that user instead." when that user is active.
+  - The same for phone, matched on the last 10 digits.
+  - The same in Edit.
+  - The server returns only that person's id, name and active flag.
+- Edit checks only a changed email or phone, so users who already share a phone can still be saved. No data was changed and there is no migration.
+
+**Part 4: owner walkthrough of the web CRM, run locally (localhost web → local backend → local DB, headless Chrome, view only: every non-GET call blocked except sign-in)**
+- Admin: all 25 menu pages, /profile, /settings/account, /settings/teams, /attendance/team, and detail pages (lead, customer, complaint, project, site visit, payslip), each at 1440 and 390.
+  - All pass: no API errors, no page errors, no sideways scroll, no Hindi.
+- Manager, employee, sales and accountant: 20 pages each at 1440 and 390.
+  - Manager, employee and sales: 40/40 each.
+  - Accountant: pages fine on screen, but Customers and Reports make one call each that the server refuses (403: expiring-AMC list, payroll-cost trend). Nothing visible to the accountant. Left as is and noted below.
+- **Fixed** (c1c5a13, test first): Attendance → Today at 1440 squeezed the late/early note to one word per line next to many buttons.
+  - The note now has its own full-width line under the row, and the row wraps instead of overflowing at 1024.
+  - Checked at 1440, 1280, 1024 and 390. Attendance tests 280/280.
+- Part 2 checked end to end in the browser: New User with an existing email → 409 from the local server, nothing created, message under Email with the "Open <name>" button.
+- Screenshots: `final/admin/web-*.png`.
+
+### Tests and builds (all on the final code)
+- Backend: 69 files / **1520 tests passed**.
+- Web: 165 files / **1254 tests passed**. Production build OK.
+- App: 84 suites / 534 tests.
+  - 520 passed in the full run.
+  - 2 suites (sales, TwoFactor) failed to start under load; rerun alone they passed 14/14.
+  - Lint clean on the changed files.
+
+### What the owner must test on a real phone (cannot be done on the emulator)
+1. Push with the app **closed**: assign a complaint to a test employee. It should ring and show on the lock screen. With the app open it now also plays the sound and vibrates.
+2. Tracking after **swipe-away**: check in, swipe the app away, walk 5 min. The live map should keep moving. Then **reboot** the phone while checked in. Tracking should resume (or ask you to open the app) and show on the map.
+3. Face check: check in with the face covered or the camera pointed away. The office should see the "No face in photo" flag in Attendance.
+4. Install 2.4 over 2.3 from /app. It should update in place without uninstalling, and stay signed in.
+
+### WAITING FOR OWNER
+- **Vercel token.** Nothing deployed tonight; see above.
+- **Forgotten check-out:** there is NO auto-close rule. The server sends one "shift open" reminder push (§7.74) and leaves the shift open. As briefed, I did not invent one. The app now shows "No check-out" and the check-in date instead of "94 h 26 m". Do you want an auto-close (e.g. at midnight, flagged for HR)? That would be a payroll/attendance rule change, so it needs your yes.
+- Duplicate check, self-edit: an employee changing their own email or phone to someone else's sees that person's name. The name is already visible in the app. Hide it for non-admins?
+- Duplicate check: "My profile" phone change (`PATCH /users/me`) has no duplicate check yet. Add it?
+- Web, accountant: Customers asks for the expiring-AMC list and Reports asks for the payroll-cost trend. Both are refused (403) and nothing shows on screen. Should the page skip those calls for roles without that permission, or should the accountant see them?
+- Attendance (admin): a shift with both photos faceless shows "No face in photo" twice (check-in and check-out). Label them "No face (in)" / "No face (out)"?
+
+### Housekeeping
+- Emulator, local backend, proxy, Metro, web dev server and test Chrome stopped. Local MongoDB left running.
+- The old worktree `D:\Projects\srcrm-rd` was removed (its node_modules link first; the real node_modules is untouched).
+- Live: 0 requests of any kind tonight. Local DB: demo users only.
+
+**Token:** `D:\Tools\keys\vercel-token.txt` did not exist at the final check (20:14 IST, 12 Dec), so it was never read, used or deleted, and nothing was deployed. When you put a token there and say "deploy", I'll delete it after the last deploy and confirm it's gone.
+<!-- MORNING-SUMMARY-13DEC-END -->
+
 <!-- LIVE-NOW-START -->
 ## LIVE NOW — 12 Dec 2026 (deployed ~10:15–10:55 IST) — READ THIS FIRST
 
