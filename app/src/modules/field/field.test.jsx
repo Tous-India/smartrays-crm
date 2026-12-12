@@ -1,6 +1,6 @@
 import { Vibration } from "react-native";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react-native";
-import FieldHomeScreen from "./screens/FieldHomeScreen";
+import FieldHomeScreen, { fieldQuickActions } from "./screens/FieldHomeScreen";
 import MyWorkScreen from "./screens/MyWorkScreen";
 import FieldJobScreen from "./screens/FieldJobScreen";
 import FieldLeaveScreen from "./screens/FieldLeaveScreen";
@@ -420,4 +420,12 @@ test("Home: a sales associate's quick actions start with their leads; the tile o
   expect(screen.getByTestId("shift-check-in")).toBeTruthy();
   await fireEvent.press(screen.getByTestId("home-shortcut-leads"));
   expect(navigation.navigate).toHaveBeenCalledWith("Leads", undefined);
+});
+
+test("Accountant quick actions (overnight walk 12 Dec): 'Claims' once — the camera claim reads 'New claim'", () => {
+  const permissions = { expenses: { view: true, view_all: true, create: true }, payments: { view: true }, projects: { view: true }, payroll: { view: true } };
+  const actions = fieldQuickActions({ role: "accountant", permissions, user: { _id: "u9" }, go: () => {}, unread: 0 });
+  const labels = actions.map((action) => action.label);
+  expect(labels.filter((label) => label === "Claims")).toHaveLength(1);
+  expect(actions.find((action) => action.testID === "home-action-claim").label).toBe("New claim");
 });

@@ -156,7 +156,7 @@ function ComplaintRow({ row, onPress }) {
       </Text>
       <View style={styles.footer}>
         <Text style={[typography.small, styles.meta]} numberOfLines={1}>
-          {row.contactPhone} · {timeAgo(row.createdAt)}
+          {[row.contactPhone, timeAgo(row.createdAt)].filter(Boolean).join(" · ")}
           {row.assigneeName ? ` · ${row.assigneeName}` : ""}
           {row.visitDate ? ` · ${t("visit {date}", { date: formatDate(row.visitDate) })}` : ""}
         </Text>

@@ -10,7 +10,9 @@ import { t } from "../i18n";
  * The frame every screen renders in: safe area, the light grey page, and a
  * scroll view that keeps taps on buttons working while the keyboard is up.
  * `centered` puts short content (a form) in the vertical middle. `onRefresh`
- * adds pull-to-refresh to the scroll view (`refreshing` is the spinner).
+ * adds pull-to-refresh to the scroll view. Its spinner shows only for the
+ * user's own pull (overnight 12 Dec: focus reloads set `refreshing` and the
+ * spinner sat over the title); `refreshing` is accepted and ignored.
  * Offline, a slim line on top says so — on every screen, the same way; the
  * screens still decide which of their buttons need the server.
  *
@@ -36,10 +38,11 @@ function Screen({ children, centered = false, scroll = true, onRefresh, refreshi
         {scroll ? (
           <ScrollView
             ref={scrollRef}
+            testID="screen-scroll"
             contentContainerStyle={[styles.scrollContent, centered && styles.centered]}
             keyboardShouldPersistTaps="handled"
             refreshControl={
-              onRefresh ? <RefreshControl refreshing={pulled || refreshing} onRefresh={onPull} colors={[colors.brandNavy]} testID="screen-refresh" /> : undefined
+              onRefresh ? <RefreshControl refreshing={pulled} onRefresh={onPull} colors={[colors.brandNavy]} testID="screen-refresh" /> : undefined
             }
           >
             {content}

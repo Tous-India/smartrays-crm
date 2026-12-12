@@ -63,3 +63,16 @@ test("pull to refresh: a reload that returns nothing, or fails, still ends the s
     expect(screen.getByText("still")).toBeTruthy();
   }
 });
+
+// Overnight 12 Dec (review item 2): screens reload on focus through refetch(),
+// which set `refreshing` — the pull spinner then sat over the title on every
+// visit. Only the user's own pull shows it now.
+test("a reload the user did not pull for never shows the pull spinner over the title", async () => {
+  const screen = await render(
+    <Screen onRefresh={() => Promise.resolve()} refreshing>
+      <Text>Work</Text>
+    </Screen>
+  );
+  const scroll = screen.getByTestId("screen-scroll");
+  expect(scroll.props.refreshControl.props.refreshing).toBe(false);
+});

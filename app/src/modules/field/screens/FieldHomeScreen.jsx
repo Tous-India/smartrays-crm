@@ -62,7 +62,7 @@ export function fieldQuickActions({ role, permissions, user, go, unread }) {
     ...(role === ROLES.SALES_ASSOCIATE && can(permissions, "leads", "create") ? [{ key: "add-lead", icon: "person-add-outline", label: t("Add lead"), onPress: () => go(SCREENS.ADD_LEAD), testID: "home-action-add-lead" }] : []),
     ...roleActions,
     { key: "leave", icon: "calendar-outline", label: t("Leave"), onPress: () => go(SCREENS.FIELD_LEAVE_TAB), testID: "tile-leave" },
-    known && can(permissions, "expenses", "create") && { key: "claim", icon: "receipt-outline", label: t("Claims"), onPress: () => go(SCREENS.QUICK_CLAIM), testID: "home-action-claim" },
+    known && can(permissions, "expenses", "create") && { key: "claim", icon: "receipt-outline", label: t("New claim"), onPress: () => go(SCREENS.QUICK_CLAIM), testID: "home-action-claim" },
     (!known || can(permissions, "payroll", "view")) && { key: "payslips", icon: "document-text-outline", label: t("Payslips"), onPress: () => go(SCREENS.PAYSLIPS), testID: "home-action-payslips" },
     known && { key: "complaints", icon: "alert-circle-outline", label: t("Complaints"), onPress: () => go(SCREENS.COMPLAINTS), testID: "home-action-complaints" },
     can(permissions, "services", "view") && { key: "services", icon: "list-outline", label: t("Services"), onPress: () => go(SCREENS.SERVICES), testID: "home-action-services" },

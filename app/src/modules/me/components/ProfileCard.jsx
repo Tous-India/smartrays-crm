@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import Avatar from "../../../components/Avatar";
 import Chip from "../../../components/Chip";
-import { roleLabel } from "../../../constants/roles.constants";
+import { roleTitle } from "../../../constants/roles.constants";
 import { colors, radius, spacing, typography } from "../../../theme";
 
 /**
@@ -23,7 +23,7 @@ function ProfileCard({ user, children, testID = "me-profile" }) {
               {user.email}
             </Text>
           ) : null}
-          <Chip label={roleLabel(user?.role)} tone="neutral" style={styles.role} />
+          <Chip label={roleTitle(user?.role)} tone="neutral" style={styles.role} />
         </View>
       </View>
       {children ? <View style={styles.extra}>{children}</View> : null}

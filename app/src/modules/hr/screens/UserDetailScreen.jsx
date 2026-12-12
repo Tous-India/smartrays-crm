@@ -16,7 +16,7 @@ import useUserDirectory from "../../../hooks/useUserDirectory";
 import useMyPermissions, { canAny } from "../../../hooks/useMyPermissions";
 import { deactivateUser, getUser, reactivateUser, resendWelcomeEmail, resetDevice, updateUser } from "../api/hrApi";
 import { DEPARTMENT_OPTIONS, WORK_TYPE_OPTIONS, crmUrl, departmentLabel, workTypeLabel } from "../hr.utils";
-import { roleLabel } from "../../../constants/roles.constants";
+import { roleTitle } from "../../../constants/roles.constants";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { formatDate } from "../../../utils/date.utils";
@@ -129,7 +129,7 @@ function UserDetailScreen({ navigation, route }) {
 
   return (
     <Screen onRefresh={detail.refetch} refreshing={detail.isRefreshing} testID="user-detail-screen">
-      <ScreenHeader title={person?.name || name || t("Person")} subtitle={person ? roleLabel(person.role) : null} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={person?.name || name || t("Person")} subtitle={person ? roleTitle(person.role) : null} onBack={() => navigation.goBack()} />
       <ListState isLoading={detail.isLoading} error={detail.error} onRetry={detail.refetch} testID="user-detail" />
 
       {person && !detail.error ? (

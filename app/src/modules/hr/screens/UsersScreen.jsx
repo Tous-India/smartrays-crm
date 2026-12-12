@@ -14,7 +14,7 @@ import useSessionStore from "../../../store/sessionStore";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { listUsers } from "../api/hrApi";
 import { crmUrl, departmentLine } from "../hr.utils";
-import { roleLabel } from "../../../constants/roles.constants";
+import { roleTitle } from "../../../constants/roles.constants";
 import { SCREENS } from "../../../constants/screens.constants";
 import { spacing } from "../../../theme";
 import { t } from "../../../i18n";
@@ -90,7 +90,7 @@ function UsersScreen({ navigation }) {
               key={person._id}
               icon="person-outline"
               title={person.name}
-              subtitle={`${roleLabel(person.role)} · ${departmentLine(person)}`}
+              subtitle={`${roleTitle(person.role)} · ${departmentLine(person)}`}
               right={person.isActive === false ? <Tag label={t("Inactive")} tone="neutral" /> : null}
               onPress={() => navigation.navigate(SCREENS.USER_DETAIL, { userId: person._id, name: person.name })}
               testID={`users-row-${person._id}`}

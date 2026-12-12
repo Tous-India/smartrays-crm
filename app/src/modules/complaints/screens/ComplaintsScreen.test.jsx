@@ -101,3 +101,12 @@ test("redesign (2026-12-10): search across number, name and phone; each card has
   await fireEvent.changeText(screen.getByTestId("complaints-search"), "1005");
   expect(screen.getAllByTestId(/^complaint-row-/).map((row) => row.props.testID)).toEqual(["complaint-row-b"]);
 });
+
+test("a complaint with no phone does not start its line with a stray ' · ' (overnight walk 12 Dec)", async () => {
+  signedInAs("admin");
+  listComplaints.mockResolvedValue({ data: { data: [{ ...ROWS[0], contactPhone: "", assigneeName: "Arjun Mehra" }] } });
+  const screen = await render(<ComplaintsScreen navigation={navigation} />);
+  const line = await waitFor(() => screen.getByText(/Arjun Mehra/));
+  const text = [].concat(line.props.children).join("");
+  expect(text.trim().startsWith("·")).toBe(false);
+});

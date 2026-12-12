@@ -29,6 +29,12 @@ export function roleLabel(role) {
   return ROLE_LABELS[role] ? t(ROLE_LABELS[role]) : role ?? "";
 }
 
+/** The role where it starts a line or stands alone (a chip, a subtitle): "Employee". */
+export function roleTitle(role) {
+  const label = roleLabel(role);
+  return label ? label.charAt(0).toUpperCase() + label.slice(1) : "";
+}
+
 /**
  * Roles the app serves: the field roles (sales associates too, 2026-10-23),
  * and admin (2026-10-23) for live tracking and complaints.
