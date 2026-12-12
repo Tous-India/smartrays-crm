@@ -3,6 +3,54 @@
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
 
+<!-- LIVE-NOW-START -->
+## LIVE NOW — 12 Dec 2026 (deployed ~10:15–10:55 IST) — READ THIS FIRST
+
+**Live:** backend `smartrays-crm-backend-5emswz313` (commit 0c7a7a3) · web `smartrays-hrre6lqz0` (commit d189c58) on crm.smartrayssolutions.com, with **APK 2.3 (build 14)** on /app.
+Both deployed from clean `git archive` exports of `ui-redesign-2026-12` (pushed). main untouched.
+
+**What went live**
+- Everything in the MORNING SUMMARY below (app parity B1–B7, web fixes, accountant claims, tracking-off alerts, face-check flags).
+- 3 pre-deploy fixes, each test first:
+  1. "Smartrays CMS" → "Smartrays CRM" on the login page, the browser tab title, the installed-app name and the reset email. The welcome email now says "Accountant / अकाउंटेंट" for that role.
+  2. Changing a user's role resets their permissions to the new role's current defaults. The admin can still customise afterwards. Same role or no role change: permissions untouched. Existing users keep theirs until their role changes. The edit form says this under Role.
+  3. Money In = project receipts + older non-project payments. Payments → Money In vs Out has a "Money In by source" card (Project receipts / Other payments), and the download has the same rows. Read-only totals: 0 writes to payments. Money Out is unchanged (approved project expenses).
+- Owner's message during the deploy: the phone section buttons (Attendance, Claims) touched each other. Fixed: 8 px between buttons and between rows, 16 px below the row. The cause: AntD's styles beat Tailwind's `gap`. Measured on the live site at 390 px: 8 px / 8 px.
+
+**SMTP (Resend):** the 5 Production env vars on the backend were updated with `vercel env update`. HOST smtp.resend.com, PORT 587 (STARTTLS), USER resend, FROM "Smartrays Solutions <noreply@smartrayssolutions.com>", PASSWORD = the Resend key (now stored as a Secret). This was before the backend deploy. `smtp-key.txt` was deleted and confirmed gone.
+
+**Live checks**
+- Backend /health OK.
+- Crons: Vercel lists the 3 (attendance cleanup 02:30 UTC, open-shift reminders 17:30 UTC, tickets/escalations 03:30 UTC, which also runs the project/AMC reminders). Each answers 401 without the secret.
+- Smoke check, view only: signed-in admin; every non-GET API call is failed in the browser before it leaves. 51 checks:
+  - 23 admin pages at 1440 and 390: Dashboard, Leads, Board, Customers, Complaints, Projects, AMC, Payments, Claims, Money In vs Out, Reports, Lead report, Site visits / survey, Services, Attendance (Today, Lates, Monthly sheet, Live Map), Leave, Payroll, Users, Permissions, Team.
+  - public /complaint at 390 and 1440 (nothing sent);
+  - /login at 390 and 1440: tab title "Smartrays CRM", no "CMS";
+  - /app at 390: QR = /app, download Smartrays.apk 48,042,853 bytes, shows 2.3 (14), 45.8 MB; older-phone file 37,130,257 bytes.
+  - Result: 50 PASS. 1 FAIL: Leads at 1440 was measured while still loading. A recheck with a longer wait passed, and the screenshot was fine.
+  - 0 non-GET requests were sent.
+- Email test (ONE): "Forgot password" for smartrays.crm@gmail.com only, at 10:37 IST. The server answered 200. **Owner to check:** did it arrive in that inbox from noreply@smartrayssolutions.com (not spam), and does the link open the reset form? My Gmail connector is a different inbox, so I could not see it. I did not set a new password with the link, to leave that account's password unchanged. A reset email only goes out if a user with that exact address exists. If nothing arrived, tell me and I'll check whether such a user exists.
+
+**Data safety:** 0 writes to existing leads, customers, payments, expenses. No migrations. The only live writes were the one forgot-password request (a reset token on that one user) and the 5 env vars.
+
+**Rollback** (the Vercel token is deleted, so a new token is needed first):
+- Web: `npx vercel rollback smartrays-bfyc5mc2c-smartrays.vercel.app --scope smartrays` (back to APK 2.1). Intermediate web today: `smartrays-aeymz1bud` (before the button-spacing fix).
+- Backend: `npx vercel rollback smartrays-crm-backend-dj45qcsx6-smartrays.vercel.app --scope smartrays`.
+- Roll both back together.
+- The SMTP env vars stay set either way; the old backend reads the same names.
+
+**Tests before deploy:**
+- backend: 69 files, 1512 tests;
+- web: 161 files, 1241 tests (+ the spacing test);
+- app: 84 suites, 523 tests;
+- all pass.
+- Known noise, not new: 3 "unhandled errors" from AdminAttendanceView.test mocks. They also appear without today's changes.
+
+**Vercel token:** `D:\Tools\keys\vercel-token.txt` was deleted after the last deploy and confirmed gone.
+
+**Still to check on a real phone:** push with the app killed, tracking after a swipe-away or reboot, and the face check. See the MORNING SUMMARY.
+<!-- LIVE-NOW-END -->
+
 <!-- MORNING-SUMMARY-START -->
 ## MORNING SUMMARY — overnight 11→12 Dec 2026 (READ THIS FIRST)
 
