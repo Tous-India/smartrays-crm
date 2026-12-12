@@ -90,7 +90,7 @@ function ExpensesPage() {
             onChange={(event) => setActiveKey(event.target.value)}
             optionType="button"
             buttonStyle="solid"
-            className="mb-4 flex flex-wrap gap-2 [&_.ant-radio-button-wrapper]:rounded-md [&_.ant-radio-button-wrapper]:border-s"
+            className="app-tab-pills"
             options={items.map((item) => ({ value: item.key, label: item.label }))}
             aria-label="Expense sections"
           />

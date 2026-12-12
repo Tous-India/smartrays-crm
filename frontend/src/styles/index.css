@@ -1039,3 +1039,24 @@ color:black !important;
     transform: translateX(-50%);
   }
 }
+
+/* Owner, 2026-12-12: on a phone the section buttons (Attendance, Claims)
+   touched each other. Tailwind's layered `flex gap-2` lost to AntD's own
+   radio-group styles, so these unlayered rules give the row real spacing:
+   every button keeps its own full border and corners, 8px apart. */
+.app-tab-pills {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px !important;
+}
+
+.app-tab-pills .ant-radio-button-wrapper {
+  margin: 0 !important;
+  border-radius: 8px !important;
+  border-inline-start-width: 1px !important;
+}
+
+.app-tab-pills .ant-radio-button-wrapper::before {
+  display: none !important;
+}
