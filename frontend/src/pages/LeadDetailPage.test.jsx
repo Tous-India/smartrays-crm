@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import LeadDetailPage from "./LeadDetailPage";
@@ -126,9 +126,12 @@ describe("LeadDetailPage", () => {
     await userEvent.click(await screen.findByTitle("Connected"), { pointerEventsCheck: 0 });
 
     const dateInput = screen.getByPlaceholderText("Select date");
-    await userEvent.type(dateInput, "2026-01-02 10:00:00{Enter}");
+    await userEvent.type(dateInput, "02 Jan 2026, 10:00 AM{Enter}");
 
-    await userEvent.click(screen.getByRole("button", { name: "OK" }));
+    // The picker now has its own OK too (client issue 1); save with the modal OK.
+    fireEvent.click(screen.getAllByRole("button", { name: "OK" })[0]); // the picker OK
+    const okButtons = screen.getAllByRole("button", { name: "OK" });
+    await userEvent.click(okButtons[okButtons.length - 1]);
 
     await waitFor(() => {
       expect(leadApi.logLeadCall).toHaveBeenCalledWith(
