@@ -10,7 +10,8 @@ import DashboardPage from "../pages/DashboardPage";
 import LeadsPage from "../pages/LeadsPage";
 import LeadsBoardPage from "../pages/LeadsBoardPage";
 import LeadDetailPage from "../pages/LeadDetailPage";
-import DeletedLeadsPage from "../modules/lead/components/DeletedLeadsPage";
+import AuditLogPage from "../modules/admin/components/AuditLogPage";
+import DeletedItemsPage from "../modules/admin/components/DeletedItemsPage";
 import CustomersPage from "../pages/CustomersPage";
 import CustomerDetailPage from "../pages/CustomerDetailPage";
 import ProjectDetailPage from "../pages/ProjectDetailPage";
@@ -76,8 +77,9 @@ export const appRoutes = createRoutesFromElements(
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="leads" element={<LeadsPage />} />
           <Route path="leads/board" element={<LeadsBoardPage />} />
-          {/* Admin only (14 Dec 2026) — the page itself shows "Not authorized" to anyone else. */}
-          <Route path="leads/deleted" element={<DeletedLeadsPage />} />
+          {/* Admin only (14 Dec 2026). Deleted leads now live on the Deleted
+              items page; the old address still works and opens its Leads tab. */}
+          <Route path="leads/deleted" element={<Navigate to={`${ROUTE_PATHS.DELETED_ITEMS}?type=lead`} replace />} />
           <Route path="leads/:id" element={<LeadDetailPage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="customers/:id" element={<CustomerDetailPage />} />
@@ -119,6 +121,9 @@ export const appRoutes = createRoutesFromElements(
           <Route path="settings/users" element={<SettingsPage />} />
           <Route path="settings/users/:id" element={<UserDetailPage />} />
           <Route path="settings/teams" element={<SettingsPage />} />
+          {/* Admin only (14 Dec 2026) — each page shows "Not authorized" to anyone else, without fetching. */}
+          <Route path="admin/audit-log" element={<AuditLogPage />} />
+          <Route path="admin/deleted" element={<DeletedItemsPage />} />
         </Route>
 
         <Route element={<PortalLayout />}>
