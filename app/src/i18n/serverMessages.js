@@ -169,6 +169,7 @@ export const EXACT = {
   "Please choose a customer.": "ग्राहक चुनें।",
   "Please choose a priority: Low, Medium, High or Urgent.": "कितना ज़रूरी है, चुनें।",
   "Please choose a visit date.": "जाने का दिन चुनें।",
+  "The visit date cannot be in the past.": "जाने का दिन आज या उसके बाद का चुनें।",
   "Please choose an active staff member.": "काम करने वाला व्यक्ति चुनें।",
   "Please choose who should handle it.": "किसे देना है, चुनें।",
   "Please choose: On the way, Working or Resolved.": "चुनें: रास्ते में, काम चालू या हो गया।",

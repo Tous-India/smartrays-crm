@@ -62,6 +62,11 @@ function PublicComplaintStatus() {
       <h1 className="text-2xl font-semibold">Complaint No. {status.number}</h1>
       <p className="mt-1 text-gray-600">Sent on {formatDate(status.raisedAt)}</p>
 
+      {/* 15 Dec audit: a resolved complaint showed "5" on the last step and no date. */}
+      {status.status === "resolved" && status.resolvedAt && (
+        <p className="mt-4 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-lg font-semibold">Resolved on {formatDate(status.resolvedAt)}</p>
+      )}
+
       {status.technicianName && status.visitDate && status.status !== "resolved" && (
         <p className="mt-4 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-lg font-semibold">
           {status.technicianName} will visit on {formatDate(status.visitDate)}
@@ -70,7 +75,7 @@ function PublicComplaintStatus() {
 
       <ol className="mt-5 flex flex-col gap-2" aria-label="Progress">
         {PUBLIC_STEPS.map((step, index) => {
-          const done = index < currentIndex;
+          const done = index < currentIndex || (status.status === "resolved" && index === currentIndex);
           const current = index === currentIndex;
           return (
             <li

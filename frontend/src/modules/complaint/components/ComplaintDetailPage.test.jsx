@@ -7,6 +7,7 @@ import dayjs from "dayjs";
 import ComplaintDetailPage from "./ComplaintDetailPage";
 import useSessionStore from "../../../store/sessionStore";
 import * as complaintApi from "../api/complaintApi";
+import { markNotificationsForEntity } from "../../notification/markForEntity";
 
 vi.mock("../api/complaintApi", () => ({
   getComplaint: vi.fn(),
@@ -19,6 +20,8 @@ vi.mock("../api/complaintApi", () => ({
   saveComplaintContact: vi.fn(),
   searchComplaintCustomers: vi.fn(),
 }));
+
+vi.mock("../../notification/markForEntity", () => ({ markNotificationsForEntity: vi.fn(async () => 0) }));
 
 const ADMIN = { _id: "admin-1", name: "Vinay Gupta", role: "admin", permissions: {} };
 const TECHNICIAN = { _id: "tech-1", name: "Suresh Kumar", role: "employee", permissions: {} };
@@ -152,7 +155,53 @@ describe("ComplaintDetailPage — everything about one complaint", () => {
 
     await user.type(await screen.findByLabelText(/Note/), "Replaced the fuse.");
     await user.click(screen.getByRole("button", { name: "Resolved" }));
+    // 15 Dec audit: Resolved cannot be undone by the technician, so it asks first.
+    expect(complaintApi.changeComplaintStatus).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "Yes, mark resolved" }));
     expect(complaintApi.changeComplaintStatus).toHaveBeenCalledWith("t1", "resolved", "Replaced the fuse.");
+  });
+
+  it("asks before resolving, and says so when no site photo has been added (15 Dec audit)", async () => {
+    const working = {
+      ...BASE,
+      status: "working",
+      priority: "high",
+      visitDate: "2026-10-25",
+      assignedTo: { _id: "tech-1", name: "Suresh Kumar" },
+      canAssign: false,
+      canWork: true,
+    };
+    renderPage(TECHNICIAN, working);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Resolved" }));
+    expect(await screen.findByText(/No photo from the site yet/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Not yet" }));
+    expect(complaintApi.changeComplaintStatus).not.toHaveBeenCalled();
+  });
+
+  it("opening a complaint clears its own notifications from the bell and the sidebar count (15 Dec audit)", async () => {
+    renderPage(ADMIN, BASE);
+    await screen.findByRole("heading", { name: /Complaint 1004/ });
+    expect(markNotificationsForEntity).toHaveBeenCalledWith("complaints", "t1");
+  });
+
+  it("a reassign that still carries a past visit date asks for a new one instead of sending it (15 Dec audit)", async () => {
+    const overdue = {
+      ...BASE,
+      status: "assigned",
+      priority: "high",
+      visitDate: dayjs().subtract(3, "day").format("YYYY-MM-DD"),
+      assignedTo: { _id: "tech-1", name: "Suresh Kumar" },
+    };
+    renderPage(ADMIN, overdue);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Reassign" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Assign" }));
+    expect(await within(dialog).findByText("The visit date has passed. Choose a new date.")).toBeInTheDocument();
+    expect(complaintApi.assignComplaint).not.toHaveBeenCalled();
   });
 });
 

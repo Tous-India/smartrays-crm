@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { App, Button, Image, Input, Modal, Skeleton, Tag, Timeline } from "antd";
+import { App, Button, Image, Input, Modal, Popconfirm, Skeleton, Tag, Timeline } from "antd";
 import PageHeader from "../../../components/ui/PageHeader";
 import { ErrorState } from "../../../components/ui/SectionCard";
 import { ArrowLeftOutlined, CameraOutlined, EnvironmentOutlined, PhoneOutlined, RollbackOutlined } from "@ant-design/icons";
@@ -14,6 +14,7 @@ import {
 } from "../api/complaintApi";
 import { CALLBACK_LABEL, PRIORITY, STAFF_STATUS, WORK_STEPS, complaintSourceLabel } from "../constants/complaint.constants";
 import { shrinkPhoto } from "../utils/shrinkPhoto";
+import { markNotificationsForEntity } from "../../notification/markForEntity";
 import { formatDate, formatDateTime } from "../../../utils/date.utils";
 import AssignComplaintModal from "./AssignComplaintModal";
 import CustomerMatchPanel from "./CustomerMatchPanel";
@@ -73,6 +74,9 @@ function ComplaintDetailPage() {
     try {
       const response = await getComplaint(id);
       setComplaint(response.data.data);
+      // 15 Dec audit: the Complaints badge counted notifications that only the
+      // bell could clear; opening the complaint is reading them.
+      markNotificationsForEntity("complaints", id);
     } catch (error) {
       setLoadError(error.response?.status === 404 ? "This complaint was not found, or it is no longer assigned to you." : "Could not load the complaint.");
     }
@@ -251,11 +255,29 @@ function ComplaintDetailPage() {
           </label>
           <Input.TextArea id="complaint-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={2} placeholder="What did you find or do?" />
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {nextSteps.map((step) => (
-              <Button key={step.value} size="large" type={step.value === "resolved" ? "primary" : "default"} loading={isBusy} onClick={() => moveTo(step.value)}>
-                {step.label}
-              </Button>
-            ))}
+            {nextSteps.map((step) =>
+              step.value === "resolved" ? (
+                // 15 Dec audit: Resolved cannot be undone by the technician, and
+                // sat one tap from the other steps — it asks first, and says so
+                // when there is no photo from the site yet.
+                <Popconfirm
+                  key={step.value}
+                  title="Mark this complaint resolved?"
+                  description={complaint.staffPhotos.length === 0 ? "No photo from the site yet. Add one first if you can." : "The customer will see it as resolved."}
+                  okText="Yes, mark resolved"
+                  cancelText="Not yet"
+                  onConfirm={() => moveTo(step.value)}
+                >
+                  <Button size="large" type="primary" loading={isBusy}>
+                    {step.label}
+                  </Button>
+                </Popconfirm>
+              ) : (
+                <Button key={step.value} size="large" loading={isBusy} onClick={() => moveTo(step.value)}>
+                  {step.label}
+                </Button>
+              )
+            )}
           </div>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <input ref={photoInput} type="file" accept="image/*" capture="environment" onChange={addPhoto} className="hidden" data-testid="complaint-photo-input" />
