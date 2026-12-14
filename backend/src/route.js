@@ -24,6 +24,7 @@ import visitRouter from "./modules/visit/visit.routes.js";
 import expenseRouter from "./modules/expense/expense.routes.js";
 import siteSurveyRouter from "./modules/siteSurvey/siteSurvey.routes.js";
 import orgOptionRouter from "./modules/orgOption/orgOption.routes.js";
+import auditRouter from "./modules/audit/audit.routes.js";
 
 const router = Router();
 
@@ -61,6 +62,8 @@ router.use("/teams", teamRouter);
 router.use("/team-types", teamTypeRouter);
 // Designations and departments (2026-12-14): built-ins in code + the admin's additions.
 router.use("/org-options", orgOptionRouter);
+// Audit log (14 Dec 2026) — who created / edited / deleted what; admin only.
+router.use("/audit-log", auditRouter);
 // Two routers share the "/users" prefix: userRouter owns the core identity
 // endpoints (list/get/update/deactivate/manager), userPermissionRouter (from
 // the permission module) owns the nested "/:id/permissions" sub-resource.

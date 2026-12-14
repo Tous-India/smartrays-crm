@@ -7,6 +7,7 @@ import {
   softDeletePayment,
   getPaymentAuditLog,
   restorePayment,
+  listDeletedPayments,
 } from "./payment.service.js";
 
 export const create = asyncWrapper(async (req, res) => {
@@ -38,6 +39,12 @@ export const getAuditLog = asyncWrapper(async (req, res) => {
   const entries = await getPaymentAuditLog(req.params.id);
 
   res.status(200).json(new ApiResponse(200, entries, "Payment audit log fetched successfully"));
+});
+
+export const listDeleted = asyncWrapper(async (req, res) => {
+  const payments = await listDeletedPayments();
+
+  res.status(200).json(new ApiResponse(200, payments, "Deleted payments fetched successfully"));
 });
 
 export const restore = asyncWrapper(async (req, res) => {

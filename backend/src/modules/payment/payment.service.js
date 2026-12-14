@@ -4,6 +4,42 @@ import Payment from "./payment.model.js";
 import PaymentAuditLog from "./paymentAuditLog.model.js";
 import Invoice from "../customer/invoice.model.js";
 import Contact from "../customer/contact.model.js";
+import Customer from "../customer/customer.model.js";
+import { ANY_DELETE_STATE } from "../../utils/softDelete.plugin.js";
+import { recordAudit, diffFields } from "../audit/audit.service.js";
+
+/**
+ * How a payment is named in the audit log: "₹5,000 from Acme Solar on
+ * 2026-12-01". The customer is looked up whether or not it is deleted.
+ */
+async function paymentLabel(payment) {
+  let who = payment.manualClientName || "";
+  if (payment.customerId) {
+    const customer = await Customer.findOne({ _id: payment.customerId, isDeleted: ANY_DELETE_STATE })
+      .select("companyName")
+      .lean();
+    who = customer?.companyName || who;
+  }
+  const amount = `₹${Number(payment.amount || 0).toLocaleString("en-IN")}`;
+  const day = payment.date ? new Date(payment.date).toISOString().slice(0, 10) : "";
+  return [amount, who && `from ${who}`, day && `on ${day}`].filter(Boolean).join(" ");
+}
+
+async function auditPayment(payment, action, requestingUser, changes) {
+  try {
+    await recordAudit({
+      actor: requestingUser,
+      action,
+      entityType: "payment",
+      entityId: payment._id,
+      entityLabel: await paymentLabel(payment),
+      changes,
+    });
+  } catch {
+    // recordAudit never throws; paymentLabel's read is the only risk, and an
+    // audit row must never fail the payment itself.
+  }
+}
 
 /**
  * Payments are a CASH LOG (§7.70, decided 2026-09-18) — they record money
@@ -48,6 +84,8 @@ export async function createPayment(payload, requestingUser) {
   if (invoice) {
     await applyPaymentToInvoice(invoice, payload.amount);
   }
+
+  await auditPayment(payment, "created", requestingUser);
 
   return payment;
 }
@@ -242,6 +280,8 @@ export async function updatePayment(paymentId, payload, requestingUser) {
 
   await payment.save();
 
+  await auditPayment(payment, "updated", requestingUser, diffFields(previousValues, snapshotPayment(payment), EDITABLE_PAYMENT_FIELDS));
+
   await PaymentAuditLog.create({
     paymentId: payment._id,
     action: "edited",
@@ -266,6 +306,8 @@ export async function softDeletePayment(paymentId, reason, requestingUser) {
   payment.deletedBy = requestingUser._id;
   payment.deletionReason = reason.trim();
   await payment.save();
+
+  await auditPayment(payment, "deleted", requestingUser);
 
   await PaymentAuditLog.create({
     paymentId: payment._id,
@@ -310,6 +352,8 @@ export async function restorePayment(paymentId, reason, requestingUser) {
   payment.restoredBy = requestingUser._id;
   await payment.save();
 
+  await auditPayment(payment, "restored", requestingUser);
+
   await PaymentAuditLog.create({
     paymentId: payment._id,
     action: "restored",
@@ -319,6 +363,18 @@ export async function restorePayment(paymentId, reason, requestingUser) {
   });
 
   return payment;
+}
+
+/**
+ * `GET /payments/deleted` (14 Dec 2026) — admin only (route). Every deleted
+ * payment, most recently deleted first, with the customer's name and who
+ * deleted it, for the admin's Deleted items page.
+ */
+export async function listDeletedPayments() {
+  return Payment.find({ isDeleted: true })
+    .sort({ deletedAt: -1 })
+    .populate({ path: "customerId", select: "companyName", match: { isDeleted: ANY_DELETE_STATE } })
+    .populate("deletedBy", "name email");
 }
 
 /**

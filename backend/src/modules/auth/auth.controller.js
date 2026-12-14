@@ -11,6 +11,7 @@ import ApiResponse from "../../utils/ApiResponse.js";
 import { env } from "../../config/env.js";
 import { createUser, createCustomerSelfSignupUser } from "../user/user.service.js";
 import { sendWelcomeToUser } from "../user/welcomeEmail.service.js";
+import { recordAudit, userLabel } from "../audit/audit.service.js";
 import {
   loginUser,
   getAuthCookieOptions,
@@ -45,6 +46,7 @@ export const register = asyncWrapper(async (req, res) => {
     workType,
     designation,
   });
+  await recordAudit({ actor: req.user, action: "created", entityType: "user", entityId: user._id, entityLabel: userLabel(user) });
   // The welcome email (2026-12-10) never fails the creation: the admin is
   // told whether it went ({ sent }), and can resend it from the user's page.
   const welcomeEmail = await sendWelcomeToUser(user, req.user?.name);

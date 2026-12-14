@@ -1,7 +1,7 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
-import { create, list, update, remove, getAuditLog, restore } from "./payment.controller.js";
+import { create, list, update, remove, getAuditLog, restore, listDeleted } from "./payment.controller.js";
 import {
   validateCreatePaymentInput,
   validateUpdatePaymentInput,
@@ -15,6 +15,9 @@ const paymentRouter = Router();
 // sufficient since there's nothing further to resolve in the service.
 paymentRouter.get("/", authenticate, authorize("payments", "view"), list);
 paymentRouter.post("/", authenticate, authorize("payments", "create"), validateCreatePaymentInput, create);
+// The admin's Deleted items page (14 Dec 2026) — admin only, registered
+// before any "/:id" route.
+paymentRouter.get("/deleted", authenticate, requireAdmin, listDeleted);
 
 // Edit/delete audit trail (§7.9 extension, 2026-07-30) — same admin-only
 // gate as everything else on this router, split into their own `edit`/

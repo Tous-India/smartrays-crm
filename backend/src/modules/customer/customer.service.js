@@ -11,6 +11,7 @@ import CustomerActivity from "./customerActivity.model.js";
 import Project from "../project/project.model.js";
 import User from "../user/user.model.js";
 import { listPaymentsForCustomer } from "../payment/payment.service.js";
+import { recordAudit, diffFields, snapshot } from "../audit/audit.service.js";
 
 /**
  * Builds the Mongo filter fragment that restricts which customers a user can
@@ -166,6 +167,7 @@ export async function createCustomer(payload, requestingUser) {
   });
 
   await recordActivity(customer._id, "created", "Customer created", requestingUser._id);
+  await recordAudit({ actor: requestingUser, action: "created", entityType: "customer", entityId: customer._id, entityLabel: customer.companyName });
 
   return customer;
 }
@@ -288,6 +290,7 @@ export async function updateCustomer(customerId, payload, requestingUser) {
   }
 
   const wasInactive = customer.customerStatus === "inactive";
+  const before = snapshot(customer);
 
   updatableFields.forEach((field) => {
     if (payload[field] !== undefined) {
@@ -296,6 +299,15 @@ export async function updateCustomer(customerId, payload, requestingUser) {
   });
 
   await customer.save();
+
+  await recordAudit({
+    actor: requestingUser,
+    action: "updated",
+    entityType: "customer",
+    entityId: customer._id,
+    entityLabel: customer.companyName,
+    changes: diffFields(before, snapshot(customer), [...CUSTOMER_UPDATABLE_FIELDS, "ownerId"].filter((f, i, all) => all.indexOf(f) === i)),
+  });
 
   // Cascade only fires on the active→inactive transition, never repeats on
   // an already-inactive customer being saved again.
@@ -333,7 +345,7 @@ async function completeActiveProjectsForCustomer(customerId) {
  * the customer back whole. (Previously this was `customer.deleteOne()`, which
  * removed the customer outright and left those records orphaned.)
  */
-export async function deleteCustomer(customerId, requestingUser, { context = "" } = {}) {
+export async function deleteCustomer(customerId, requestingUser, { context = "", auditAction = "deleted" } = {}) {
   const customer = await getCustomerInScope(customerId, requestingUser);
 
   customer.isDeleted = true;
@@ -347,6 +359,8 @@ export async function deleteCustomer(customerId, requestingUser, { context = "" 
     `Customer deleted: ${customer.companyName}${context ? ` (${context})` : ""}`,
     requestingUser._id
   );
+
+  await recordAudit({ actor: requestingUser, action: auditAction, entityType: "customer", entityId: customer._id, entityLabel: customer.companyName });
 }
 
 /** `GET /customers/deleted` — admin only (route). Most recently deleted first. */
@@ -379,6 +393,7 @@ export async function restoreCustomer(customerId, requestingUser) {
   await customer.save();
 
   await recordActivity(customer._id, "restored", `Customer restored: ${customer.companyName}`, requestingUser._id);
+  await recordAudit({ actor: requestingUser, action: "restored", entityType: "customer", entityId: customer._id, entityLabel: customer.companyName });
 
   return customer;
 }
@@ -454,7 +469,7 @@ export async function bulkUpdateCustomers({ ids, action, confirmCount }, request
       } else if (action === "deactivate") {
         await updateCustomer(id, { customerStatus: "inactive" }, requestingUser);
       } else {
-        await deleteCustomer(id, requestingUser, { context: `bulk delete of ${ids.length}` });
+        await deleteCustomer(id, requestingUser, { context: `bulk delete of ${ids.length}`, auditAction: "bulk_deleted" });
       }
 
       results.push({ id, success: true });
