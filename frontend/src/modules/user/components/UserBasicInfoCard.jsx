@@ -42,9 +42,11 @@ function UserBasicInfoCard({ user, managerName }) {
         <div>
           <span className="text-ink-500">Reporting Manager:</span> {managerName || "—"}
         </div>
-        <div>
+        {/* The Joining Date from the user form — not when the CRM account
+            was made (audit, 2026-12-14). */}
+        <div data-testid="user-joined">
           <span className="text-ink-500">Joined:</span>{" "}
-          {user.createdAt ? dayjs(user.createdAt).format("DD MMM YYYY") : "—"}
+          {user.joiningDate ? dayjs(user.joiningDate).format("DD MMM YYYY") : "—"}
         </div>
       </div>
     </SectionCard>

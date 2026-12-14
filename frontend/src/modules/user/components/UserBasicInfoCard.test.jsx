@@ -31,3 +31,19 @@ describe("UserBasicInfoCard — designation and department", () => {
     expect(screen.getByTestId("user-designation")).toHaveTextContent("Designation: Field Technician");
   });
 });
+
+// Audit, 2026-12-14: "Joined" showed when the CRM account was created, not
+// the Joining Date the admin enters on the user form.
+describe("UserBasicInfoCard — joined", () => {
+  it("shows the joining date, not the day the account was made", () => {
+    render(<UserBasicInfoCard user={{ email: "j@test.local", joiningDate: "2025-07-12T06:00:00.000Z", createdAt: "2026-12-14T10:00:00.000Z" }} />);
+
+    expect(screen.getByTestId("user-joined")).toHaveTextContent("Joined: 12 Jul 2025");
+  });
+
+  it("shows a dash when no joining date was entered", () => {
+    render(<UserBasicInfoCard user={{ email: "j@test.local", createdAt: "2026-12-14T10:00:00.000Z" }} />);
+
+    expect(screen.getByTestId("user-joined")).toHaveTextContent("Joined: —");
+  });
+});
