@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DailyAttendanceView, { REFRESH_MS } from "./DailyAttendanceView";
@@ -26,7 +26,11 @@ vi.mock("../api/attendanceApi", () => ({
   saveAttendanceSettings: vi.fn(),
   downloadAttendance: vi.fn(),
   approveSundayCompOff: vi.fn(),
+  adjustAttendance: vi.fn(),
 }));
+
+// An instant as India wall-clock "YYYY-MM-DDTHH:MM".
+const dayjsIndia = (iso) => new Date(new Date(iso).getTime() + 330 * 60 * 1000).toISOString().slice(0, 16);
 
 vi.mock("../../../hooks/useUserDirectory", () => ({
   default: () => ({ users: STAFF }),
@@ -78,6 +82,11 @@ beforeEach(() => {
   attendanceApi.decideLate.mockResolvedValue({ data: { data: {} } });
   attendanceApi.reviewSuspicion.mockResolvedValue({ data: { data: {} } });
   attendanceApi.markByAdmin.mockResolvedValue({ data: { data: {} } });
+});
+
+// Close shift tests pin Date.now.
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("attendance day tabs", () => {
@@ -164,6 +173,52 @@ describe("DailyAttendanceView", () => {
     await waitFor(() => expect(attendanceApi.reviewSuspicion).toHaveBeenCalledWith("rec-2", "genuine", ""));
   });
 
+  // Audit, 2026-12-14: the forgotten check-out. The server already accepts a
+  // check-out time from the admin (PATCH /attendance/:id) but no screen used
+  // it, so a shift left open stayed open until the employee next opened the
+  // app — and their check-out then stamped the next morning.
+  it("lets the admin close a shift left open, at the time they give, with a reason", async () => {
+    attendanceApi.adjustAttendance.mockResolvedValue({ data: { data: {} } });
+    // Late evening on the day shown, so 18:45 is already past.
+    vi.spyOn(Date, "now").mockReturnValue(new Date(`${new Date().toLocaleDateString("en-CA")}T23:59:00+05:30`).getTime());
+    render(<DailyAttendanceView />);
+    const row = await screen.findByTestId("day-row-emp-2");
+
+    expect(within(screen.getByTestId("day-row-emp-1")).queryByRole("button", { name: /Close shift/ })).not.toBeInTheDocument();
+    await userEvent.click(within(row).getByRole("button", { name: /Close shift/ }));
+    const dialog = await screen.findByRole("dialog");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: /Close shift/ }));
+    expect(await within(dialog).findByText(/Give the time they left and a reason/)).toBeInTheDocument();
+    expect(attendanceApi.adjustAttendance).not.toHaveBeenCalled();
+
+    await userEvent.type(within(dialog).getByLabelText("Left at"), "18:45");
+    await userEvent.type(within(dialog).getByLabelText("Reason"), "Forgot to check out, confirmed by phone");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Close shift/ }));
+
+    await waitFor(() => expect(attendanceApi.adjustAttendance).toHaveBeenCalledTimes(1));
+    const [id, payload] = attendanceApi.adjustAttendance.mock.calls[0];
+    expect(id).toBe("rec-2");
+    expect(payload.reason).toBe("Forgot to check out, confirmed by phone");
+    // 18:45 India time on the day shown.
+    expect(dayjsIndia(payload.checkOut.time)).toMatch(/T18:45/);
+  });
+
+  it("will not close a shift at a time that has not come yet", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(new Date(`${new Date().toLocaleDateString("en-CA")}T00:01:00+05:30`).getTime());
+    render(<DailyAttendanceView />);
+    const row = await screen.findByTestId("day-row-emp-2");
+
+    await userEvent.click(within(row).getByRole("button", { name: /Close shift/ }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Left at"), "18:45");
+    await userEvent.type(within(dialog).getByLabelText("Reason"), "Forgot");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Close shift/ }));
+
+    expect(await within(dialog).findByText(/has not come yet/)).toBeInTheDocument();
+    expect(attendanceApi.adjustAttendance).not.toHaveBeenCalled();
+  });
+
   it("will not save an admin mark without a note", async () => {
     render(<DailyAttendanceView />);
     await screen.findByTestId("day-row-emp-3");
@@ -247,6 +302,35 @@ describe("LateReviewView", () => {
     await waitFor(() => expect(attendanceApi.decideLate).toHaveBeenCalledWith("rec-9", "confirmed"));
   });
 
+  // Audit, 2026-12-14: once decided, a late or early check-out showed only a
+  // tag — a wrong tap could not be put right from the screen.
+  it("lets the admin change a decision already made", async () => {
+    attendanceApi.getLateReview.mockResolvedValue({
+      data: {
+        data: [
+          {
+            employeeId: "emp-3",
+            name: "Imran",
+            confirmedLates: 1,
+            lateDeductionDays: 0,
+            waiting: 0,
+            lates: [{ recordId: "rec-1", date: "2026-11-12", checkIn: "2026-11-12T05:00:00Z", level: "red", minutesLate: 30, reason: "Rain", decision: "confirmed" }],
+            earlyCheckOuts: [{ recordId: "rec-2", date: "2026-11-13", checkOut: "2026-11-13T11:00:00Z", hours: 6.5, reason: "Doctor", decision: "ignored" }],
+          },
+        ],
+      },
+    });
+
+    render(<LateReviewView />);
+    const person = await screen.findByTestId("late-person-emp-3");
+
+    await userEvent.click(within(person).getByRole("button", { name: "Excuse instead" }));
+    await waitFor(() => expect(attendanceApi.decideLate).toHaveBeenCalledWith("rec-1", "ignored"));
+
+    await userEvent.click(within(person).getByRole("button", { name: "Make half day" }));
+    await waitFor(() => expect(attendanceApi.decideEarly).toHaveBeenCalledWith("rec-2", "half_day"));
+  });
+
   it("says so when nobody was late", async () => {
     attendanceApi.getLateReview.mockResolvedValue({ data: { data: [] } });
 
@@ -279,6 +363,29 @@ describe("MonthlySheetView", () => {
     expect(attendanceApi.getAttendanceMonthSheet).toHaveBeenCalledWith("emp-1", expect.stringMatching(/^\d{4}-\d{2}$/));
     expect(screen.getByTestId("sheet-day-3")).toHaveTextContent("✎");
     expect(screen.getByText("1 confirmed lates")).toBeInTheDocument();
+  });
+
+  // Audit, 2026-12-14: a Sunday nobody worked read "Not checked in".
+  it("shows a Sunday off as Sunday off, with its own legend entry", async () => {
+    attendanceApi.getAttendanceMonthSheet.mockResolvedValue({
+      data: {
+        data: {
+          employee: { _id: "emp-1", name: "Ravi Field", department: "service", workType: "field" },
+          confirmedLates: 0,
+          lateDeductionDays: 0,
+          days: [
+            { day: 1, weekday: 0, state: "weekly_off" },
+            { day: 2, weekday: 1, state: "not_checked_in" },
+          ],
+        },
+      },
+    });
+
+    render(<MonthlySheetView />);
+
+    expect(await screen.findByTestId("sheet-day-1")).toHaveTextContent("Sunday off");
+    expect(screen.getByTestId("sheet-day-1")).not.toHaveTextContent("Not checked in");
+    expect(screen.getAllByText("Sunday off").length).toBeGreaterThanOrEqual(2); // the day and the legend
   });
 });
 

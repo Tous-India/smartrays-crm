@@ -278,6 +278,30 @@ describe("column-group tints (§7.51)", () => {
   });
 });
 
+// Audit, 2026-12-14: confirmed lates add to the deduction (owner's rules,
+// 2026-12-11) but the row did not say so — "0.5 unpaid, ₹903 deducted" could
+// not be reconciled against ₹903 a day.
+describe("a late deduction says so", () => {
+  it("states what the confirmed lates cost under the deduction", async () => {
+    respondWith([
+      row({ absentDays: 0.5, paidLeave: 0, unpaidLeave: 0.5, confirmedLates: 3, lateDeductionDays: 0.5, lateAmount: 452, deduction: 903, absenceAmount: 451 }),
+    ]);
+
+    render(<MonthlyReportSection />);
+
+    expect(await screen.findByText(/incl\. ₹452 for 3 confirmed lates/)).toBeInTheDocument();
+  });
+
+  it("says nothing about lates when there were none", async () => {
+    respondWith([row({ confirmedLates: 0, lateDeductionDays: 0, lateAmount: 0 })]);
+
+    render(<MonthlyReportSection />);
+
+    await screen.findByText("Asha Verma");
+    expect(screen.queryByText(/confirmed lates/)).not.toBeInTheDocument();
+  });
+});
+
 describe("a doubled deduction says so", () => {
   it("marks the row AND states what the surcharge cost", async () => {
     respondWith([

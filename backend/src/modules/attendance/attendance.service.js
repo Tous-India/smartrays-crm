@@ -780,6 +780,17 @@ export async function adjustAttendance(attendanceId, payload, requestingUser, op
       at: new Date(),
       by: requestingUser._id,
     });
+  } else if (correctionReason) {
+    // The admin's own correction (PATCH /attendance/:id) — the web's "Close
+    // shift" for a forgotten check-out — keeps its reason too (audit,
+    // 2026-12-14). Optional here, as before.
+    record.adjustmentReason = correctionReason;
+    record.adjustmentHistory.push({
+      status: record.status,
+      reason: correctionReason,
+      at: new Date(),
+      by: requestingUser._id,
+    });
   }
 
   await record.save();

@@ -44,7 +44,8 @@ describe("LeaveRequestModal — half day", () => {
 
     await userEvent.type(screen.getByLabelText("Start Date"), "2026-08-10");
     await userEvent.keyboard("{Escape}");
-    await userEvent.type(screen.getByLabelText("End Date"), "2026-08-12");
+    // One day: the default type is Paid, and Paid is one day at a time.
+    await userEvent.type(screen.getByLabelText("End Date"), "2026-08-10");
     await userEvent.keyboard("{Escape}");
     await userEvent.type(screen.getByLabelText("Reason"), "Family event");
 

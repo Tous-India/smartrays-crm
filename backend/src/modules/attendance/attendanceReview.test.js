@@ -255,6 +255,37 @@ describe("Marked by admin (replaces the automatic 2-day charge)", () => {
   });
 });
 
+// Audit, 2026-12-14: the web now offers "Close shift" for a forgotten
+// check-out, through the admin correction that already existed. The reason
+// the admin gives was dropped on that path, so the record could not say why
+// its check-out time was set by hand.
+describe("Closing a forgotten check-out", () => {
+  it("sets the check-out the admin gives, keeps the reason, and frees the next check-in", async () => {
+    const open = await Attendance.create({
+      employeeId: field._id,
+      date: new Date(2026, 10, 16),
+      status: "present",
+      checkIn: { time: new Date("2026-11-16T09:40:00+05:30") },
+      checkOut: { time: null },
+    });
+
+    const closed = await adminAgent
+      .patch(`/api/v1/attendance/${open._id}`)
+      .send({ checkOut: { time: "2026-11-16T18:45:00+05:30" }, reason: "Forgot to check out, confirmed by phone" });
+
+    expect(closed.status).toBe(200);
+    const record = await Attendance.findById(open._id);
+    expect(record.checkOut.time.toISOString()).toBe(new Date("2026-11-16T18:45:00+05:30").toISOString());
+    expect(record.workingHours).toBeGreaterThan(9);
+    expect(record.adjustmentReason).toBe("Forgot to check out, confirmed by phone");
+    expect(record.adjustmentHistory.at(-1)).toMatchObject({ reason: "Forgot to check out, confirmed by phone" });
+
+    useFakeDate();
+    at("09:30", "2026-11-17");
+    expect((await fieldAgent.post("/api/v1/attendance/check-in").send({ coords: { lat: 28.7, lng: 77.1 }, photo: PHOTO_A })).status).toBe(201);
+  });
+});
+
 describe("Suspicious check-ins", () => {
   it("flags office staff outside the office, a reused photo, a shared and a new phone", async () => {
     await adminAgent.put("/api/v1/attendance/settings").send({ office: OFFICE });
@@ -341,6 +372,28 @@ describe("The daily view, monthly sheet and downloads", () => {
 
     expect((await fieldAgent.get("/api/v1/attendance/day?date=2026-11-16")).status).toBe(403);
     expect((await adminAgent.get("/api/v1/attendance/day?date=14-12-2026")).status).toBe(400);
+  });
+
+  // Audit, 2026-12-14: every Sunday read "Not checked in" on the calendar and
+  // counted in the month download's "Not in" column, as if the person missed
+  // work. A worked Sunday (which earns a comp-off) keeps its real state.
+  it("shows a Sunday nobody worked as the weekly off, not as Not checked in", async () => {
+    // 2026-11-01 and 2026-11-08 are Sundays.
+    await Attendance.create({
+      employeeId: other._id,
+      date: new Date(2026, 10, 8),
+      status: "present",
+      checkIn: { time: new Date("2026-11-08T09:30:00+05:30") },
+      checkOut: { time: new Date("2026-11-08T18:30:00+05:30") },
+    });
+
+    const sheet = await adminAgent.get(`/api/v1/attendance/month-sheet?employeeId=${other._id}&month=2026-11`);
+    const stateOf = (dayNumber) => sheet.body.data.days.find((day) => day.day === dayNumber).state;
+
+    expect(stateOf(1)).toBe("weekly_off");
+    expect(stateOf(8)).toBe("present");
+    expect(stateOf(2)).toBe("not_checked_in");
+    expect(sheet.body.data.summary.weekly_off).toBe(4);
   });
 
   it("downloads Excel and PDF for a day, a month and an employee", async () => {

@@ -9,6 +9,7 @@ import Attendance from "../attendance/attendance.model.js";
 import Leave from "../leave/leave.model.js";
 import TravelLog from "../transport/travelLog.model.js";
 import PayrollAdjustment from "./payrollAdjustment.model.js";
+import User from "../user/user.model.js";
 
 // A fixed month, unrelated to whatever "today" happens to be — June 2026 has
 // 30 days, keeping the daysInMonth/dailyRate arithmetic simple everywhere
@@ -1002,6 +1003,19 @@ describe("The review screen flags anomalies without blocking", () => {
     expect(row.anomalies.map((a) => a.code)).toContain("NO_ATTENDANCE");
     // Flagged, NOT withheld — they are still paid their salary.
     expect(row.netAmount).toBe(30000);
+  });
+
+  // Audit, 2026-12-14: the owner's own admin account (never paid through
+  // payroll, so no salary and no record) was flagged on every month's review.
+  it("does not list an admin account that payroll never runs for", async () => {
+    await adminAgent.post(`/api/v1/payroll/run?month=${MONTH}&year=${YEAR}`);
+
+    const response = await adminAgent.get(`/api/v1/payroll/period/review?month=${MONTH}&year=${YEAR}`);
+    const admins = await User.find({ role: "admin" }).select("_id");
+    const listed = new Set(response.body.data.rows.map((row) => row.employeeId));
+
+    expect(admins.length).toBeGreaterThan(0);
+    admins.forEach((admin) => expect(listed.has(String(admin._id))).toBe(false));
   });
 });
 

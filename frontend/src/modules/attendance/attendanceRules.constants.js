@@ -35,6 +35,8 @@ export const DAY_STATE_LABELS = {
   on_leave: "On leave",
   half_day: "Half day",
   not_checked_in: "Not checked in",
+  // Monthly sheet only: a Sunday nobody worked (audit, 2026-12-14).
+  weekly_off: "Sunday off",
   future: "",
 };
 

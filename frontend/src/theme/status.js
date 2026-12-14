@@ -37,6 +37,8 @@ export const STATUS_TONES = {
     late: "danger",
     orange: "warning",
     not_checked_in: "neutral",
+    // Monthly sheet: a Sunday nobody worked (audit, 2026-12-14).
+    weekly_off: "info",
   },
   // Live staff (the server sends a colour too; the web uses these so the
   // dashboard, the live map list and the legend agree).

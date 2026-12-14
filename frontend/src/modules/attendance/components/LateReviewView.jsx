@@ -84,7 +84,22 @@ function LateReviewView() {
                   <div className="flex-1 text-sm text-ink-700">{late.reason || <em className="text-danger-fg">no reason given</em>}</div>
                   <div className="flex gap-2">
                     {late.decision ? (
-                      <Tag color={late.decision === "confirmed" ? "red" : "green"}>{late.decision === "confirmed" ? "Counted" : "Excused"}</Tag>
+                      <>
+                        <Tag color={late.decision === "confirmed" ? "red" : "green"}>{late.decision === "confirmed" ? "Counted" : "Excused"}</Tag>
+                        {/* A wrong tap can be put right (audit, 2026-12-14). */}
+                        <Button
+                          size="small"
+                          type="link"
+                          loading={busy === late.recordId}
+                          onClick={() =>
+                            late.decision === "confirmed"
+                              ? decide(late.recordId, () => decideLate(late.recordId, "ignored"), "Late excused")
+                              : decide(late.recordId, () => decideLate(late.recordId, "confirmed"), "Counted as late")
+                          }
+                        >
+                          {late.decision === "confirmed" ? "Excuse instead" : "Count instead"}
+                        </Button>
+                      </>
                     ) : (
                       <>
                         <Button size="small" danger loading={busy === late.recordId} onClick={() => decide(late.recordId, () => decideLate(late.recordId, "confirmed"), "Counted as late")}>
@@ -107,7 +122,21 @@ function LateReviewView() {
                   <div className="flex-1 text-sm text-ink-700">{early.reason || <em className="text-danger-fg">no reason given</em>}</div>
                   <div className="flex gap-2">
                     {early.decision ? (
-                      <Tag color={early.decision === "half_day" ? "red" : "green"}>{early.decision === "half_day" ? "Half day" : "Excused"}</Tag>
+                      <>
+                        <Tag color={early.decision === "half_day" ? "red" : "green"}>{early.decision === "half_day" ? "Half day" : "Excused"}</Tag>
+                        <Button
+                          size="small"
+                          type="link"
+                          loading={busy === early.recordId}
+                          onClick={() =>
+                            early.decision === "half_day"
+                              ? decide(early.recordId, () => decideEarly(early.recordId, "ignored"), "Excused")
+                              : decide(early.recordId, () => decideEarly(early.recordId, "half_day"), "Made a half day")
+                          }
+                        >
+                          {early.decision === "half_day" ? "Excuse instead" : "Make half day"}
+                        </Button>
+                      </>
                     ) : (
                       <>
                         <Button size="small" danger loading={busy === early.recordId} onClick={() => decide(early.recordId, () => decideEarly(early.recordId, "half_day"), "Made a half day")}>

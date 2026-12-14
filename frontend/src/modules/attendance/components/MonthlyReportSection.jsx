@@ -309,6 +309,14 @@ function MonthlyReportSection() {
               incl. {money(row.surchargeAmount)} surcharge
             </Text>
           )}
+          {/* Confirmed lates are money only (owner's rules, 2026-12-11), so the
+              unpaid-day count beside this cell does not show them (audit,
+              2026-12-14). */}
+          {row.lateAmount > 0 && (
+            <Text type="secondary" className="whitespace-nowrap text-[11px]">
+              incl. {money(row.lateAmount)} for {row.confirmedLates} confirmed lates
+            </Text>
+          )}
         </span>
       ),
     },

@@ -20,7 +20,8 @@ function asRole(role) {
 async function fillAndSubmit() {
   await userEvent.type(screen.getByLabelText("Start Date"), "2027-03-10");
   await userEvent.keyboard("{Escape}");
-  await userEvent.type(screen.getByLabelText("End Date"), "2027-03-12");
+  // One day: Paid is one day at a time (audit, 2026-12-14).
+  await userEvent.type(screen.getByLabelText("End Date"), "2027-03-10");
   await userEvent.keyboard("{Escape}");
   await userEvent.type(screen.getByLabelText("Reason"), "Village wedding");
   await userEvent.click(screen.getByRole("button", { name: "Submit Request" }));

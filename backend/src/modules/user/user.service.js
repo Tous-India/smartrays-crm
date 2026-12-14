@@ -212,7 +212,13 @@ export async function createCustomerSelfSignupUser({ name, email, password }) {
  * team.service.js can enforce the exact same rule for a Team's
  * `headManagerId` rather than a second copy of this check.
  */
-export async function ensureValidManagerId(managerId) {
+export async function ensureValidManagerId(managerId, { forUserId = null } = {}) {
+  // Audit, 2026-12-14: a manager set as their own reporting manager could
+  // approve their own leave and see themselves as their own team.
+  if (forUserId && String(managerId) === String(forUserId)) {
+    throw new ApiError(400, "A person cannot be their own reporting manager", [{ field: "managerId" }]);
+  }
+
   const manager = await User.findById(managerId);
 
   if (!manager) {
@@ -426,7 +432,7 @@ export async function updateUser(targetId, payload, requestingUser) {
   }
 
   if (isAdmin && payload.managerId) {
-    await ensureValidManagerId(payload.managerId);
+    await ensureValidManagerId(payload.managerId, { forUserId: targetId });
   }
 
   // A built-in or an admin-added department (2026-12-14). Only a CHANGED one
@@ -806,7 +812,7 @@ export async function assignManager(targetId, managerId) {
   if (managerId === null || managerId === undefined) {
     user.managerId = null;
   } else {
-    await ensureValidManagerId(managerId);
+    await ensureValidManagerId(managerId, { forUserId: targetId });
     user.managerId = managerId;
   }
 

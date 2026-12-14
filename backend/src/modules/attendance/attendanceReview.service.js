@@ -565,11 +565,14 @@ export async function getMonthSheet({ employeeId, month }, requestingUser) {
     const record = recordByDay.get(dayNumber) || null;
     const leave = leaves.find((candidate) => startOfDay(new Date(candidate.startDate)) <= day && startOfDay(new Date(candidate.endDate)) >= day) || null;
     const future = day > today;
+    const state = dayState(record, leave);
 
     days.push({
       day: dayNumber,
       weekday: day.getDay(),
-      state: future ? "future" : dayState(record, leave),
+      // Sunday is the weekly off (working one earns a comp-off): a Sunday with
+      // nothing on it is not a missed day (audit, 2026-12-14).
+      state: future ? "future" : state === "not_checked_in" && day.getDay() === 0 ? "weekly_off" : state,
       checkIn: record?.checkIn?.time || null,
       checkOut: record?.checkOut?.time || null,
       hours: record?.workingHours ?? null,
@@ -648,6 +651,7 @@ const STATE_LABELS = {
   on_leave: "On leave",
   half_day: "Half day",
   not_checked_in: "Not checked in",
+  weekly_off: "Sunday (off)",
   future: "",
 };
 

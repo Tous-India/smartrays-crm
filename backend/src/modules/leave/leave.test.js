@@ -417,13 +417,17 @@ describe("PATCH /leave/:id/approve", () => {
   });
 
   it("rejects approving a paid request spanning more than 1 day", async () => {
-    // Explicit paid is recorded by an admin on the employee's behalf: employees and
-    // sales associates can no longer send type=paid (owner, 2026-12-10).
-    const created = await adminAgent
-      .post("/api/v1/leave/request")
-      .send({ employeeId: String(sales1._id), startDate: isoDate(5), endDate: isoDate(6), reason: "Test reason" });
+    // Since the audit (2026-12-14) such a request is refused when asked for
+    // (leaveAudit.test.js), so one stored before that is made directly here.
+    const created = await Leave.create({
+      employeeId: sales1._id,
+      startDate: isoDate(5),
+      endDate: isoDate(6),
+      type: "paid",
+      reason: "Test reason",
+    });
 
-    const response = await adminAgent.patch(`/api/v1/leave/${created.body.data._id}/approve`);
+    const response = await adminAgent.patch(`/api/v1/leave/${created._id}/approve`);
 
     expect(response.status).toBe(409);
   });

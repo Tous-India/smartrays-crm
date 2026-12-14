@@ -363,12 +363,16 @@ export async function listPayrollYears() {
 export async function getPeriodReview({ month, year }) {
   const [records, employees] = await Promise.all([
     Payroll.find({ month, year }).populate("employeeId", "name email"),
-    User.find({ isActive: true, role: { $ne: "customer" } }).select("+baseSalary name email"),
+    User.find({ isActive: true, role: { $ne: "customer" } }).select("+baseSalary name email role"),
   ]);
 
   const byEmployee = new Map(records.map((record) => [String(record.employeeId?._id), record]));
 
-  const rows = employees.map((employee) => {
+  // An admin account is the owner's login, not a salaried employee: payroll
+  // never runs for it (no base salary), so it was flagged "No base salary /
+  // No payroll record" on every month (audit, 2026-12-14). Listed only if a
+  // record exists for it.
+  const rows = employees.filter((employee) => employee.role !== "admin" || byEmployee.has(String(employee._id))).map((employee) => {
     const record = byEmployee.get(String(employee._id));
     const anomalies = [];
 

@@ -97,6 +97,17 @@ async function assertLeaveRules(payload, type, employeeId) {
 
   const days = countInclusiveDays(payload.startDate, payload.endDate);
 
+  // The rule approval already enforces (ensureWithinMonthlyPaidLeaveQuota):
+  // one request can carry at most one paid day. Asked for here too (audit,
+  // 2026-12-14) — a longer "Paid" request used to wait as pending though no
+  // one could ever approve it.
+  if (type === "paid" && computeLeaveDays({ ...payload, isHalfDay: Boolean(payload.isHalfDay) }) > PAID_LEAVE_MONTHLY_LIMIT) {
+    throw new ApiError(
+      400,
+      "Paid leave is one day at a time — only one paid day is given per month. For a longer leave choose Unpaid."
+    );
+  }
+
   if (days > MAX_DAYS_WITHOUT_REASON && String(payload.longLeaveReason || "").trim().length < LONG_REASON_MIN_LENGTH) {
     throw new ApiError(
       400,
@@ -172,7 +183,14 @@ function resolveRequestedType(payload, requestingUser) {
  */
 const LEAVE_TYPE_WORDS = { paid: "paid", unpaid: "unpaid", comp_off: "comp-off" };
 
-export async function requestLeave(payload, requestingUser) {
+export async function requestLeave(rawPayload, requestingUser) {
+  // Stored as India calendar days, in the same form as an attendance day (see
+  // indiaCalendarDay below), whatever instant the browser or app sent.
+  const payload = {
+    ...rawPayload,
+    startDate: indiaCalendarDay(rawPayload.startDate),
+    endDate: indiaCalendarDay(rawPayload.endDate),
+  };
   const employeeId = requestingUser.role === "admin" && payload.employeeId ? payload.employeeId : requestingUser._id;
 
   if (requestingUser.role === "admin" && String(employeeId) === String(requestingUser._id)) {
@@ -243,6 +261,21 @@ async function assertNoOverlappingLeave(employeeId, startDate, endDate, isOwnReq
 
 function indiaDayKey(date) {
   return new Date(date).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+/**
+ * The India calendar day of an instant, as midnight of that day on the
+ * server's own clock — exactly the form attendance.service.js#startOfDay
+ * stores a check-in day in (audit, 2026-12-14). The web sends a picked day as
+ * Indian midnight (18:30 UTC the day before); on the UTC production server
+ * that read as the PREVIOUS day everywhere local dates are used — the leave's
+ * "on leave" attendance landed a day early and a leave on the 1st counted in
+ * the previous month's pay.
+ */
+function indiaCalendarDay(date) {
+  const [year, month, day] = indiaDayKey(date).split("-").map(Number);
+
+  return new Date(year, month - 1, day);
 }
 
 /**
@@ -385,6 +418,12 @@ async function ensureCanActOnLeave(leave, requestingUser) {
     return;
   }
 
+  // Nobody but the admin decides their own leave (audit, 2026-12-14): a
+  // manager set as their own reporting manager could approve themselves.
+  if (String(leave.employeeId) === String(requestingUser._id)) {
+    throw new ApiError(403, "You cannot decide your own leave request — the admin decides it");
+  }
+
   const employee = await User.findById(leave.employeeId);
 
   if (!employee || String(employee.managerId) !== String(requestingUser._id)) {
@@ -471,10 +510,10 @@ async function writeApprovedLeaveAttendance(leave, requestingUser) {
   const status = leave.isHalfDay ? "half_day" : "on_leave";
   const conflicts = [];
 
-  const cursor = new Date(leave.startDate);
-  cursor.setHours(0, 0, 0, 0);
-  const last = new Date(leave.endDate);
-  last.setHours(0, 0, 0, 0);
+  // India days, so a request stored before indiaCalendarDay (as Indian
+  // midnight) still lands on the day the employee picked.
+  const cursor = indiaCalendarDay(leave.startDate);
+  const last = indiaCalendarDay(leave.endDate);
 
   while (cursor <= last) {
     const day = new Date(cursor);
@@ -651,9 +690,24 @@ export async function previewLeaveApproval(leaveId, requestingUser) {
   await ensureCanActOnLeave(leave, requestingUser);
 
   const days = computeLeaveDays(leave);
-  const willBePaid = leave.type === "paid" ? true : await wouldGrantFreeMonthlyPaidDay(leave);
+  const result = { leaveId: String(leave._id), type: leave.type, days };
 
-  return { leaveId: String(leave._id), type: leave.type, days, willBePaid };
+  // A request typed paid is approved as paid only if the quota check passes;
+  // otherwise approving it answers 409. Say so here, in the same words, so
+  // the confirmation does not promise "Recorded as Paid" (audit, 2026-12-14).
+  if (leave.type === "paid") {
+    try {
+      await ensureWithinMonthlyPaidLeaveQuota(leave);
+      return { ...result, willBePaid: true };
+    } catch (error) {
+      if (error instanceof ApiError && error.statusCode === 409) {
+        return { ...result, willBePaid: false, blockedReason: error.message };
+      }
+      throw error;
+    }
+  }
+
+  return { ...result, willBePaid: await wouldGrantFreeMonthlyPaidDay(leave) };
 }
 
 async function ensureWithinMonthlyPaidLeaveQuota(leave) {
