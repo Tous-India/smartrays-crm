@@ -53,8 +53,8 @@ describe("departments — one shared list", () => {
     expect(departmentLabel("finance")).toBe("Finance");
   });
 
-  test("a department the admin added on the web shows as stored; none shows nothing", () => {
-    expect(departmentLabel("human_resources")).toBe("human_resources");
+  test("a department the admin added on the web never shows its stored value; none shows nothing", () => {
+    expect(departmentLabel("human_resources")).toBe("Human resources");
     expect(departmentLabel(null)).toBe("");
     expect(departmentLine({ department: "service", workType: "office" })).toBe("Services · Office");
   });

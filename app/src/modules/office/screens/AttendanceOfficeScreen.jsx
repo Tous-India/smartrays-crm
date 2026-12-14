@@ -12,6 +12,7 @@ import ErrorBanner from "../../../components/ErrorBanner";
 import DayRowCard from "../../hr/components/DayRowCard";
 import NoteSheet from "../../hr/components/NoteSheet";
 import useServerData from "../../../hooks/useServerData";
+import useDepartmentLabels from "../../../hooks/useDepartmentLabels";
 import useSessionStore from "../../../store/sessionStore";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { approveSunday, decideEarly, decideLate, getAttendanceDay, markByAdmin, reviewSuspicion } from "../../hr/api/hrApi";
@@ -96,6 +97,7 @@ const DECISIONS = {
  * that person's month. Office location and downloads stay on the web.
  */
 function AttendanceOfficeScreen({ navigation }) {
+  useDepartmentLabels();
   const today = todayKey();
   const user = useSessionStore((state) => state.user);
   const isAdmin = user?.role === "admin";

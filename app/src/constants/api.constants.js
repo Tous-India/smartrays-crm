@@ -19,6 +19,7 @@ export const API_PATHS = {
   LEAVE_BALANCE: "/leave/balance",
   MY_TEAM: "/teams/mine",
   USER_DIRECTORY: "/users/dropdown",
+  ORG_OPTIONS: "/org-options",
   USERS: "/users",
   MY_PERMISSIONS: "/users/me/permissions",
   PAYROLL: "/payroll",

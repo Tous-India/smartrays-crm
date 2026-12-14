@@ -104,10 +104,38 @@ export const WORK_TYPE_OPTIONS = [
 const DEPARTMENT_LABELS = Object.fromEntries(DEPARTMENT_OPTIONS.map((option) => [option.value, option.label]));
 const WORK_TYPE_LABELS = Object.fromEntries(WORK_TYPE_OPTIONS.map((option) => [option.value, option.label]));
 
-/** "Services" for "service"; a department the admin added on the web shows as stored. */
+// Departments the admin added on the web (GET /org-options, loaded by
+// useDepartmentLabels): stored value -> the admin's label.
+let addedDepartmentLabels = {};
+
+/** Remember the server's department list; built-ins keep the app's own labels. */
+export function setAddedDepartments(departments) {
+  addedDepartmentLabels = Object.fromEntries(
+    (departments || [])
+      .filter((option) => option && !option.builtIn && option.value)
+      .map((option) => [option.value, option.label || option.value])
+  );
+}
+
+/** The departments the admin added, for pickers: [{ value, label }]. */
+export function addedDepartmentOptions() {
+  return Object.entries(addedDepartmentLabels).map(([value, label]) => ({ value, label }));
+}
+
+function humanise(value) {
+  const words = String(value).replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * Always a LABEL (owner, 14 Dec): "Services" for "service", the admin's own
+ * label for a department added on the web, and words (never the stored
+ * value) while that list has not loaded yet.
+ */
 export function departmentLabel(value) {
   if (!value) return "";
-  return DEPARTMENT_LABELS[value] ? t(DEPARTMENT_LABELS[value]) : String(value);
+  if (DEPARTMENT_LABELS[value]) return t(DEPARTMENT_LABELS[value]);
+  return addedDepartmentLabels[value] || humanise(value);
 }
 
 export function workTypeLabel(value) {

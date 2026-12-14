@@ -8,6 +8,7 @@ import Tag from "../../../components/Tag";
 import Button from "../../../components/Button";
 import StatCard, { StatRow } from "../../../components/StatCard";
 import useServerData from "../../../hooks/useServerData";
+import useDepartmentLabels from "../../../hooks/useDepartmentLabels";
 import { getMonthSheet } from "../api/hrApi";
 import { STATE_TONES, addMonths, crmUrl, departmentLine, stateLabel } from "../hr.utils";
 import { formatClockTime } from "../../attendance/attendance.utils";
@@ -26,6 +27,7 @@ const SUMMARY_STATES = ["present", "late", "orange", "half_day", "absent", "on_l
  * download stays on the web ("Open in CRM").
  */
 function MonthSheetScreen({ navigation, route }) {
+  useDepartmentLabels();
   const { employeeId, name } = route.params;
   const thisMonth = todayKey().slice(0, 7);
   const [month, setMonth] = useState(route.params.month || thisMonth);

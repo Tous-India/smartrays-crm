@@ -11,11 +11,12 @@ import BottomSheet from "../../../components/BottomSheet";
 import ChoiceChips from "../../../components/ChoiceChips";
 import ErrorBanner from "../../../components/ErrorBanner";
 import useServerData from "../../../hooks/useServerData";
+import useDepartmentLabels from "../../../hooks/useDepartmentLabels";
 import useSessionStore from "../../../store/sessionStore";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useMyPermissions, { canAny } from "../../../hooks/useMyPermissions";
 import { deactivateUser, getUser, reactivateUser, resendWelcomeEmail, resetDevice, updateUser } from "../api/hrApi";
-import { DEPARTMENT_OPTIONS, WORK_TYPE_OPTIONS, crmUrl, departmentLabel, workTypeLabel } from "../hr.utils";
+import { DEPARTMENT_OPTIONS, WORK_TYPE_OPTIONS, addedDepartmentOptions, crmUrl, departmentLabel, workTypeLabel } from "../hr.utils";
 import { roleTitle } from "../../../constants/roles.constants";
 import { SCREENS } from "../../../constants/screens.constants";
 import { messageFromError } from "../../../utils/apiError.utils";
@@ -74,6 +75,7 @@ function InfoRow({ label, value, testID }) {
  * delete stay on the web ("Open in CRM").
  */
 function UserDetailScreen({ navigation, route }) {
+  useDepartmentLabels();
   const { userId, name } = route.params;
   const me = useSessionStore((state) => state.user);
   const isAdmin = me?.role === "admin";
@@ -254,7 +256,10 @@ function UserDetailScreen({ navigation, route }) {
           <>
             <Text style={styles.sheetLabel}>{t("Department")}</Text>
             <ChoiceChips
-              options={DEPARTMENT_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) }))}
+              options={[
+                ...DEPARTMENT_OPTIONS.map((option) => ({ value: option.value, label: t(option.label) })),
+                ...addedDepartmentOptions(),
+              ]}
               value={editing.department}
               onChange={(department) => setEditing({ ...editing, department })}
               testID="user-work-department"

@@ -10,6 +10,7 @@ import SearchBar from "../../../components/SearchBar";
 import Tag from "../../../components/Tag";
 import Button from "../../../components/Button";
 import useServerData from "../../../hooks/useServerData";
+import useDepartmentLabels from "../../../hooks/useDepartmentLabels";
 import useSessionStore from "../../../store/sessionStore";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { listUsers } from "../api/hrApi";
@@ -28,6 +29,7 @@ import { t } from "../../../i18n";
  * on the web ("Open in CRM").
  */
 function UsersScreen({ navigation }) {
+  useDepartmentLabels();
   const user = useSessionStore((state) => state.user);
   const isAdmin = user?.role === "admin";
   const { permissions } = useMyPermissions();
