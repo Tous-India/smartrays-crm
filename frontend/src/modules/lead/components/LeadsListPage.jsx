@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { App } from "antd";
+import { DeleteOutlined } from "@ant-design/icons";
 import LeadFiltersBar, { LeadPageActions } from "./LeadFiltersBar";
 import PageHeader from "../../../components/ui/PageHeader";
 import LeadsTable from "./LeadsTable";
@@ -17,7 +18,7 @@ import useLeadStatusChangeFlow from "../hooks/useLeadStatusChangeFlow";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useSessionStore from "../../../store/sessionStore";
 import { usePermission } from "../../../hooks/usePermission";
-import { createLead, updateLead, deleteLead, toggleHotFlag, exportLeads, logLeadCall } from "../api/leadApi";
+import { createLead, updateLead, bulkDeleteLeads, toggleHotFlag, exportLeads, logLeadCall } from "../api/leadApi";
 import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
 import LeadMobileList from "./LeadMobileList";
 import { useIsPhone } from "../../../hooks/useIsPhone";
@@ -40,7 +41,9 @@ function LeadsListPage({ view }) {
   const { users } = useUserDirectory();
   const currentUser = useSessionStore((state) => state.user);
   const canEdit = usePermission("leads", "edit");
-  const canDelete = usePermission("leads", "delete");
+  // Bulk delete and the Deleted leads view are the admin ROLE's alone (14
+  // Dec 2026) — not the leads.delete permission, which any template can grant.
+  const isAdmin = currentUser?.role === "admin";
   const canReassignOwner = canEdit && currentUser?.role !== "sales_associate";
 
   const filters = {
@@ -134,12 +137,9 @@ function LeadsListPage({ view }) {
     }
   }
 
-  // No dedicated backend bulk endpoint exists for Leads (unlike Customers'
-  // `POST /customers/bulk`) — these run the existing single-lead endpoints
-  // in parallel from the client instead of adding new backend surface for
-  // this pass. Worth revisiting as a real `POST /leads/bulk` endpoint if
-  // bulk actions turn out to be used heavily (fewer round-trips, one
-  // transaction instead of N independent writes).
+  // Bulk owner assignment runs the single-lead endpoint per row from the
+  // client. Bulk DELETE does not (14 Dec 2026): it is one request to the
+  // admin-only `POST /leads/bulk-delete`, below.
   async function handleBulkAssignOwner(ownerId) {
     setIsBulkActing(true);
 
@@ -153,14 +153,19 @@ function LeadsListPage({ view }) {
     }
   }
 
+  // One request for the whole selection; the server re-checks the admin
+  // role, the 20 limit and that the typed count equals the number of ids.
   async function handleBulkDelete() {
     setIsBulkActing(true);
 
     try {
-      await Promise.all(selectedRowKeys.map((id) => deleteLead(id)));
-      message.success(`${selectedRowKeys.length} lead(s) deleted`);
+      const response = await bulkDeleteLeads(selectedRowKeys, selectedRowKeys.length);
+      const deletedCount = response?.data?.data?.deletedCount ?? selectedRowKeys.length;
+      message.success(`${deletedCount} lead(s) deleted`);
       setSelectedRowKeys([]);
       refetch();
+    } catch (error) {
+      message.error(error.response?.data?.message || "Failed to delete leads");
     } finally {
       setIsBulkActing(false);
     }
@@ -196,12 +201,22 @@ function LeadsListPage({ view }) {
         title="Leads"
         description="Every enquiry, from first call to won or not eligible."
         extra={
-          <LeadPageActions
-            onNewLead={() => setIsFormOpen(true)}
-            onImport={() => setIsImportOpen(true)}
-            onExport={handleExport}
-            isExporting={isExporting}
-          />
+          <>
+            {isAdmin && (
+              <Link
+                to={ROUTE_PATHS.LEADS_DELETED}
+                className="inline-flex items-center gap-1 px-2 text-sm font-medium text-ink-700 hover:text-ink-900"
+              >
+                <DeleteOutlined /> Deleted leads
+              </Link>
+            )}
+            <LeadPageActions
+              onNewLead={() => setIsFormOpen(true)}
+              onImport={() => setIsImportOpen(true)}
+              onExport={handleExport}
+              isExporting={isExporting}
+            />
+          </>
         }
       />
 
@@ -230,7 +245,7 @@ function LeadsListPage({ view }) {
           users={users}
           canEdit={canEdit}
           canReassignOwner={canReassignOwner}
-          canDelete={canDelete}
+          canBulkDelete={isAdmin}
           onRequestStatusChange={statusFlow.requestStatusChange}
           onToggleHot={handleToggleHot}
           onAssignOwner={handleAssignOwner}

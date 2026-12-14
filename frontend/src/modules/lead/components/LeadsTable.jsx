@@ -1,11 +1,13 @@
-import { Table, Select, Button, Tooltip, Space, Popconfirm, Skeleton } from "antd";
+import { useState } from "react";
+import { Table, Select, Button, Tooltip, Space, Skeleton } from "antd";
 import { FireOutlined, FireFilled, PhoneOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import LeadStatusSelect from "./LeadStatusSelect";
 import LeadFollowUpCell from "./LeadFollowUpCell";
 import PermissionGate from "../../../routes/PermissionGate";
 import CopyablePhoneCell from "../../../components/CopyablePhoneCell";
-import { LEAD_STATUS_LABELS, CLIENT_TYPE_LABELS } from "../constants/lead.constants";
+import BulkDeleteLeadsModal from "./BulkDeleteLeadsModal";
+import { LEAD_STATUS_LABELS, CLIENT_TYPE_LABELS, MAX_BULK_DELETE_LEADS } from "../constants/lead.constants";
 import { formatDate } from "../../../utils/date.utils";
 import { money } from "../../../utils/currency.utils";
 import { StatusTag } from "../../../components/ui/StatusTag";
@@ -25,6 +27,11 @@ function isOverdue(followUpDate) {
  * Actions (from list/board)". Checkbox row selection + a bulk-action toolbar
  * (shown once at least one row is selected) mirror the identical pattern
  * already established in `CustomersTable.jsx`.
+ *
+ * Bulk Delete (14 Dec 2026, after every lead was bulk-deleted from here on
+ * 10 Dec): shown only when `canBulkDelete` (the admin ROLE — not the
+ * leads.delete permission), disabled above MAX_BULK_DELETE_LEADS selected,
+ * and confirmed by typing the count in BulkDeleteLeadsModal.
  */
 function LeadsTable({
   leads,
@@ -32,7 +39,7 @@ function LeadsTable({
   users,
   canEdit,
   canReassignOwner,
-  canDelete,
+  canBulkDelete,
   onRequestStatusChange,
   onToggleHot,
   onAssignOwner,
@@ -45,6 +52,14 @@ function LeadsTable({
   isBulkActing,
 }) {
   const navigate = useNavigate();
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+  const selectedCount = selectedRowKeys.length;
+  const tooManyToDelete = selectedCount > MAX_BULK_DELETE_LEADS;
+
+  async function handleConfirmBulkDelete() {
+    await onBulkDelete();
+    setIsBulkDeleteOpen(false);
+  }
 
   const userNameById = new Map(users.map((user) => [user._id, user.name]));
 
@@ -222,19 +237,28 @@ function LeadsTable({
               onChange={onBulkAssignOwner}
             />
           )}
-          {canDelete && (
-            <Popconfirm
-              title={`Delete ${selectedRowKeys.length} lead(s)?`}
-              okText="Delete"
-              okType="danger"
-              onConfirm={onBulkDelete}
+          {canBulkDelete && (
+            <Button
+              size="small"
+              danger
+              loading={isBulkActing}
+              disabled={tooManyToDelete}
+              onClick={() => setIsBulkDeleteOpen(true)}
             >
-              <Button size="small" danger loading={isBulkActing}>
-                Delete
-              </Button>
-            </Popconfirm>
+              {tooManyToDelete ? `Select up to ${MAX_BULK_DELETE_LEADS} leads to delete` : "Delete"}
+            </Button>
           )}
         </div>
+      )}
+
+      {canBulkDelete && (
+        <BulkDeleteLeadsModal
+          open={isBulkDeleteOpen && !tooManyToDelete && selectedCount > 0}
+          count={selectedCount}
+          onCancel={() => setIsBulkDeleteOpen(false)}
+          onConfirm={handleConfirmBulkDelete}
+          isSubmitting={isBulkActing}
+        />
       )}
 
       <Table

@@ -13,6 +13,8 @@ export const ROUTE_PATHS = {
   DASHBOARD: "/dashboard",
   LEADS: "/leads",
   LEADS_BOARD: "/leads/board",
+  // Admin only (14 Dec 2026): soft-deleted leads, with Restore.
+  LEADS_DELETED: "/leads/deleted",
   LEAD_DETAIL: "/leads/:id",
   CUSTOMERS: "/customers",
   CUSTOMER_DETAIL: "/customers/:id",

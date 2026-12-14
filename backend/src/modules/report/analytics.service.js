@@ -1,5 +1,5 @@
 import { can } from "../../helpers/permission.helper.js";
-import Lead from "../lead/lead.model.js";
+import Lead, { LEAD_NOT_DELETED } from "../lead/lead.model.js";
 import { resolveOwnershipFilter as resolveLeadOwnershipFilter } from "../lead/lead.service.js";
 import Customer from "../customer/customer.model.js";
 import Contract from "../customer/contract.model.js";
@@ -71,7 +71,7 @@ export async function getLeadsPipeline(requestingUser) {
   const scopeFilter = await resolveLeadOwnershipFilter(requestingUser);
 
   return Lead.aggregate([
-    { $match: scopeFilter },
+    { $match: { ...scopeFilter, ...LEAD_NOT_DELETED } },
     { $group: { _id: "$status", count: { $sum: 1 } } },
     { $project: { _id: 0, status: "$_id", count: 1 } },
     { $sort: { status: 1 } },
@@ -87,7 +87,7 @@ export async function getLeadsConversion({ from, to }, requestingUser) {
   const dateFilter = buildDateRangeFilter("createdAt", from, to);
 
   const rows = await Lead.aggregate([
-    { $match: { ...scopeFilter, ...dateFilter } },
+    { $match: { ...scopeFilter, ...dateFilter, ...LEAD_NOT_DELETED } },
     {
       $group: {
         _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },
@@ -119,7 +119,7 @@ export async function getLeadsBySource(requestingUser) {
   const scopeFilter = await resolveLeadOwnershipFilter(requestingUser);
 
   return Lead.aggregate([
-    { $match: scopeFilter },
+    { $match: { ...scopeFilter, ...LEAD_NOT_DELETED } },
     { $group: { _id: { $ifNull: ["$source", "Unknown"] }, count: { $sum: 1 } } },
     { $project: { _id: 0, source: "$_id", count: 1 } },
     { $sort: { count: -1 } },
@@ -130,7 +130,7 @@ export async function getLeadsByClientType(requestingUser) {
   const scopeFilter = await resolveLeadOwnershipFilter(requestingUser);
 
   return Lead.aggregate([
-    { $match: scopeFilter },
+    { $match: { ...scopeFilter, ...LEAD_NOT_DELETED } },
     { $group: { _id: { $ifNull: ["$clientType", "Unknown"] }, count: { $sum: 1 } } },
     { $project: { _id: 0, clientType: "$_id", count: 1 } },
     { $sort: { count: -1 } },

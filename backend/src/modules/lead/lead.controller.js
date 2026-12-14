@@ -8,6 +8,9 @@ import {
   getLeadDetail,
   updateLead,
   deleteLead,
+  bulkDeleteLeads,
+  listDeletedLeads,
+  restoreLead,
   changeLeadStatus,
   toggleHotFlag,
   logLeadCall,
@@ -53,6 +56,24 @@ export const remove = asyncWrapper(async (req, res) => {
   await deleteLead(req.params.id, req.user);
 
   res.status(200).json(new ApiResponse(200, null, "Lead deleted successfully"));
+});
+
+export const bulkRemove = asyncWrapper(async (req, res) => {
+  const result = await bulkDeleteLeads(req.body, req.user);
+
+  res.status(200).json(new ApiResponse(200, result, `${result.deletedCount} lead(s) deleted`));
+});
+
+export const listDeleted = asyncWrapper(async (req, res) => {
+  const leads = await listDeletedLeads();
+
+  res.status(200).json(new ApiResponse(200, leads, "Deleted leads fetched successfully"));
+});
+
+export const restore = asyncWrapper(async (req, res) => {
+  const lead = await restoreLead(req.params.id, req.user);
+
+  res.status(200).json(new ApiResponse(200, lead, "Lead restored successfully"));
 });
 
 export const changeStatus = asyncWrapper(async (req, res) => {
