@@ -3,6 +3,40 @@
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
 
+<!-- CLIENT-ISSUES-14DEC-START -->
+## CLIENT ISSUES — STATUS (Vinay, 12 Dec evening) — updated 14 Dec 2026
+
+**Not live yet.** `D:\Tools\keys\vercel-token.txt` was still missing at the last check, so nothing was deployed and there was nothing to delete. Everything below is built, tested and pushed on `ui-redesign-2026-12` (last commit 93e0fca; main untouched). The live site still runs backend `smartrays-crm-backend-5emswz313`, web `smartrays-hrre6lqz0` and APK 2.3. When the token is back, one deploy ships all of it, including the earlier work on c1c5a13 (APK 2.4 fixes, the duplicate-user fix, the attendance layout).
+
+| # | Issue | Status | How verified |
+|---|---|---|---|
+| 1 | New Lead follow-up date & time saved as "now" | **Fixed, not live** (7eb1848) | Cause: AntD hides its own OK when `needConfirm` is off, so "Now" was the only button and people pressed it. Fix: one shared web DateTimePicker with a visible OK and no "Now", used in New/Edit Lead, the table's follow-up reschedule, Log Call, Record/Edit Payment and the leave time. In the app, the date and time dialogs are now chained and no longer reopen on redraw. Tests written first, then fixed. Local browser: picker shows OK, no Now. Visits, complaints and services use date-only pickers (no confirm step); checked. |
+| 2 | New User "OK does nothing" | **Fixed, not live** (a9e1617 + 763564a) | Duplicate email/phone message with an "Open <name>" button; Reporting Manager added to New User; every error shows under its field or at the top of the form. Tests: new email, active and inactive duplicates, missing role, weak password, server error, no network. Local browser: empty OK shows "Please fix the highlighted fields: Name, Email, Password, Role." and a message under each field. |
+| 3 | Screen shakes while refreshing | **Fixed, not live** (4dd5062) | 5 causes: scrollbar coming and going (now `scrollbar-gutter: stable`); header attendance control vanishing on each refetch; Live Map re-zooming every 45 s; a failed poll replacing the map/list with an error box (web and app); header timer digits changing width. Every auto-refresh page checked (Attendance Today, Live Map, sidebar badges, bell, dashboard). Tests show the same DOM node survives a refresh and the first load still shows loading. |
+| 4 | Designations | **Fixed, not live** (763564a) | Dropdown with the 11 titles in the given order; admin can add more (new `orgoptions` collection, created only on the first add); suggests a role, admin can change it. Shown on the web user list and user page, and in the app (People, person, Me). Existing users unchanged; no backfill. |
+| 5 | Departments / Teams | **Fixed, not live** (763564a) | Sales, Projects, Services, Finance, Accounts. "Services" is a label only; the stored value stays `service`. Teams page has a Departments row with all 5 and a count each; admin can add more. Local browser: all 5 shown. No writes to existing users. |
+| 6 | Splash + tagline | **Fixed, not live** (b4022ae) | App native splash: logo with "We Deliver, What we Commit" on white, seen on the emulator with the 2.5 release APK. The same line is on the app's boot and sign-in screens (tests) and under the logo on the web login page at 1440 and 390 (local browser). |
+
+**Tests (full suites, 14 Dec):** backend 70 files / 1545 passed. Web 173 files / 1307 passed, after fixing 1 test that broke because the picker now has its own OK. App 88 suites / 554 passed, after the 2.5 build number and 4 Hindi server-message entries were added. Web production build OK.
+
+**APK 2.5 (build 16):** same signing key as 2.3/2.4 (59ce86e09cb15a27…), live API host `smartrays-crm-backend.vercel.app`, bundle contains the tagline. Copied to `app/dist/` and `frontend/public/app/`.
+
+| File | Size (bytes) |
+|---|---|
+| `smartrays-production-signed-2.5-arm64-v8a.apk` (/app/Smartrays.apk) | 48,986,805 |
+| `smartrays-production-signed-2.5-armeabi-v7a.apk` (/app/Smartrays-armeabi-v7a.apk) | 38,074,209 |
+
+The release APK can't run past the splash on the x86_64 emulator ("couldn't find DSO libreactnative.so"). 2.4 fails the same way and both APKs carry the same 18 native libraries, so this is an emulator limit, not a 2.5 bug. **Check 2.5 on a real phone:** splash, sign in, and a New Lead follow-up time.
+
+**Deploy steps when the token is back:** note rollback targets (web `smartrays-hrre6lqz0`, backend `smartrays-crm-backend-5emswz313`). Deploy the backend from a `git archive` export of `backend/` at 93e0fca, then the web from an export of `frontend/` plus the gitignored `frontend/public/app/*.apk`, with `--scope smartrays`. Run the view-only live check at 1440 and 390 on every page and the 6 fixes. Delete the token.
+
+**WAITING FOR OWNER (new):**
+- New User's Role list has Sales Associate and Admin again, so the "Executive - Sales" and "CEO / MD" suggestions can be used. An admin could already give both roles through Edit.
+- "Executive" designations map to the Employee role, and "Executive - Sales" to Sales Associate, because there is no "executive" role.
+- A department added on the web shows in the app as its stored value (e.g. `human_resources`), and the app only offers the 5 built-ins.
+- The auto-close rule for forgotten check-outs and the other items from 13 Dec are still open (see below).
+<!-- CLIENT-ISSUES-14DEC-END -->
+
 <!-- MORNING-SUMMARY-13DEC-START -->
 ## MORNING SUMMARY — overnight 12→13 Dec 2026 — READ THIS FIRST
 
