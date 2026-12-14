@@ -120,3 +120,7 @@ export const IMPORT_COLUMN_ALIASES = {
   status: ["status"],
   budget: ["budget"],
 };
+
+// Lead protection (14 Dec 2026): the most leads the admin can delete in one
+// go. The server enforces the same limit (POST /leads/bulk-delete).
+export const MAX_BULK_DELETE_LEADS = 20;

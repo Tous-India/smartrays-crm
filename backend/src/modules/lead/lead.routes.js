@@ -1,7 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import { authorize } from "../../middlewares/authorize.middleware.js";
+import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import { env } from "../../config/env.js";
 import ApiError from "../../utils/ApiError.js";
 import {
@@ -11,6 +11,9 @@ import {
   getOne,
   update,
   remove,
+  bulkRemove,
+  listDeleted,
+  restore,
   changeStatus,
   toggleHot,
   logCall,
@@ -81,6 +84,16 @@ leadRouter.post(
 // the same reason as "/export"/"/import" above, though it's moot for POST
 // today since no "POST /:id" route exists to collide with.
 leadRouter.post("/website-intake", verifyWebsiteIntakeToken, createFromWebsiteIntake);
+
+// Lead protection (14 Dec 2026, after every lead was bulk-deleted through
+// the web table on 10 Dec). The admin ROLE only — `requireAdmin`, not a
+// permission-template check, so no template can hand these to anyone else.
+// "/deleted" and "/bulk-delete" are registered before "/:id" for the same
+// reason as "/count" above. Bulk delete: at most 20 ids, and `confirmCount`
+// must equal the number of ids (lead.service.js#bulkDeleteLeads).
+leadRouter.get("/deleted", authenticate, requireAdmin, listDeleted);
+leadRouter.post("/bulk-delete", authenticate, requireAdmin, bulkRemove);
+leadRouter.post("/:id/restore", authenticate, requireAdmin, restore);
 
 leadRouter.get("/:id", authenticate, authorize("leads", "view"), getOne);
 leadRouter.patch("/:id", authenticate, authorize("leads", "edit"), validateUpdateLeadInput, update);

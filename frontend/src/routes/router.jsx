@@ -10,6 +10,7 @@ import DashboardPage from "../pages/DashboardPage";
 import LeadsPage from "../pages/LeadsPage";
 import LeadsBoardPage from "../pages/LeadsBoardPage";
 import LeadDetailPage from "../pages/LeadDetailPage";
+import DeletedLeadsPage from "../modules/lead/components/DeletedLeadsPage";
 import CustomersPage from "../pages/CustomersPage";
 import CustomerDetailPage from "../pages/CustomerDetailPage";
 import ProjectDetailPage from "../pages/ProjectDetailPage";
@@ -75,6 +76,8 @@ export const appRoutes = createRoutesFromElements(
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="leads" element={<LeadsPage />} />
           <Route path="leads/board" element={<LeadsBoardPage />} />
+          {/* Admin only (14 Dec 2026) — the page itself shows "Not authorized" to anyone else. */}
+          <Route path="leads/deleted" element={<DeletedLeadsPage />} />
           <Route path="leads/:id" element={<LeadDetailPage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="customers/:id" element={<CustomerDetailPage />} />

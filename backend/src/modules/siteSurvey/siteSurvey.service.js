@@ -5,7 +5,7 @@ import { uploadSurveyRoofPhoto, signedSurveyRoofPhotoUrl } from "../../services/
 import { detectImageType } from "../ticket/publicComplaint.service.js";
 import { resolveOwnershipFilter as resolveLeadOwnershipFilter } from "../lead/lead.service.js";
 import { resolveOwnershipFilter as resolveCustomerOwnershipFilter } from "../customer/customer.service.js";
-import Lead from "../lead/lead.model.js";
+import Lead, { LEAD_NOT_DELETED } from "../lead/lead.model.js";
 import Customer from "../customer/customer.model.js";
 import Visit from "../visit/visit.model.js";
 import Service from "../service/service.model.js";
@@ -35,7 +35,8 @@ const TEXT_MAX = 1000;
 
 async function findTarget(kind, id) {
   if (!mongoose.isValidObjectId(id)) return null;
-  if (kind === "lead") return Lead.findById(id).select("name companyName phone email siteAddress ownerId").lean();
+  // A deleted lead (14 Dec 2026 soft delete) is out of reach for everyone, the admin included.
+  if (kind === "lead") return Lead.findOne({ _id: id, ...LEAD_NOT_DELETED }).select("name companyName phone email siteAddress ownerId").lean();
   return Customer.findById(id).select("companyName phone email siteAddress billingAddress ownerId").lean();
 }
 

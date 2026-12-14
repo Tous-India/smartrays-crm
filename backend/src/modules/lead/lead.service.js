@@ -1,7 +1,14 @@
 import ExcelJS from "exceljs";
 import { Readable } from "stream";
 import ApiError from "../../utils/ApiError.js";
-import Lead, { LEAD_STATUSES, CLIENT_TYPES, leadStatusLabel } from "./lead.model.js";
+import mongoose from "mongoose";
+import Lead, {
+  LEAD_STATUSES,
+  CLIENT_TYPES,
+  LEAD_NOT_DELETED,
+  MAX_BULK_DELETE_LEADS,
+  leadStatusLabel,
+} from "./lead.model.js";
 import LeadCall from "./leadCall.model.js";
 import LeadSource from "./leadSource.model.js";
 import User from "../user/user.model.js";
@@ -87,20 +94,27 @@ const DEFAULT_LEAD_SOURCES = [
  * endpoints — this codebase's established convention is reusing a target
  * module's own scoping/fetch logic (already how `report.service.js`'s
  * existing export dispatcher calls straight into `listLeads` etc.).
+ *
+ * Soft-deleted leads (14 Dec 2026) are outside EVERY user's scope, the
+ * admin's included, so the filter always carries `isDeleted: { $ne: true }`
+ * — every caller (list, count, detail, export, reports, analytics, visits,
+ * site surveys) hides a deleted lead without having to remember to. The
+ * admin's "Deleted leads" view (`listDeletedLeads`) and `restoreLead` are
+ * the only reads that deliberately do not go through this.
  */
 export async function resolveOwnershipFilter(requestingUser) {
   if (requestingUser.role === "admin") {
-    return {};
+    return { ...LEAD_NOT_DELETED };
   }
 
   if (requestingUser.role === "manager") {
     const teamMembers = await User.find({ managerId: requestingUser._id }).select("_id");
     const visibleOwnerIds = teamMembers.map((member) => member._id);
     visibleOwnerIds.push(requestingUser._id);
-    return { ownerId: { $in: visibleOwnerIds } };
+    return { ownerId: { $in: visibleOwnerIds }, ...LEAD_NOT_DELETED };
   }
 
-  return { ownerId: requestingUser._id };
+  return { ownerId: requestingUser._id, ...LEAD_NOT_DELETED };
 }
 
 /**
@@ -334,10 +348,99 @@ export async function updateLead(leadId, payload, requestingUser) {
   return lead;
 }
 
+/**
+ * A soft delete (14 Dec 2026): the lead stays in the database, flagged and
+ * stamped with who deleted it and when, hidden from every read and
+ * restorable by the admin (`restoreLead` below). Same permission rule as
+ * before — `leads.delete` on the route, the caller's own Leads scope here.
+ */
 export async function deleteLead(leadId, requestingUser) {
   const lead = await getLeadInScope(leadId, requestingUser);
 
-  await lead.deleteOne();
+  lead.isDeleted = true;
+  lead.deletedAt = new Date();
+  lead.deletedBy = requestingUser._id;
+  await lead.save();
+}
+
+/**
+ * `POST /leads/bulk-delete` (14 Dec 2026) — admin only (the route uses
+ * `requireAdmin`, whatever the permission template says). At most
+ * `MAX_BULK_DELETE_LEADS` ids, no repeats, and `confirmCount` must equal
+ * the number of ids: the number the admin typed into the confirm box, so a
+ * request can never delete more leads than the person meant. One
+ * `updateMany` soft-deletes them all; leads already deleted are left as
+ * they were (their original deletedAt/deletedBy are kept).
+ */
+export async function bulkDeleteLeads({ ids, confirmCount } = {}, requestingUser) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    throw new ApiError(400, "Send the ids of the leads to delete");
+  }
+
+  if (ids.length > MAX_BULK_DELETE_LEADS) {
+    throw new ApiError(
+      400,
+      `You can delete up to ${MAX_BULK_DELETE_LEADS} leads at a time — ${ids.length} were sent`
+    );
+  }
+
+  if (ids.some((id) => typeof id !== "string" || !mongoose.isValidObjectId(id))) {
+    throw new ApiError(400, "One or more lead ids are not valid");
+  }
+
+  if (new Set(ids).size !== ids.length) {
+    throw new ApiError(400, "The same lead was sent more than once");
+  }
+
+  if (typeof confirmCount !== "number" || confirmCount !== ids.length) {
+    throw new ApiError(
+      400,
+      `To confirm, type the number of leads being deleted (${ids.length})`
+    );
+  }
+
+  const result = await Lead.updateMany(
+    { _id: { $in: ids }, ...LEAD_NOT_DELETED },
+    { $set: { isDeleted: true, deletedAt: new Date(), deletedBy: requestingUser._id } }
+  );
+
+  return { deletedCount: result.modifiedCount };
+}
+
+/**
+ * `GET /leads/deleted` (14 Dec 2026) — admin only. Every soft-deleted lead,
+ * most recently deleted first, with the deleter's name.
+ */
+export async function listDeletedLeads() {
+  return Lead.find({ isDeleted: true })
+    .populate("deletedBy", "name")
+    .sort({ deletedAt: -1 });
+}
+
+/**
+ * `POST /leads/:id/restore` (14 Dec 2026) — admin only. Clears the delete
+ * flags and records who restored it and when. A lead that is not deleted
+ * (or does not exist) is a 404.
+ */
+export async function restoreLead(leadId, requestingUser) {
+  if (!mongoose.isValidObjectId(leadId)) {
+    throw new ApiError(404, "Deleted lead not found");
+  }
+
+  const lead = await Lead.findOne({ _id: leadId, isDeleted: true });
+
+  if (!lead) {
+    throw new ApiError(404, "Deleted lead not found");
+  }
+
+  lead.isDeleted = false;
+  lead.deletedAt = null;
+  lead.deletedBy = null;
+  lead.restoredAt = new Date();
+  lead.restoredBy = requestingUser._id;
+  await lead.save();
+
+  return lead;
 }
 
 export async function changeLeadStatus(leadId, { status, lostReason }, requestingUser) {
@@ -497,7 +600,9 @@ function normalizeForDupeCheck(value) {
 export async function importLeadsFromFile(fileBuffer, originalFileName, requestingUser) {
   const rows = await parseLeadRows(fileBuffer, originalFileName);
 
-  const existingLeads = await Lead.find({}, "email phone name");
+  // Deleted leads are not duplicates: re-importing a deleted contact makes
+  // a fresh lead (the deleted one stays restorable by the admin).
+  const existingLeads = await Lead.find({ ...LEAD_NOT_DELETED }, "email phone name");
   const leadByEmail = new Map();
   const leadByPhone = new Map();
 
@@ -736,6 +841,7 @@ async function sendRemindersForWindow({ referenceDate, windowMs, sentAtField, wi
     followUpDate: { $gt: referenceDate, $lte: new Date(referenceDate.getTime() + windowMs) },
     [sentAtField]: null,
     status: { $nin: REMINDER_EXCLUDED_STATUSES },
+    ...LEAD_NOT_DELETED,
   });
 
   for (const lead of dueLeads) {

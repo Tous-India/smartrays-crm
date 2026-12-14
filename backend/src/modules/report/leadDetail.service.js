@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import ApiError from "../../utils/ApiError.js";
 import { generatePdfReport } from "../../services/report.service.js";
 import { resolveOwnershipFilter as resolveLeadOwnershipFilter } from "../lead/lead.service.js";
-import Lead, { LEAD_STATUSES, leadStatusLabel } from "../lead/lead.model.js";
+import Lead, { LEAD_STATUSES, LEAD_NOT_DELETED, leadStatusLabel } from "../lead/lead.model.js";
 import LeadCall from "../lead/leadCall.model.js";
 import Visit from "../visit/visit.model.js";
 import Service from "../service/service.model.js";
@@ -161,6 +161,8 @@ export async function getLeadDetailReport(rawFilters, requestingUser) {
   const query = {
     $and: [
       scope,
+      // Deleted leads never appear (14 Dec 2026 soft delete) — `scope` carries this too.
+      { ...LEAD_NOT_DELETED },
       createdAtRange(filters),
       filters.status ? { status: filters.status } : {},
       // An ObjectId, not the string: aggregate() does not cast like find() does.

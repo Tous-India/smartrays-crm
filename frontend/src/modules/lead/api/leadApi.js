@@ -28,8 +28,25 @@ export function updateLead(id, payload) {
   return apiClient.patch(`/leads/${id}`, payload);
 }
 
+// A soft delete on the server (14 Dec 2026) — the admin can restore it.
 export function deleteLead(id) {
   return apiClient.delete(`/leads/${id}`);
+}
+
+// Admin only (14 Dec 2026): at most 20 ids, and `confirmCount` (the number
+// the admin typed) must equal ids.length. One request for the whole set.
+export function bulkDeleteLeads(ids, confirmCount) {
+  return apiClient.post("/leads/bulk-delete", { ids, confirmCount });
+}
+
+// Admin only: deleted leads, with deletedAt and deletedBy { name }.
+export function listDeletedLeads() {
+  return apiClient.get("/leads/deleted");
+}
+
+// Admin only: brings a deleted lead back.
+export function restoreLead(id) {
+  return apiClient.post(`/leads/${id}/restore`);
 }
 
 export function changeLeadStatus(id, { status, lostReason }) {

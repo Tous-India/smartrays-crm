@@ -6,7 +6,7 @@ import { getTemplatePermissionsForRole } from "../permission/permission.service.
 import { resolveCustomerIdByEmailDomain } from "../customer/customer.service.js";
 import User from "./user.model.js";
 import Team from "../team/team.model.js";
-import Lead from "../lead/lead.model.js";
+import Lead, { LEAD_NOT_DELETED } from "../lead/lead.model.js";
 import DeletedUserAuditLog from "./deletedUserAuditLog.model.js";
 import Attendance from "../attendance/attendance.model.js";
 import { revokeAllRefreshTokens } from "../auth/mobileSession.service.js";
@@ -472,6 +472,8 @@ export async function getDeactivationImpact(targetId) {
   const ownedLeadsCount = await Lead.countDocuments({
     ownerId: targetId,
     status: { $nin: CLOSED_LEAD_STATUSES },
+    // A deleted lead needs no new owner (14 Dec 2026 soft delete).
+    ...LEAD_NOT_DELETED,
   });
 
   return { teamsLed, ownedLeadsCount };
@@ -528,6 +530,7 @@ export async function setUserActiveStatus(targetId, isActive, reassignments = {}
     const ownedLeadsCount = await Lead.countDocuments({
       ownerId: targetId,
       status: { $nin: CLOSED_LEAD_STATUSES },
+      ...LEAD_NOT_DELETED,
     });
 
     const unresolvedTeams = ledTeams.filter((team) => !reassignTeamsTo[String(team._id)]);
@@ -575,7 +578,7 @@ export async function setUserActiveStatus(targetId, isActive, reassignments = {}
 
     if (newLeadOwner) {
       await Lead.updateMany(
-        { ownerId: targetId, status: { $nin: CLOSED_LEAD_STATUSES } },
+        { ownerId: targetId, status: { $nin: CLOSED_LEAD_STATUSES }, ...LEAD_NOT_DELETED },
         { ownerId: newLeadOwner._id }
       );
     }

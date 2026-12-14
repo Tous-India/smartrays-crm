@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { App } from "antd";
 import LeadsListPage from "./LeadsListPage";
 import useSessionStore from "../../../store/sessionStore";
 import * as leadApi from "../api/leadApi";
@@ -11,6 +12,9 @@ vi.mock("../api/leadApi", () => ({
   createLead: vi.fn(),
   updateLead: vi.fn(),
   deleteLead: vi.fn(),
+  bulkDeleteLeads: vi.fn(),
+  listDeletedLeads: vi.fn(),
+  restoreLead: vi.fn(),
   changeLeadStatus: vi.fn(),
   toggleHotFlag: vi.fn(),
   logLeadCall: vi.fn(),
@@ -221,5 +225,90 @@ describe("LeadsListPage — permission gating (UI convenience only, backend is t
 
     expect(await screen.findByText("Export Leads")).toBeInTheDocument();
     expect(screen.getByText("Import Leads")).toBeInTheDocument();
+  });
+});
+
+// Lead protection (14 Dec 2026): bulk delete is the admin's alone, goes out
+// as ONE request to the bulk endpoint (never one DELETE per row), and the
+// "Deleted leads" view is linked for the admin only.
+describe("LeadsListPage — bulk delete and Deleted leads (admin only)", () => {
+  const TWO_LEADS = [
+    SAMPLE_LEADS[0],
+    { ...SAMPLE_LEADS[0], _id: "lead-2", name: "John Roe", companyName: "Beta Ltd" },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    leadApi.listLeads.mockResolvedValue({ data: { data: TWO_LEADS } });
+    leadApi.getLeadSources.mockResolvedValue({ data: { data: [] } });
+    leadApi.bulkDeleteLeads.mockResolvedValue({ data: { data: { deletedCount: 2 } } });
+    fetchUserDropdown.mockResolvedValue({
+      data: { data: [{ _id: "user-1", name: "Sam Sales", role: "sales_associate" }] },
+    });
+  });
+
+  // Inside <App> so the page's message.success/error work.
+  function renderInApp() {
+    return render(
+      <App>
+        <MemoryRouter initialEntries={["/leads"]}>
+          <LeadsListPage view="table" />
+        </MemoryRouter>
+      </App>
+    );
+  }
+
+  function selectRow(name) {
+    const row = screen.getByText(name).closest("tr");
+    return userEvent.click(within(row).getByRole("checkbox"));
+  }
+
+  it("the admin deletes the selected leads with one bulk request after typing the count", async () => {
+    useSessionStore.setState({ user: { _id: "admin-1", role: "admin", permissions: {} }, isAuthenticated: true, isLoading: false });
+    renderInApp();
+    await screen.findByText("Jane Doe");
+
+    await selectRow("Jane Doe");
+    await selectRow("John Roe");
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText(/Type 2 to confirm/), "2");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(leadApi.bulkDeleteLeads).toHaveBeenCalledTimes(1);
+    });
+    expect(leadApi.bulkDeleteLeads).toHaveBeenCalledWith(["lead-1", "lead-2"], 2);
+    expect(leadApi.deleteLead).not.toHaveBeenCalled();
+    await waitFor(() => expect(leadApi.listLeads).toHaveBeenCalledTimes(2));
+  });
+
+  it("a manager holding leads.delete gets no bulk Delete and no Deleted leads link", async () => {
+    useSessionStore.setState({
+      user: {
+        _id: "manager-1",
+        role: "manager",
+        permissions: { leads: { view: true, create: true, edit: true, delete: true } },
+      },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+    renderLeadsListPage();
+    await screen.findByText("Jane Doe");
+
+    await selectRow("Jane Doe");
+
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Deleted leads/ })).not.toBeInTheDocument();
+  });
+
+  it("the admin sees a Deleted leads link to /leads/deleted", async () => {
+    useSessionStore.setState({ user: { _id: "admin-1", role: "admin", permissions: {} }, isAuthenticated: true, isLoading: false });
+    renderLeadsListPage();
+    await screen.findByText("Jane Doe");
+
+    expect(screen.getByRole("link", { name: /Deleted leads/ })).toHaveAttribute("href", "/leads/deleted");
   });
 });

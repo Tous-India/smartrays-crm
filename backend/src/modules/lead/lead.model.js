@@ -195,16 +195,57 @@ const leadSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Soft delete (14 Dec 2026, after every lead on production was
+    // bulk-deleted through the web Leads table on 10 Dec). The same
+    // convention as payment.model.js: a deleted lead is never removed, only
+    // excluded from every read with `isDeleted: { $ne: true }` (NOT
+    // `isDeleted: false` — leads saved before this change have no
+    // `isDeleted` field at all, and a strict `false` match would hide every
+    // one of them). Only the admin sees deleted leads, and can restore them
+    // (lead.service.js#listDeletedLeads / #restoreLead).
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    restoredAt: {
+      type: Date,
+      default: null,
+    },
+    restoredBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
   },
   {
     timestamps: true,
   }
 );
 
+// The one filter every lead read uses, so a deleted lead stays hidden
+// everywhere. `$ne: true` on purpose — see the `isDeleted` field above.
+// Always spread it into a query (`{ ...LEAD_NOT_DELETED }`), never pass it
+// on its own: Mongoose casts a filter object in place.
+const LEAD_NOT_DELETED = { isDeleted: { $ne: true } };
+
+// The most leads `POST /leads/bulk-delete` takes in one go.
+const MAX_BULK_DELETE_LEADS = 20;
+
 const Lead = mongoose.model("Lead", leadSchema);
 
 export default Lead;
 export {
+  LEAD_NOT_DELETED,
+  MAX_BULK_DELETE_LEADS,
   LEAD_STATUSES,
   LEAD_STATUS_LABELS,
   leadStatusLabel,
