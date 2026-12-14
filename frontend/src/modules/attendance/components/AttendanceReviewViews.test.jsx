@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DailyAttendanceView, { REFRESH_MS } from "./DailyAttendanceView";
@@ -82,6 +82,11 @@ beforeEach(() => {
   attendanceApi.decideLate.mockResolvedValue({ data: { data: {} } });
   attendanceApi.reviewSuspicion.mockResolvedValue({ data: { data: {} } });
   attendanceApi.markByAdmin.mockResolvedValue({ data: { data: {} } });
+});
+
+// Close shift tests pin Date.now.
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("attendance day tabs", () => {
@@ -174,6 +179,8 @@ describe("DailyAttendanceView", () => {
   // app — and their check-out then stamped the next morning.
   it("lets the admin close a shift left open, at the time they give, with a reason", async () => {
     attendanceApi.adjustAttendance.mockResolvedValue({ data: { data: {} } });
+    // Late evening on the day shown, so 18:45 is already past.
+    vi.spyOn(Date, "now").mockReturnValue(new Date(`${new Date().toLocaleDateString("en-CA")}T23:59:00+05:30`).getTime());
     render(<DailyAttendanceView />);
     const row = await screen.findByTestId("day-row-emp-2");
 
@@ -195,6 +202,21 @@ describe("DailyAttendanceView", () => {
     expect(payload.reason).toBe("Forgot to check out, confirmed by phone");
     // 18:45 India time on the day shown.
     expect(dayjsIndia(payload.checkOut.time)).toMatch(/T18:45/);
+  });
+
+  it("will not close a shift at a time that has not come yet", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(new Date(`${new Date().toLocaleDateString("en-CA")}T00:01:00+05:30`).getTime());
+    render(<DailyAttendanceView />);
+    const row = await screen.findByTestId("day-row-emp-2");
+
+    await userEvent.click(within(row).getByRole("button", { name: /Close shift/ }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Left at"), "18:45");
+    await userEvent.type(within(dialog).getByLabelText("Reason"), "Forgot");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Close shift/ }));
+
+    expect(await within(dialog).findByText(/has not come yet/)).toBeInTheDocument();
+    expect(attendanceApi.adjustAttendance).not.toHaveBeenCalled();
   });
 
   it("will not save an admin mark without a note", async () => {

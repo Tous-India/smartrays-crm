@@ -523,12 +523,18 @@ function CloseShiftModal({ row, dateKey, onClose, onSaved }) {
       return;
     }
 
+    // The time is India time on the day shown, and it must already have come.
+    const checkOutTime = new Date(`${dateKey}T${time}:00+05:30`);
+
+    if (checkOutTime.getTime() > Date.now()) {
+      setProblem("That time has not come yet — give the time they actually left.");
+      return;
+    }
+
     setSaving(true);
 
     try {
-      // The time is India time on the day shown.
-      const checkOutTime = new Date(`${dateKey}T${time}:00+05:30`).toISOString();
-      await adjustAttendance(row.record._id, { checkOut: { time: checkOutTime }, reason: reason.trim() });
+      await adjustAttendance(row.record._id, { checkOut: { time: checkOutTime.toISOString() }, reason: reason.trim() });
       await onSaved();
     } catch (error) {
       setProblem(error?.response?.data?.message || "Could not save — please try again.");
