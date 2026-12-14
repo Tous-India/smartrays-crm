@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { DatePicker, Tooltip, Button } from "antd";
+import { Tooltip, Button } from "antd";
 import { CalendarOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
+import DateTimePicker from "../../../components/DateTimePicker";
 
 function isOverdue(followUpDate) {
   return followUpDate && new Date(followUpDate) < new Date();
@@ -13,10 +14,9 @@ function isOverdue(followUpDate) {
  * columns already use (an AntD control rendered directly in the cell,
  * opening its own popup on click, no separate Save button and no full
  * modal), just for `followUpDate` instead of `ownerId`/`status`. `onChange`
- * fires `onReschedule` directly — AntD's `showTime` DatePicker still needs
- * its own internal "OK" to confirm a time selection before closing, but
- * that's the picker's own built-in behavior, not an extra step this
- * component adds.
+ * fires `onReschedule` directly, once, when the picker closes — by its OK or
+ * by clicking away; a picked day/time is never thrown away (DateTimePicker,
+ * 14 Dec 2026).
  *
  * `iconOnly` (default `false`, preserving the table's own visible-field
  * behavior unchanged) — same two-display-modes-one-component shape already
@@ -40,11 +40,9 @@ function LeadFollowUpCell({ lead, onReschedule, iconOnly = false }) {
   }
 
   const picker = (
-    <DatePicker
+    <DateTimePicker
       value={value}
       onChange={handleChange}
-      showTime={{ format: "h:mm A", use12Hours: true }}
-      format="DD MMM YYYY, h:mm A"
       size="small"
       allowClear
       placeholder="Set follow-up"

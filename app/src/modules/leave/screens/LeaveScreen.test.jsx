@@ -86,7 +86,7 @@ describe("ApplyLeaveScreen", () => {
   async function pickDate(screen, fieldTestId, date) {
     await fireEvent.press(screen.getByTestId(fieldTestId));
     const picker = await screen.findByTestId("mock-date-picker");
-    await fireEvent(picker, "onChange", { type: "set" }, date);
+    await fireEvent(picker, "onValueChange", { nativeEvent: {} }, date);
   }
 
   test("an empty submit shows the field messages and sends nothing", async () => {
@@ -161,7 +161,7 @@ describe("Leave type — everyone chooses again (2026-12-10 rule reverted 2026-1
   async function pickDate(screen, fieldTestId, date) {
     await fireEvent.press(screen.getByTestId(fieldTestId));
     const picker = await screen.findByTestId("mock-date-picker");
-    await fireEvent(picker, "onChange", { type: "set" }, date);
+    await fireEvent(picker, "onValueChange", { nativeEvent: {} }, date);
   }
 
   test("an approved request reads Approved · Paid / Approved · Unpaid", async () => {
@@ -201,7 +201,7 @@ describe("Leave Part 2 — comp-off, short leave, long leave", () => {
   async function pickDate(screen, fieldTestId, date) {
     await fireEvent.press(screen.getByTestId(fieldTestId));
     const picker = await screen.findByTestId("mock-date-picker");
-    await fireEvent(picker, "onChange", { type: "set" }, date);
+    await fireEvent(picker, "onValueChange", { nativeEvent: {} }, date);
   }
 
   test("the balance shows comp-offs (+waiting), when they lapse, and short leaves used", async () => {
@@ -260,7 +260,7 @@ describe("Leave Part 2 — comp-off, short leave, long leave", () => {
     await pickDate(screen, "apply-leave-start", new Date(2026, 11, 12));
     await fireEvent.press(screen.getByTestId("apply-leave-short-from"));
     const clock = await screen.findByTestId("mock-date-picker");
-    await fireEvent(clock, "onChange", { type: "set" }, new Date(2026, 11, 12, 9, 5));
+    await fireEvent(clock, "onValueChange", { nativeEvent: {} }, new Date(2026, 11, 12, 9, 5));
     await fireEvent.press(screen.getByTestId("apply-leave-short-hours-1.5"));
     await fireEvent.press(screen.getByTestId("apply-leave-submit"));
 

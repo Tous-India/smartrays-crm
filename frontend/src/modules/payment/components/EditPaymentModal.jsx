@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { Modal, Form, InputNumber, DatePicker, Input, Select, Row, Col } from "antd";
+import { Modal, Form, InputNumber, Input, Select, Row, Col } from "antd";
 import dayjs from "dayjs";
+import DateTimePicker from "../../../components/DateTimePicker";
 
 /**
  * Edit is scoped to amount/date/notes/collectedBy only — customerId/
@@ -73,7 +74,7 @@ function EditPaymentModal({ open, payment, onCancel, onSubmit, isSubmitting, use
           </Col>
           <Col xs={24} md={12}>
             <Form.Item label="Date" name="date" rules={[{ required: true, message: "Date is required" }]}>
-              <DatePicker showTime={{ format: "h:mm A", use12Hours: true }} format="DD MMM YYYY, h:mm A" needConfirm={false} style={{ width: "100%" }} />
+              <DateTimePicker style={{ width: "100%" }} />
             </Form.Item>
           </Col>
         </Row>

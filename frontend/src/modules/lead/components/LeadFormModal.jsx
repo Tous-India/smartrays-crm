@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Modal, Steps, Form, Input, Select, InputNumber, DatePicker, Checkbox, Button, Row, Col } from "antd";
 import dayjs from "dayjs";
+import DateTimePicker from "../../../components/DateTimePicker";
 import useLeadSources from "../hooks/useLeadSources";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useSessionStore from "../../../store/sessionStore";
@@ -223,10 +224,9 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
             </Col>
             <Col xs={24} md={12}>
               <Form.Item label="Follow-up Date" name="followUpDate">
-                {/* Hours:minutes only — the default `showTime` also asks for
-                    seconds, precision nobody scheduling a follow-up call
-                    actually needs. */}
-                <DatePicker showTime={{ format: "h:mm A", use12Hours: true }} format="DD MMM YYYY, h:mm A" needConfirm={false} style={{ width: "100%" }} />
+                {/* Hours:minutes only, a visible OK, no "Now", and a picked
+                    value is kept even without OK — see DateTimePicker. */}
+                <DateTimePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
           </Row>

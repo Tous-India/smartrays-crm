@@ -10,12 +10,11 @@ import SectionTitle from "../../../components/SectionTitle";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import TextField from "../../../components/TextField";
-import DateField from "../../../components/DateField";
+import DateTimeField from "../../../components/DateTimeField";
 import BottomSheet from "../../../components/BottomSheet";
 import PrimaryButton from "../../../components/PrimaryButton";
 import Button from "../../../components/Button";
 import ChoiceChips from "../../../components/ChoiceChips";
-import TimeField from "../../leave/components/TimeField";
 import ContactButtons from "../components/ContactButtons";
 import PersonPicker from "../components/PersonPicker";
 import SurveyList from "../../survey/components/SurveyList";
@@ -450,8 +449,17 @@ function LeadDetailScreen({ route, navigation }) {
       >
         <ChoiceChips options={quickOptions} value={quickValue} onChange={(value) => setFollowDay(dayFromNow(Number(value)))} testID="lead-followup-quick" />
         <View style={styles.sheetField}>
-          <DateField label={t("Or pick a date")} value={followDay} onChange={setFollowDay} minimumDate={startOfDay(new Date())} testID="lead-followup-date" />
-          <TimeField label={t("Time")} value={followTime} onChange={setFollowTime} testID="lead-followup-time" />
+          <DateTimeField
+            dateLabel={t("Or pick a date")}
+            timeLabel={t("Time")}
+            day={followDay}
+            time={followTime}
+            onDayChange={setFollowDay}
+            onTimeChange={setFollowTime}
+            minimumDate={startOfDay(new Date())}
+            alwaysShowTime
+            testID="lead-followup"
+          />
           <TextField label={t("Follow-up note")} value={followNote} onChangeText={setFollowNote} placeholder={t("For example: call about the quotation")} testID="lead-followup-note" />
         </View>
       </BottomSheet>

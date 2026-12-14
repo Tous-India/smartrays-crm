@@ -44,15 +44,27 @@ jest.mock("../../hooks/useUserDirectory", () => {
   return { __esModule: true, default: () => ({ users, nameById: new Map(users.map((u) => [u._id, u.name])) }) };
 });
 jest.mock("../../feedback/feedback", () => ({ confirmDone: jest.fn(), showProblem: jest.fn() }));
-// The phone's date / time dialog: a button that "picks" 20 Dec 2026, 16:30.
+// The phone's date / time dialog: a button that "picks" 20 Dec 2026, 16:30,
+// and one that cancels. Every render's props are kept in `global.pickerRenders`.
 jest.mock("@react-native-community/datetimepicker", () => {
   const React = require("react");
-  const { Pressable } = require("react-native");
-  return function MockPicker({ mode, onChange }) {
-    return React.createElement(Pressable, {
-      testID: `picker-${mode}`,
-      onPress: () => onChange({ type: "set" }, mode === "time" ? new Date(2026, 11, 20, 16, 30) : new Date(2026, 11, 20)),
-    });
+  const { Pressable, View } = require("react-native");
+  return function MockPicker(props) {
+    const { mode, onChange, onValueChange, onDismiss } = props;
+    global.pickerRenders = [...(global.pickerRenders || []), props];
+    const picked = mode === "time" ? new Date(2026, 11, 20, 16, 30) : new Date(2026, 11, 20);
+    return React.createElement(
+      View,
+      null,
+      React.createElement(Pressable, {
+        testID: `picker-${mode}`,
+        onPress: () => (onValueChange ? onValueChange({ nativeEvent: {} }, picked) : onChange({ type: "set" }, picked)),
+      }),
+      React.createElement(Pressable, {
+        testID: `picker-${mode}-cancel`,
+        onPress: () => (onDismiss ? onDismiss() : onChange({ type: "dismissed" }, props.value)),
+      })
+    );
   };
 });
 
@@ -175,6 +187,76 @@ test("add lead with more details: budget, source, follow-up date and time, site 
   });
   expect(api.createLead.mock.calls[0]).toHaveLength(1);
   await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("LeadDetail", { leadId: "new1" }));
+}, 30000);
+
+/**
+ * Client bug (14 Dec 2026): "NEW LEAD — follow-up date & time: the picker has
+ * no visible confirm, so saving uses the current date/time". On the phone the
+ * date and the time are two dialogs: picking the date now opens the time
+ * dialog straight away, both fields show what was picked, and saving sends
+ * exactly that day and time.
+ */
+test("add lead: the follow-up date then the time, chained; both shown; save sends exactly them", async () => {
+  signedInAs("sales_associate", { leads: { view: true, create: true } });
+  api.createLead.mockReturnValue(ok({ _id: "new2" }));
+  const screen = await render(<LeadFormScreen navigation={navigation} />);
+
+  await fireEvent.changeText(screen.getByTestId("add-lead-name"), "Asha Devi");
+  await fireEvent.press(screen.getByTestId("lead-form-more"));
+  await fireEvent.press(screen.getByTestId("lead-form-followup-date"));
+  await fireEvent.press(screen.getByTestId("picker-date"));
+
+  // The time dialog follows the date dialog by itself.
+  expect(screen.getByTestId("picker-time")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("picker-time"));
+  expect(screen.queryByTestId("picker-time")).toBeNull();
+
+  expect(screen.getByTestId("lead-form-followup-date").props.accessibilityLabel).toBe("Follow-up date: 20 Dec 2026");
+  expect(screen.getByTestId("lead-form-followup-time").props.accessibilityLabel).toBe("Time: 16:30");
+
+  await fireEvent.press(screen.getByTestId("add-lead-save"));
+  await waitFor(() => expect(api.createLead).toHaveBeenCalledTimes(1));
+  expect(api.createLead.mock.calls[0][0].followUpDate).toBe(new Date(2026, 11, 20, 16, 30).toISOString());
+}, 30000);
+
+test("add lead: cancelling the time dialog keeps the picked date and the shown 10:00", async () => {
+  signedInAs("sales_associate", { leads: { view: true, create: true } });
+  api.createLead.mockReturnValue(ok({ _id: "new3" }));
+  const screen = await render(<LeadFormScreen navigation={navigation} />);
+
+  await fireEvent.changeText(screen.getByTestId("add-lead-name"), "Asha Devi");
+  await fireEvent.press(screen.getByTestId("lead-form-more"));
+  await fireEvent.press(screen.getByTestId("lead-form-followup-date"));
+  await fireEvent.press(screen.getByTestId("picker-date"));
+  await fireEvent.press(screen.getByTestId("picker-time-cancel"));
+
+  expect(screen.getByTestId("lead-form-followup-time").props.accessibilityLabel).toBe("Time: 10:00");
+  await fireEvent.press(screen.getByTestId("add-lead-save"));
+  await waitFor(() => expect(api.createLead).toHaveBeenCalledTimes(1));
+  expect(api.createLead.mock.calls[0][0].followUpDate).toBe(new Date(2026, 11, 20, 10, 0).toISOString());
+}, 30000);
+
+test("the phone's dialog is not reopened (and the pick lost) when the screen redraws while it is open", async () => {
+  signedInAs("sales_associate", { leads: { view: true, create: true } });
+  const screen = await render(<LeadFormScreen navigation={navigation} />);
+  await fireEvent.press(screen.getByTestId("lead-form-more"));
+  await fireEvent.press(screen.getByTestId("lead-form-followup-date"));
+
+  global.pickerRenders = [];
+  // Typing elsewhere redraws the form while the date dialog is up.
+  await fireEvent.changeText(screen.getByTestId("lead-form-followUpNote"), "Send quote");
+  await fireEvent.changeText(screen.getByTestId("lead-form-followUpNote"), "Send quote today");
+
+  const renders = global.pickerRenders.filter((props) => props.mode === "date");
+  expect(renders.length).toBeGreaterThan(1);
+  // The real Android picker calls open() again whenever a handler changes.
+  renders.forEach((props) => {
+    expect(props.onValueChange).toBe(renders[0].onValueChange);
+    expect(props.onDismiss).toBe(renders[0].onDismiss);
+    expect(props.onChange).toBeUndefined();
+    // ...and whenever `value` changes: an empty field must not pass a fresh `new Date()` each redraw.
+    expect(props.value.getTime()).toBe(renders[0].value.getTime());
+  });
 }, 30000);
 
 test("add lead: a bad email and a negative number stop the save", async () => {

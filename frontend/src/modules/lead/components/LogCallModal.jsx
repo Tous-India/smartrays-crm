@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { Modal, Form, DatePicker, InputNumber, Select, Input } from "antd";
+import { Modal, Form, InputNumber, Select, Input } from "antd";
 import dayjs from "dayjs";
+import DateTimePicker from "../../../components/DateTimePicker";
 import { validatedValues } from "../../../utils/form.utils";
 import { CALL_OUTCOMES, CALL_OUTCOME_LABELS } from "../constants/lead.constants";
 
@@ -63,12 +64,7 @@ function LogCallModal({ open, onCancel, onSubmit, isSubmitting }) {
           name="calledAt"
           rules={[{ required: true, message: "Call date/time is required" }]}
         >
-          <DatePicker
-            showTime={{ format: "h:mm A", use12Hours: true }}
-            format="DD MMM YYYY, h:mm A"
-            needConfirm={false}
-            style={{ width: "100%" }}
-          />
+          <DateTimePicker style={{ width: "100%" }} />
         </Form.Item>
 
         <Form.Item label="Duration (minutes)" name="durationMinutes">

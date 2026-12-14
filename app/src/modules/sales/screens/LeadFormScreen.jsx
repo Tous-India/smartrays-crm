@@ -6,12 +6,12 @@ import FormSection from "../../../components/FormSection";
 import StickyFooter from "../../../components/StickyFooter";
 import TextField from "../../../components/TextField";
 import DateField from "../../../components/DateField";
+import DateTimeField from "../../../components/DateTimeField";
 import ToggleRow from "../../../components/ToggleRow";
 import Button from "../../../components/Button";
 import ErrorBanner from "../../../components/ErrorBanner";
 import ChoiceChips from "../../../components/ChoiceChips";
 import OfflineNote from "../../../components/OfflineNote";
-import TimeField from "../../leave/components/TimeField";
 import PersonPicker from "../components/PersonPicker";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
@@ -233,12 +233,18 @@ function LeadFormScreen({ navigation, route }) {
           </FormSection>
 
           <FormSection title={t("Next follow-up")}>
-            <DateField label={t("Follow-up date")} value={values.followUpDay} onChange={set("followUpDay")} testID="lead-form-followup-date" />
+            {/* Date, then the time dialog straight after; saved as exactly the shown day and time. */}
+            <DateTimeField
+              dateLabel={t("Follow-up date")}
+              timeLabel={t("Time")}
+              day={values.followUpDay}
+              time={values.followUpTime}
+              onDayChange={set("followUpDay")}
+              onTimeChange={set("followUpTime")}
+              testID="lead-form-followup"
+            />
             {values.followUpDay ? (
-              <>
-                <TimeField label={t("Time")} value={values.followUpTime || "10:00"} onChange={set("followUpTime")} testID="lead-form-followup-time" />
-                <Button title={t("Remove follow-up")} icon="close-circle-outline" variant="ghost" onPress={() => set("followUpDay")(null)} testID="lead-form-followup-clear" />
-              </>
+              <Button title={t("Remove follow-up")} icon="close-circle-outline" variant="ghost" onPress={() => set("followUpDay")(null)} testID="lead-form-followup-clear" />
             ) : null}
             <TextField label={t("Follow-up note")} value={values.followUpNote} onChangeText={set("followUpNote")} testID="lead-form-followUpNote" />
           </FormSection>

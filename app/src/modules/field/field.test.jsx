@@ -343,7 +343,7 @@ describe("Field leave — type, short leave, comp-off, long leave", () => {
 
     await fireEvent.press(screen.getByTestId("leave-short-from"));
     const clock = await screen.findByTestId("mock-date-picker");
-    await fireEvent(clock, "onChange", { type: "set" }, new Date(2026, 11, 12, 14, 30));
+    await fireEvent(clock, "onValueChange", { nativeEvent: {} }, new Date(2026, 11, 12, 14, 30));
     await fireEvent.press(screen.getByTestId("leave-short-hours-2"));
     await fireEvent.press(screen.getByTestId("leave-reason-Other"));
     await fireEvent.press(screen.getByTestId("leave-send"));

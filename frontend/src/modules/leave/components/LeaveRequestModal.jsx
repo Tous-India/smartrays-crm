@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Modal, Form, DatePicker, Select, Input, Checkbox, Button, Row, Col, TimePicker } from "antd";
+import { Modal, Form, DatePicker, Select, Input, Checkbox, Button, Row, Col } from "antd";
+import { TimeOfDayPicker } from "../../../components/DateTimePicker";
 import {
   REQUESTABLE_LEAVE_TYPES,
   LEAVE_TYPE_LABELS,
@@ -183,7 +184,7 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
           <Row gutter={16}>
             <Col xs={24} sm={12}>
               <Form.Item label="From" name="shortLeaveFrom" rules={[{ required: true, message: "Give the start time" }]}>
-                <TimePicker className="w-full" format="HH:mm" minuteStep={15} needConfirm={false} />
+                <TimeOfDayPicker className="w-full" format="HH:mm" minuteStep={15} />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, Form, Select, InputNumber, DatePicker, Input, Typography, Row, Col } from "antd";
+import { Modal, Form, Select, InputNumber, Input, Typography, Row, Col } from "antd";
 import dayjs from "dayjs";
+import DateTimePicker from "../../../components/DateTimePicker";
 import { listCustomers, listContacts } from "../../customer/api/customerApi";
 import useSessionStore from "../../../store/sessionStore";
 
@@ -207,10 +208,9 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
         <Row gutter={16}>
           <Col {...HALF}>
             <Form.Item label="Date" name="date" rules={[{ required: true, message: "Date is required" }]}>
-              {/* Hours:minutes only — same `showTime` config as LeadFormModal's
-                  own follow-up date field; the default `showTime` also asks for
-                  seconds, precision a payment record doesn't need either. */}
-              <DatePicker showTime={{ format: "h:mm A", use12Hours: true }} format="DD MMM YYYY, h:mm A" needConfirm={false} style={{ width: "100%" }} />
+              {/* Hours:minutes only, a visible OK, no "Now", and a picked
+                  value is kept even without OK — see DateTimePicker. */}
+              <DateTimePicker style={{ width: "100%" }} />
             </Form.Item>
           </Col>
           <Col {...HALF}>
