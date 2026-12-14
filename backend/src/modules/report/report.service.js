@@ -250,8 +250,8 @@ export async function generateReport({ module, filters, format }, requestingUser
 // A record whose `employeeId`/`ownerId` didn't populate isn't a broken
 // lookup — `Leave.populate`/`Lead.populate`/etc. above use the exact same
 // pattern as every other populate in this codebase. It's a **genuinely
-// unresolvable reference**: `user.service.js#hardDeleteUser` deliberately
-// does NOT cascade-fix-up other records' references to a permanently
+// unresolvable reference**: `user.service.js#softDeleteUser` (a soft delete since 14 Dec 2026, hidden from every populate) deliberately
+// does NOT cascade-fix-up other records' references to a
 // deleted user (by design — see that function's own docblock). "Unknown"
 // didn't communicate that distinction (looks like a generation bug, not a
 // deliberate, audited deletion) — this label does.

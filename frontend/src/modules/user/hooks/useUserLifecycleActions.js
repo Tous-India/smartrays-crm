@@ -194,7 +194,7 @@ export function useUserLifecycleActions({ refetch, onDeleted }) {
     try {
       const deletedUser = deleteTarget;
       await deleteUser(deletedUser._id, reason);
-      message.success(`${deletedUser.name} permanently deleted`);
+      message.success(`${deletedUser.name} deleted — an admin can restore them`);
       setDeleteTarget(null);
 
       if (onDeleted) {

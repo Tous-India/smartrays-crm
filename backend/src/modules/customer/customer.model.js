@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { CLIENT_TYPES, ROOF_TYPES, CONNECTION_TYPES } from "../lead/lead.model.js";
+import softDeletePlugin from "../../utils/softDelete.plugin.js";
 
 const BILLING_TYPES = ["registered", "non_gst", "overseas"];
 const CUSTOMER_STATUSES = ["active", "inactive"];
@@ -236,6 +237,13 @@ customerSchema.index(
   { complaintLinkTokenHash: 1 },
   { unique: true, partialFilterExpression: { complaintLinkTokenHash: { $type: "string" } } }
 );
+
+// Soft delete (14 Dec 2026): isDeleted/deletedAt/deletedBy/restoredAt/
+// restoredBy, and every query/aggregate on Customer skips a deleted one unless
+// it names `isDeleted` itself — see utils/softDelete.plugin.js. Deleting a
+// customer never removes its contacts, contracts, credentials, projects or
+// payments (customer.service.js#deleteCustomer).
+customerSchema.plugin(softDeletePlugin);
 
 const Customer = mongoose.model("Customer", customerSchema);
 

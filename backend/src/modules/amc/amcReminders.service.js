@@ -114,9 +114,13 @@ function inDays(count) {
 /** AMC renewal reminders. Returns how many were sent. */
 export async function sendAmcRenewalReminders(now = new Date(), admins = null) {
   const cutoff = new Date(now.getTime() + REMINDER_DAYS_BEFORE * DAY_MS);
-  const due = await AMC.find({ status: "active", renewalDate: { $gte: now, $lte: cutoff } })
-    .populate("customerId", "companyName")
-    .lean();
+  // A soft-deleted customer's AMC does not populate (the plugin hides the
+  // customer) and gets no reminder — the customer is gone from the app (14 Dec 2026).
+  const due = (
+    await AMC.find({ status: "active", renewalDate: { $gte: now, $lte: cutoff } })
+      .populate("customerId", "companyName")
+      .lean()
+  ).filter((amc) => amc.customerId);
   if (due.length === 0) return 0;
 
   const recipients = admins ?? (await activeAdmins());
@@ -186,7 +190,9 @@ export async function scheduleAmcCleaningVisits(now = new Date()) {
     renewalDate: { $gt: now },
   })
     .populate("customerId", "companyName siteAddress")
-    .lean();
+    .lean()
+    // No cleaning visits for a soft-deleted customer (14 Dec 2026).
+    .then((rows) => rows.filter((amc) => amc.customerId));
   if (amcs.length === 0) return { enabled: true, visits: 0, services: 0 };
 
   // Who "created" the visits: the admin who turned the switch on, else any admin.

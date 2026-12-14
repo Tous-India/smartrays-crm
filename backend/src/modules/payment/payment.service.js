@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import ApiError from "../../utils/ApiError.js";
 import Payment from "./payment.model.js";
 import PaymentAuditLog from "./paymentAuditLog.model.js";
@@ -271,6 +272,49 @@ export async function softDeletePayment(paymentId, reason, requestingUser) {
     action: "deleted",
     changedBy: requestingUser._id,
     reason: reason.trim(),
+    previousValues,
+  });
+
+  return payment;
+}
+
+const DEFAULT_RESTORE_REASON = "Restored by an admin";
+
+/**
+ * Undoes a soft delete (14 Dec 2026) — admin only, at the route
+ * (`requireAdmin`, not a `payments.*` action: the accountant may view,
+ * create and edit payments, but bringing a deleted one back into the books is
+ * the admin's call). 404 unless the payment exists AND is deleted. Writes a
+ * "restored" PaymentAuditLog entry; a reason is optional here (the delete
+ * already recorded why it went), defaulting to DEFAULT_RESTORE_REASON.
+ *
+ * Like the delete, this does not touch a linked invoice's balance — deleting
+ * never gave the amount back to the invoice, so restoring takes nothing off.
+ */
+export async function restorePayment(paymentId, reason, requestingUser) {
+  if (!mongoose.isValidObjectId(paymentId)) {
+    throw new ApiError(404, "Deleted payment not found");
+  }
+
+  const payment = await Payment.findOne({ _id: paymentId, isDeleted: true });
+
+  if (!payment) {
+    throw new ApiError(404, "Deleted payment not found");
+  }
+
+  const previousValues = snapshotPayment(payment);
+  const auditReason = typeof reason === "string" && reason.trim() ? reason.trim() : DEFAULT_RESTORE_REASON;
+
+  payment.isDeleted = false;
+  payment.restoredAt = new Date();
+  payment.restoredBy = requestingUser._id;
+  await payment.save();
+
+  await PaymentAuditLog.create({
+    paymentId: payment._id,
+    action: "restored",
+    changedBy: requestingUser._id,
+    reason: auditReason,
     previousValues,
   });
 

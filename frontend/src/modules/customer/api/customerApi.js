@@ -34,8 +34,9 @@ export function deleteCustomer(id) {
   return apiClient.delete(`/customers/${id}`);
 }
 
-export function bulkUpdateCustomers({ ids, action }) {
-  return apiClient.post("/customers/bulk", { ids, action });
+// `confirmCount` is required by the backend for action "delete" (14 Dec 2026).
+export function bulkUpdateCustomers({ ids, action, confirmCount }) {
+  return apiClient.post("/customers/bulk", confirmCount === undefined ? { ids, action } : { ids, action, confirmCount });
 }
 
 // --- Payments (this customer's own, read-only) -------------------------

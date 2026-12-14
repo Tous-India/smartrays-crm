@@ -2,7 +2,7 @@ import ApiError from "../../utils/ApiError.js";
 import AMC from "./amc.model.js";
 import Customer from "../customer/customer.model.js";
 import User from "../user/user.model.js";
-import { createCustomer, getVisibleCustomerIds } from "../customer/customer.service.js";
+import { createCustomer, getVisibleCustomerIds, resolveCustomerIdScopeFilter } from "../customer/customer.service.js";
 
 /**
  * smartrays.md: "AMC ... ask which create client or convert client" — §7.10's
@@ -90,12 +90,12 @@ async function resolveExistingCustomerInScope(customerId, requestingUser) {
  * `view`/`edit` — "own team" (manager) / "own" (sales_associate) per §5's
  * matrix, resolved via the underlying Customer's ownership
  * (`getVisibleCustomerIds`) since AMC has no separate `ownerId` field of its
- * own. `null` from `getVisibleCustomerIds` means admin (unrestricted).
+ * own. An admin is unrestricted except for soft-deleted customers, whose
+ * AMC records are hidden with them (14 Dec 2026) — see
+ * customer.service.js#resolveCustomerIdScopeFilter.
  */
 async function resolveAMCFilter(requestingUser) {
-  const visibleCustomerIds = await getVisibleCustomerIds(requestingUser);
-
-  return visibleCustomerIds ? { customerId: { $in: visibleCustomerIds } } : {};
+  return resolveCustomerIdScopeFilter(requestingUser);
 }
 
 /**

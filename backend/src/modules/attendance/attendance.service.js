@@ -955,7 +955,7 @@ function addOneDay(date) {
 }
 
 // A record whose `employeeId` didn't populate is a genuinely unresolvable
-// reference (a hard-deleted user — `user.service.js#hardDeleteUser`
+// reference (a deleted user — `user.service.js#softDeleteUser`, hidden from populate
 // deliberately doesn't cascade-fix-up other records' references, by
 // design), not a broken lookup — this populate call is the same pattern
 // used everywhere else. Labeled distinctly from "Unknown" so a report

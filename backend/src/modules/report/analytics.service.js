@@ -5,7 +5,7 @@ import Customer from "../customer/customer.model.js";
 import Contract from "../customer/contract.model.js";
 import {
   resolveOwnershipFilter as resolveCustomerOwnershipFilter,
-  getVisibleCustomerIds,
+  resolveCustomerIdScopeFilter,
 } from "../customer/customer.service.js";
 import AMC from "../amc/amc.model.js";
 import Payment from "../payment/payment.model.js";
@@ -183,8 +183,8 @@ export async function getCustomersStatusSplit(requestingUser) {
 // Customer's ownership (`getVisibleCustomerIds`), the exact same reasoning
 // amc.service.js#resolveAMCFilter already established for AMC.
 export async function getCustomersContractValue(requestingUser) {
-  const visibleCustomerIds = await getVisibleCustomerIds(requestingUser);
-  const scopeFilter = visibleCustomerIds ? { customerId: { $in: visibleCustomerIds } } : {};
+  // Soft-deleted customers' contracts are left out too (14 Dec 2026).
+  const scopeFilter = await resolveCustomerIdScopeFilter(requestingUser);
 
   return Contract.aggregate([
     { $match: scopeFilter },
@@ -210,7 +210,10 @@ export async function getPaymentsTrend({ from, to }) {
   const dateFilter = buildDateRangeFilter("date", from, to);
 
   const rows = await Payment.aggregate([
-    { $match: dateFilter },
+    // A soft-deleted payment counts nowhere — this trend was the one payment
+    // read that still summed them (found 14 Dec 2026). `$ne: true`, not
+    // `false`: payments stored before soft delete have no isDeleted field.
+    { $match: { ...dateFilter, isDeleted: { $ne: true } } },
     { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$date" } }, totalAmount: { $sum: "$amount" } } },
     { $project: { _id: 0, month: "$_id", totalAmount: 1 } },
   ]);
@@ -227,7 +230,7 @@ export async function getPaymentsTrend({ from, to }) {
 // ---------------------------------------------------------------------------
 
 export async function getAmcRenewalsUpcoming({ days }, requestingUser) {
-  const visibleCustomerIds = await getVisibleCustomerIds(requestingUser);
+  const customerScopeFilter = await resolveCustomerIdScopeFilter(requestingUser);
   const windowDays = Number(days) > 0 ? Number(days) : 30;
 
   const now = new Date();
@@ -236,7 +239,7 @@ export async function getAmcRenewalsUpcoming({ days }, requestingUser) {
 
   const filter = {
     renewalDate: { $gte: now, $lte: windowEnd },
-    ...(visibleCustomerIds ? { customerId: { $in: visibleCustomerIds } } : {}),
+    ...customerScopeFilter,
   };
 
   const records = await AMC.find(filter).sort({ renewalDate: 1 }).populate("customerId", "companyName");

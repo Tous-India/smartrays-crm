@@ -4,7 +4,8 @@ import { Modal, Form, Input } from "antd";
  * A dedicated modal (not a bare `Popconfirm`), matching
  * `payment/components/DeletePaymentModal.jsx`'s exact pattern — this is a
  * permanent, unrecoverable action, so it needs a typed reason and explicit
- * warning text, not just a yes/no confirmation.
+ * warning text, not just a yes/no confirmation. Soft delete since 14 Dec 2026:
+ * the user is kept (hidden, unable to sign in) and an admin can restore them.
  */
 function DeleteUserModal({ open, user, onCancel, onSubmit, isSubmitting }) {
   const [form] = Form.useForm();
@@ -39,17 +40,17 @@ function DeleteUserModal({ open, user, onCancel, onSubmit, isSubmitting }) {
       destroyOnHidden
     >
       <p className="mb-3">
-        This permanently deletes {user?.name}. Their name will no longer resolve in past records
-        (leads, attendance, payments, etc.) — this cannot be undone.
+        This deletes {user?.name}. They can no longer sign in and disappear from every list and picker;
+        their past records (leads, attendance, payments, etc.) are kept. An admin can restore them later.
       </p>
 
       <Form form={form} layout="vertical">
         <Form.Item
           label="Reason for deletion"
           name="reason"
-          rules={[{ required: true, message: "A reason is required to permanently delete a user" }]}
+          rules={[{ required: true, message: "A reason is required to delete a user" }]}
         >
-          <Input.TextArea rows={2} placeholder="Why is this user being permanently deleted?" />
+          <Input.TextArea rows={2} placeholder="Why is this user being deleted?" />
         </Form.Item>
       </Form>
     </Modal>

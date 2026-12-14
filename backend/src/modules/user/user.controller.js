@@ -11,7 +11,9 @@ import {
   getDeactivationImpact,
   assignManager,
   adminResetPassword,
-  hardDeleteUser,
+  softDeleteUser,
+  listDeletedUsers,
+  restoreUser,
 } from "./user.service.js";
 
 export const list = asyncWrapper(async (req, res) => {
@@ -62,10 +64,24 @@ export const changeManager = asyncWrapper(async (req, res) => {
   res.status(200).json(new ApiResponse(200, user, "Manager assigned successfully"));
 });
 
-export const hardDelete = asyncWrapper(async (req, res) => {
-  await hardDeleteUser(req.params.id, req.body.reason, req.user);
+// Soft delete since 14 Dec 2026 (user.service.js#softDeleteUser) — same
+// endpoint, same body, so the web "Delete user" flow is unchanged.
+export const remove = asyncWrapper(async (req, res) => {
+  await softDeleteUser(req.params.id, req.body?.reason, req.user);
 
-  res.status(200).json(new ApiResponse(200, null, "User permanently deleted"));
+  res.status(200).json(new ApiResponse(200, null, "User deleted — an admin can restore them from Deleted users"));
+});
+
+export const listDeleted = asyncWrapper(async (req, res) => {
+  const users = await listDeletedUsers();
+
+  res.status(200).json(new ApiResponse(200, users, "Deleted users fetched successfully"));
+});
+
+export const restore = asyncWrapper(async (req, res) => {
+  const user = await restoreUser(req.params.id, req.user);
+
+  res.status(200).json(new ApiResponse(200, user, "User restored as inactive — reactivate them to let them sign in"));
 });
 
 /** "Resend welcome email" (2026-12-10): { sent } — a failed send is not an error page. */
