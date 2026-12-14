@@ -172,7 +172,14 @@ function resolveRequestedType(payload, requestingUser) {
  */
 const LEAVE_TYPE_WORDS = { paid: "paid", unpaid: "unpaid", comp_off: "comp-off" };
 
-export async function requestLeave(payload, requestingUser) {
+export async function requestLeave(rawPayload, requestingUser) {
+  // Stored as India calendar days, in the same form as an attendance day (see
+  // indiaCalendarDay below), whatever instant the browser or app sent.
+  const payload = {
+    ...rawPayload,
+    startDate: indiaCalendarDay(rawPayload.startDate),
+    endDate: indiaCalendarDay(rawPayload.endDate),
+  };
   const employeeId = requestingUser.role === "admin" && payload.employeeId ? payload.employeeId : requestingUser._id;
 
   if (requestingUser.role === "admin" && String(employeeId) === String(requestingUser._id)) {
@@ -243,6 +250,21 @@ async function assertNoOverlappingLeave(employeeId, startDate, endDate, isOwnReq
 
 function indiaDayKey(date) {
   return new Date(date).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+/**
+ * The India calendar day of an instant, as midnight of that day on the
+ * server's own clock — exactly the form attendance.service.js#startOfDay
+ * stores a check-in day in (audit, 2026-12-14). The web sends a picked day as
+ * Indian midnight (18:30 UTC the day before); on the UTC production server
+ * that read as the PREVIOUS day everywhere local dates are used — the leave's
+ * "on leave" attendance landed a day early and a leave on the 1st counted in
+ * the previous month's pay.
+ */
+function indiaCalendarDay(date) {
+  const [year, month, day] = indiaDayKey(date).split("-").map(Number);
+
+  return new Date(year, month - 1, day);
 }
 
 /**
@@ -471,10 +493,10 @@ async function writeApprovedLeaveAttendance(leave, requestingUser) {
   const status = leave.isHalfDay ? "half_day" : "on_leave";
   const conflicts = [];
 
-  const cursor = new Date(leave.startDate);
-  cursor.setHours(0, 0, 0, 0);
-  const last = new Date(leave.endDate);
-  last.setHours(0, 0, 0, 0);
+  // India days, so a request stored before indiaCalendarDay (as Indian
+  // midnight) still lands on the day the employee picked.
+  const cursor = indiaCalendarDay(leave.startDate);
+  const last = indiaCalendarDay(leave.endDate);
 
   while (cursor <= last) {
     const day = new Date(cursor);
