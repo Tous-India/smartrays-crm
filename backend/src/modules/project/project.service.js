@@ -33,6 +33,31 @@ function resolveProjectVisibilityFilter(requestingUser) {
   };
 }
 
+/**
+ * Project money (amounts, GST, receipts, expenses, profit) is for whoever
+ * handles money (payments.view) or runs projects (projects.create) — the
+ * same rule the Projects page uses to open at all. Anyone else who can see
+ * a project (an employee on its team) gets the job without the money
+ * (audit 15 Dec 2026: the API sent profit to team members).
+ */
+export function canSeeProjectMoney(requestingUser) {
+  return (
+    requestingUser.role === "admin" ||
+    can(requestingUser, "payments", "view") ||
+    can(requestingUser, "projects", "create")
+  );
+}
+
+const MONEY_FIELDS = ["money", "receipts", "expenses", "baseAmount", "gst", "pendingDueDate", "dueReminderSentFor"];
+
+/** The project as this person may see it. */
+export function forViewer(project, requestingUser) {
+  if (canSeeProjectMoney(requestingUser)) return project;
+  const plain = typeof project?.toObject === "function" ? project.toObject() : { ...project };
+  MONEY_FIELDS.forEach((field) => delete plain[field]);
+  return plain;
+}
+
 const PEOPLE = "name";
 const isId = (value) => mongoose.Types.ObjectId.isValid(String(value || ""));
 const round2 = (value) => Math.round(value * 100) / 100;
@@ -254,6 +279,21 @@ function cleanAmountDate(body) {
 export async function addReceipt(projectId, body, requestingUser) {
   const project = await visibleProject(projectId, requestingUser);
   const { amount, date } = cleanAmountDate(body);
+
+  // Never more than what is still pending (audit 15 Dec 2026: an extra zero
+  // was saved, pending went to 0 and profit was overstated). A real change
+  // in the deal is made by editing the project's amount first. A project
+  // with no amount set at all (made from a contract) is not checked.
+  const rows = await moneyRows([project._id]);
+  const { pending } = withMoney(project.toObject(), rows).money;
+  if (project.baseAmount != null && amount > pending + 0.005) {
+    throw new ApiError(
+      400,
+      pending > 0
+        ? `Only ${rupees(pending)} is pending on this project. If the deal changed, edit the project amount first.`
+        : "Nothing is pending on this project. If the deal changed, edit the project amount first."
+    );
+  }
 
   await Payment.create({
     customerId: project.customerId,

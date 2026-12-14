@@ -13,6 +13,7 @@ import LeadCall from "./leadCall.model.js";
 import LeadSource from "./leadSource.model.js";
 import User from "../user/user.model.js";
 import { createCustomer } from "../customer/customer.service.js";
+import Customer from "../customer/customer.model.js";
 import { createNotification } from "../notification/notification.service.js";
 
 /**
@@ -193,9 +194,11 @@ async function buildLeadFilter(filters, requestingUser) {
   const statusFilter = filters.status ? { status: filters.status } : {};
   const ownerFilter = filters.owner ? { ownerId: filters.owner } : {};
   const clientTypeFilter = filters.clientType ? { clientType: filters.clientType } : {};
+  // Hot leads still in play (audit 15 Dec 2026): the dashboard's hot count.
+  const hotFilter = filters.hot === "true" || filters.hot === true ? { isHot: true, ...OPEN_LEAD } : {};
 
   return {
-    $and: [ownershipFilter, searchFilter, followUpFilter, statusFilter, ownerFilter, clientTypeFilter],
+    $and: [ownershipFilter, searchFilter, followUpFilter, statusFilter, ownerFilter, clientTypeFilter, hotFilter],
   };
 }
 
@@ -240,32 +243,43 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// A lead still in play: not Won, not Not eligible ("lost"). A closed lead
+// keeps whatever follow-up date it last had, and must not show as a call to
+// make (audit 15 Dec 2026: the dashboard listed Won leads as overdue).
+const OPEN_LEAD = { status: { $nin: ["won", "lost"] } };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const INDIA_OFFSET_MS = 330 * 60 * 1000; // UTC+5:30, no daylight saving
+
+/** Midnight at the start of today in India, as an instant (the server runs in UTC). */
+function startOfIndiaToday(now = new Date()) {
+  return new Date(Math.floor((now.getTime() + INDIA_OFFSET_MS) / DAY_MS) * DAY_MS - INDIA_OFFSET_MS);
+}
+
 /**
  * "this_week" is a rolling 7-day window starting today, not the calendar
  * Mon–Sun week — simpler to reason about and matches "upcoming" intent.
+ * Days are India days, and today/overdue/this_week list open leads only.
  */
 function buildFollowUpFilter(followUp) {
   if (!followUp) {
     return {};
   }
 
-  const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const startOfTomorrow = new Date(startOfToday);
-  startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
-  const oneWeekFromNow = new Date(startOfToday);
-  oneWeekFromNow.setDate(oneWeekFromNow.getDate() + 7);
+  const startOfToday = startOfIndiaToday();
+  const startOfTomorrow = new Date(startOfToday.getTime() + DAY_MS);
+  const oneWeekFromNow = new Date(startOfToday.getTime() + 7 * DAY_MS);
 
   if (followUp === "today") {
-    return { followUpDate: { $gte: startOfToday, $lt: startOfTomorrow } };
+    return { followUpDate: { $gte: startOfToday, $lt: startOfTomorrow }, ...OPEN_LEAD };
   }
 
   if (followUp === "overdue") {
-    return { followUpDate: { $lt: startOfToday } };
+    return { followUpDate: { $lt: startOfToday }, ...OPEN_LEAD };
   }
 
   if (followUp === "this_week") {
-    return { followUpDate: { $gte: startOfToday, $lt: oneWeekFromNow } };
+    return { followUpDate: { $gte: startOfToday, $lt: oneWeekFromNow }, ...OPEN_LEAD };
   }
 
   if (followUp === "none") {
@@ -515,6 +529,16 @@ export async function getLeadCallHistory(leadId, requestingUser) {
 export async function convertLeadToCustomer(leadId, payload, requestingUser) {
   const lead = await getLeadInScope(leadId, requestingUser);
 
+  // Once only (audit 15 Dec 2026: a second press made a second customer).
+  // A customer that has since been deleted does not count, so the lead can
+  // be converted again.
+  if (lead.convertedCustomerId) {
+    const existing = await Customer.findById(lead.convertedCustomerId).select("companyName");
+    if (existing) {
+      throw new ApiError(409, `This lead was already converted to customer "${existing.companyName}"`);
+    }
+  }
+
   const customer = await createCustomer(
     {
       companyName: payload.companyName || lead.companyName || lead.name,
@@ -759,12 +783,24 @@ function mapColumnsToFields(headerRow) {
  * file directly instead of going through the shared reports pipeline planned
  * for Phase 8 (.context/final-plan.md §7.11).
  */
+const CLIENT_TYPE_LABELS = { residential: "Residential", commercial: "Commercial", industrial: "Industrial" };
+
+/** India date-time as text: ExcelJS writes a Date in UTC, a day early for evening IST times. */
+function indiaDateTime(date) {
+  return date
+    ? new Date(date).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })
+    : null;
+}
+
 export async function exportLeadsToExcel(filters, requestingUser) {
   const leads = await listLeads(filters, requestingUser);
+  await Lead.populate(leads, { path: "ownerId", select: "name" });
 
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet("Leads");
 
+  // Owner, client type, site, hot, follow-up note and the Not eligible
+  // reason added in the 15 Dec 2026 audit — what the office works from.
   worksheet.columns = [
     { header: "Name", key: "name", width: 25 },
     { header: "Company", key: "companyName", width: 25 },
@@ -772,10 +808,17 @@ export async function exportLeadsToExcel(filters, requestingUser) {
     { header: "Phone", key: "phone", width: 18 },
     { header: "Source", key: "source", width: 18 },
     { header: "Status", key: "status", width: 16 },
+    { header: "Owner", key: "owner", width: 20 },
+    { header: "Client Type", key: "clientType", width: 14 },
+    { header: "Site Address", key: "siteAddress", width: 30 },
+    { header: "Capacity (kW)", key: "estimatedCapacityKw", width: 12 },
+    { header: "Hot", key: "hot", width: 8 },
     { header: "Business Stage", key: "businessStage", width: 16 },
     { header: "Budget", key: "budget", width: 14 },
-    { header: "Follow Up Date", key: "followUpDate", width: 20 },
-    { header: "Created At", key: "createdAt", width: 20 },
+    { header: "Follow Up Date", key: "followUpDate", width: 22 },
+    { header: "Follow-up Note", key: "followUpNote", width: 30 },
+    { header: "Not eligible reason", key: "lostReason", width: 30 },
+    { header: "Created At", key: "createdAt", width: 22 },
   ];
 
   leads.forEach((lead) => {
@@ -786,10 +829,17 @@ export async function exportLeadsToExcel(filters, requestingUser) {
       phone: lead.phone,
       source: lead.source,
       status: leadStatusLabel(lead.status),
+      owner: lead.ownerId?.name || "[Deleted User]",
+      clientType: CLIENT_TYPE_LABELS[lead.clientType] || lead.clientType || null,
+      siteAddress: lead.siteAddress,
+      estimatedCapacityKw: lead.estimatedCapacityKw,
+      hot: lead.isHot ? "Yes" : "No",
       businessStage: lead.businessStage,
       budget: lead.budget,
-      followUpDate: lead.followUpDate,
-      createdAt: lead.createdAt,
+      followUpDate: indiaDateTime(lead.followUpDate),
+      followUpNote: lead.followUpNote,
+      lostReason: lead.status === "lost" ? lead.lostReason : null,
+      createdAt: indiaDateTime(lead.createdAt),
     });
   });
 
@@ -1021,6 +1071,27 @@ function extractPrimaryOrFallbackField(flatFields, primaryKey, keywords, usedKey
  * a value came from the confirmed primary mapping, since there's nothing
  * uncertain left to guard against.
  */
+/** Last 10 digits of a phone number ("+91 98765 00011" → "9876500011"), or null. */
+function phoneKey(phone) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : null;
+}
+
+/**
+ * An open lead (not Won, not Not eligible, not deleted, not converted) with
+ * this phone — compared on the last 10 digits, so "+91 98765 00011" and
+ * "9876500011" match — or this email, any case. The oldest one.
+ */
+async function findOpenLeadForContact({ phone, email }) {
+  const or = [];
+  const key = phoneKey(phone);
+  if (key) or.push({ phone: new RegExp(`${key.split("").join("\\D*")}\\D*$`) });
+  if (email) or.push({ email: new RegExp(`^${escapeRegExp(email.trim())}$`, "i") });
+  if (or.length === 0) return null;
+
+  return Lead.findOne({ ...LEAD_NOT_DELETED, ...OPEN_LEAD, convertedCustomerId: null, $or: or }).sort({ createdAt: 1 });
+}
+
 export async function createLeadFromWebsiteIntake(rawPayload) {
   const flatFields = flattenWebsiteIntakePayload(rawPayload);
   const usedKeys = new Set();
@@ -1082,6 +1153,26 @@ export async function createLeadFromWebsiteIntake(rawPayload) {
       400,
       "Unable to find a name and a phone or email in the submitted form"
     );
+  }
+
+  // The same person writing in again while their lead is still open
+  // (audit 15 Dec 2026: two identical leads, two salespeople calling one
+  // customer). The enquiry is added to that lead's notes and its owner is
+  // told; no second lead. A Won, Not eligible or deleted lead does not
+  // count — a returning customer starts a fresh enquiry.
+  const repeatOf = await findOpenLeadForContact({ phone, email });
+  if (repeatOf) {
+    const message = messageEntry ? String(messageEntry[1]).trim() : "";
+    const stamp = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+    const entry = `Repeat website enquiry (${stamp}) from ${name}${message ? `: ${message}` : ""}`;
+    repeatOf.notes = repeatOf.notes ? `${repeatOf.notes}\n\n---\n${entry}` : entry;
+    await repeatOf.save();
+    await createNotification(repeatOf.ownerId, "lead_assigned", `${repeatOf.name} wrote in again from the website`, {
+      module: "leads",
+      id: repeatOf._id,
+    });
+    repeatOf.$locals.repeatEnquiry = true;
+    return repeatOf;
   }
 
   const owner = await User.findOne({ role: "admin" }).sort({ createdAt: 1 });

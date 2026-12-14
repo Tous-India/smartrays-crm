@@ -3,6 +3,7 @@ import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { formatAmount } from "../../expense/constants/expense.constants";
 import { ProjectCard, ProjectFilters } from "./ProjectParts";
 import { useProjectList } from "../useProjectList";
+import ReportDownloadButton from "../../../components/ReportDownloadButton";
 
 /** Payments, project-wise (owner, Part 3, 2026-12-11): every project's money as cards, with totals on top. */
 function ProjectMoneyView() {
@@ -12,7 +13,10 @@ function ProjectMoneyView() {
 
   return (
     <div>
-      <ProjectFilters filters={filters} onChange={setFilters} />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <ProjectFilters filters={filters} onChange={setFilters} />
+        <ReportDownloadButton module="projects" filters={filters} filenamePrefix="project-payments" />
+      </div>
       {error ? (
         <ErrorState message="Couldn't load projects" onRetry={reload} />
       ) : isLoading ? (

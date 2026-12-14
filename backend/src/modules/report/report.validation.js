@@ -29,6 +29,8 @@ const SUPPORTED_MODULES = [
   "moneyInOut",
   // Lead detailed report (11 Dec 2026) - leadDetail.service.js.
   "leadDetail",
+  // Projects with their money (audit 15 Dec 2026) - report.service.js.
+  "projects",
 ];
 const SUPPORTED_FORMATS = ["pdf", "xlsx"];
 
@@ -72,6 +74,11 @@ const FILTER_VALIDATORS = {
   expenses: (filters) => validateExpenseListQuery({ query: filters }, null, noop),
   moneyInOut: (filters) => validateExpenseListQuery({ query: filters }, null, noop),
   leadDetail: (filters) => readLeadDetailFilters(filters),
+  projects: (filters) => {
+    if (filters.status && !["all", "ongoing", "active", "paused", "completed"].includes(filters.status)) {
+      throw new ApiError(400, "filters.status must be one of: all, ongoing, active, paused, completed");
+    }
+  },
   payrollRun: (filters) => {
     const month = Number(filters.month);
     const year = Number(filters.year);

@@ -25,6 +25,11 @@ export function classifyFollowUpUrgency(followUpDate) {
   return "upcoming";
 }
 
+// Won and Not eligible ("lost") leads are done: never a call to make, even
+// with an old follow-up date or the hot flag still on (audit 15 Dec 2026).
+const CLOSED_STATUSES = ["won", "lost"];
+const isOpen = (lead) => !CLOSED_STATUSES.includes(lead.status);
+
 export function getUpcomingFollowUps(leads) {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -32,13 +37,13 @@ export function getUpcomingFollowUps(leads) {
   cutoff.setDate(cutoff.getDate() + 4); // through the end of day+3
 
   return leads
-    .filter((lead) => lead.followUpDate && new Date(lead.followUpDate) < cutoff)
+    .filter((lead) => isOpen(lead) && lead.followUpDate && new Date(lead.followUpDate) < cutoff)
     .map((lead) => ({ ...lead, followUpUrgency: classifyFollowUpUrgency(lead.followUpDate) }))
     .sort((a, b) => new Date(a.followUpDate) - new Date(b.followUpDate));
 }
 
 export function getHotLeads(leads) {
-  return leads.filter((lead) => lead.isHot);
+  return leads.filter((lead) => lead.isHot && isOpen(lead));
 }
 
 // Overdue is the most urgent thing a "needs attention" row can flag — a

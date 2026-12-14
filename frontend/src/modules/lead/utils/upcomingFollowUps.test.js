@@ -109,4 +109,18 @@ describe("getPriorityLeads", () => {
 
     expect(getPriorityLeads(leads)).toEqual([]);
   });
+
+  // Audit 15 Dec 2026: Won and Not eligible leads kept their old follow-up
+  // date and sat at the top of "Needs attention" as Overdue for good.
+  it("leaves out Won and Not eligible leads, hot or overdue", () => {
+    const leads = [
+      { _id: "1", name: "Open", status: "contacted", followUpDate: daysFromNow(-2) },
+      { _id: "2", name: "Won", status: "won", followUpDate: daysFromNow(-2), isHot: true },
+      { _id: "3", name: "Not eligible", status: "lost", followUpDate: daysFromNow(0) },
+    ];
+
+    expect(getPriorityLeads(leads).map((lead) => lead.name)).toEqual(["Open"]);
+    expect(getUpcomingFollowUps(leads).map((lead) => lead.name)).toEqual(["Open"]);
+    expect(getHotLeads(leads)).toEqual([]);
+  });
 });

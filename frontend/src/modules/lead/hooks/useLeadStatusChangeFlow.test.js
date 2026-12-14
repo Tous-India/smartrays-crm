@@ -72,6 +72,22 @@ describe("useLeadStatusChangeFlow", () => {
     expect(result.current.lostTarget).toBeNull();
   });
 
+  // Audit 15 Dec 2026: a lead already converted (moved off Won and back)
+  // went through Convert again — a second customer, contract and project.
+  it("moving an already converted lead to won just changes its status", async () => {
+    changeLeadStatus.mockResolvedValue({});
+    const onChanged = vi.fn();
+    const { result } = renderHook(() => useLeadStatusChangeFlow({ onChanged }));
+
+    await act(async () => {
+      result.current.requestStatusChange({ ...lead, convertedCustomerId: "customer-1" }, "won");
+    });
+
+    expect(result.current.wonTarget).toBeNull();
+    expect(convertLeadToCustomer).not.toHaveBeenCalled();
+    expect(changeLeadStatus).toHaveBeenCalledWith("lead-1", { status: "won" });
+  });
+
   it("moving to won opens the convert flow instead of changing status directly", async () => {
     convertLeadToCustomer.mockResolvedValue({ data: { data: { _id: "customer-1" } } });
     createContract.mockResolvedValue({});

@@ -8,6 +8,7 @@ import { STATUS_FILTERS } from "../useProjectList";
 /** One project as a card: who, where, and its money at a glance. */
 export function ProjectCard({ project }) {
   const money = project.money || {};
+  const amountSet = project.baseAmount != null;
   return (
     <Link
       to={`/projects/${project._id}`}
@@ -28,9 +29,10 @@ export function ProjectCard({ project }) {
         </Tag>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm sm:grid-cols-4">
-        <Figure label="Total (with GST)" value={formatAmount(money.total)} />
+        {/* A project made from a contract has no amount yet: say so, not "₹0 pending" (audit 15 Dec 2026). */}
+        <Figure label="Total (with GST)" value={amountSet ? formatAmount(money.total) : "Amount not set"} />
         <Figure label="Received" value={formatAmount(money.received)} />
-        <Figure label="Pending" value={formatAmount(money.pending)} danger={money.overdue} />
+        <Figure label="Pending" value={amountSet ? formatAmount(money.pending) : "—"} danger={money.overdue} />
         <Figure label="Profit" value={formatAmount(money.profit)} danger={money.profit < 0} />
       </div>
       <div className="mt-2 flex flex-wrap gap-x-3 text-xs text-ink-500">

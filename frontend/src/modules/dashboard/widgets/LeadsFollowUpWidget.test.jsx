@@ -7,6 +7,7 @@ import * as leadApi from "../../lead/api/leadApi";
 
 vi.mock("../../lead/api/leadApi", () => ({
   listLeads: vi.fn(),
+  getLeadCount: vi.fn(() => Promise.resolve({ data: { data: { count: 0 } } })),
 }));
 
 function renderWidget() {
@@ -41,6 +42,18 @@ describe("LeadsFollowUpWidget", () => {
     expect(screen.getByText("Today Lead")).toBeInTheDocument();
     expect(screen.getByText((_, node) => node?.textContent === "Today: 1")).toBeInTheDocument();
     expect(screen.getByText((_, node) => node?.textContent === "Overdue: 1")).toBeInTheDocument();
+  });
+
+  // Audit 15 Dec 2026: the brief wants hot leads on the dashboard; the
+  // owner removed the separate Hot Leads card, so the count sits here.
+  it("shows how many open hot leads there are, from the hot count", async () => {
+    leadApi.listLeads.mockResolvedValue({ data: { data: [] } });
+    leadApi.getLeadCount.mockResolvedValue({ data: { data: { count: 4 } } });
+
+    renderWidget();
+
+    expect(await screen.findByText((_, node) => node?.textContent === "Hot: 4")).toBeInTheDocument();
+    expect(leadApi.getLeadCount).toHaveBeenCalledWith({ hot: "true" });
   });
 
   it("shows an inline error instead of crashing when a fetch rejects", async () => {

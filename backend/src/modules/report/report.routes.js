@@ -1,6 +1,6 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import { authorize, authorizeAny, requireAdmin } from "../../middlewares/authorize.middleware.js";
+import { authorize, authorizeAny } from "../../middlewares/authorize.middleware.js";
 import { generate, leadDetail } from "./report.controller.js";
 import { validateGenerateReportInput } from "./report.validation.js";
 import {
@@ -65,6 +65,9 @@ reportRouter.get(
   attendanceTrend,
 );
 
-reportRouter.get("/analytics/payroll-cost-trend", authenticate, requireAdmin, payrollCostTrend);
+// Whoever runs payroll (admin, accountant) — the Reports page shows this
+// chart on payroll.run, and the pay run itself is already theirs (audit
+// 15 Dec 2026: the accountant saw "Couldn't load this chart").
+reportRouter.get("/analytics/payroll-cost-trend", authenticate, authorize("payroll", "run"), payrollCostTrend);
 
 export default reportRouter;

@@ -585,6 +585,12 @@ async function createProjectAndInvoiceForContract(customer, contract, projectTyp
     type: projectType,
     status: "active",
     linkedContractId: contract._id,
+    // What the customer already knows (audit 15 Dec 2026): who sold it, the
+    // site and the size, so the job shows under its sales person and reads
+    // like a job. The amount is left for the office to set.
+    salesPersonId: customer.ownerId || undefined,
+    site: customer.siteAddress || undefined,
+    systemSizeKw: customer.installedCapacityKw ?? customer.estimatedCapacityKw ?? undefined,
   });
 
   // Placeholder Invoice only (§6.3) — full invoicing (numbering, recurring
