@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { env } from "../config/env.js";
 import { assertDatabaseTargetAllowed } from "../config/databaseGuard.js";
+import { redactSecrets, secretPartsOfUri } from "../utils/redactSecrets.js";
 
 // Cached across invocations — required once this app also runs on Vercel's
 // serverless Node runtime (backend/api/index.js), where every request can be
@@ -28,7 +29,7 @@ export async function connectDatabase() {
       allowRemoteDb: env.allowRemoteDb,
     });
   } catch (error) {
-    console.error(error.message);
+    console.error(redactSecrets(error.message, secretPartsOfUri(env.mongodbUri)));
     throw error;
   }
 
@@ -41,7 +42,8 @@ export async function connectDatabase() {
     .catch((error) => {
       // Let the next call retry instead of permanently caching a rejection.
       cachedConnectionPromise = null;
-      console.error("MongoDB connection failed:", error.message);
+      // Never print the connection string (14 Dec 2026): driver errors can carry it.
+      console.error("MongoDB connection failed:", redactSecrets(error.message, secretPartsOfUri(env.mongodbUri)));
       throw error;
     });
 
