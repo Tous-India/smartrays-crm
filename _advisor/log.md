@@ -2,6 +2,42 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- DB-ROTATION-14DEC-START -->
+## DB PASSWORD ROTATION 14 Dec: NOT APPLIED (the new password is rejected by Atlas), nothing changed
+
+- Checked first, without changing anything (script prints only yes/no answers and counts):
+  - Vercel `smartrays-crm-backend` has one `MONGODB_URI` (Production, type encrypted). Its value was readable, and it
+    points at the same user, hosts and database as `backend/.env`.
+  - **Old password: still connects** (db smartrays, 19 customers), also again after waiting a minute.
+  - **New password (`D:\Tools\keys\db-password.txt`): Atlas refuses it** (authentication failed). The file itself is
+    fine: plain text, one line, no stray spaces or quotes.
+- Live CRM is **working** on the old password: live record counts 1 / 19 / 16 / 11 (leads / customers / projects /
+  payments), the same as the baseline.
+- So I **stopped**: Vercel, `backend/.env` and the backend deployment are unchanged; no redeploy. The password file is
+  **kept** (not deleted), because it's still needed once Atlas accepts it.
+- **Likely cause:** the password was changed for a different Atlas database user, or the change was never saved. Atlas →
+  Database Access → the user the CRM connects with (its name starts with `smartrayscrm`) → Edit Password.
+- The update is ready to run as soon as Atlas accepts the new password: `scratchpad/rotate-db.mjs apply`. It sets Vercel
+  Production `MONGODB_URI` with only the password swapped (URL-encoded, type sensitive), updates `backend/.env`, checks
+  both connect, and then redeploys the backend (rollback target noted first). After that the file is deleted.
+
+## LEADS RECOVERY LIST (10 Dec loss): `_advisor/leads-recovery-10dec.csv` (nothing re-created)
+- **40 rows:**
+  - 29 have a lead id, from notifications. 28 of them were seen in the 8 or 10 Dec screenshots; 1 ("Manual Verify Lead")
+    was probably deleted before 8 Dec.
+  - 11 come from the 8/10 Dec screenshots only, with no id (duplicates such as "Solar Field Test" ×3,
+    "Carryover Test" ×3, "Prod Convert Test" ×2, "CDP Submit Test", "Testing Leads 1").
+  - On 8 Dec the phone list said 36 leads in total.
+- **Confidence:** high = id from the database plus details seen on screen; medium = screenshot only; low = notification only.
+- **Real or not:**
+  - Only **1 row looks like a real enquiry: "Sandeep" (Hare Krishna Cold Store, Won)**, and it was already converted.
+    The customer `6b1a8016402d573fdf4a2e9b` still exists with its project and contract.
+  - 6 website leads share one phone number (8054002077), and one is a freelance-writer sales pitch: likely spam or
+    form tests.
+  - Everything else is test data ("Test", "QueryParam Test 2", "Your Name", the developer's own name …).
+- Some phone numbers and an e-mail are in the CSV, so it is **not committed**. It's in the working folder for the owner's review.
+<!-- DB-ROTATION-14DEC-END -->
+
 <!-- URGENT-LEADS-14DEC-START -->
 ## URGENT LEADS 14 DEC — the leads were deleted from the database on 10 Dec, 17:05–17:19 IST (read-only investigation; nothing restored, nothing deployed)
 
