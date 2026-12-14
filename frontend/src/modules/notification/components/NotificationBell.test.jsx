@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import NotificationBell from "./NotificationBell";
 import * as notificationApi from "../api/notificationApi";
 
@@ -71,6 +73,18 @@ describe("NotificationBell", () => {
 
     expect(await screen.findByText("You've been assigned a lead: Acme Co")).toBeInTheDocument();
     expect(screen.getByText("Follow-up due for Beta Co")).toBeInTheDocument();
+  });
+
+  it("keeps the panel inside a phone screen (15 Dec audit: at 390 px it ran ~60 px off the left edge)", async () => {
+    renderBell();
+    await userEvent.click(await screen.findByRole("button", { name: "Notifications" }));
+    const message = await screen.findByText("You've been assigned a lead: Acme Co");
+    // jsdom cannot lay out, so the two parts of the fix are pinned: the popup
+    // carries its own class, and below 576 px that class is held 8 px from
+    // both edges of the screen whatever AntD computed.
+    expect(message.closest(".notification-dropdown")).not.toBeNull();
+    const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+    expect(css).toMatch(/@media \(max-width: 575px\)\s*\{\s*\.notification-dropdown\s*\{[^}]*left:\s*8px\s*!important;[^}]*right:\s*8px\s*!important;/);
   });
 
   it("marks a notification read when clicked, clearing the badge immediately (no poll wait)", async () => {

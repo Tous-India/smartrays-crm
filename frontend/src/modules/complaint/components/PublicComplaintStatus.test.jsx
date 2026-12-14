@@ -50,6 +50,20 @@ describe("PublicComplaintStatus — the customer's status page", () => {
     expect(screen.getByText("On the way").closest("li")).toHaveAttribute("aria-current", "step");
   });
 
+  it("once resolved, every step is ticked and the day it was resolved is shown (15 Dec audit)", async () => {
+    complaintApi.getPublicComplaintStatus.mockResolvedValue({
+      data: {
+        data: { number: 1004, status: "resolved", technicianName: "Suresh", visitDate: "2026-10-25", raisedAt: "2026-10-23T05:00:00Z", resolvedAt: "2026-10-25T09:00:00Z" },
+      },
+    });
+    renderStatus();
+
+    expect(await screen.findByText(/Resolved on 25 Oct 2026/)).toBeInTheDocument();
+    const last = screen.getByText("Resolved", { selector: "li span span" }).closest("li");
+    expect(last).toHaveTextContent("✓");
+    expect(last).not.toHaveTextContent("5");
+  });
+
   it("a wrong link gets a plain message", async () => {
     complaintApi.getPublicComplaintStatus.mockRejectedValue({ response: { status: 404 } });
     renderStatus();

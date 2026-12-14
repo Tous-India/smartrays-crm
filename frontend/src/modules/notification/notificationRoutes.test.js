@@ -79,6 +79,12 @@ describe("routeForNotification", () => {
     expect(MODULE_ROUTES.tickets).toBeUndefined();
   });
 
+  it("sends a service notification (a new service, an AMC cleaning visit) to the Services list (15 Dec audit)", () => {
+    // These were created with module "services" but had no route, so the
+    // bell and the push went nowhere.
+    expect(routeForNotification(note("services", "s-1"))).toBe("/services");
+  });
+
   it("returns null for a module with no route rather than a broken path", () => {
     expect(routeForNotification(note("payroll", "p-1"))).toBeNull();
     expect(routeForNotification({})).toBeNull();

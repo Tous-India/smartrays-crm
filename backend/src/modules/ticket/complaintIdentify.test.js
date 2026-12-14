@@ -202,6 +202,13 @@ describe("Vinay's side for an unmatched complaint", () => {
     expect(detail.suggestedCustomers.map((c) => c.companyName)).toEqual(["Gupta Industries"]);
   });
 
+  it("does not suggest a customer that only shares a common word like Residence (15 Dec audit)", async () => {
+    const response = await submit(base({ companyName: "Kumar Residence", address: "Rohini" })).expect(201);
+    const ticket = await Ticket.findOne({ number: response.body.data.number }).lean();
+    const detail = (await vinayAgent.get(`/api/v1/complaints/${ticket._id}`).expect(200)).body.data;
+    expect(detail.suggestedCustomers).toEqual([]);
+  });
+
   it("links it to a customer, then offers to save the number as that customer's contact", async () => {
     const ticket = await unmatched();
     const linked = (await vinayAgent.patch(`/api/v1/complaints/${ticket._id}/customer`).send({ customerId: gupta._id }).expect(200)).body.data;

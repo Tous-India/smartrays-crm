@@ -53,6 +53,11 @@ const canSeeAll = (user) => can(user, "complaints", "view_all") || can(user, "co
 const canAssign = (user) => can(user, "complaints", "assign");
 const isAssignee = (ticket, user) => Boolean(ticket.assignedToId) && String(ticket.assignedToId) === String(user._id);
 
+/** Today's date in India as "YYYY-MM-DD" — comparable with a visit date as a string. */
+function todayInIndia(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 /** "2026-10-25" → "25 Oct" */
 export function shortVisitDate(visitDate) {
   if (!visitDate || !VISIT_DATE_PATTERN.test(visitDate)) return null;
@@ -242,8 +247,24 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * letters compared on its first 5 letters, so "Gupta Industry" finds "Gupta
  * Industries". Most shared words first; at most 5.
  */
+// Words too common in customer names to say two names are the same customer
+// (15 Dec audit: "Kumar Residence" was offered "Sharma Residence").
+const COMMON_NAME_WORDS = new Set([
+  "residence", "house", "home", "villa", "flat", "flats", "society", "apartment", "apartments", "tower", "towers",
+  "industry", "industries", "enterprise", "enterprises", "trader", "traders", "private", "pvt", "ltd", "limited",
+  "company", "solar", "shop", "store", "stores", "sons", "and", "the", "rwa", "school", "hospital", "clinic",
+]);
+
 async function similarCustomers(typedName) {
-  const stems = [...new Set(String(typedName || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3).map((w) => w.slice(0, 5)))];
+  const stems = [
+    ...new Set(
+      String(typedName || "")
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length >= 3 && !COMMON_NAME_WORDS.has(w))
+        .map((w) => w.slice(0, 5))
+    ),
+  ];
   if (stems.length === 0) return [];
   const patterns = stems.map((stem) => new RegExp(`(^|[^a-z0-9])${escapeRegex(stem)}`, "i"));
   const found = await Customer.find({ $or: patterns.map((pattern) => ({ companyName: pattern })) }).select("_id companyName").limit(25).lean();
@@ -315,6 +336,9 @@ export async function assignComplaint(id, { assignedToId, priority, visitDate } 
   if (typeof visitDate !== "string" || !VISIT_DATE_PATTERN.test(visitDate) || Number.isNaN(Date.parse(visitDate))) {
     throw new ApiError(400, "Please choose a visit date.");
   }
+  // 15 Dec audit: a visit date before today (India) was accepted from the API
+  // and from a reassign that kept an old date. Today itself is fine.
+  if (visitDate < todayInIndia()) throw new ApiError(400, "The visit date cannot be in the past.");
   const assignee = await validAssignee(assignedToId);
 
   const previousAssigneeId = ticket.assignedToId;

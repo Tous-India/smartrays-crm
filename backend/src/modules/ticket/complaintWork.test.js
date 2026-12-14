@@ -46,6 +46,10 @@ async function raise(fields = {}) {
 const assignBody = (overrides = {}) => ({ assignedToId: suresh._id, priority: "high", visitDate: "2026-10-25", ...overrides });
 
 beforeAll(async () => {
+  // The fixed dates below (visit 25 Oct) are only valid while "today" is on
+  // or before them: a past visit date is refused (15 Dec audit). Only Date is
+  // faked, and it keeps moving so createdAt still orders the rows.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-23T06:00:00Z"), shouldAdvanceTime: true });
   await startTestDatabase();
   app = await getTestApp();
 
@@ -81,6 +85,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  vi.useRealTimers();
   await stopTestDatabase();
 });
 
@@ -233,6 +238,10 @@ describe("PATCH /complaints/:id/assign", () => {
     await vinayAgent.patch(url).send(assignBody({ priority: "whenever" })).expect(400);
     await vinayAgent.patch(url).send(assignBody({ visitDate: "25/10/2026" })).expect(400);
     await vinayAgent.patch(url).send(assignBody({ visitDate: undefined })).expect(400);
+    // A visit date before today (India time) is refused; today itself is fine.
+    const past = await vinayAgent.patch(url).send(assignBody({ visitDate: "2026-10-22" })).expect(400);
+    expect(past.body.message).toBe("The visit date cannot be in the past.");
+    await vinayAgent.patch(url).send(assignBody({ visitDate: "2026-10-23" })).expect(200);
     await vinayAgent.patch(url).send(assignBody({ assignedToId: customerUser._id })).expect(400);
     await User.updateOne({ _id: ravi._id }, { $set: { isActive: false } });
     await vinayAgent.patch(url).send(assignBody({ assignedToId: ravi._id })).expect(400);

@@ -26,6 +26,8 @@ function AssignComplaintModal({ complaint, onCancel, onAssign }) {
   async function save() {
     if (!assignedToId) return setProblem("Choose who should go.");
     if (!visitDate) return setProblem("Choose a visit date.");
+    // A reassign opens with the old date, which may have passed (15 Dec audit).
+    if (visitDate.isBefore(dayjs().startOf("day"))) return setProblem("The visit date has passed. Choose a new date.");
     setProblem("");
     setIsSaving(true);
     try {

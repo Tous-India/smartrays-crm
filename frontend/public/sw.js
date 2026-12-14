@@ -31,6 +31,8 @@ const MODULE_ROUTES = {
   // AMC renewal and system warranty reminders (2026-12-11).
   amc: () => "/amc",
   customers: (id) => `/customers/${id}`,
+  // A new service, or an AMC cleaning visit made into one (15 Dec audit).
+  services: () => "/services",
 };
 
 function routeForNotification(payload) {

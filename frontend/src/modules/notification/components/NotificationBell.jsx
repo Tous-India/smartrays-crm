@@ -44,7 +44,7 @@ function NotificationBell() {
   }
 
   const panel = (
-    <div className="w-96 rounded-md bg-white shadow-lg" onClick={(event) => event.stopPropagation()}>
+    <div className="w-96 max-w-full rounded-md bg-white shadow-lg" onClick={(event) => event.stopPropagation()}>
       <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
         <span className="font-medium">Notifications</span>
         {unreadCount > 0 && (
@@ -92,6 +92,8 @@ function NotificationBell() {
     <Dropdown
       trigger={["click"]}
       placement="bottomRight"
+      // On a phone the panel is pinned inside the screen (styles/index.css).
+      rootClassName="notification-dropdown"
       popupRender={() => panel}
     >
       <Badge count={unreadCount} size="small" overflowCount={99} className="mx-1.25">
