@@ -160,7 +160,28 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
         <Row gutter={16}>
           {showType && (
             <Col xs={24} sm={12}>
-              <Form.Item label="Type" name="type" rules={[{ required: true }]}>
+              <Form.Item
+                label="Type"
+                name="type"
+                dependencies={["startDate", "endDate", "isHalfDay"]}
+                rules={[
+                  { required: true },
+                  // The server's rule (one paid day per request), asked here so
+                  // the person can switch to Unpaid before sending (audit,
+                  // 2026-12-14).
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      const start = getFieldValue("startDate");
+                      const end = getFieldValue("endDate");
+                      const spansDays =
+                        value === "paid" && !getFieldValue("isHalfDay") && start && end && end.startOf("day").diff(start.startOf("day"), "day") >= 1;
+                      return spansDays
+                        ? Promise.reject(new Error("Paid leave is one day at a time — choose Unpaid for a longer leave."))
+                        : Promise.resolve();
+                    },
+                  }),
+                ]}
+              >
                 <Select options={TYPE_OPTIONS} />
               </Form.Item>
             </Col>

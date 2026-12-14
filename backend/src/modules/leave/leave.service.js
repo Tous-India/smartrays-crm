@@ -97,6 +97,17 @@ async function assertLeaveRules(payload, type, employeeId) {
 
   const days = countInclusiveDays(payload.startDate, payload.endDate);
 
+  // The rule approval already enforces (ensureWithinMonthlyPaidLeaveQuota):
+  // one request can carry at most one paid day. Asked for here too (audit,
+  // 2026-12-14) — a longer "Paid" request used to wait as pending though no
+  // one could ever approve it.
+  if (type === "paid" && computeLeaveDays({ ...payload, isHalfDay: Boolean(payload.isHalfDay) }) > PAID_LEAVE_MONTHLY_LIMIT) {
+    throw new ApiError(
+      400,
+      "Paid leave is one day at a time — only one paid day is given per month. For a longer leave choose Unpaid."
+    );
+  }
+
   if (days > MAX_DAYS_WITHOUT_REASON && String(payload.longLeaveReason || "").trim().length < LONG_REASON_MIN_LENGTH) {
     throw new ApiError(
       400,
@@ -407,6 +418,12 @@ async function ensureCanActOnLeave(leave, requestingUser) {
     return;
   }
 
+  // Nobody but the admin decides their own leave (audit, 2026-12-14): a
+  // manager set as their own reporting manager could approve themselves.
+  if (String(leave.employeeId) === String(requestingUser._id)) {
+    throw new ApiError(403, "You cannot decide your own leave request — the admin decides it");
+  }
+
   const employee = await User.findById(leave.employeeId);
 
   if (!employee || String(employee.managerId) !== String(requestingUser._id)) {
@@ -673,9 +690,24 @@ export async function previewLeaveApproval(leaveId, requestingUser) {
   await ensureCanActOnLeave(leave, requestingUser);
 
   const days = computeLeaveDays(leave);
-  const willBePaid = leave.type === "paid" ? true : await wouldGrantFreeMonthlyPaidDay(leave);
+  const result = { leaveId: String(leave._id), type: leave.type, days };
 
-  return { leaveId: String(leave._id), type: leave.type, days, willBePaid };
+  // A request typed paid is approved as paid only if the quota check passes;
+  // otherwise approving it answers 409. Say so here, in the same words, so
+  // the confirmation does not promise "Recorded as Paid" (audit, 2026-12-14).
+  if (leave.type === "paid") {
+    try {
+      await ensureWithinMonthlyPaidLeaveQuota(leave);
+      return { ...result, willBePaid: true };
+    } catch (error) {
+      if (error instanceof ApiError && error.statusCode === 409) {
+        return { ...result, willBePaid: false, blockedReason: error.message };
+      }
+      throw error;
+    }
+  }
+
+  return { ...result, willBePaid: await wouldGrantFreeMonthlyPaidDay(leave) };
 }
 
 async function ensureWithinMonthlyPaidLeaveQuota(leave) {

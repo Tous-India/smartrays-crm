@@ -38,6 +38,8 @@ function LeaveApprovalPreview({ leaveId }) {
         ? "Recorded as Short leave: counts toward this month's short leaves, not a paid or unpaid day."
         : preview.type === "comp_off"
         ? "Recorded as Comp-off: uses one of their comp-off days."
+        : preview.blockedReason
+        ? `This can't be approved as Paid: ${preview.blockedReason} Decline it so they can ask again as Unpaid.`
         : preview.willBePaid
         ? "Recorded as Paid: this uses their one free paid day for the month."
         : "Recorded as Unpaid: their free paid day is already used this month, or the leave is longer than one day."}
