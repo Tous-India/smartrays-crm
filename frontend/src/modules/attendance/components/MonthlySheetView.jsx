@@ -11,7 +11,7 @@ import { formatTime } from "../../../utils/date.utils";
 import { DAY_STATE_LABELS, DEPARTMENT_LABELS, WORK_TYPE_LABELS } from "../attendanceRules.constants";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const LEGEND = ["present", "orange", "late", "half_day", "absent", "on_leave", "not_checked_in"];
+const LEGEND = ["present", "orange", "late", "half_day", "absent", "on_leave", "not_checked_in", "weekly_off"];
 
 /**
  * One employee's month as a calendar (owner, 2026-12-11): each day in its

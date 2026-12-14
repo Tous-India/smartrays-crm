@@ -343,6 +343,28 @@ describe("The daily view, monthly sheet and downloads", () => {
     expect((await adminAgent.get("/api/v1/attendance/day?date=14-12-2026")).status).toBe(400);
   });
 
+  // Audit, 2026-12-14: every Sunday read "Not checked in" on the calendar and
+  // counted in the month download's "Not in" column, as if the person missed
+  // work. A worked Sunday (which earns a comp-off) keeps its real state.
+  it("shows a Sunday nobody worked as the weekly off, not as Not checked in", async () => {
+    // 2026-11-01 and 2026-11-08 are Sundays.
+    await Attendance.create({
+      employeeId: other._id,
+      date: new Date(2026, 10, 8),
+      status: "present",
+      checkIn: { time: new Date("2026-11-08T09:30:00+05:30") },
+      checkOut: { time: new Date("2026-11-08T18:30:00+05:30") },
+    });
+
+    const sheet = await adminAgent.get(`/api/v1/attendance/month-sheet?employeeId=${other._id}&month=2026-11`);
+    const stateOf = (dayNumber) => sheet.body.data.days.find((day) => day.day === dayNumber).state;
+
+    expect(stateOf(1)).toBe("weekly_off");
+    expect(stateOf(8)).toBe("present");
+    expect(stateOf(2)).toBe("not_checked_in");
+    expect(sheet.body.data.summary.weekly_off).toBe(4);
+  });
+
   it("downloads Excel and PDF for a day, a month and an employee", async () => {
     for (const query of ["scope=day&date=2026-11-16", "scope=month&month=2026-11&department=service", `scope=employee&month=2026-11&employeeId=${field._id}`]) {
       for (const format of ["xlsx", "pdf"]) {

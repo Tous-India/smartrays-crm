@@ -280,6 +280,29 @@ describe("MonthlySheetView", () => {
     expect(screen.getByTestId("sheet-day-3")).toHaveTextContent("✎");
     expect(screen.getByText("1 confirmed lates")).toBeInTheDocument();
   });
+
+  // Audit, 2026-12-14: a Sunday nobody worked read "Not checked in".
+  it("shows a Sunday off as Sunday off, with its own legend entry", async () => {
+    attendanceApi.getAttendanceMonthSheet.mockResolvedValue({
+      data: {
+        data: {
+          employee: { _id: "emp-1", name: "Ravi Field", department: "service", workType: "field" },
+          confirmedLates: 0,
+          lateDeductionDays: 0,
+          days: [
+            { day: 1, weekday: 0, state: "weekly_off" },
+            { day: 2, weekday: 1, state: "not_checked_in" },
+          ],
+        },
+      },
+    });
+
+    render(<MonthlySheetView />);
+
+    expect(await screen.findByTestId("sheet-day-1")).toHaveTextContent("Sunday off");
+    expect(screen.getByTestId("sheet-day-1")).not.toHaveTextContent("Not checked in");
+    expect(screen.getAllByText("Sunday off").length).toBeGreaterThanOrEqual(2); // the day and the legend
+  });
 });
 
 describe("Part 2 on the day view (owner, 2026-12-11)", () => {
