@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
+import mongoose from "mongoose";
 import { startTestDatabase, stopTestDatabase } from "../../../tests/helpers/testDb.js";
 import { getTestApp } from "../../../tests/helpers/testApp.js";
 import { loginAsAgent } from "../../../tests/helpers/authHelpers.js";
@@ -193,6 +194,44 @@ describe("POST /amc — validation and access", () => {
     });
 
     expect(response.status).toBe(400);
+  });
+
+  it("rejects an end date on or before the start date — on create and on edit (15 Dec audit)", async () => {
+    const created = await adminAgent.post("/api/v1/amc").send({
+      flow: "existing_customer",
+      customerId: String(customerOwnedBySales1._id),
+      startDate: "2027-01-01",
+      renewalDate: "2026-01-01",
+    });
+    expect(created.status).toBe(400);
+    expect(created.body.message).toBe("renewalDate must be after startDate");
+
+    const good = await adminAgent.post("/api/v1/amc").send({
+      flow: "existing_customer",
+      customerId: String(customerOwnedBySales1._id),
+      startDate: "2026-01-01",
+      renewalDate: "2027-01-01",
+    });
+    expect(good.status).toBe(201);
+
+    // Only one of the two dates sent: checked against the stored other one.
+    const edited = await adminAgent.patch(`/api/v1/amc/${good.body.data._id}`).send({ renewalDate: "2025-12-31" });
+    expect(edited.status).toBe(400);
+    const stored = await AMC.findById(good.body.data._id);
+    expect(new Date(stored.renewalDate).toISOString()).toBe(new Date("2027-01-01").toISOString());
+  });
+
+  it("does not leave a new customer behind when the AMC itself is refused (15 Dec audit)", async () => {
+    const response = await adminAgent.post("/api/v1/amc").send({
+      flow: "new_customer",
+      newCustomerPayload: { companyName: "Orphan Check Co", projectManagerId: String(admin._id) },
+      startDate: "2026-01-01",
+      renewalDate: "2027-01-01",
+      cleaningStaffIds: [String(new mongoose.Types.ObjectId())],
+    });
+
+    expect(response.status).toBe(400);
+    expect(await Customer.countDocuments({ companyName: "Orphan Check Co" })).toBe(0);
   });
 
   it("rejects a missing/invalid startDate or renewalDate", async () => {
@@ -605,6 +644,17 @@ describe("POST /amc/:id/renew", () => {
     const all = await adminAgent.get(`/api/v1/amc?customerId=${customerOwnedBySales1._id}`);
     expect(all.body.data).toHaveLength(3);
     expect(all.body.data.filter((record) => record.status === "active")).toHaveLength(1);
+  });
+
+  it("refuses to renew the same term twice — a double click or a stale tab must not make two active terms (15 Dec audit)", async () => {
+    const original = await createOriginal();
+    await adminAgent.post(`/api/v1/amc/${original._id}/renew`).send({}).expect(201);
+
+    const again = await adminAgent.post(`/api/v1/amc/${original._id}/renew`).send({});
+
+    expect(again.status).toBe(400);
+    expect(again.body.message).toBe("This AMC has already been renewed");
+    expect(await AMC.countDocuments({ previousAmcId: original._id })).toBe(1);
   });
 
   it("rejects a renewalDate that is not after the startDate", async () => {

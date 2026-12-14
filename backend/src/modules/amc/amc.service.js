@@ -14,12 +14,15 @@ import { createCustomer, getVisibleCustomerIds, resolveCustomerIdScopeFilter } f
  * that must already exist and be within the requesting user's scope.
  */
 export async function createAMC(payload, requestingUser) {
+  assertEndAfterStart(payload.startDate, payload.renewalDate);
+  // Checked BEFORE a new customer is created, so a refused AMC never leaves
+  // a customer behind (15 Dec audit).
+  const cleaning = await resolveCleaningFields(payload);
+
   const resolvedCustomerId =
     payload.flow === "new_customer"
       ? (await createCustomer(payload.newCustomerPayload, requestingUser))._id
       : await resolveExistingCustomerInScope(payload.customerId, requestingUser);
-
-  const cleaning = await resolveCleaningFields(payload);
 
   const created = await AMC.create({
     customerId: resolvedCustomerId,
@@ -57,6 +60,17 @@ async function resolveCleaningFields(payload) {
   }
 
   return fields;
+}
+
+/**
+ * The end (renewal) date must come after the start date — on create and edit
+ * too, not only on renew (15 Dec audit: an AMC ending a year before it began
+ * was accepted from the API).
+ */
+function assertEndAfterStart(startDate, renewalDate) {
+  if (new Date(renewalDate) <= new Date(startDate)) {
+    throw new ApiError(400, "renewalDate must be after startDate");
+  }
 }
 
 /** One record, with the customer's and the cleaning staff's names. */
@@ -226,6 +240,8 @@ export async function updateAMC(amcId, payload, requestingUser) {
     }
   });
 
+  assertEndAfterStart(amc.startDate, amc.renewalDate);
+
   Object.assign(amc, await resolveCleaningFields(payload));
 
   await amc.save();
@@ -258,6 +274,12 @@ export async function renewAMC(amcId, payload = {}, requestingUser) {
 
   if (!current) {
     throw new ApiError(404, "AMC record not found");
+  }
+
+  // One renewal per term (15 Dec audit): a second click, or a second open
+  // tab, made two active terms for the same customer.
+  if (await AMC.exists({ previousAmcId: current._id })) {
+    throw new ApiError(400, "This AMC has already been renewed");
   }
 
   const startDate = payload.startDate ? new Date(payload.startDate) : new Date(current.renewalDate);
