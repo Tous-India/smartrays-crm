@@ -50,6 +50,7 @@ export function useLiveTrails({ enabled = true } = {}) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const inFlightRef = useRef(false);
+  const hasLoadedRef = useRef(false);
 
   const refetch = useCallback(async () => {
     if (!enabled || inFlightRef.current) {
@@ -70,6 +71,7 @@ export function useLiveTrails({ enabled = true } = {}) {
       if (live.length === 0) {
         setEntries([]);
         setError(null);
+        hasLoadedRef.current = true;
         return;
       }
 
@@ -111,8 +113,15 @@ export function useLiveTrails({ enabled = true } = {}) {
         })
       );
       setError(null);
+      hasLoadedRef.current = true;
     } catch (fetchError) {
-      setError(fetchError);
+      // Silent polling (client "screen shakes while refreshing", 2026-12-14):
+      // once the map has loaded, a failed poll keeps what is shown and the
+      // next poll tries again — the error box replacing the whole map, then
+      // the map coming back 45 s later, made the page collapse and re-grow.
+      if (!hasLoadedRef.current) {
+        setError(fetchError);
+      }
     } finally {
       inFlightRef.current = false;
       setIsLoading(false);

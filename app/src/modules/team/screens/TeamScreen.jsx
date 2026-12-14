@@ -94,7 +94,8 @@ function TeamScreen({ navigation, route }) {
   const live = useServerData(async () => (await getTeamLiveStatus()).data.data, { initialData: null });
   const claims = useServerData(async () => (await listTeamExpenses()).data.data, { initialData: null });
   const liveMeta = useLiveMeta();
-  const { refetch: refetchLive } = live;
+  // Quiet: the 45 s poll must never swap the list for an error box (2026-12-14).
+  const { refetchQuietly: refetchLive } = live;
 
   useEffect(() => {
     if (current !== SEGMENTS.LIVE) return undefined;

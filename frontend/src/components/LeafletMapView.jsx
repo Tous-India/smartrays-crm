@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { MapContainer, TileLayer, Marker, Polyline, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -156,12 +156,24 @@ export function googleMapsUrl(lat, lng) {
  * keeping the view in sync with data that changes after mount (e.g. Live's
  * ~12s poll, or History's employee/date picker changing).
  */
-function FitBounds({ points }) {
+function FitBounds({ points, fitKey }) {
   const map = useMap();
+  const fittedKeyRef = useRef(undefined);
 
   useEffect(() => {
     if (points.length === 0) {
       return;
+    }
+
+    // With a `fitKey` (the Live Map, 2026-12-14): fit once, then only when
+    // the key changes. Its 45 s poll moves the points a little every time, and
+    // re-fitting on each poll made the map zoom and pan by itself ("screen
+    // shakes while refreshing") and undid the admin's own pan/zoom.
+    if (fitKey !== undefined) {
+      if (fittedKeyRef.current === fitKey) {
+        return;
+      }
+      fittedKeyRef.current = fitKey;
     }
 
     // `maxZoom` matters for the ONE-POINT case: a degenerate bounds otherwise
@@ -173,7 +185,7 @@ function FitBounds({ points }) {
       maxZoom: 16,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, JSON.stringify(points)]);
+  }, [map, fitKey, JSON.stringify(points)]);
 
   return null;
 }
@@ -213,6 +225,9 @@ function FitBounds({ points }) {
  * History and the Attendance map modal are untouched. Extending this shared
  * component was preferred over building a second map, which would have meant
  * a second `TileLayer` and a second place for the tile source to drift.
+ * `fitKey` (optional, 2026-12-14): when given, the view is fitted once and
+ * then only when the key changes — for a polled map (Live), so a refresh
+ * that nudges the points does not zoom/pan the map by itself.
  */
 export { buildPinIcon };
 
@@ -225,6 +240,7 @@ function LeafletMapView({
   renderClusterPopup,
   onClusterMarkerClick,
   scrollWheelZoom = true,
+  fitKey,
 }) {
   const allPoints = [
     ...markers,
@@ -295,7 +311,7 @@ function LeafletMapView({
           />
         )}
         <KeepMapSized />
-        <FitBounds points={allPoints} />
+        <FitBounds points={allPoints} fitKey={fitKey} />
       </MapContainer>
     </div>
   );

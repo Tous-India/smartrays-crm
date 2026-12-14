@@ -103,7 +103,7 @@ function HeaderAttendanceControl() {
       <Space size={4} data-testid="header-attendance-control">
         {isCheckedIn && (
           <span
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium ${
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium tabular-nums ${
               isOnBreak ? "border-warning-border bg-warning-bg text-warning-fg" : "border-success-border bg-success-bg text-success-fg"
             }`}
             data-testid="header-elapsed-timer"

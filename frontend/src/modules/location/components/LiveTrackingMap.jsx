@@ -167,7 +167,12 @@ function LiveTrackingMap() {
     return { markers: allMarkers, paths: allPaths };
   }, [entries, employeeNameById, statusColor, statusLabel]);
 
-  const statusPanel = live ? <LiveStatusPanel live={live} statuses={statuses} /> : null;
+  const fitKey = useMemo(
+    () => entries.map((entry) => String(entry.attendanceId)).sort().join(","),
+    [entries]
+  );
+
+  const statusPanel = live ?<LiveStatusPanel live={live} statuses={statuses} /> : null;
 
   if (error) {
     return (
@@ -228,7 +233,9 @@ function LiveTrackingMap() {
           it must not be hidden just because the map has something to draw. */}
       {unlocatable.length > 0 && <UnlocatableWarning people={unlocatable} />}
 
-      <LeafletMapView markers={markers} paths={paths} />
+      {/* `fitKey` = who is on the map: it re-fits when someone checks in or
+          out, not on every 45 s poll (that made the map jump, 2026-12-14). */}
+      <LeafletMapView markers={markers} paths={paths} fitKey={fitKey} />
 
       {/* The status panel (counts, problems first, a person's day) replaces
           the old list once live status has loaded. */}

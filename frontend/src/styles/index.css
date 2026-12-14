@@ -136,6 +136,26 @@
   }
 }
 
+/*
+ * The page never shifts sideways (client: "screen shakes while refreshing",
+ * 2026-12-14). When a page grows past the window (data arriving after a
+ * reload, a refresh adding rows) the scrollbar appeared and everything, the
+ * fixed top bar included, jumped left by its width; when the page got shorter
+ * it jumped back. The scrollbar's space is now always kept.
+ *
+ * AntD locks scrolling under a modal by narrowing <body> by the scrollbar
+ * width (an injected `html body { width: calc(100% - Npx) }`). With the space
+ * already kept that would narrow the page a second time, so it is undone
+ * here; the lock's `overflow-y: hidden` still applies.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
+html body {
+  width: auto !important;
+}
+
 /* Numbers that line up in columns and KPI cards. */
 .tabular-nums,
 .ant-statistic-content,

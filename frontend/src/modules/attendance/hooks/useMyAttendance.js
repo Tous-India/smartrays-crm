@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getMyAttendance } from "../api/attendanceApi";
 import { subscribeToAttendanceChanges } from "../utils/attendanceEvents.js";
+
+const EMPTY = [];
 
 /**
  * Own attendance records for a given month (`GET /attendance/me?month=`) —
@@ -11,23 +13,40 @@ import { subscribeToAttendanceChanges } from "../utils/attendanceEvents.js";
  * finding it is enough to answer "am I checked in right now."
  */
 export function useMyAttendance(month) {
-  const [records, setRecords] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // Silent refresh (client "screen shakes while refreshing", 2026-12-14):
+  // every refetch used to flip `isLoading` back on, so the header control
+  // (which renders nothing while loading) vanished and came back after each
+  // check-in/break/check-out, and the Attendance / My day cards swapped to a
+  // skeleton. Now `isLoading` means "no rows for THIS month yet" — the first
+  // load, or a different month. A refresh with rows on screen keeps them until
+  // the new ones arrive, and a failed refresh keeps them too (no error box).
+  const [loaded, setLoaded] = useState({ month: null, records: [] });
+  const [failure, setFailure] = useState({ month: null, error: null });
+  const monthRef = useRef(month);
+
+  useLayoutEffect(() => {
+    monthRef.current = month;
+  }, [month]);
 
   const refetch = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+    // A retry after a failed FIRST load goes back to loading.
+    setFailure((current) => (current.month === month ? { month: null, error: null } : current));
 
     try {
       const response = await getMyAttendance(month);
-      setRecords(response.data.data);
+      if (monthRef.current !== month) return;
+      setLoaded({ month, records: response.data.data });
+      setFailure({ month: null, error: null });
     } catch (fetchError) {
-      setError(fetchError);
-    } finally {
-      setIsLoading(false);
+      if (monthRef.current !== month) return;
+      setFailure({ month, error: fetchError });
     }
   }, [month]);
+
+  const hasRecords = loaded.month === month;
+  const records = hasRecords ? loaded.records : EMPTY;
+  const error = !hasRecords && failure.month === month ? failure.error : null;
+  const isLoading = !hasRecords && !error;
 
   useEffect(() => {
     refetch();

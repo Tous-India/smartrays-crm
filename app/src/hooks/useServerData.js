@@ -8,7 +8,8 @@ import { useFocusEffect } from "@react-navigation/native";
  *
  *   isLoading    — true only until the FIRST answer; the list-state spinner
  *   isRefreshing — a later reload in progress; the pull-to-refresh spinner
- *   error        — the last failure, cleared by the next successful load
+ *   error        — the last failure, cleared by the next successful load; a
+ *                  failed QUIET reload with data on screen leaves it alone
  *   data         — whatever `load` resolved to; `initialData` until then
  *
  * `load` is called with nothing and must return the data (not the axios
@@ -40,7 +41,14 @@ function useServerData(load, { initialData = null, deps = [], pollMs = 0 } = {})
       setData(result);
       setError(null);
     } catch (loadError) {
-      setError(loadError);
+      // A QUIET reload (focus, poll) that fails keeps what is on screen
+      // (client "screen shakes while refreshing", 2026-12-14): screens render
+      // `error ? <ListState/> : list`, so one dropped request swapped the
+      // whole list for an error box until the next good poll. The first load,
+      // a pull and "Try again" still report it.
+      if (mode !== "silent" || !hasLoadedRef.current) {
+        setError(loadError);
+      }
     } finally {
       hasLoadedRef.current = true;
       setIsLoading(false);
@@ -73,8 +81,11 @@ function useServerData(load, { initialData = null, deps = [], pollMs = 0 } = {})
   );
 
   const refetch = useCallback(() => run("refresh"), [run]);
+  // For a screen's own timer (Team > Live): no pull spinner, and a failure
+  // keeps the rows on screen.
+  const refetchQuietly = useCallback(() => run("silent"), [run]);
 
-  return { data, isLoading, isRefreshing, error, refetch };
+  return { data, isLoading, isRefreshing, error, refetch, refetchQuietly };
 }
 
 export default useServerData;
