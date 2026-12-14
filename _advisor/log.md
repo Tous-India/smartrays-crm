@@ -2,6 +2,26 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- DB-ROTATION-DONE-14DEC-START -->
+## DB PASSWORD ROTATION 14 Dec: DONE (after Atlas "Update User" finished)
+- Checked first: the new password connects (db smartrays, 19 customers) and the old one is now refused.
+- **Rollback target noted before the deploy:** `smartrays-crm-backend-368nslxph` (the live one before this; same code).
+  Rolling back to it would bring back the OLD database URI, which no longer works. Don't, unless the env var is fixed too.
+- **Vercel** `smartrays-crm-backend` Production `MONGODB_URI`: only the password part was replaced (URL-encoded); it is
+  now type **sensitive**. No other variables changed.
+- **Local:** `backend/.env` updated the same way (1 line) and tested: it connects. It was the only local env file
+  with the Atlas address (`.env.local` points at the local database and was untouched).
+- **Backend redeployed with the same code** (`vercel redeploy` of 368nslxph): `smartrays-crm-backend-59h0xl01t`,
+  aliased to smartrays-crm-backend.vercel.app. `/health` 200.
+- **Database reachable from live:** public complaint-status lookup with an invalid token → 404 "This status link is
+  not valid" in 0.9 s (a database read).
+- **Counts match the baseline** (read-only, through `runDbScriptSafely.js`, deleted payments excluded like the API):
+  leads 1, customers 19, projects 16, payments 11.
+  `live-counts.mjs` itself could not run: the automation Chrome profile's admin session has expired (it redirects to
+  /login). It needs a fresh admin sign-in in that profile before the next live check.
+- `D:\Tools\keys\db-password.txt` **deleted**; confirmed gone. No secret was printed or written to any file.
+<!-- DB-ROTATION-DONE-14DEC-END -->
+
 <!-- DB-ROTATION-14DEC-START -->
 ## DB PASSWORD ROTATION 14 Dec: NOT APPLIED (the new password is rejected by Atlas), nothing changed
 
