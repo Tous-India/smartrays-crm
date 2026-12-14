@@ -247,6 +247,35 @@ describe("LateReviewView", () => {
     await waitFor(() => expect(attendanceApi.decideLate).toHaveBeenCalledWith("rec-9", "confirmed"));
   });
 
+  // Audit, 2026-12-14: once decided, a late or early check-out showed only a
+  // tag — a wrong tap could not be put right from the screen.
+  it("lets the admin change a decision already made", async () => {
+    attendanceApi.getLateReview.mockResolvedValue({
+      data: {
+        data: [
+          {
+            employeeId: "emp-3",
+            name: "Imran",
+            confirmedLates: 1,
+            lateDeductionDays: 0,
+            waiting: 0,
+            lates: [{ recordId: "rec-1", date: "2026-11-12", checkIn: "2026-11-12T05:00:00Z", level: "red", minutesLate: 30, reason: "Rain", decision: "confirmed" }],
+            earlyCheckOuts: [{ recordId: "rec-2", date: "2026-11-13", checkOut: "2026-11-13T11:00:00Z", hours: 6.5, reason: "Doctor", decision: "ignored" }],
+          },
+        ],
+      },
+    });
+
+    render(<LateReviewView />);
+    const person = await screen.findByTestId("late-person-emp-3");
+
+    await userEvent.click(within(person).getByRole("button", { name: "Excuse instead" }));
+    await waitFor(() => expect(attendanceApi.decideLate).toHaveBeenCalledWith("rec-1", "ignored"));
+
+    await userEvent.click(within(person).getByRole("button", { name: "Make half day" }));
+    await waitFor(() => expect(attendanceApi.decideEarly).toHaveBeenCalledWith("rec-2", "half_day"));
+  });
+
   it("says so when nobody was late", async () => {
     attendanceApi.getLateReview.mockResolvedValue({ data: { data: [] } });
 
