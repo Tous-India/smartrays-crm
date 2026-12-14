@@ -13,7 +13,9 @@ import {
   changeManager,
   resetPassword,
   resendWelcomeEmail,
-  hardDelete,
+  remove,
+  listDeleted,
+  restore,
   getMyPermissions,
   updateMe,
   toggleCanEditOwnProfile,
@@ -30,6 +32,10 @@ const userRouter = Router();
 // Not permission-gated — low-sensitivity picker data, same reasoning as
 // GET /lead-sources (§7.1).
 userRouter.get("/dropdown", authenticate, dropdown);
+
+// Soft delete (14 Dec 2026): the admin's list of deleted users. Before
+// "/:id" so "deleted" is never read as a user id.
+userRouter.get("/deleted", authenticate, requireAdmin, listDeleted);
 
 // No route-level permission gate on the list either — a caller with no
 // users.* grant still gets a valid list back, scoped down to just themselves
@@ -73,15 +79,16 @@ userRouter.patch(
   resetPassword
 );
 
-// Guarded, permanent hard-delete (§7.28) — admin only, same gate as the
-// other account-lifecycle actions above. All the real guards (active-status,
-// team-head, reason-required) live in user.service.js#hardDeleteUser so
+// Guarded delete (§7.28; soft since 14 Dec 2026) — admin only, same gate as
+// the other account-lifecycle actions above. All the real guards (active-
+// status, team-head, reason-required) live in user.service.js#softDeleteUser so
 // their rejection order is exact and unit-testable, not split across a
 // validation middleware and the service.
 // Granting a user the right to edit their own name/phone — their manager or
 // an admin, enforced in the service since it needs the target's managerId.
 userRouter.patch("/:id/can-edit-own-profile", authenticate, toggleCanEditOwnProfile);
 
-userRouter.delete("/:id", authenticate, requireAdmin, hardDelete);
+userRouter.delete("/:id", authenticate, requireAdmin, remove);
+userRouter.post("/:id/restore", authenticate, requireAdmin, restore);
 
 export default userRouter;

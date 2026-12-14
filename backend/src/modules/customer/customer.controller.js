@@ -7,6 +7,8 @@ import {
   updateCustomer,
   deleteCustomer,
   bulkUpdateCustomers,
+  listDeletedCustomers,
+  restoreCustomer,
   listContacts,
   listCustomerPayments,
   createContact,
@@ -58,6 +60,19 @@ export const bulkUpdate = asyncWrapper(async (req, res) => {
   const results = await bulkUpdateCustomers(req.body, req.user);
 
   res.status(200).json(new ApiResponse(200, results, "Bulk action completed"));
+});
+
+// Soft delete (14 Dec 2026) — both admin-only at the route.
+export const listDeleted = asyncWrapper(async (req, res) => {
+  const customers = await listDeletedCustomers();
+
+  res.status(200).json(new ApiResponse(200, customers, "Deleted customers fetched successfully"));
+});
+
+export const restore = asyncWrapper(async (req, res) => {
+  const customer = await restoreCustomer(req.params.id, req.user);
+
+  res.status(200).json(new ApiResponse(200, customer, "Customer restored successfully"));
 });
 
 export const getPayments = asyncWrapper(async (req, res) => {

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import { authorize } from "../../middlewares/authorize.middleware.js";
+import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import {
   create,
   list,
@@ -8,6 +8,8 @@ import {
   update,
   remove,
   bulkUpdate,
+  listDeleted,
+  restore,
   getContacts,
   getPayments,
   addContact,
@@ -52,6 +54,12 @@ customerRouter.post("/", authenticate, authorize("customers", "create"), validat
 
 // Registered before "/:id" so Express never matches "bulk" as a customer id.
 customerRouter.post("/bulk", authenticate, validateBulkActionInput, bulkUpdate);
+
+// Soft delete (14 Dec 2026): the admin's view of deleted customers and the
+// way back. A plain role gate, not a permission action — no template should
+// ever be able to grant undeleting. "/deleted" is registered before "/:id".
+customerRouter.get("/deleted", authenticate, requireAdmin, listDeleted);
+customerRouter.post("/:id/restore", authenticate, requireAdmin, restore);
 
 customerRouter.get("/:id", authenticate, requireCustomersView, getOne);
 customerRouter.patch("/:id", authenticate, requireCustomersEdit, validateUpdateCustomerInput, update);

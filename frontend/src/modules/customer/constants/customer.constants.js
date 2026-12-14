@@ -104,3 +104,7 @@ export const ACTIVITY_ACTION_LABELS = {
   contract_removed: "Contract removed",
   credential_revealed: "Credential revealed",
 };
+
+// Bulk delete cap (14 Dec 2026) — same as the backend's
+// customer.service.js#BULK_DELETE_MAX, which enforces it.
+export const BULK_DELETE_MAX = 20;

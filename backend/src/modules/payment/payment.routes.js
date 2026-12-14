@@ -1,7 +1,7 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import { authorize } from "../../middlewares/authorize.middleware.js";
-import { create, list, update, remove, getAuditLog } from "./payment.controller.js";
+import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
+import { create, list, update, remove, getAuditLog, restore } from "./payment.controller.js";
 import {
   validateCreatePaymentInput,
   validateUpdatePaymentInput,
@@ -26,5 +26,8 @@ paymentRouter.post("/", authenticate, authorize("payments", "create"), validateC
 paymentRouter.patch("/:id", authenticate, authorize("payments", "edit"), validateUpdatePaymentInput, update);
 paymentRouter.delete("/:id", authenticate, authorize("payments", "delete"), validateDeletePaymentInput, remove);
 paymentRouter.get("/:id/audit-log", authenticate, authorize("payments", "view"), getAuditLog);
+// Undo a delete (14 Dec 2026) — admin only, deliberately not a payments.*
+// action (see payment.service.js#restorePayment).
+paymentRouter.post("/:id/restore", authenticate, requireAdmin, restore);
 
 export default paymentRouter;

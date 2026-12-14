@@ -1,5 +1,8 @@
-import { Table, Tag, Space, Button, Popconfirm, Skeleton } from "antd";
+import { useState } from "react";
+import { Table, Tag, Space, Button, Skeleton } from "antd";
 import { useNavigate } from "react-router-dom";
+import useSessionStore from "../../../store/sessionStore";
+import BulkDeleteCustomersModal from "./BulkDeleteCustomersModal";
 import PermissionGate from "../../../routes/PermissionGate";
 import CopyablePhoneCell from "../../../components/CopyablePhoneCell";
 import CustomerStatusToggleButton from "./CustomerStatusToggleButton";
@@ -9,6 +12,7 @@ import {
   CUSTOMER_STATUS_LABELS,
   CONTRACT_TYPE_COLORS,
   CONTRACT_TYPE_LABELS,
+  BULK_DELETE_MAX,
 } from "../constants/customer.constants";
 import { formatDate } from "../../../utils/date.utils";
 
@@ -17,6 +21,7 @@ import { formatDate } from "../../../utils/date.utils";
  * Contact, Owner, Type badges (derived from contracts — see
  * useCustomers.js), Source, Signed Up (sortable), Status columns; checkbox
  * row selection + bulk Mark Active/Mark Inactive/Delete, shown as a toolbar
+ * (Delete: admin only, at most 20, typed-count confirmation — 14 Dec 2026)
  * above the table once at least one row is selected (Select All is antd
  * Table's own built-in header checkbox — no separate control needed for
  * that).
@@ -48,6 +53,11 @@ function CustomersTable({
   onChanged,
 }) {
   const navigate = useNavigate();
+  // Bulk delete is admin-only by ROLE (14 Dec 2026), not by the customers.delete
+  // permission — a sales associate keeps single delete but never gets this.
+  const isAdmin = useSessionStore((state) => state.user?.role === "admin");
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const tooManyToDelete = selectedRowKeys.length > BULK_DELETE_MAX;
   const userNameById = new Map(users.map((user) => [user._id, user.name]));
 
   const columns = [
@@ -147,20 +157,35 @@ function CustomersTable({
               Mark Inactive
             </Button>
           </PermissionGate>
-          <PermissionGate module="customers" action="delete">
-            <Popconfirm
-              title={`Delete ${selectedRowKeys.length} customer(s)?`}
-              okText="Delete"
-              okType="danger"
-              onConfirm={() => onBulkAction("delete")}
-            >
-              <Button size="small" danger loading={isBulkActing}>
+          {isAdmin && (
+            <>
+              <Button
+                size="small"
+                danger
+                loading={isBulkActing}
+                disabled={tooManyToDelete}
+                onClick={() => setIsDeleteModalOpen(true)}
+              >
                 Delete
               </Button>
-            </Popconfirm>
-          </PermissionGate>
+              {tooManyToDelete && (
+                <span className="text-sm text-red-700">Select up to {BULK_DELETE_MAX} customers to delete</span>
+              )}
+            </>
+          )}
         </div>
       )}
+
+      <BulkDeleteCustomersModal
+        open={isDeleteModalOpen}
+        count={selectedRowKeys.length}
+        isSubmitting={isBulkActing}
+        onCancel={() => setIsDeleteModalOpen(false)}
+        onConfirm={(confirmCount) => {
+          setIsDeleteModalOpen(false);
+          onBulkAction("delete", { confirmCount });
+        }}
+      />
 
       <Table
         rowKey="_id"

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import softDeletePlugin from "../../utils/softDelete.plugin.js";
 import { BUILT_IN_DEPARTMENT_VALUES } from "../orgOption/orgOption.constants.js";
 
 // Role and permission shape follow .context/final-plan.md §5/§6.1.
@@ -294,6 +295,16 @@ const userSchema = new mongoose.Schema(
     },
   }
 );
+
+// Soft delete (14 Dec 2026): "Delete user" now keeps the document, marked
+// isDeleted with deletedAt/deletedBy, instead of removing it (§7.28's hard
+// delete). The plugin hides a deleted user from every query and aggregate —
+// so sign-in, /auth/me, mobile refresh, every list and every picker treat
+// them exactly as the old hard delete did — unless a query names isDeleted
+// itself (user.service.js#listDeletedUsers/#restoreUser and the deleted-email
+// check). The unique email index still covers deleted users on purpose: the
+// way to reuse an email is to restore its owner. See utils/softDelete.plugin.js.
+userSchema.plugin(softDeletePlugin);
 
 const User = mongoose.model("User", userSchema);
 

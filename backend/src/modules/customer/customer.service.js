@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import ApiError from "../../utils/ApiError.js";
 import { can } from "../../helpers/permission.helper.js";
 import { encryptCredential, decryptCredential } from "../../services/credentialEncryption.service.js";
@@ -61,6 +62,29 @@ export async function getVisibleCustomerIds(requestingUser) {
   const customers = await Customer.find(ownershipFilter).select("_id");
 
   return customers.map((customer) => customer._id);
+}
+
+/**
+ * A `customerId` filter fragment for records that hang off a customer but
+ * have no owner of their own (AMC, Contract) — the caller's visible customers,
+ * and never a soft-deleted one (14 Dec 2026).
+ *
+ * For a non-admin, `getVisibleCustomerIds` already reads through the
+ * soft-delete plugin, so deleted customers are simply not in the `$in` list.
+ * An admin gets no `$in` list at all (`null` = unrestricted), so the deleted
+ * customers are excluded explicitly with `$nin` instead — without this, an
+ * admin's AMC list and contract-value report still counted them.
+ */
+export async function resolveCustomerIdScopeFilter(requestingUser) {
+  const visibleCustomerIds = await getVisibleCustomerIds(requestingUser);
+
+  if (visibleCustomerIds) {
+    return { customerId: { $in: visibleCustomerIds } };
+  }
+
+  const deletedCustomerIds = await Customer.distinct("_id", { isDeleted: true });
+
+  return deletedCustomerIds.length > 0 ? { customerId: { $nin: deletedCustomerIds } } : {};
 }
 
 /**
@@ -296,13 +320,101 @@ async function completeActiveProjectsForCustomer(customerId) {
   await Project.updateMany({ customerId, status: "active" }, { $set: { status: "completed" } });
 }
 
-export async function deleteCustomer(customerId, requestingUser) {
+/**
+ * Soft delete (14 Dec 2026, after the 10 Dec production bulk delete of every
+ * lead). The customer document is kept and marked `isDeleted`, with who and
+ * when, and a "deleted" row goes into the customer's activity log; the
+ * soft-delete plugin (customer.model.js) then hides it from every read. An
+ * admin can list it (`listDeletedCustomers`) and bring it back
+ * (`restoreCustomer`).
+ *
+ * Deliberately NO cascade: contacts, contracts, credentials, projects,
+ * invoices and payments are all left exactly as they are, so a restore puts
+ * the customer back whole. (Previously this was `customer.deleteOne()`, which
+ * removed the customer outright and left those records orphaned.)
+ */
+export async function deleteCustomer(customerId, requestingUser, { context = "" } = {}) {
   const customer = await getCustomerInScope(customerId, requestingUser);
 
-  await customer.deleteOne();
+  customer.isDeleted = true;
+  customer.deletedAt = new Date();
+  customer.deletedBy = requestingUser._id;
+  await customer.save();
+
+  await recordActivity(
+    customer._id,
+    "deleted",
+    `Customer deleted: ${customer.companyName}${context ? ` (${context})` : ""}`,
+    requestingUser._id
+  );
+}
+
+/** `GET /customers/deleted` — admin only (route). Most recently deleted first. */
+export async function listDeletedCustomers() {
+  return Customer.find({ isDeleted: true })
+    .sort({ deletedAt: -1 })
+    .populate("deletedBy", "name email");
+}
+
+/**
+ * `POST /customers/:id/restore` — admin only (route). 404 unless the customer
+ * exists AND is currently deleted, so a typo'd id or a double click never
+ * "restores" a live customer. Nothing else needs putting back: the delete
+ * never touched any related record.
+ */
+export async function restoreCustomer(customerId, requestingUser) {
+  if (!mongoose.isValidObjectId(customerId)) {
+    throw new ApiError(404, "Deleted customer not found");
+  }
+
+  const customer = await Customer.findOne({ _id: customerId, isDeleted: true });
+
+  if (!customer) {
+    throw new ApiError(404, "Deleted customer not found");
+  }
+
+  customer.isDeleted = false;
+  customer.restoredAt = new Date();
+  customer.restoredBy = requestingUser._id;
+  await customer.save();
+
+  await recordActivity(customer._id, "restored", `Customer restored: ${customer.companyName}`, requestingUser._id);
+
+  return customer;
 }
 
 const BULK_ACTIONS = ["activate", "deactivate", "delete"];
+
+// Bulk delete guard rails (14 Dec 2026). On 10 Dec every lead on production
+// was deleted in one go from a "select all → Delete" toolbar; customers had
+// the identical toolbar. A bulk delete is now admin-only, capped, and needs
+// the admin to type how many they are deleting.
+export const BULK_DELETE_MAX = 20;
+
+function assertBulkDeleteAllowed(ids, confirmCount, requestingUser) {
+  // A plain role check, not can(): the sales associate template grants
+  // customers.delete (single delete stays available to them), and that grant
+  // must NOT carry over to deleting many at once.
+  if (requestingUser.role !== "admin") {
+    throw new ApiError(403, "Only an admin can delete customers in bulk");
+  }
+
+  if (ids.length > BULK_DELETE_MAX) {
+    throw new ApiError(
+      400,
+      `You can delete at most ${BULK_DELETE_MAX} customers at a time — ${ids.length} were selected`
+    );
+  }
+
+  // Strictly a number equal to ids.length — the web modal sends what the
+  // admin typed, so a mismatch means they did not confirm what was selected.
+  if (typeof confirmCount !== "number" || confirmCount !== ids.length) {
+    throw new ApiError(
+      400,
+      `confirmCount must equal the number of customers being deleted (${ids.length})`
+    );
+  }
+}
 
 /**
  * Bulk activate/deactivate/delete. The permission required depends on which
@@ -312,8 +424,9 @@ const BULK_ACTIONS = ["activate", "deactivate", "delete"];
  * instead. Reuses updateCustomer/deleteCustomer per id, so scoping (404 for
  * an out-of-scope id) and the deactivation cascade both apply exactly as they
  * do for the single-record endpoints — no separate copy of that logic.
+ * `delete` additionally goes through `assertBulkDeleteAllowed` above.
  */
-export async function bulkUpdateCustomers({ ids, action }, requestingUser) {
+export async function bulkUpdateCustomers({ ids, action, confirmCount }, requestingUser) {
   if (!BULK_ACTIONS.includes(action)) {
     throw new ApiError(400, `action must be one of: ${BULK_ACTIONS.join(", ")}`);
   }
@@ -328,6 +441,10 @@ export async function bulkUpdateCustomers({ ids, action }, requestingUser) {
     throw new ApiError(403, "You do not have permission to perform this action");
   }
 
+  if (action === "delete") {
+    assertBulkDeleteAllowed(ids, confirmCount, requestingUser);
+  }
+
   const results = [];
 
   for (const id of ids) {
@@ -337,7 +454,7 @@ export async function bulkUpdateCustomers({ ids, action }, requestingUser) {
       } else if (action === "deactivate") {
         await updateCustomer(id, { customerStatus: "inactive" }, requestingUser);
       } else {
-        await deleteCustomer(id, requestingUser);
+        await deleteCustomer(id, requestingUser, { context: `bulk delete of ${ids.length}` });
       }
 
       results.push({ id, success: true });
@@ -674,10 +791,22 @@ export async function resolveCustomerIdByEmailDomain(email) {
 
   const domainPattern = new RegExp(`@${escapeRegExp(domain)}$`, "i");
 
-  const matchingContact = await Contact.findOne({ email: domainPattern });
+  // Contacts are never deleted with their customer (soft delete keeps them),
+  // so a contact match only counts if its customer is still live — the first
+  // matching contact (natural order, as before) whose customer is.
+  const matchingContacts = await Contact.find({ email: domainPattern }).select("customerId").lean();
 
-  if (matchingContact) {
-    return matchingContact.customerId;
+  if (matchingContacts.length > 0) {
+    const liveCustomerIds = new Set(
+      (await Customer.find({ _id: { $in: matchingContacts.map((contact) => contact.customerId) } }).select("_id").lean()).map(
+        (customer) => String(customer._id)
+      )
+    );
+    const liveContact = matchingContacts.find((contact) => liveCustomerIds.has(String(contact.customerId)));
+
+    if (liveContact) {
+      return liveContact.customerId;
+    }
   }
 
   const matchingCustomer = await Customer.findOne({ email: domainPattern });

@@ -105,6 +105,18 @@ const paymentSchema = new mongoose.Schema(
       trim: true,
       default: null,
     },
+    // Restore (14 Dec 2026, POST /payments/:id/restore, admin only). The
+    // deleted* fields above are kept after a restore as the last deletion's
+    // record; the full history is in PaymentAuditLog.
+    restoredAt: {
+      type: Date,
+      default: null,
+    },
+    restoredBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
   },
   {
     timestamps: true,

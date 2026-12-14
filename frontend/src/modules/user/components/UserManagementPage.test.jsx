@@ -367,14 +367,14 @@ describe("UserManagementPage", () => {
       const dialog = await screen.findByRole("dialog", { name: "Delete User" });
       expect(
         within(dialog).getByText(
-          "This permanently deletes Sales One. Their name will no longer resolve in past records (leads, attendance, payments, etc.) — this cannot be undone."
+          "This deletes Sales One. They can no longer sign in and disappear from every list and picker; their past records (leads, attendance, payments, etc.) are kept. An admin can restore them later."
         )
       ).toBeInTheDocument();
 
       await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
       expect(userApi.deleteUser).not.toHaveBeenCalled();
-      expect(await within(dialog).findByText("A reason is required to permanently delete a user")).toBeInTheDocument();
+      expect(await within(dialog).findByText("A reason is required to delete a user")).toBeInTheDocument();
     });
 
     it("deletes the user once a reason is supplied, and removes them from the list", async () => {
@@ -397,7 +397,7 @@ describe("UserManagementPage", () => {
       await waitFor(() => {
         expect(userApi.deleteUser).toHaveBeenCalledWith("user-2", "Left the company");
       });
-      expect(message.success).toHaveBeenCalledWith("Sales One permanently deleted");
+      expect(message.success).toHaveBeenCalledWith("Sales One deleted — an admin can restore them");
 
       await waitFor(() => {
         expect(screen.queryByText("Sales One")).not.toBeInTheDocument();

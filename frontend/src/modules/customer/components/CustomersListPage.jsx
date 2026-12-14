@@ -61,14 +61,17 @@ function CustomersListPage() {
     setSearchParams(nextParams);
   }
 
-  async function handleBulkAction(action) {
+  // `extra` carries the typed `confirmCount` for a bulk delete (14 Dec 2026).
+  async function handleBulkAction(action, extra = {}) {
     setIsBulkActing(true);
 
     try {
-      await bulkUpdateCustomers({ ids: selectedRowKeys, action });
+      await bulkUpdateCustomers({ ids: selectedRowKeys, action, ...extra });
       message.success("Bulk action completed");
       setSelectedRowKeys([]);
       refetch();
+    } catch (error) {
+      message.error(error.response?.data?.message || "Bulk action failed");
     } finally {
       setIsBulkActing(false);
     }

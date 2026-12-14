@@ -20,6 +20,17 @@ const deletedUserAuditLogSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       required: true,
     },
+    // 14 Dec 2026: the delete is soft now (User.isDeleted), so the user CAN
+    // come back — POST /users/:id/restore writes a "restored" row here too,
+    // keeping one history per person. Rows written before this field existed
+    // read as "deleted" through the default (nothing is back-filled). For a
+    // "restored" row, `deletedBy` is the admin who restored and `snapshot`
+    // the user as they were just before the restore.
+    action: {
+      type: String,
+      enum: ["deleted", "restored"],
+      default: "deleted",
+    },
     deletedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

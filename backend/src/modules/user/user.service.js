@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import crypto from "crypto";
 import ApiError from "../../utils/ApiError.js";
 import { can } from "../../helpers/permission.helper.js";
@@ -56,6 +57,8 @@ async function ensureEmailAndPhoneAreFree({ email, phone, excludeUserId = null }
 
   const emailValue = normaliseEmail(email);
   if (emailValue) {
+    await ensureEmailNotHeldByDeletedUser(emailValue, excludeUserId);
+
     const owner = await User.findOne({ ...notSelf, email: emailValue }).select("name isActive");
     if (owner) {
       throw duplicateUserError("email", owner);
@@ -68,6 +71,28 @@ async function ensureEmailAndPhoneAreFree({ email, phone, excludeUserId = null }
     if (owner) {
       throw duplicateUserError("phone", owner);
     }
+  }
+}
+
+/**
+ * Soft delete (14 Dec 2026): a deleted user keeps their email — the unique
+ * index still covers them, and the soft-delete plugin hides them from the
+ * ordinary lookups. Without this check, re-using a deleted user's email would
+ * pass the 409 check above and then fail on the index as a bare 500. A 400
+ * that says what to do instead: restore that person (POST /users/:id/restore).
+ * Phone is not checked: it has no unique index, and a deleted person's old
+ * number may legitimately be reissued.
+ */
+async function ensureEmailNotHeldByDeletedUser(emailValue, excludeUserId = null) {
+  const notSelf = excludeUserId ? { _id: { $ne: excludeUserId } } : {};
+  const deletedOwner = await User.findOne({ ...notSelf, email: emailValue, isDeleted: true }).select("name");
+
+  if (deletedOwner) {
+    throw new ApiError(
+      400,
+      `This email belongs to a deleted user (${deletedOwner.name}). Restore that user from Deleted users instead of creating a new one.`,
+      [{ code: "EMAIL_HELD_BY_DELETED_USER", field: "email", deletedUserId: String(deletedOwner._id) }]
+    );
   }
 }
 
@@ -149,6 +174,8 @@ export async function createUser({
  * `customer` account with a null `customerId` that could never see anything.
  */
 export async function createCustomerSelfSignupUser({ name, email, password }) {
+  await ensureEmailNotHeldByDeletedUser(normaliseEmail(email));
+
   const existingUser = await User.findOne({ email });
 
   if (existingUser) {
@@ -617,35 +644,33 @@ export async function closeOpenShiftOnDeactivation(employeeId, now = new Date())
 }
 
 /**
- * Guarded, permanent hard-delete (§7.28, 2026-07-30 — a deliberate reversal
- * of the earlier "no hard delete for Users" decision; see final-plan.md
- * §6.1/§7.0 for the dated reasoning). Deactivate (soft, reversible) remains
- * the default lifecycle action for every other case — this exists only for
- * an admin who explicitly wants a deactivated account gone for good.
+ * Guarded delete — SOFT since 14 Dec 2026. Until then this permanently
+ * removed the User document (§7.28, 2026-07-30) and the snapshot in
+ * `DeletedUserAuditLog` was the only trace left. After the 10 Dec production
+ * incident (every lead bulk-deleted through the web UI, unrecoverable), a
+ * user delete keeps the document too: `isDeleted`, `deletedAt`, `deletedBy`,
+ * plus `isActive: false`. The soft-delete plugin (user.model.js) then hides
+ * the user from every query, so sign-in, `/auth/me`, mobile refresh, every
+ * list and every picker behave exactly as they did after a hard delete — but
+ * an admin can list deleted users and restore one (`restoreUser`).
  *
- * Guards run in this exact order:
- *   1. Reject outright if the user is still `isActive: true` — hard-delete
- *      is only ever a step AFTER deactivation, never a shortcut around it.
- *   2. Reject if the user is currently a Team's `headManagerId`. In
- *      practice this should be unreachable — `setUserActiveStatus` already
- *      refuses to deactivate a team head, and guard #1 above means only an
- *      already-deactivated user reaches this point — but it's cheap
- *      defense-in-depth against any future path that flips `isActive` to
- *      false without going through that guard.
- *   3. Require a non-empty `reason` — there is no undo after this, so a
- *      reason is mandatory, not optional context.
- * Only once all three pass is a full snapshot of the user document written
- * to `DeletedUserAuditLog` (the only place this data survives), and only
- * then is the User document actually removed.
+ * The web flow is unchanged — same button, same reason prompt, same guards,
+ * in this exact order:
+ *   1. Reject outright if the user is still `isActive: true` — delete is only
+ *      ever a step AFTER deactivation, never a shortcut around it.
+ *   2. Reject if the user is currently a Team's `headManagerId` (defence in
+ *      depth: the deactivate guard should already make this unreachable).
+ *   3. Require a non-empty `reason`.
+ * Then the full snapshot still goes to `DeletedUserAuditLog` (action
+ * "deleted"), the user is marked deleted, and every refresh token they hold is
+ * revoked — deactivation already does that, but a token minted in between
+ * (or by an older build) must not outlive the account.
  *
- * Deliberately does NOT cascade-delete or fix up this user's id anywhere
- * else (Lead.ownerId, Attendance, Payment.collectedBy, etc.) — every one of
- * those already resolves an unknown/missing user id to "—" via the same
- * Map-lookup-with-fallback pattern used throughout the app (e.g. this same
- * file's `managerNameById` on the frontend), so those records keep
- * displaying gracefully rather than crashing; there's nothing to fix up.
+ * Still no cascade or fix-up of this user's id elsewhere (Lead.ownerId,
+ * Attendance, Payment.collectedBy, …): those records keep the id, and every
+ * reader already resolves a user it cannot find to "—" / "[Deleted User]".
  */
-export async function hardDeleteUser(targetId, reason, requestingUser) {
+export async function softDeleteUser(targetId, reason, requestingUser) {
   const user = await User.findById(targetId);
 
   if (!user) {
@@ -667,17 +692,64 @@ export async function hardDeleteUser(targetId, reason, requestingUser) {
   }
 
   if (!reason || !reason.trim()) {
-    throw new ApiError(400, "A reason is required to permanently delete a user");
+    throw new ApiError(400, "A reason is required to delete a user");
   }
 
   await DeletedUserAuditLog.create({
     deletedUserId: user._id,
+    action: "deleted",
     deletedBy: requestingUser._id,
     reason: reason.trim(),
     snapshot: user.toObject(),
   });
 
-  await User.deleteOne({ _id: targetId });
+  user.isDeleted = true;
+  user.deletedAt = new Date();
+  user.deletedBy = requestingUser._id;
+  user.isActive = false;
+  await user.save();
+
+  await revokeAllRefreshTokens(user._id);
+}
+
+/** `GET /users/deleted` — admin only (route). Most recently deleted first. */
+export async function listDeletedUsers() {
+  return User.find({ isDeleted: true }).sort({ deletedAt: -1 }).populate("deletedBy", "name email");
+}
+
+/**
+ * `POST /users/:id/restore` — admin only (route). 404 unless the user exists
+ * AND is deleted. Restored as INACTIVE on purpose: the admin re-activates
+ * through the normal Reactivate action once they have checked the account
+ * (role, manager, permissions) is still right. A "restored" row goes into
+ * `DeletedUserAuditLog` so that log stays one history per person.
+ */
+export async function restoreUser(targetId, requestingUser) {
+  if (!mongoose.isValidObjectId(targetId)) {
+    throw new ApiError(404, "Deleted user not found");
+  }
+
+  const user = await User.findOne({ _id: targetId, isDeleted: true });
+
+  if (!user) {
+    throw new ApiError(404, "Deleted user not found");
+  }
+
+  await DeletedUserAuditLog.create({
+    deletedUserId: user._id,
+    action: "restored",
+    deletedBy: requestingUser._id,
+    reason: "Restored by an admin",
+    snapshot: user.toObject(),
+  });
+
+  user.isDeleted = false;
+  user.isActive = false;
+  user.restoredAt = new Date();
+  user.restoredBy = requestingUser._id;
+  await user.save();
+
+  return user;
 }
 
 /**

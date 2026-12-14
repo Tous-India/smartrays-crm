@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
-const PAYMENT_AUDIT_ACTIONS = ["edited", "deleted"];
+// "restored" added 14 Dec 2026 with POST /payments/:id/restore (admin only).
+const PAYMENT_AUDIT_ACTIONS = ["edited", "deleted", "restored"];
 
 /**
  * A separate collection, not an embedded array on Payment (§7.9 audit-trail

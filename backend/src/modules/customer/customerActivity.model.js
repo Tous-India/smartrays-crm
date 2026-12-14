@@ -12,6 +12,11 @@ const ACTIVITY_ACTIONS = [
   "contract_added",
   "contract_removed",
   "credential_revealed",
+  // Soft delete (14 Dec 2026) — the audit trail for who deleted/restored a
+  // customer and when. These rows outlive the delete because the customer
+  // document itself is kept (isDeleted), never removed.
+  "deleted",
+  "restored",
 ];
 
 const customerActivitySchema = new mongoose.Schema(

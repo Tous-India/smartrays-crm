@@ -244,8 +244,8 @@ describe("GET /amc — the customer name arrives with the records", () => {
      * fires because `populate` does not go through the model's `find`.
      *
      * Admin is used on purpose — `getVisibleCustomerIds` returns early for
-     * admin without querying, so the only `customers` operation left in the
-     * request is the populate itself.
+     * admin without querying, so the only `customers` operations left in the
+     * request are the populate itself and the deleted-customer id lookup.
      */
     const customerOps = [];
     mongoose.set("debug", (collectionName, methodName) => {
@@ -264,6 +264,10 @@ describe("GET /amc — the customer name arrives with the records", () => {
     expect(records).toHaveLength(5);
     expect(records.every((r) => r.customerName)).toBe(true);
     // One join for five records. An N+1 would show five.
-    expect(customerOps).toHaveLength(1);
+    expect(customerOps.filter((op) => op === "find")).toHaveLength(1);
+    // Plus, since soft delete (14 Dec 2026), ONE `distinct` for the ids of
+    // deleted customers, whose AMCs an admin must not see — constant per
+    // request, not per record.
+    expect(customerOps.filter((op) => op !== "find")).toEqual(["distinct"]);
   });
 });
