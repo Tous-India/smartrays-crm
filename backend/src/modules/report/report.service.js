@@ -14,6 +14,7 @@ import Customer from "../customer/customer.model.js";
 import { findExpenses, moneySummary } from "../expense/expense.service.js";
 import { leadStatusLabel } from "../lead/lead.model.js";
 import { generateLeadDetailReport } from "./leadDetail.service.js";
+import { listProjects, canSeeProjectMoney } from "../project/project.service.js";
 import { STATUS_LABELS as EXPENSE_STATUS_LABELS, EXPENSE_CATEGORY_LABELS, PAYMENT_MODE_LABELS } from "../expense/expense.constants.js";
 
 /**
@@ -197,6 +198,23 @@ const MODULE_HANDLERS = {
   leadDetail: {
     canAccess: (user) => can(user, "leads", "view"),
     generateBuffer: (filters, format, user) => generateLeadDetailReport(filters, format, user),
+  },
+  /**
+   * Projects with their money (audit 15 Dec 2026): the Projects tab as a
+   * file — GST total, received, pending, due date, expenses, profit. The
+   * same list and scope as GET /projects; only for people who see money.
+   */
+  projects: {
+    canAccess: (user) => canSeeProjectMoney(user) && (user.role === "admin" || can(user, "projects", "view")),
+    generateBuffer: async (filters, format, user) => {
+      const projects = await listProjects(user, filters);
+      const rows = buildProjectRows(projects);
+      const subtitle = PROJECT_STATUS_SUBTITLES[filters.status || "all"] || undefined;
+
+      return format === "pdf"
+        ? generatePdfReport({ title: "Projects", subtitle, columns: PROJECTS_PDF_COLUMNS, rows })
+        : generateExcelReport({ sheetName: "Projects", columns: PROJECTS_XLSX_COLUMNS, rows });
+    },
   },
   /** The owner's Money In vs Out (2026-12-07): by month, category, customer, project. */
   moneyInOut: {
@@ -481,6 +499,69 @@ const EXPENSES_PDF_COLUMNS = [
   { header: "Claimed by", key: "claimedBy", width: 1.3 },
   { header: "Status", key: "status", width: 1.2 },
   { header: "Customer", key: "customer", width: 1.4 },
+];
+
+// --- Projects rendering (audit 15 Dec 2026) --------------------------------
+
+const PROJECT_STATUS_SUBTITLES = {
+  all: "All projects",
+  ongoing: "Ongoing projects",
+  active: "Active projects",
+  paused: "Paused projects",
+  completed: "Completed projects",
+};
+const PROJECT_STATUS_LABELS = { active: "Ongoing", paused: "Paused", completed: "Completed" };
+
+export function buildProjectRows(projects) {
+  return projects.map((project) => {
+    const money = project.money || {};
+    return {
+      name: project.name,
+      customer: project.customerId?.companyName || "Deleted customer",
+      status: PROJECT_STATUS_LABELS[project.status] || project.status,
+      salesPerson: project.salesPersonId?.name || null,
+      projectManager: project.projectManagerId?.name || DELETED_USER_LABEL,
+      systemSizeKw: project.systemSizeKw ?? null,
+      base: money.base ?? 0,
+      gst: money.gstTotal ?? 0,
+      total: money.total ?? 0,
+      received: money.received ?? 0,
+      pending: money.pending ?? 0,
+      dueDate: indiaDay(money.dueDate),
+      overdue: money.overdue ? "Yes" : "No",
+      expenses: money.expenses ?? 0,
+      profit: money.profit ?? 0,
+    };
+  });
+}
+
+const PROJECTS_XLSX_COLUMNS = [
+  { header: "Project", key: "name", width: 28 },
+  { header: "Customer", key: "customer", width: 24 },
+  { header: "Status", key: "status", width: 12 },
+  { header: "Sales person", key: "salesPerson", width: 18 },
+  { header: "Project manager", key: "projectManager", width: 18 },
+  { header: "Size (kW)", key: "systemSizeKw", width: 10 },
+  { header: "Base (₹)", key: "base", width: 14 },
+  { header: "GST (₹)", key: "gst", width: 12 },
+  { header: "Total (₹)", key: "total", width: 14 },
+  { header: "Received (₹)", key: "received", width: 14 },
+  { header: "Pending (₹)", key: "pending", width: 14 },
+  { header: "Due date", key: "dueDate", width: 14 },
+  { header: "Overdue", key: "overdue", width: 9 },
+  { header: "Expenses (₹)", key: "expenses", width: 14 },
+  { header: "Profit (₹)", key: "profit", width: 14 },
+];
+
+const PROJECTS_PDF_COLUMNS = [
+  { header: "Project", key: "name", width: 1.8 },
+  { header: "Customer", key: "customer", width: 1.5 },
+  { header: "Total", key: "total", width: 1 },
+  { header: "Received", key: "received", width: 1 },
+  { header: "Pending", key: "pending", width: 1 },
+  { header: "Due", key: "dueDate", width: 1 },
+  { header: "Expenses", key: "expenses", width: 1 },
+  { header: "Profit", key: "profit", width: 1 },
 ];
 
 export function buildMoneyRows(summary) {

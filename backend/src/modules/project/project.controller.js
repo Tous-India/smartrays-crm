@@ -10,18 +10,21 @@ import {
   addProjectExpense,
   customerMoney,
   runProjectDueReminders,
+  forViewer,
 } from "./project.service.js";
 
 export const list = asyncWrapper(async (req, res) => {
   const projects = await listProjects(req.user, req.query);
 
-  res.status(200).json(new ApiResponse(200, projects, "Projects fetched successfully"));
+  const shown = projects.map((project) => forViewer(project, req.user));
+
+  res.status(200).json(new ApiResponse(200, shown, "Projects fetched successfully"));
 });
 
 export const getOne = asyncWrapper(async (req, res) => {
   const project = await getProjectDetail(req.params.id, req.user);
 
-  res.status(200).json(new ApiResponse(200, project, "Project fetched successfully"));
+  res.status(200).json(new ApiResponse(200, forViewer(project, req.user), "Project fetched successfully"));
 });
 
 export const updateTeam = asyncWrapper(async (req, res) => {
@@ -39,7 +42,7 @@ export const create = asyncWrapper(async (req, res) => {
 export const update = asyncWrapper(async (req, res) => {
   const project = await updateProject(req.params.id, req.body || {}, req.user);
 
-  res.status(200).json(new ApiResponse(200, project, "Project saved"));
+  res.status(200).json(new ApiResponse(200, forViewer(project, req.user), "Project saved"));
 });
 
 export const receipt = asyncWrapper(async (req, res) => {

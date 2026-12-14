@@ -136,5 +136,11 @@ export const getSources = asyncWrapper(async (req, res) => {
 export const createFromWebsiteIntake = asyncWrapper(async (req, res) => {
   const lead = await createLeadFromWebsiteIntake(req.body);
 
+  // 200, not 201, when the enquiry was added to the person's open lead.
+  if (lead.$locals?.repeatEnquiry) {
+    res.status(200).json(new ApiResponse(200, lead, "Repeat enquiry added to the existing lead"));
+    return;
+  }
+
   res.status(201).json(new ApiResponse(201, lead, "Lead created from website submission"));
 });
