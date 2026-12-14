@@ -12,6 +12,8 @@ import useUserLifecycleActions from "../hooks/useUserLifecycleActions";
 import UserLifecycleModals from "./UserLifecycleModals";
 import UserActionButtons from "./UserActionButtons";
 import ShareAppLinkButton from "../../appDownload/ShareAppLinkButton";
+import useOrgOptions from "../hooks/useOrgOptions";
+import { departmentLabel } from "../constants/orgOptions.constants";
 
 /**
  * The User Management admin screen (§7.17) — closes a gap that existed
@@ -35,20 +37,23 @@ function UserManagementPage() {
   const [roleFilter, setRoleFilter] = useState(undefined);
   const [teamFilter, setTeamFilter] = useState(undefined);
   const [activeFilter, setActiveFilter] = useState(undefined);
+  const [departmentFilter, setDepartmentFilter] = useState(undefined);
 
   const filters = useMemo(
     () => ({
       role: roleFilter,
       teamId: teamFilter,
       isActive: activeFilter,
+      department: departmentFilter,
     }),
-    [roleFilter, teamFilter, activeFilter]
+    [roleFilter, teamFilter, activeFilter, departmentFilter]
   );
 
   const { users, isLoading, refetch } = useUsers(filters);
   const { teams } = useTeams();
   const { users: userDirectory } = useUserDirectory();
   const actions = useUserLifecycleActions({ refetch });
+  const { departments } = useOrgOptions();
 
   const managerNameById = new Map(users.map((user) => [user._id, user.name]));
 
@@ -59,6 +64,14 @@ function UserManagementPage() {
       title: "Role",
       dataIndex: "role",
       render: (role) => USER_ROLE_LABELS[role] || role,
+    },
+    // Job title and department (owner, 2026-12-14). An older free-text
+    // designation shows exactly as it was typed.
+    { title: "Designation", dataIndex: "designation", render: (designation) => designation || "—" },
+    {
+      title: "Department",
+      dataIndex: "department",
+      render: (department) => departmentLabel(department, departments) || "—",
     },
     {
       title: "Status",
@@ -127,11 +140,21 @@ function UserManagementPage() {
         />
         <Select
           allowClear
-          placeholder="All Departments"
+          placeholder="All Teams"
           style={{ width: 200 }}
           value={teamFilter}
           onChange={setTeamFilter}
           options={teams.map((team) => ({ value: team._id, label: team.name }))}
+        />
+        {/* The real Department (2026-12-14) — the same list as the user form.
+            The picker beside it was labelled "Departments" but lists teams. */}
+        <Select
+          allowClear
+          placeholder="All Departments"
+          style={{ width: 180 }}
+          value={departmentFilter}
+          onChange={setDepartmentFilter}
+          options={departments.map((option) => ({ value: option.value, label: option.label }))}
         />
         <Select
           allowClear

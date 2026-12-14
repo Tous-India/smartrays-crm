@@ -71,7 +71,10 @@ export async function startTestDatabase() {
   process.env.SMTP_PASSWORD = process.env.SMTP_PASSWORD || "test-smtp-password";
   process.env.SMTP_FROM = process.env.SMTP_FROM || "Smartrays CRM <no-reply@smartrayssolutions.com>";
 
-  mongoServer = await MongoMemoryServer.create();
+  // 60s rather than the library's 10s launch timeout (2026-12-14): on a busy
+  // machine mongod regularly took longer than 10s to start, and every suite
+  // then failed before running a single test.
+  mongoServer = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } });
   process.env.MONGODB_URI = mongoServer.getUri();
 
   await mongoose.connect(process.env.MONGODB_URI);

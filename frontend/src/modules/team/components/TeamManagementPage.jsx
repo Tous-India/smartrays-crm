@@ -7,6 +7,7 @@ import useTeams from "../hooks/useTeams";
 import { createTeam, updateTeam, deleteTeam, setTeamShowContacts } from "../api/teamApi";
 import TeamFormModal from "./TeamFormModal";
 import TeamMembersModal from "./TeamMembersModal";
+import DepartmentsSection from "./DepartmentsSection";
 import useSessionStore from "../../../store/sessionStore";
 import { can } from "../../../utils/permission.utils";
 
@@ -204,6 +205,10 @@ function TeamManagementPage() {
           </Button>
         )}
       </div>
+
+      {/* Every department, even an empty one (owner, 2026-12-14). Adding one
+          is the admin's alone — the server refuses anyone else. */}
+      <DepartmentsSection users={users} canAdd={user?.role === "admin"} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
         <Space wrap>

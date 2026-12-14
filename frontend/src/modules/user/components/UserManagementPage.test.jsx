@@ -447,17 +447,31 @@ describe("UserManagementPage", () => {
       });
     });
 
-    it("refetches with the selected department (teamId)", async () => {
+    it("refetches with the selected team (teamId)", async () => {
       renderPage();
       await screen.findAllByText("Manager One");
 
-      fireEvent.mouseDown(screen.getByText("All Departments"));
+      // Renamed 2026-12-14: this picker lists TEAMS; "All Departments" is now
+      // the real department filter.
+      fireEvent.mouseDown(screen.getByText("All Teams"));
       await userEvent.click(await screen.findByTitle("North Sales Team"));
 
       await waitFor(() => {
         expect(userApi.listUsers).toHaveBeenLastCalledWith(
           expect.objectContaining({ teamId: "team-1" })
         );
+      });
+    });
+
+    it("refetches with the selected department — the shared list, Services sends 'service'", async () => {
+      renderPage();
+      await screen.findAllByText("Manager One");
+
+      fireEvent.mouseDown(screen.getByText("All Departments"));
+      await userEvent.click(await screen.findByTitle("Services"));
+
+      await waitFor(() => {
+        expect(userApi.listUsers).toHaveBeenLastCalledWith(expect.objectContaining({ department: "service" }));
       });
     });
 
@@ -512,8 +526,10 @@ describe("UserManagementPage", () => {
       // "(Monthly)" added 2026-08-12: the report divides this by the days in a
       // MONTH, so an annual figure would silently produce a ~12x Net Payable.
       expect(within(dialog).getByLabelText("Base Salary (Monthly)")).toBeInTheDocument();
-      // No standalone "Manager" field in create mode — Department implies it.
-      expect(within(dialog).queryByLabelText("Manager")).not.toBeInTheDocument();
+      // Owner, 2026-12-14: New User has the Reporting Manager itself (the Team
+      // picker only fills it), the same field as Edit — and a Designation.
+      expect(within(dialog).getByLabelText("Reporting Manager")).toBeInTheDocument();
+      expect(within(dialog).getByLabelText("Designation")).toBeInTheDocument();
     });
 
     it("states the monthly basis on the label AND in helper text", async () => {
@@ -646,7 +662,9 @@ describe("UserManagementPage", () => {
       await waitFor(() => expect(userApi.createUser).toHaveBeenCalledWith(expect.objectContaining({ role: "accountant" })));
     });
 
-    it("Role dropdown offers Manager, Executive and Accountant, not Sales Associate or Customer", async () => {
+    // 2026-12-14: Sales Associate and Admin are back, because the designations
+    // "Executive - Sales" and "CEO / MD" suggest them. Customer stays out.
+    it("Role dropdown offers Manager, Executive, Sales Associate, Accountant and Admin, not Customer", async () => {
       renderPage();
       await screen.findAllByText("Manager One");
 
@@ -658,7 +676,8 @@ describe("UserManagementPage", () => {
       expect(await screen.findByTitle("Manager")).toBeInTheDocument();
       expect(screen.getByTitle("Executive")).toBeInTheDocument();
       expect(screen.getByTitle("Accountant")).toBeInTheDocument();
-      expect(screen.queryByTitle("Sales Associate")).not.toBeInTheDocument();
+      expect(screen.getByTitle("Sales Associate")).toBeInTheDocument();
+      expect(screen.getByTitle("Admin")).toBeInTheDocument();
       expect(screen.queryByTitle("Customer")).not.toBeInTheDocument();
       expect(screen.queryByTitle("Employee")).not.toBeInTheDocument();
     });

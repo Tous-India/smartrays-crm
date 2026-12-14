@@ -1,18 +1,38 @@
 import ApiError from "../../utils/ApiError.js";
-import { USER_ROLES, USER_DEPARTMENTS, WORK_TYPES } from "./user.model.js";
+import { USER_ROLES, WORK_TYPES } from "./user.model.js";
+
+export const MAX_DESIGNATION_LENGTH = 80;
 
 /**
- * Department and work type (owner, 2026-12-11) — both optional; a department
- * may be cleared with null, a work type may not (every person is office or field).
- * Shared by POST /auth/register and PATCH /users/:id.
+ * Department, work type and designation (owner, 2026-12-11 / 2026-12-14) —
+ * all optional; a department may be cleared with null, a work type may not
+ * (every person is office or field). Shared by POST /auth/register and
+ * PATCH /users/:id.
+ *
+ * Only the SHAPE is checked here: the admin can add departments, so whether a
+ * department exists is checked in the service
+ * (orgOption.service.js#ensureValidDepartment). A designation stays free text
+ * on the server — existing titles typed before the dropdown must keep saving.
+ *
+ * Every 400 names its field in `errors[0].field`, so the form can show the
+ * message under that field (owner, 2026-12-14: "OK does nothing").
  */
-export function assertDepartmentAndWorkType({ department, workType }) {
-  if (department !== undefined && department !== null && !USER_DEPARTMENTS.includes(department)) {
-    throw new ApiError(400, `Department must be one of: ${USER_DEPARTMENTS.join(", ")}`);
+export function assertDepartmentAndWorkType({ department, workType, designation }) {
+  if (department !== undefined && department !== null && typeof department !== "string") {
+    throw new ApiError(400, "Department must be text or empty", [{ field: "department" }]);
   }
 
   if (workType !== undefined && !WORK_TYPES.includes(workType)) {
-    throw new ApiError(400, `Work type must be one of: ${WORK_TYPES.join(", ")}`);
+    throw new ApiError(400, `Work type must be one of: ${WORK_TYPES.join(", ")}`, [{ field: "workType" }]);
+  }
+
+  if (designation !== undefined && designation !== null) {
+    if (typeof designation !== "string") {
+      throw new ApiError(400, "Designation must be text", [{ field: "designation" }]);
+    }
+    if (designation.trim().length > MAX_DESIGNATION_LENGTH) {
+      throw new ApiError(400, `Designation must be at most ${MAX_DESIGNATION_LENGTH} characters`, [{ field: "designation" }]);
+    }
   }
 }
 import { PRIVILEGED_FIELDS } from "./user.service.js";
@@ -31,15 +51,15 @@ export function validateUpdateUserInput(req, res, next) {
   const { name, email, role, isActive, managerId, baseSalary, customerId } = req.body;
 
   if (name !== undefined && !name.trim()) {
-    throw new ApiError(400, "Name cannot be empty");
+    throw new ApiError(400, "Name cannot be empty", [{ field: "name" }]);
   }
 
   if (email !== undefined && !EMAIL_PATTERN.test(email)) {
-    throw new ApiError(400, "Email must be a valid email address");
+    throw new ApiError(400, "Email must be a valid email address", [{ field: "email" }]);
   }
 
   if (role !== undefined && !USER_ROLES.includes(role)) {
-    throw new ApiError(400, `Role must be one of: ${USER_ROLES.join(", ")}`);
+    throw new ApiError(400, `Role must be one of: ${USER_ROLES.join(", ")}`, [{ field: "role" }]);
   }
 
   if (isActive !== undefined && typeof isActive !== "boolean") {
@@ -47,7 +67,7 @@ export function validateUpdateUserInput(req, res, next) {
   }
 
   if (managerId !== undefined && managerId !== null && typeof managerId !== "string") {
-    throw new ApiError(400, "managerId must be a string id or null");
+    throw new ApiError(400, "managerId must be a string id or null", [{ field: "managerId" }]);
   }
 
   if (baseSalary !== undefined && baseSalary !== null && (typeof baseSalary !== "number" || baseSalary < 0)) {

@@ -10,6 +10,7 @@ import Lead from "../lead/lead.model.js";
 import DeletedUserAuditLog from "./deletedUserAuditLog.model.js";
 import Attendance from "../attendance/attendance.model.js";
 import { revokeAllRefreshTokens } from "../auth/mobileSession.service.js";
+import { ensureValidDepartment } from "../orgOption/orgOption.service.js";
 
 // Leads in either of these statuses are historically closed — they don't
 // need reassignment before their owner can be deactivated, only leads still
@@ -91,12 +92,27 @@ function duplicateUserError(field, owner) {
  * normally set automatically via self-signup (`createCustomerSelfSignupUser`
  * below), this admin-facing path just lets an admin set/fix it manually too.
  */
-export async function createUser({ name, email, phone, password, role, managerId, customerId, department, workType }) {
+export async function createUser({
+  name,
+  email,
+  phone,
+  password,
+  role,
+  managerId,
+  customerId,
+  department,
+  workType,
+  designation,
+}) {
   await ensureEmailAndPhoneAreFree({ email, phone });
 
+  // The Reporting Manager on the New User form (owner, 2026-12-14) — same
+  // rule as editing: a manager or an admin.
   if (managerId) {
     await ensureValidManagerId(managerId);
   }
+
+  await ensureValidDepartment(department);
 
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   const permissions = await getTemplatePermissionsForRole(role);
@@ -113,6 +129,8 @@ export async function createUser({ name, email, phone, password, role, managerId
     // Optional (2026-12-11): omitted → no department yet, FIELD work.
     ...(department !== undefined ? { department: department || null } : {}),
     ...(workType ? { workType } : {}),
+    // Job title (2026-12-14) — optional, empty until the admin picks one.
+    ...(typeof designation === "string" ? { designation: designation.trim() } : {}),
   });
 
   return user;
@@ -171,11 +189,11 @@ export async function ensureValidManagerId(managerId) {
   const manager = await User.findById(managerId);
 
   if (!manager) {
-    throw new ApiError(400, "managerId does not match an existing user");
+    throw new ApiError(400, "managerId does not match an existing user", [{ field: "managerId" }]);
   }
 
   if (manager.role !== "manager" && manager.role !== "admin") {
-    throw new ApiError(400, "managerId must belong to a user with role manager or admin");
+    throw new ApiError(400, "managerId must belong to a user with role manager or admin", [{ field: "managerId" }]);
   }
 }
 
@@ -229,6 +247,9 @@ export async function listUsers(filters, requestingUser) {
   const isActiveFilter =
     filters.isActive !== undefined ? { isActive: filters.isActive === "true" || filters.isActive === true } : {};
   const managerIdFilter = filters.managerId ? { managerId: filters.managerId } : {};
+  // The real Department (2026-12-14), as on the user form — a plain string
+  // match, so a value nobody has simply matches no one.
+  const departmentFilter = typeof filters.department === "string" && filters.department ? { department: filters.department } : {};
 
   // `teamId` (§7.28) resolves to that Team's `headManagerId` and filters by
   // `managerId` matching it — the same derived-membership mechanism every
@@ -243,7 +264,7 @@ export async function listUsers(filters, requestingUser) {
   }
 
   const combinedFilter = {
-    $and: [scopeFilter, roleFilter, isActiveFilter, managerIdFilter, teamFilter],
+    $and: [scopeFilter, roleFilter, isActiveFilter, managerIdFilter, teamFilter, departmentFilter],
   };
 
   return User.find(combinedFilter).sort({ name: 1 });
@@ -306,7 +327,10 @@ export async function getUserById(targetId, requestingUser) {
  * data needed broadly, the same reasoning as GET /lead-sources (§7.1).
  */
 export async function listUsersForDropdown() {
-  return User.find({ isActive: true }).select("_id name role").sort({ name: 1 });
+  // `department` and `designation` (2026-12-14): the Teams page counts people
+  // per department, and pickers can show a job title. Neither is sensitive —
+  // both already show on the attendance roster.
+  return User.find({ isActive: true }).select("_id name role department designation").sort({ name: 1 });
 }
 
 // Exported so user.validation.js can enforce the same restriction at the
@@ -376,6 +400,12 @@ export async function updateUser(targetId, payload, requestingUser) {
 
   if (isAdmin && payload.managerId) {
     await ensureValidManagerId(payload.managerId);
+  }
+
+  // A built-in or an admin-added department (2026-12-14). Only a CHANGED one
+  // is checked, so re-saving a record whose department is unchanged always works.
+  if (isAdmin && payload.department !== undefined && payload.department !== user.department) {
+    await ensureValidDepartment(payload.department);
   }
 
   // Only a CHANGED email/phone is checked: the form sends every field, and an

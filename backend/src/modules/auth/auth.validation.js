@@ -1,40 +1,45 @@
 import ApiError from "../../utils/ApiError.js";
-import { USER_ROLES, USER_DEPARTMENTS, WORK_TYPES } from "../user/user.model.js";
+import { USER_ROLES } from "../user/user.model.js";
+import { assertDepartmentAndWorkType } from "../user/user.validation.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Validates the body of POST /auth/register before the controller runs.
+ *
+ * Every 400 names its field in `errors[0].field` (owner, 2026-12-14: "New
+ * User, OK does nothing") so the New User form shows the message under the
+ * field it is about, never nowhere.
  */
 export function validateRegisterInput(req, res, next) {
-  const { name, email, password, role } = req.body;
+  const { name, email, password, role, managerId } = req.body;
 
-  if (!name || !name.trim()) {
-    throw new ApiError(400, "Name is required");
+  if (!name || typeof name !== "string" || !name.trim()) {
+    throw new ApiError(400, "Name is required", [{ field: "name" }]);
   }
 
   if (!email || !EMAIL_PATTERN.test(email)) {
-    throw new ApiError(400, "A valid email is required");
+    throw new ApiError(400, "A valid email is required", [{ field: "email" }]);
   }
 
-  if (!password || password.length < 8) {
-    throw new ApiError(400, "Password must be at least 8 characters long");
+  if (!password || typeof password !== "string" || password.length < 8) {
+    throw new ApiError(400, "Password must be at least 8 characters long", [{ field: "password" }]);
   }
 
-  if (!role || !USER_ROLES.includes(role)) {
-    throw new ApiError(400, `Role must be one of: ${USER_ROLES.join(", ")}`);
+  if (!role) {
+    throw new ApiError(400, "Role is required", [{ field: "role" }]);
   }
 
-  // Optional (2026-12-11) — same rule as PATCH /users/:id.
-  const { department, workType } = req.body;
-
-  if (department !== undefined && department !== null && !USER_DEPARTMENTS.includes(department)) {
-    throw new ApiError(400, `Department must be one of: ${USER_DEPARTMENTS.join(", ")}`);
+  if (!USER_ROLES.includes(role)) {
+    throw new ApiError(400, `Role must be one of: ${USER_ROLES.join(", ")}`, [{ field: "role" }]);
   }
 
-  if (workType !== undefined && !WORK_TYPES.includes(workType)) {
-    throw new ApiError(400, `Work type must be one of: ${WORK_TYPES.join(", ")}`);
+  if (managerId !== undefined && managerId !== null && managerId !== "" && typeof managerId !== "string") {
+    throw new ApiError(400, "Reporting manager must be a user id or empty", [{ field: "managerId" }]);
   }
+
+  // Optional (2026-12-11 / 2026-12-14) — same rules as PATCH /users/:id.
+  assertDepartmentAndWorkType(req.body);
 
   next();
 }

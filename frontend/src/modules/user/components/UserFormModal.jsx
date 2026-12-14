@@ -1,24 +1,78 @@
 import { useEffect, useState } from "react";
 import { validatedValues } from "../../../utils/form.utils";
 import dayjs from "dayjs";
-import { Modal, Form, Input, Select, InputNumber, DatePicker, Row, Col, Divider, Button } from "antd";
+import { Modal, Form, Input, Select, InputNumber, DatePicker, Row, Col, Divider, Button, Alert } from "antd";
 import { duplicateUserMessage } from "../utils/duplicateUser.utils";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useTeams from "../../team/hooks/useTeams";
+import useSessionStore from "../../../store/sessionStore";
+import useOrgOptions from "../hooks/useOrgOptions";
+import AddOrgOptionModal from "./AddOrgOptionModal";
 import { USER_ROLES, USER_ROLE_LABELS, ROLE_PICKER_LABELS } from "../constants/user.constants";
-import { DEPARTMENT_OPTIONS, WORK_TYPE_OPTIONS } from "../../attendance/attendanceRules.constants";
+import { suggestedRoleFor } from "../constants/orgOptions.constants";
+import { WORK_TYPE_OPTIONS } from "../../attendance/attendanceRules.constants";
+
+/** What the form calls each field — for "Please fix: …" and server errors. */
+const FIELD_LABELS = {
+  name: "Name",
+  email: "Email",
+  phone: "Phone",
+  password: "Password",
+  role: "Role",
+  managerId: "Reporting Manager",
+  designation: "Designation",
+  department: "Department",
+  workType: "Work type",
+  dateOfBirth: "Date of Birth",
+  joiningDate: "Joining Date",
+  baseSalary: "Base Salary (Monthly)",
+  address: "Address",
+  emergencyContactName: "Emergency Contact Name",
+  emergencyContactPhone: "Emergency Contact Phone",
+};
+
+// The server's wording for a refused manager is written for developers (and
+// the app translates it as is), so the form says it in plain words.
+const FRIENDLY_SERVER_MESSAGES = {
+  "managerId does not match an existing user": "That reporting manager was not found. Pick another.",
+  "managerId must belong to a user with role manager or admin": "The reporting manager must be a Manager or an Admin.",
+};
+
+export const PASSWORD_RULE_TEXT = "At least 8 characters.";
+
+/** The list, plus a stored value that is not in it (an old free-text title, say) so it still shows. */
+function withCurrentValue(options, value) {
+  if (!value || options.some((option) => option.value === value)) {
+    return options;
+  }
+  return [...options, { value, label: value }];
+}
+
+/** "+ Add designation" / "+ Add department" under a picker — admin only. */
+function AddOptionLink({ children, onClick }) {
+  return (
+    <Button type="link" size="small" className="p-0" onClick={onClick}>
+      + {children}
+    </Button>
+  );
+}
 
 /**
  * Department and work type (owner, 2026-12-11). Work type decides the
  * attendance rule: OFFICE staff are expected at the office (a check-in
  * outside it is flagged), FIELD staff check in anywhere with a photo.
+ * Departments are the shared list (2026-12-14) plus the admin's additions.
  */
-function WorkFields() {
+function WorkFields({ departmentOptions, onAddDepartment }) {
   return (
     <Row gutter={16}>
       <Col xs={24} sm={12}>
-        <Form.Item label="Department" name="department">
-          <Select allowClear placeholder="No department yet" options={DEPARTMENT_OPTIONS} />
+        <Form.Item
+          label="Department"
+          name="department"
+          extra={onAddDepartment ? <AddOptionLink onClick={onAddDepartment}>Add department</AddOptionLink> : null}
+        >
+          <Select allowClear placeholder="No department yet" options={departmentOptions} />
         </Form.Item>
       </Col>
       <Col xs={24} sm={12}>
@@ -44,13 +98,20 @@ function WorkFields() {
 // the one place "Executive" is mapped onto the `employee` value — reused
 // as-is here (and by the Permissions Role Defaults tab's own role picker)
 // rather than a second hardcoded "Executive" string.
+//
+// Designations (owner, 2026-12-14) suggest a role, and two of them suggest
+// roles this list did not offer: "CEO / MD" → Admin and "Executive - Sales"
+// → Sales Associate. Both are offered again so the suggestion can be used on
+// create; an admin could already give either role through Edit.
 const CREATE_ROLE_OPTIONS = [
   { value: "manager", label: ROLE_PICKER_LABELS.manager },
   { value: "employee", label: ROLE_PICKER_LABELS.employee },
+  { value: "sales_associate", label: ROLE_PICKER_LABELS.sales_associate },
   // Accountant (owner, Part 3, 2026-12-11) — creatable directly, so the new
   // user starts with the accountant template rather than a manager's or
   // executive's (owner walk-through, 11 Dec 2026).
   { value: "accountant", label: ROLE_PICKER_LABELS.accountant },
+  { value: "admin", label: ROLE_PICKER_LABELS.admin },
 ];
 
 /**
@@ -71,6 +132,10 @@ const CREATE_ROLE_OPTIONS = [
  * conflict with each other. If a fully independent Manager field alongside
  * Department was actually wanted, this resolves it differently — flag if
  * so. Edit mode's layout/fields are unchanged from before this rework.
+ *
+ * 2026-12-14 (owner, "New User: OK does nothing"): create now ALSO shows the
+ * Reporting Manager itself (the Team picker just fills it), and every reason
+ * a save can stop is visible — under the field, or at the top of the form.
  */
 
 /**
@@ -169,8 +234,28 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
   // The server's "this email/phone already belongs to …" (owner, 2026-12-12):
   // { field, existingUser } — shown under that field until it is changed.
   const [duplicate, setDuplicate] = useState(null);
+  // Owner, 2026-12-14 ("OK does nothing"): anything that stops the save and
+  // has no field of its own is said at the top of the form. Never nothing.
+  const [formError, setFormError] = useState(null);
+  // { designation, role } when the picked designation suggests a role other
+  // than the one already chosen — the admin decides.
+  const [roleSuggestion, setRoleSuggestion] = useState(null);
+  const [addingKind, setAddingKind] = useState(null); // "designation" | "department"
   const { users } = useUserDirectory();
   const { teams } = useTeams();
+  const { designations, departments, refetch: refetchOrgOptions } = useOrgOptions();
+  const isAdmin = useSessionStore((state) => state.user?.role === "admin");
+  const designationValue = Form.useWatch("designation", form);
+  const departmentValue = Form.useWatch("department", form);
+  const designationOptions = withCurrentValue(
+    designations.map((option) => ({ value: option.value, label: option.label })),
+    designationValue
+  );
+  const departmentOptions = withCurrentValue(
+    departments.map((option) => ({ value: option.value, label: option.label })),
+    departmentValue
+  );
+  const roleLabels = mode === "edit" ? USER_ROLE_LABELS : ROLE_PICKER_LABELS;
 
   // A manager must be role "manager" or "admin" (enforced server-side too,
   // user.service.js#ensureValidManagerId) — narrow the picker to match so an
@@ -203,24 +288,91 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
     }
   }, [open, mode, initialUser, form]);
 
+  // Picking a Team fills the Reporting Manager with that team's head; the
+  // admin can still change the Reporting Manager afterwards.
   function handleDepartmentChange(teamId) {
     const team = teamOptions.find((option) => option.value === teamId);
     form.setFieldValue("managerId", team ? team.headManagerId : null);
   }
 
+  /**
+   * A designation SUGGESTS a role (owner, 2026-12-14). With no role chosen
+   * yet it fills the Role; with a different role already chosen it asks, and
+   * the admin's choice stands until they accept.
+   */
+  function handleDesignationChange(designation) {
+    const suggested = suggestedRoleFor(designation, designations);
+    const current = form.getFieldValue("role");
+    if (!suggested || suggested === current) {
+      setRoleSuggestion(null);
+      return;
+    }
+    if (!current) {
+      form.setFields([{ name: "role", value: suggested, errors: [] }]);
+      setRoleSuggestion(null);
+      return;
+    }
+    setRoleSuggestion({ designation, role: suggested });
+  }
+
+  function acceptRoleSuggestion() {
+    form.setFields([{ name: "role", value: roleSuggestion.role, errors: [] }]);
+    setRoleSuggestion(null);
+  }
+
+  /** Shows a server refusal under its field when the form has that field, else at the top. */
+  function showServerFieldError({ field, message }) {
+    const text = FRIENDLY_SERVER_MESSAGES[message] || message;
+    const fieldIsOnForm = Boolean(FIELD_LABELS[field]) && !(mode === "edit" && field === "password");
+    if (fieldIsOnForm) {
+      form.setFields([{ name: field, errors: [text] }]);
+      try {
+        form.scrollToField(field);
+      } catch {
+        // Scrolling is a nicety; the message is already under the field.
+      }
+    } else {
+      setFormError(text);
+    }
+  }
+
   async function handleOk() {
+    setFormError(null);
     const values = await validatedValues(form);
     if (!values) {
+      // AntD already marks each field; this says which ones at the top, so
+      // a field scrolled out of view never leaves OK looking dead.
+      const invalid = form.getFieldsError().filter((entry) => entry.errors.length > 0);
+      const labels = invalid.map((entry) => FIELD_LABELS[entry.name[0]] || entry.name[0]);
+      setFormError(
+        labels.length
+          ? `Please fix the highlighted field${labels.length > 1 ? "s" : ""}: ${labels.join(", ")}.`
+          : "Please fix the highlighted fields."
+      );
+      if (invalid[0]) {
+        try {
+          form.scrollToField(invalid[0].name);
+        } catch {
+          // As above.
+        }
+      }
       return;
     }
     // `departmentTeamId` only exists to drive `handleDepartmentChange`
-    // above — the real, submitted field is `managerId`, already derived
-    // onto `values` by the hidden Form.Item.
+    // above — the real, submitted field is `managerId`.
     const { departmentTeamId, ...payload } = values;
     setDuplicate(null);
     const result = await onSubmit(payload);
+    if (result?.ok) {
+      // Saved and closed — nothing of this attempt may show on the next open.
+      setRoleSuggestion(null);
+    }
     if (result?.duplicate) {
       setDuplicate(result.duplicate);
+    } else if (result?.fieldError) {
+      showServerFieldError(result.fieldError);
+    } else if (result?.formError) {
+      setFormError(result.formError);
     }
   }
 
@@ -228,6 +380,69 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
     if (duplicate && changedValues[duplicate.field] !== undefined) {
       setDuplicate(null);
     }
+    if (formError) {
+      setFormError(null);
+    }
+    if (roleSuggestion && changedValues.role !== undefined) {
+      setRoleSuggestion(null);
+    }
+  }
+
+  function handleOptionAdded(option) {
+    const kind = addingKind;
+    setAddingKind(null);
+    refetchOrgOptions();
+    if (option?.value) {
+      form.setFieldValue(kind, option.value);
+      if (kind === "designation" && option.suggestedRole) {
+        // The new designation is not in `designations` until the refetch lands.
+        const current = form.getFieldValue("role");
+        if (!current) {
+          form.setFields([{ name: "role", value: option.suggestedRole, errors: [] }]);
+        } else if (current !== option.suggestedRole) {
+          setRoleSuggestion({ designation: option.value, role: option.suggestedRole });
+        }
+      }
+    }
+  }
+
+  /** Designation — the job title, separate from the role (owner, 2026-12-14). */
+  function designationField() {
+    return (
+      <Form.Item
+        label="Designation"
+        name="designation"
+        extra={
+          roleSuggestion ? (
+            <span data-testid="role-suggestion">
+              {roleSuggestion.designation} usually has the role {roleLabels[roleSuggestion.role] || roleSuggestion.role}.{" "}
+              <Button type="link" size="small" className="p-0" onClick={acceptRoleSuggestion}>
+                Use {roleLabels[roleSuggestion.role] || roleSuggestion.role}
+              </Button>
+            </span>
+          ) : isAdmin ? (
+            <AddOptionLink onClick={() => setAddingKind("designation")}>Add designation</AddOptionLink>
+          ) : null
+        }
+      >
+        <Select
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          placeholder="No designation yet"
+          options={designationOptions}
+          onChange={handleDesignationChange}
+        />
+      </Form.Item>
+    );
+  }
+
+  function reportingManagerField() {
+    return (
+      <Form.Item label="Reporting Manager" name="managerId">
+        <Select allowClear placeholder="No reporting manager" options={managerOptions} showSearch optionFilterProp="label" />
+      </Form.Item>
+    );
   }
 
   /** Error status + message + "Open <name>" under the field the server named. */
@@ -247,6 +462,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
               className="p-0"
               onClick={() => {
                 setDuplicate(null);
+                setRoleSuggestion(null);
                 onOpenUser(duplicate.existingUser);
               }}
             >
@@ -261,177 +477,188 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
   function handleCancel() {
     form.resetFields();
     setDuplicate(null);
+    setFormError(null);
+    setRoleSuggestion(null);
     onCancel();
   }
 
   return (
-    <Modal
-      title={mode === "edit" ? "Edit User" : "New User"}
-      open={open}
-      onOk={handleOk}
-      onCancel={handleCancel}
-      confirmLoading={isSubmitting}
-      destroyOnHidden
-      // 780 rather than AntD's default 520 (2026-08-11): at 520 the narrow
-      // fields could only sit two per row, and the form ran to 10 rows in edit
-      // mode. The viewport cap below is what keeps it usable on a phone — the
-      // width goes up, the cap stays.
-      width={780}
-      // AntD's Modal defaults to a fixed width, which is wider than a 390px
-      // viewport and pushes the PAGE into horizontal scroll. Capping to the
-      // viewport is what keeps this form usable on a phone; the sections
-      // inside already collapse to one column below `sm`.
-      // `top: 40` rather than AntD's default 100. This is PLACEMENT, not
-      // density — the form is not 60px shorter, it simply stops leaving 100px
-      // of dead space above a modal that is already taller than a 1024
-      // viewport. It is what takes 1024 from a 13px residual scroll to none;
-      // the density work above is what took it from 56px to 13px.
-      style={{ maxWidth: "calc(100vw - 24px)", top: 40 }}
-      // `Row gutter` applies -8px horizontal margins, and inside the padded
-      // modal body Chrome counts that as 8px of scrollable overflow — measured
-      // as scrollWidth 480 against clientWidth 472 at every width, in both
-      // modes. It is a margin artifact, not content: nothing is actually cut
-      // off, and clipping it is what removes the stray horizontal scrollbar.
-      //
-      // The reduced top/bottom padding is the same pairing LeadFormModal uses:
-      // `app-compact-form` tightens the rhythm BETWEEN fields, this removes the
-      // dead space above the first and below the last. Horizontal padding is
-      // untouched — the form should not run into the modal's edges.
-      styles={{ body: { overflowX: "hidden", paddingTop: 8, paddingBottom: 0 } }}
-    >
-      {mode === "edit" ? (
-        <Form form={form} layout="vertical" className="app-compact-form" onValuesChange={handleValuesChange}>
-          <Divider orientation="left" orientationMargin={0}>
-            Account
-          </Divider>
-          {/* These six were stacked one per row, which is why edit ran to ten
-              rows against create's seven for the same twelve fields. */}
-          <Row gutter={16}>
-            <Col {...NARROW}>
-              <Form.Item label="Name" name="name" rules={[{ required: true, message: "Name is required" }]}>
-                <Input />
-              </Form.Item>
-            </Col>
-            <Col {...WIDE}>
-              <Form.Item
-                label="Email"
-                name="email"
-                rules={[{ required: true, type: "email", message: "A valid email is required" }]}
-                {...duplicateProps("email")}
-              >
-                <Input type="email" />
-              </Form.Item>
-            </Col>
-            <Col {...NARROW}>
-              <Form.Item label="Phone" name="phone" {...duplicateProps("phone")}>
-                <Input />
-              </Form.Item>
-            </Col>
-            <Col {...NARROW}>
-              <Form.Item
-                label="Role"
-                name="role"
-                rules={[{ required: true, message: "Role is required" }]}
-                extra="Changing the role resets this person's permissions to the new role's defaults."
-              >
-                <Select options={USER_ROLES.map((role) => ({ value: role, label: USER_ROLE_LABELS[role] }))} />
-              </Form.Item>
-            </Col>
-            <Col {...NARROW}>
-              <Form.Item label="Manager" name="managerId">
-                <Select allowClear placeholder="No manager" options={managerOptions} showSearch optionFilterProp="label" />
-              </Form.Item>
-            </Col>
-            {/* §7.4g — shown beside the name on the today's roster. Admin-only
-                (PRIVILEGED_FIELDS), so it appears here and not on EditProfile. */}
-            <Col {...NARROW}>
-              <Form.Item label="Designation" name="designation">
-                <Input placeholder="e.g. Field Technician" />
-              </Form.Item>
-            </Col>
-          </Row>
+    <>
+      <Modal
+        title={mode === "edit" ? "Edit User" : "New User"}
+        open={open}
+        onOk={handleOk}
+        onCancel={handleCancel}
+        confirmLoading={isSubmitting}
+        destroyOnHidden
+        // 780 rather than AntD's default 520 (2026-08-11): at 520 the narrow
+        // fields could only sit two per row, and the form ran to 10 rows in edit
+        // mode. The viewport cap below is what keeps it usable on a phone — the
+        // width goes up, the cap stays.
+        width={780}
+        // AntD's Modal defaults to a fixed width, which is wider than a 390px
+        // viewport and pushes the PAGE into horizontal scroll. Capping to the
+        // viewport is what keeps this form usable on a phone; the sections
+        // inside already collapse to one column below `sm`.
+        // `top: 40` rather than AntD's default 100. This is PLACEMENT, not
+        // density — the form is not 60px shorter, it simply stops leaving 100px
+        // of dead space above a modal that is already taller than a 1024
+        // viewport. It is what takes 1024 from a 13px residual scroll to none;
+        // the density work above is what took it from 56px to 13px.
+        style={{ maxWidth: "calc(100vw - 24px)", top: 40 }}
+        // `Row gutter` applies -8px horizontal margins, and inside the padded
+        // modal body Chrome counts that as 8px of scrollable overflow — measured
+        // as scrollWidth 480 against clientWidth 472 at every width, in both
+        // modes. It is a margin artifact, not content: nothing is actually cut
+        // off, and clipping it is what removes the stray horizontal scrollbar.
+        //
+        // The reduced top/bottom padding is the same pairing LeadFormModal uses:
+        // `app-compact-form` tightens the rhythm BETWEEN fields, this removes the
+        // dead space above the first and below the last. Horizontal padding is
+        // untouched — the form should not run into the modal's edges.
+        styles={{ body: { overflowX: "hidden", paddingTop: 8, paddingBottom: 0 } }}
+      >
+        {formError && (
+          <Alert type="error" showIcon message={formError} className="mb-3" role="alert" data-testid="user-form-error" />
+        )}
+        {mode === "edit" ? (
+          <Form form={form} layout="vertical" className="app-compact-form" onValuesChange={handleValuesChange}>
+            <Divider orientation="left" orientationMargin={0}>
+              Account
+            </Divider>
+            {/* These six were stacked one per row, which is why edit ran to ten
+                rows against create's seven for the same twelve fields. */}
+            <Row gutter={16}>
+              <Col {...NARROW}>
+                <Form.Item label="Name" name="name" rules={[{ required: true, message: "Name is required" }]}>
+                  <Input />
+                </Form.Item>
+              </Col>
+              <Col {...WIDE}>
+                <Form.Item
+                  label="Email"
+                  name="email"
+                  rules={[{ required: true, type: "email", message: "A valid email is required" }]}
+                  {...duplicateProps("email")}
+                >
+                  <Input type="email" />
+                </Form.Item>
+              </Col>
+              <Col {...NARROW}>
+                <Form.Item label="Phone" name="phone" {...duplicateProps("phone")}>
+                  <Input />
+                </Form.Item>
+              </Col>
+              <Col {...NARROW}>
+                <Form.Item
+                  label="Role"
+                  name="role"
+                  rules={[{ required: true, message: "Role is required" }]}
+                  extra="Changing the role resets this person's permissions to the new role's defaults."
+                >
+                  <Select options={USER_ROLES.map((role) => ({ value: role, label: USER_ROLE_LABELS[role] }))} />
+                </Form.Item>
+              </Col>
+              {/* "Reporting Manager" (2026-12-14) — the same field the New User
+                  form now has. */}
+              <Col {...NARROW}>{reportingManagerField()}</Col>
+              {/* §7.4g — shown beside the name on the today's roster. Admin-only
+                  (PRIVILEGED_FIELDS), so it appears here and not on EditProfile.
+                  A dropdown since 2026-12-14; an older free-text title still
+                  shows and saves as it is. */}
+              <Col {...NARROW}>{designationField()}</Col>
+            </Row>
 
-          <WorkFields />
+            <WorkFields departmentOptions={departmentOptions} onAddDepartment={isAdmin ? () => setAddingKind("department") : null} />
 
-          <HrProfileSections />
-        </Form>
-      ) : (
-        <Form form={form} layout="vertical" className="app-compact-form" onValuesChange={handleValuesChange}>
-          <Divider orientation="left" orientationMargin={0}>
-            Account
-          </Divider>
-          {/* One flowing Row rather than three fixed pairs: the fields wrap
-              themselves by span, so the same markup gives 3 per row at lg, 2 at
-              sm and 1 below without a second layout. */}
-          <Row gutter={16}>
-            <Col {...NARROW}>
-              <Form.Item label="Name" name="name" rules={[{ required: true, message: "Name is required" }]}>
-                <Input />
-              </Form.Item>
-            </Col>
-            <Col {...WIDE}>
-              <Form.Item
-                label="Email"
-                name="email"
-                rules={[{ required: true, type: "email", message: "A valid email is required" }]}
-                {...duplicateProps("email")}
-              >
-                <Input type="email" />
-              </Form.Item>
-            </Col>
-            <Col {...NARROW}>
-              <Form.Item label="Phone" name="phone" {...duplicateProps("phone")}>
-                <Input />
-              </Form.Item>
-            </Col>
-            <Col {...NARROW}>
-              <Form.Item
-                label="Password"
-                name="password"
-                rules={[
-                  { required: true, message: "Password is required" },
-                  { min: 8, message: "Password must be at least 8 characters" },
-                ]}
-              >
-                <Input.Password autoComplete="new-password" />
-              </Form.Item>
-            </Col>
-            <Col {...NARROW}>
-              <Form.Item label="Role" name="role" rules={[{ required: true, message: "Role is required" }]}>
-                <Select options={CREATE_ROLE_OPTIONS} />
-              </Form.Item>
-            </Col>
-            <Col {...NARROW}>
-              {/* A Team sets the manager (its head). Renamed from "Department"
-                  on 2026-12-11, when the owner's real Department field arrived. */}
-              <Form.Item label="Team" name="departmentTeamId">
-                <Select
-                  allowClear
-                  showSearch
-                  optionFilterProp="label"
-                  options={teamOptions}
-                  placeholder="No team"
-                  onChange={handleDepartmentChange}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
+            <HrProfileSections />
+          </Form>
+        ) : (
+          <Form form={form} layout="vertical" className="app-compact-form" onValuesChange={handleValuesChange}>
+            <Divider orientation="left" orientationMargin={0}>
+              Account
+            </Divider>
+            {/* One flowing Row rather than three fixed pairs: the fields wrap
+                themselves by span, so the same markup gives 3 per row at lg, 2 at
+                sm and 1 below without a second layout. */}
+            <Row gutter={16}>
+              <Col {...NARROW}>
+                <Form.Item label="Name" name="name" rules={[{ required: true, message: "Name is required" }]}>
+                  <Input />
+                </Form.Item>
+              </Col>
+              <Col {...WIDE}>
+                <Form.Item
+                  label="Email"
+                  name="email"
+                  rules={[{ required: true, type: "email", message: "A valid email is required" }]}
+                  {...duplicateProps("email")}
+                >
+                  <Input type="email" />
+                </Form.Item>
+              </Col>
+              <Col {...NARROW}>
+                <Form.Item label="Phone" name="phone" {...duplicateProps("phone")}>
+                  <Input />
+                </Form.Item>
+              </Col>
+              <Col {...NARROW}>
+                <Form.Item
+                  label="Password"
+                  name="password"
+                  rules={[
+                    { required: true, message: "Password is required" },
+                    { min: 8, message: "Password must be at least 8 characters" },
+                  ]}
+                  // The rule, stated before the admin trips over it (2026-12-14).
+                  extra={PASSWORD_RULE_TEXT}
+                >
+                  <Input.Password autoComplete="new-password" />
+                </Form.Item>
+              </Col>
+              <Col {...NARROW}>
+                <Form.Item label="Role" name="role" rules={[{ required: true, message: "Role is required" }]}>
+                  <Select options={CREATE_ROLE_OPTIONS} placeholder="Pick a role" />
+                </Form.Item>
+              </Col>
+              <Col {...NARROW}>{designationField()}</Col>
+              {/* Owner, 2026-12-14: New User has a Reporting Manager, the same
+                  field as Edit. Picking a Team still fills it with the head. */}
+              <Col {...NARROW}>{reportingManagerField()}</Col>
+              <Col {...NARROW}>
+                {/* A Team sets the manager (its head). Renamed from "Department"
+                    on 2026-12-11, when the owner's real Department field arrived. */}
+                <Form.Item label="Team" name="departmentTeamId">
+                  <Select
+                    allowClear
+                    showSearch
+                    optionFilterProp="label"
+                    options={teamOptions}
+                    placeholder="No team"
+                    onChange={handleDepartmentChange}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
 
-          <WorkFields />
+            <WorkFields departmentOptions={departmentOptions} onAddDepartment={isAdmin ? () => setAddingKind("department") : null} />
 
-          {/* Hidden — not user-facing, just carries the derived managerId
-              (set by handleDepartmentChange above) through to submit. */}
-          <Form.Item name="managerId" hidden>
-            <Input />
-          </Form.Item>
-
-          {/* Base Salary now lives in the shared Employment section, so the
-              two modes cannot drift apart again — it was "Salary" here and
-              "Base Salary" in edit for the same field (9ee7bea). */}
-          <HrProfileSections />
-        </Form>
-      )}
-    </Modal>
+            {/* Base Salary now lives in the shared Employment section, so the
+                two modes cannot drift apart again — it was "Salary" here and
+                "Base Salary" in edit for the same field (9ee7bea). */}
+            <HrProfileSections />
+          </Form>
+        )}
+      </Modal>
+      {/* A sibling, not a child: the admin adds a designation/department
+          without leaving the user form. */}
+      <AddOrgOptionModal
+        open={Boolean(addingKind)}
+        kind={addingKind || "designation"}
+        onCancel={() => setAddingKind(null)}
+        onAdded={handleOptionAdded}
+      />
+    </>
   );
 }
 

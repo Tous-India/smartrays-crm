@@ -1,5 +1,7 @@
 import dayjs from "dayjs";
 import SectionCard from "../../../components/ui/SectionCard";
+import useOrgOptions from "../hooks/useOrgOptions";
+import { departmentLabel } from "../constants/orgOptions.constants";
 
 /**
  * Plain fields straight off the already-fetched `user` record
@@ -17,6 +19,9 @@ import SectionCard from "../../../components/ui/SectionCard";
  * change, out of scope for this frontend-only task.
  */
 function UserBasicInfoCard({ user, managerName }) {
+  // Department labels include the admin's additions (2026-12-14).
+  const { departments } = useOrgOptions();
+
   return (
     <SectionCard title="Basic Info">
       <div className="flex flex-col gap-2 text-sm">
@@ -26,8 +31,16 @@ function UserBasicInfoCard({ user, managerName }) {
         <div>
           <span className="text-ink-500">Phone:</span> {user.phone || "—"}
         </div>
+        {/* Job title, separate from the role (2026-12-14); an older
+            free-text title shows exactly as typed. */}
+        <div data-testid="user-designation">
+          <span className="text-ink-500">Designation:</span> {user.designation || "—"}
+        </div>
+        <div data-testid="user-department">
+          <span className="text-ink-500">Department:</span> {departmentLabel(user.department, departments) || "—"}
+        </div>
         <div>
-          <span className="text-ink-500">Manager:</span> {managerName || "—"}
+          <span className="text-ink-500">Reporting Manager:</span> {managerName || "—"}
         </div>
         <div>
           <span className="text-ink-500">Joined:</span>{" "}

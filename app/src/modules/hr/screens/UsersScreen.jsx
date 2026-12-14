@@ -90,7 +90,8 @@ function UsersScreen({ navigation }) {
               key={person._id}
               icon="person-outline"
               title={person.name}
-              subtitle={`${roleTitle(person.role)} · ${departmentLine(person)}`}
+              // Role, then the job title when set (2026-12-14), then department · work type.
+              subtitle={[roleTitle(person.role), person.designation, departmentLine(person)].filter(Boolean).join(" · ")}
               right={person.isActive === false ? <Tag label={t("Inactive")} tone="neutral" /> : null}
               onPress={() => navigation.navigate(SCREENS.USER_DETAIL, { userId: person._id, name: person.name })}
               testID={`users-row-${person._id}`}

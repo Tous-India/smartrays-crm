@@ -69,7 +69,7 @@ function MeScreen({ navigation }) {
       <ScreenHeader title={t("Me")} />
 
       <ProfileCard user={user}>
-        {user?.designation ? <Row label={t("Designation")} value={user.designation} /> : null}
+        {user?.designation ? <Row label={t("Designation")} value={user.designation} testID="me-designation" /> : null}
         <Row label={t("Department")} value={teamLine((data) => data?.name)} testID="me-department" />
         <Row label={t("Manager")} value={teamLine((data) => data?.head?.name)} testID="me-manager" />
       </ProfileCard>

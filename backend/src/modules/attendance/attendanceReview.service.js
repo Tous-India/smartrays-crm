@@ -12,6 +12,7 @@ import Visit from "../visit/visit.model.js";
 import { LocationStatusEvent } from "../location/liveStatus.model.js";
 import { FLAG_CODES, lateDeductionDays, workedHours } from "./attendanceRules.js";
 import { movementFlags } from "./movementFlags.js";
+import { BUILT_IN_DEPARTMENTS } from "../orgOption/orgOption.constants.js";
 import {
   applyVisibilityRules,
   breakDurationMs,
@@ -650,7 +651,9 @@ const STATE_LABELS = {
   future: "",
 };
 
-const DEPARTMENT_LABELS = { projects: "Projects", sales: "Sales", service: "Service", accounts: "Accounts" };
+// The one shared department list (2026-12-14: "service" reads "Services",
+// + Finance). A department the admin added shows its stored value.
+const DEPARTMENT_LABELS = Object.fromEntries(BUILT_IN_DEPARTMENTS.map((option) => [option.value, option.label]));
 
 const clock = (value) =>
   value ? new Date(value).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }) : "";
@@ -682,7 +685,7 @@ export async function buildAttendanceExport({ scope, date, month, employeeId, de
       ],
       rows: view.rows.map((row) => ({
         name: row.employee.name,
-        department: DEPARTMENT_LABELS[row.employee.department] || "",
+        department: DEPARTMENT_LABELS[row.employee.department] || row.employee.department || "",
         workType: row.employee.workType === "office" ? "Office" : "Field",
         state: `${STATE_LABELS[row.state] || row.state}${row.record?.adminMark ? " (marked by admin)" : ""}`,
         in: clock(row.record?.checkIn?.time),
@@ -745,7 +748,7 @@ export async function buildAttendanceExport({ scope, date, month, employeeId, de
       ],
       rows: sheets.map((sheet) => ({
         name: sheet.employee.name,
-        department: DEPARTMENT_LABELS[sheet.employee.department] || "",
+        department: DEPARTMENT_LABELS[sheet.employee.department] || sheet.employee.department || "",
         present: sheet.summary.present || 0,
         late: sheet.summary.late || 0,
         orange: sheet.summary.orange || 0,

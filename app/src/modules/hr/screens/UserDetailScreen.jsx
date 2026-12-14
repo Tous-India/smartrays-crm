@@ -142,7 +142,7 @@ function UserDetailScreen({ navigation, route }) {
             <InfoRow label={t("Phone")} value={person.phone} />
             <InfoRow label={t("Department")} value={departmentLabel(person.department)} testID="user-detail-department" />
             <InfoRow label={t("Work type")} value={workTypeLabel(person.workType || "field")} testID="user-detail-work-type" />
-            {person.designation ? <InfoRow label={t("Designation")} value={person.designation} /> : null}
+            {person.designation ? <InfoRow label={t("Designation")} value={person.designation} testID="user-detail-designation" /> : null}
             {person.managerId ? <InfoRow label={t("Manager")} value={nameById.get(String(person.managerId?._id || person.managerId))} /> : null}
             <InfoRow
               label={t("Registered phone")}

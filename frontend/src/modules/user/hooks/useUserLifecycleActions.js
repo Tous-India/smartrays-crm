@@ -109,8 +109,24 @@ export function useUserLifecycleActions({ refetch, onDeleted }) {
       if (duplicate) {
         return { duplicate };
       }
-      message.error(error?.response?.data?.message || "Could not save the user. Please try again.");
-      return { ok: false };
+      // Owner, 2026-12-14: a refusal that names its field (`errors[0].field`,
+      // e.g. a weak password or a missing role) goes under that field.
+      const serverMessage = error?.response?.data?.message;
+      const field =
+        error?.response?.status === 400
+          ? (error.response.data?.errors || []).find((item) => item && typeof item.field === "string")?.field
+          : null;
+      if (field && serverMessage) {
+        return { fieldError: { field, message: serverMessage } };
+      }
+      // Anything else is said out loud AND kept at the top of the form.
+      const text =
+        serverMessage ||
+        (error?.response
+          ? "Could not save the user. Please try again."
+          : "Could not reach the server. Check the connection and try again.");
+      message.error(text);
+      return { ok: false, formError: text };
     } finally {
       setIsSubmittingForm(false);
     }

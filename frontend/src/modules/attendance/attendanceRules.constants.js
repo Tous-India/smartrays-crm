@@ -1,12 +1,11 @@
-// Owner's attendance rules (2026-12-11) — labels shared by the daily view,
-// the monthly sheet, the lates list and the user form.
+import { BUILT_IN_DEPARTMENTS } from "../user/constants/orgOptions.constants";
 
-export const DEPARTMENT_OPTIONS = [
-  { value: "projects", label: "Projects" },
-  { value: "sales", label: "Sales" },
-  { value: "service", label: "Service" },
-  { value: "accounts", label: "Accounts" },
-];
+// Owner's attendance rules (2026-12-11) — labels shared by the daily view,
+// the monthly sheet and the lates list. The departments are the ONE shared
+// list (user/constants/orgOptions.constants.js, 2026-12-14: + Finance, and
+// "service" reads "Services").
+
+export const DEPARTMENT_OPTIONS = BUILT_IN_DEPARTMENTS;
 
 export const DEPARTMENT_LABELS = Object.fromEntries(DEPARTMENT_OPTIONS.map((option) => [option.value, option.label]));
 

@@ -1,5 +1,6 @@
 import Config from "react-native-config";
 import { markT, t } from "../../i18n";
+import { BUILT_IN_DEPARTMENTS } from "../../constants/orgOptions.constants";
 
 /**
  * Words and small rules for Team & HR (2026-12-11, app parity B5), the same
@@ -92,12 +93,8 @@ export function flagLabel(code) {
   return FLAG_LABELS[code] ? t(FLAG_LABELS[code]) : code;
 }
 
-export const DEPARTMENT_OPTIONS = [
-  { value: "projects", label: markT("Projects") },
-  { value: "sales", label: markT("Sales") },
-  { value: "service", label: markT("Service") },
-  { value: "accounts", label: markT("Accounts") },
-];
+// The shared department list (2026-12-14: + Finance, "service" reads "Services").
+export const DEPARTMENT_OPTIONS = BUILT_IN_DEPARTMENTS;
 
 export const WORK_TYPE_OPTIONS = [
   { value: "field", label: markT("Field") },
@@ -107,8 +104,10 @@ export const WORK_TYPE_OPTIONS = [
 const DEPARTMENT_LABELS = Object.fromEntries(DEPARTMENT_OPTIONS.map((option) => [option.value, option.label]));
 const WORK_TYPE_LABELS = Object.fromEntries(WORK_TYPE_OPTIONS.map((option) => [option.value, option.label]));
 
+/** "Services" for "service"; a department the admin added on the web shows as stored. */
 export function departmentLabel(value) {
-  return DEPARTMENT_LABELS[value] ? t(DEPARTMENT_LABELS[value]) : "";
+  if (!value) return "";
+  return DEPARTMENT_LABELS[value] ? t(DEPARTMENT_LABELS[value]) : String(value);
 }
 
 export function workTypeLabel(value) {

@@ -93,6 +93,9 @@ export default {
 
   // People
   "Accounts": "अकाउंट्स",
+  // Department, 2026-12-14. ("Services" already reads "काम" in common.js,
+  // as the old "Service" department did.)
+  "Finance": "फ़ाइनेंस",
   "Add person": "व्यक्ति जोड़ें",
   "Admin": "एडमिन",
   "At least 8 letters or numbers.": "कम से कम 8 अक्षर या अंक।",

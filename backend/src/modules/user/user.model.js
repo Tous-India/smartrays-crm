@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { BUILT_IN_DEPARTMENT_VALUES } from "../orgOption/orgOption.constants.js";
 
 // Role and permission shape follow .context/final-plan.md §5/§6.1.
 // "Executive" is intentionally not a separate role — see final-plan.md §11.1.
@@ -7,8 +8,11 @@ import mongoose from "mongoose";
 const USER_ROLES = ["admin", "manager", "sales_associate", "employee", "customer", "accountant"];
 
 // Owner, 2026-12-11: every staff member belongs to one department and works
-// either at the OFFICE or in the FIELD.
-const USER_DEPARTMENTS = ["projects", "sales", "service", "accounts"];
+// either at the OFFICE or in the FIELD. The built-in departments come from
+// the one shared list (orgOption.constants.js; 2026-12-14 added Finance). The
+// admin can add more, so the schema no longer pins an enum: the service
+// checks the value (orgOption.service.js#ensureValidDepartment).
+const USER_DEPARTMENTS = BUILT_IN_DEPARTMENT_VALUES;
 const WORK_TYPES = ["office", "field"];
 
 const userSchema = new mongoose.Schema(
@@ -166,7 +170,7 @@ const userSchema = new mongoose.Schema(
     // fence is flagged, never blocked.
     department: {
       type: String,
-      enum: [...USER_DEPARTMENTS, null],
+      trim: true,
       default: null,
     },
     workType: {
