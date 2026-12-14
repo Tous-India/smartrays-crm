@@ -137,6 +137,17 @@ describe("PermissionManagementPage", () => {
     expect(screen.getByText("Leads")).toBeInTheDocument();
   });
 
+  it("does not show the retired Support Tickets module — complaints replaced it and nothing uses it (15 Dec audit)", async () => {
+    permissionApi.getPermissionRegistry.mockResolvedValue({
+      data: { data: { ...REGISTRY, tickets: ["create", "assign", "view_own", "view_assigned", "view_all"] } },
+    });
+    renderPage();
+
+    expect(await screen.findByTestId("permission-row-leads")).toBeInTheDocument();
+    expect(screen.queryByTestId("permission-row-tickets")).not.toBeInTheDocument();
+    expect(screen.queryByText("Support Tickets")).not.toBeInTheDocument();
+  });
+
   /**
    * The layout invariant, stated as behaviour rather than pixels: a module
    * gaining permission keys must change what a level maps to, never the

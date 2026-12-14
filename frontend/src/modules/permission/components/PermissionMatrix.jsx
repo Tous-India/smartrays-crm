@@ -13,6 +13,11 @@ import {
   wouldRemoveOwnPermissionManage,
 } from "../permissionModel";
 
+// Kept in the registry (stored values still save unchanged) but not shown:
+// "Support Tickets" was replaced by Customer Complaints and no screen uses
+// it any more — two look-alike rows confused the owner (15 Dec audit).
+const HIDDEN_MODULES = new Set(["tickets"]);
+
 /**
  * The permissions matrix (§7.41, 2026-08-06) — rewritten from the old
  * checkbox grid, which had one column per action across the union of every
@@ -84,7 +89,8 @@ function PermissionMatrix({
     const needle = filter.trim().toLowerCase();
 
     return Object.keys(registry).filter(
-      (moduleName) => !needle || labelForModule(moduleName).toLowerCase().includes(needle)
+      (moduleName) =>
+        !HIDDEN_MODULES.has(moduleName) && (!needle || labelForModule(moduleName).toLowerCase().includes(needle))
     );
   }, [registry, filter]);
 
