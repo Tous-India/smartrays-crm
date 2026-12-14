@@ -54,6 +54,8 @@ function ExportForm() {
   const canExpensesTeam = usePermission("expenses", "view_team");
   const canExpensesAll = usePermission("expenses", "view_all");
   const canPayments = usePermission("payments", "view");
+  const canProjects = usePermission("projects", "view");
+  const canRunProjects = usePermission("projects", "create");
   // The widest list this person may see: every expense, their team's claims, or their own.
   const expenseScope = canExpensesAll ? "all" : canExpensesTeam ? "team" : "own";
 
@@ -68,6 +70,8 @@ function ExportForm() {
         canPayroll && { value: "payroll", label: "Payroll" },
         (canExpensesOwn || canExpensesTeam || canExpensesAll) && { value: "expenses", label: "Expenses" },
         canExpensesAll && canPayments && { value: "moneyInOut", label: "Money In vs Out" },
+        // Project money is for money people and whoever runs projects (audit 15 Dec 2026).
+        canProjects && (canPayments || canRunProjects) && { value: "projects", label: "Projects" },
       ].filter(Boolean),
     [
       canLeads,
@@ -84,6 +88,8 @@ function ExportForm() {
       canExpensesTeam,
       canExpensesAll,
       canPayments,
+      canProjects,
+      canRunProjects,
     ]
   );
 

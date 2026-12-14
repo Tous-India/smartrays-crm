@@ -8,6 +8,7 @@ import { usePermission } from "../../../hooks/usePermission";
 import { useProjectList } from "../useProjectList";
 import { ProjectCard, ProjectFilters } from "./ProjectParts";
 import ProjectFormModal from "./ProjectFormModal";
+import ReportDownloadButton from "../../../components/ReportDownloadButton";
 
 /**
  * `/projects` (owner, Part 3, 2026-12-11): ongoing and completed projects as
@@ -42,7 +43,11 @@ function ProjectsPage() {
           )
         }
       />
-      <ProjectFilters filters={filters} onChange={setFilters} />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <ProjectFilters filters={filters} onChange={setFilters} />
+        {/* The projects shown, as an Excel/PDF file (audit 15 Dec 2026). */}
+        <ReportDownloadButton module="projects" filters={filters} filenamePrefix="projects" />
+      </div>
 
       {error ? (
         <ErrorState message="Couldn't load projects" onRetry={reload} />

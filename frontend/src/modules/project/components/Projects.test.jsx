@@ -37,6 +37,13 @@ vi.mock("../../payment/hooks/useCustomerDirectory", () => ({
 }));
 
 // The "All payments" and Money tabs are covered by their own tests.
+// Audit 15 Dec 2026: the projects list as an Excel/PDF file.
+const mockReportApi = vi.hoisted(() => ({
+  generateReport: vi.fn(() => Promise.resolve({ data: new Blob(["x"]) })),
+  triggerBlobDownload: vi.fn(),
+}));
+vi.mock("../../../services/reportApi", () => mockReportApi);
+
 vi.mock("../../payment/components/PaymentsListPage", () => ({ default: () => <div>all payments list</div> }));
 vi.mock("../../expense/components/MoneyInOutView", () => ({ default: () => <div>money in vs out</div> }));
 
@@ -76,6 +83,7 @@ const PROJECT = {
   customerId: { _id: "c-1", companyName: "Sharma Farm" },
   projectManagerId: { _id: "pm-1", name: "Priya PM" },
   salesPersonId: { _id: "s-1", name: "Sunil" },
+  baseAmount: 100000,
   gst: { mode: "split", splitLowPercent: 70, lowRate: 5, highRate: 18 },
   money: MONEY,
   receipts: [{ _id: "r-1", date: "2026-12-11", amount: 60000, paymentMode: "upi" }],
@@ -139,6 +147,32 @@ describe("Projects page", () => {
     await waitFor(() => expect(within(dialog).getByTestId("gst-preview")).toHaveTextContent("₹1,08,900"));
     expect(within(dialog).getByTestId("gst-preview")).toHaveTextContent("70% at 5% on ₹70,000");
   }, 60000);
+
+  it("downloads the projects shown, with the same filters, as a report", async () => {
+    const user = userEvent.setup();
+    useSessionStore.setState({ user: ACCOUNTANT });
+    renderAt("/projects", <ProjectsPage />, "/projects");
+
+    await screen.findByTestId("project-card-p-1");
+    await user.click(screen.getByRole("button", { name: /download/i }));
+
+    await waitFor(() =>
+      expect(mockReportApi.generateReport).toHaveBeenCalledWith({ module: "projects", filters: { status: "ongoing" }, format: "xlsx" })
+    );
+  });
+
+  // Audit 15 Dec 2026: projects made from a contract have no amount yet and
+  // read "Total ₹0, Pending ₹0" as if fully paid.
+  it("says the amount is not set on a project without one, instead of ₹0", async () => {
+    projectApi.listProjects.mockResolvedValue({
+      data: { data: [{ ...PROJECT, _id: "p-2", baseAmount: undefined, money: { ...MONEY, base: 0, total: 0, pending: 0, received: 0, overdue: false } }] },
+    });
+    useSessionStore.setState({ user: ADMIN });
+    renderAt("/projects", <ProjectsPage />, "/projects");
+
+    const card = await screen.findByTestId("project-card-p-2");
+    expect(card).toHaveTextContent("Amount not set");
+  });
 
   it("is closed to an employee (project money is not theirs to see)", () => {
     useSessionStore.setState({ user: EMPLOYEE });

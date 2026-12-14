@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Descriptions, List, Button, Space, Popconfirm } from "antd";
 import {
   PhoneOutlined,
@@ -141,11 +142,18 @@ function LeadDetailContent({
               {LEAD_STATUS_LABELS.lost}
             </Button>
           </PermissionGate>
-          <PermissionGate module="leads" action="edit">
-            <Button icon={<SwapOutlined />} onClick={onConvert}>
-              Convert to Customer
-            </Button>
-          </PermissionGate>
+          {/* Converted once only (audit 15 Dec 2026): then the lead links to its customer. */}
+          {lead.convertedCustomerId ? (
+            <Link to={`/customers/${lead.convertedCustomerId}`}>
+              <Button icon={<SwapOutlined />}>Open customer</Button>
+            </Link>
+          ) : (
+            <PermissionGate module="leads" action="edit">
+              <Button icon={<SwapOutlined />} onClick={onConvert}>
+                Convert to Customer
+              </Button>
+            </PermissionGate>
+          )}
           <PermissionGate module="leads" action="edit">
             <Button icon={<EditOutlined />} onClick={onEdit}>
               Edit

@@ -33,7 +33,9 @@ export function useLeadStatusChangeFlow({ onChanged }) {
       return;
     }
 
-    if (newStatus === "won") {
+    // A lead converted once is not converted again (audit 15 Dec 2026):
+    // back to Won is a plain status change.
+    if (newStatus === "won" && !lead.convertedCustomerId) {
       setWonTarget(lead);
       return;
     }

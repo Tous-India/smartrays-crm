@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { PhoneOutlined, RightOutlined } from "@ant-design/icons";
 import { usePermission } from "../../../hooks/usePermission";
-import { listLeads } from "../../lead/api/leadApi";
+import { getLeadCount, listLeads } from "../../lead/api/leadApi";
 import { StatusTag } from "../../../components/ui/StatusTag";
 import { formatDate } from "../../../utils/date.utils";
 import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
@@ -19,8 +19,18 @@ const SHOWN = 5;
 function LeadsFollowUpWidget() {
   const canView = usePermission("leads", "view");
   const { data, isLoading, error, reload } = useWidgetData(canView, async () => {
-    const [todayResponse, overdueResponse] = await Promise.all([listLeads({ followUp: "today" }), listLeads({ followUp: "overdue" })]);
-    return { today: todayResponse.data.data || [], overdue: overdueResponse.data.data || [] };
+    // Hot = open leads flagged hot (audit 15 Dec 2026: hot leads on the
+    // dashboard, without bringing back the separate card the owner removed).
+    const [todayResponse, overdueResponse, hotResponse] = await Promise.all([
+      listLeads({ followUp: "today" }),
+      listLeads({ followUp: "overdue" }),
+      getLeadCount({ hot: "true" }),
+    ]);
+    return {
+      today: todayResponse.data.data || [],
+      overdue: overdueResponse.data.data || [],
+      hot: hotResponse?.data?.data?.count || 0,
+    };
   });
 
   if (!canView) {
@@ -29,6 +39,7 @@ function LeadsFollowUpWidget() {
 
   const todayLeads = data?.today || [];
   const overdueLeads = data?.overdue || [];
+  const hotCount = data?.hot || 0;
   // Overdue first — more urgent than today's, matching the Leads list page's
   // own "overdue follow-ups render red" precedent.
   const combined = [
@@ -39,6 +50,7 @@ function LeadsFollowUpWidget() {
   const chips = [
     { key: "overdue", label: "Overdue", value: overdueLeads.length, className: overdueLeads.length > 0 ? "bg-danger-bg text-danger-fg" : "bg-ink-50 text-ink-900" },
     { key: "today", label: "Today", value: todayLeads.length, className: todayLeads.length > 0 ? "bg-warning-bg text-warning-fg" : "bg-ink-50 text-ink-900" },
+    { key: "hot", label: "Hot", value: hotCount, className: hotCount > 0 ? "bg-warning-bg text-warning-fg" : "bg-ink-50 text-ink-900" },
   ];
 
   return (
@@ -49,7 +61,7 @@ function LeadsFollowUpWidget() {
       isLoading={isLoading}
       error={error}
       onRetry={reload}
-      isEmpty={!isLoading && !error && combined.length === 0}
+      isEmpty={!isLoading && !error && combined.length === 0 && hotCount === 0}
       emptyDescription="No follow-ups due"
       extra={
         <Link to={ROUTE_PATHS.LEADS} className="inline-flex items-center gap-1 text-sm font-medium">
@@ -57,7 +69,7 @@ function LeadsFollowUpWidget() {
         </Link>
       }
     >
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {chips.map((chip) => (
           <div key={chip.key} className={`rounded-lg px-3 py-2 ${chip.className}`}>
             <span className="sr-only">{`${chip.label}: ${chip.value}`}</span>

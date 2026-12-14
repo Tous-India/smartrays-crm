@@ -140,6 +140,30 @@ describe("ExportForm", () => {
     expect(reportApi.triggerBlobDownload).toHaveBeenLastCalledWith(FAKE_BLOB, "money-in-vs-out-report.xlsx");
   });
 
+  // Audit 15 Dec 2026: the projects list with its money, as a file.
+  it("the accountant can export Projects (all of them); an employee cannot", async () => {
+    setUser({
+      _id: "acc-1",
+      role: "accountant",
+      permissions: { projects: { view: true, create: true }, payments: { view: true }, expenses: { view: true, view_all: true } },
+    });
+
+    const { unmount } = render(<ExportForm />);
+
+    await userEvent.click(screen.getAllByRole("combobox")[0]);
+    await userEvent.click(await screen.findByTitle("Projects"));
+    await userEvent.click(screen.getByRole("button", { name: /Download Report/ }));
+    await waitFor(() => {
+      expect(reportApi.generateReport).toHaveBeenCalledWith({ module: "projects", filters: {}, format: "xlsx" });
+    });
+    unmount();
+
+    setUser({ _id: "emp-1", role: "employee", permissions: { projects: { view: true }, expenses: { view: true } } });
+    render(<ExportForm />);
+    await userEvent.click(screen.getAllByRole("combobox")[0]);
+    expect(screen.queryByTitle("Projects")).not.toBeInTheDocument();
+  });
+
   it("a manager exports the team's claims; no Money In vs Out", async () => {
     setUser({ _id: "manager-1", role: "manager", permissions: { expenses: { view: true, view_team: true } } });
 
