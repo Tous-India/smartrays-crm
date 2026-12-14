@@ -11,6 +11,7 @@ import {
   WarningOutlined,
 } from "@ant-design/icons";
 import {
+  adjustAttendance,
   decideEarly,
   decideLate,
   downloadAttendance,
@@ -58,6 +59,7 @@ function DailyAttendanceView({ isAdmin = true }) {
   const [busyId, setBusyId] = useState(null);
   const [markFor, setMarkFor] = useState(null);
   const [fakeFor, setFakeFor] = useState(null);
+  const [closeFor, setCloseFor] = useState(null);
   const [officeOpen, setOfficeOpen] = useState(false);
   const dateKey = date.format("YYYY-MM-DD");
 
@@ -220,6 +222,7 @@ function DailyAttendanceView({ isAdmin = true }) {
               onGenuine={() => act(row.record._id, () => reviewSuspicion(row.record._id, "genuine", ""), "Marked genuine")}
               onFake={() => setFakeFor(row)}
               onMark={() => setMarkFor(row)}
+              onCloseShift={() => setCloseFor(row)}
               onSunday={() => act(row.record._id, () => approveSundayCompOff(row.record._id), "Comp-off added")}
             />
           ))}
@@ -233,6 +236,16 @@ function DailyAttendanceView({ isAdmin = true }) {
         onSaved={async () => {
           setMarkFor(null);
           message.success("Attendance marked");
+          await load();
+        }}
+      />
+      <CloseShiftModal
+        row={closeFor}
+        dateKey={dateKey}
+        onClose={() => setCloseFor(null)}
+        onSaved={async () => {
+          setCloseFor(null);
+          message.success("Shift closed");
           await load();
         }}
       />
@@ -277,7 +290,7 @@ function CountTab({ label, count, active, onClick, tone, testId }) {
   );
 }
 
-function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark, onSunday }) {
+function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark, onSunday, onCloseShift }) {
   const { employee, record, state, flags, hours } = row;
   const late = record?.late;
   const early = record?.earlyCheckOut;
@@ -410,6 +423,13 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
             Approve comp-off
           </Button>
         )}
+        {/* A forgotten check-out (audit, 2026-12-14): the admin closes the
+            shift at the time the person actually left. */}
+        {isAdmin && row.stillOpen && record?._id && (
+          <Button size="small" onClick={onCloseShift} data-testid={`close-shift-${employee._id}`}>
+            Close shift
+          </Button>
+        )}
         {isAdmin && (
           <Button size="small" icon={<EditOutlined />} onClick={onMark} data-testid={`mark-${employee._id}`}>
             Mark
@@ -473,6 +493,76 @@ function MarkModal({ row, dateKey, onClose, onSaved }) {
         <div className="text-xs text-ink-500">
           Absent deducts 1 day, Half day ½ day. Leave uses the month&apos;s free paid day if it is still unused.
         </div>
+        {problem && <div className="text-sm text-danger-fg" role="alert">{problem}</div>}
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Closes a shift someone forgot to check out of (audit, 2026-12-14), through
+ * the admin correction the server already had (PATCH /attendance/:id): the
+ * check-out is set to the time given, on the day shown, with a reason kept in
+ * the record's history. Hours are worked out from it as for any correction.
+ */
+function CloseShiftModal({ row, dateKey, onClose, onSaved }) {
+  const [time, setTime] = useState("");
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState("");
+
+  useEffect(() => {
+    setTime("");
+    setReason("");
+    setProblem("");
+  }, [row]);
+
+  async function save() {
+    if (!/^\d{2}:\d{2}$/.test(time) || !reason.trim()) {
+      setProblem("Give the time they left and a reason.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      // The time is India time on the day shown.
+      const checkOutTime = new Date(`${dateKey}T${time}:00+05:30`).toISOString();
+      await adjustAttendance(row.record._id, { checkOut: { time: checkOutTime }, reason: reason.trim() });
+      await onSaved();
+    } catch (error) {
+      setProblem(error?.response?.data?.message || "Could not save — please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={Boolean(row)}
+      title={row ? `Close ${row.employee.name}'s shift — ${dayjs(dateKey).format("DD MMM YYYY")}` : ""}
+      onCancel={onClose}
+      onOk={save}
+      okText="Close shift"
+      confirmLoading={saving}
+      destroyOnHidden
+    >
+      <div className="flex flex-col gap-3">
+        <div className="text-sm text-ink-600">
+          For a check-out that was forgotten. Checked in at {row?.record?.checkIn?.time ? formatTime(row.record.checkIn.time) : "—"}.
+        </div>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-ink-600">Left at</span>
+          <Input type="time" value={time} onChange={(event) => setTime(event.target.value)} aria-label="Left at" />
+        </label>
+        <Input.TextArea
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          placeholder="Reason (required) — for example: forgot to check out, confirmed by phone"
+          rows={2}
+          maxLength={500}
+          aria-label="Reason"
+        />
         {problem && <div className="text-sm text-danger-fg" role="alert">{problem}</div>}
       </div>
     </Modal>

@@ -255,6 +255,37 @@ describe("Marked by admin (replaces the automatic 2-day charge)", () => {
   });
 });
 
+// Audit, 2026-12-14: the web now offers "Close shift" for a forgotten
+// check-out, through the admin correction that already existed. The reason
+// the admin gives was dropped on that path, so the record could not say why
+// its check-out time was set by hand.
+describe("Closing a forgotten check-out", () => {
+  it("sets the check-out the admin gives, keeps the reason, and frees the next check-in", async () => {
+    const open = await Attendance.create({
+      employeeId: field._id,
+      date: new Date(2026, 10, 16),
+      status: "present",
+      checkIn: { time: new Date("2026-11-16T09:40:00+05:30") },
+      checkOut: { time: null },
+    });
+
+    const closed = await adminAgent
+      .patch(`/api/v1/attendance/${open._id}`)
+      .send({ checkOut: { time: "2026-11-16T18:45:00+05:30" }, reason: "Forgot to check out, confirmed by phone" });
+
+    expect(closed.status).toBe(200);
+    const record = await Attendance.findById(open._id);
+    expect(record.checkOut.time.toISOString()).toBe(new Date("2026-11-16T18:45:00+05:30").toISOString());
+    expect(record.workingHours).toBeGreaterThan(9);
+    expect(record.adjustmentReason).toBe("Forgot to check out, confirmed by phone");
+    expect(record.adjustmentHistory.at(-1)).toMatchObject({ reason: "Forgot to check out, confirmed by phone" });
+
+    useFakeDate();
+    at("09:30", "2026-11-17");
+    expect((await fieldAgent.post("/api/v1/attendance/check-in").send({ coords: { lat: 28.7, lng: 77.1 }, photo: PHOTO_A })).status).toBe(201);
+  });
+});
+
 describe("Suspicious check-ins", () => {
   it("flags office staff outside the office, a reused photo, a shared and a new phone", async () => {
     await adminAgent.put("/api/v1/attendance/settings").send({ office: OFFICE });

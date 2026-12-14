@@ -26,7 +26,11 @@ vi.mock("../api/attendanceApi", () => ({
   saveAttendanceSettings: vi.fn(),
   downloadAttendance: vi.fn(),
   approveSundayCompOff: vi.fn(),
+  adjustAttendance: vi.fn(),
 }));
+
+// An instant as India wall-clock "YYYY-MM-DDTHH:MM".
+const dayjsIndia = (iso) => new Date(new Date(iso).getTime() + 330 * 60 * 1000).toISOString().slice(0, 16);
 
 vi.mock("../../../hooks/useUserDirectory", () => ({
   default: () => ({ users: STAFF }),
@@ -162,6 +166,35 @@ describe("DailyAttendanceView", () => {
     await userEvent.click(screen.getByTestId("suspicion-genuine-emp-2"));
 
     await waitFor(() => expect(attendanceApi.reviewSuspicion).toHaveBeenCalledWith("rec-2", "genuine", ""));
+  });
+
+  // Audit, 2026-12-14: the forgotten check-out. The server already accepts a
+  // check-out time from the admin (PATCH /attendance/:id) but no screen used
+  // it, so a shift left open stayed open until the employee next opened the
+  // app — and their check-out then stamped the next morning.
+  it("lets the admin close a shift left open, at the time they give, with a reason", async () => {
+    attendanceApi.adjustAttendance.mockResolvedValue({ data: { data: {} } });
+    render(<DailyAttendanceView />);
+    const row = await screen.findByTestId("day-row-emp-2");
+
+    expect(within(screen.getByTestId("day-row-emp-1")).queryByRole("button", { name: /Close shift/ })).not.toBeInTheDocument();
+    await userEvent.click(within(row).getByRole("button", { name: /Close shift/ }));
+    const dialog = await screen.findByRole("dialog");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: /Close shift/ }));
+    expect(await within(dialog).findByText(/Give the time they left and a reason/)).toBeInTheDocument();
+    expect(attendanceApi.adjustAttendance).not.toHaveBeenCalled();
+
+    await userEvent.type(within(dialog).getByLabelText("Left at"), "18:45");
+    await userEvent.type(within(dialog).getByLabelText("Reason"), "Forgot to check out, confirmed by phone");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Close shift/ }));
+
+    await waitFor(() => expect(attendanceApi.adjustAttendance).toHaveBeenCalledTimes(1));
+    const [id, payload] = attendanceApi.adjustAttendance.mock.calls[0];
+    expect(id).toBe("rec-2");
+    expect(payload.reason).toBe("Forgot to check out, confirmed by phone");
+    // 18:45 India time on the day shown.
+    expect(dayjsIndia(payload.checkOut.time)).toMatch(/T18:45/);
   });
 
   it("will not save an admin mark without a note", async () => {
