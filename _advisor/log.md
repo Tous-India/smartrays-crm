@@ -2,6 +2,118 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- URGENT-LEADS-14DEC-START -->
+## URGENT LEADS 14 DEC — the leads were deleted from the database on 10 Dec, 17:05–17:19 IST (read-only investigation; nothing restored, nothing deployed)
+
+**Answer:** this is not a bug in the Leads page or the leads query. The production database (Atlas, db `smartrays`)
+holds **1 lead**, created today at 15:13 IST by the admin. Every older lead is gone from the collection:
+deleted outright, not hidden by a filter. The live API returns exactly that 1 lead (view-only check 14 Dec, after
+15:13: `GET /leads` → 200, count 1, status "contacted"; 0 non-GET calls). Before 15:13 IST the database had 0 leads,
+which is why you saw 0.
+
+### 1. Production database: what's in it (read-only queries)
+- leads: **1** (status contacted; created 14 Dec 09:43 UTC, last updated 09:56 UTC). `deletedAt` 0, `isDeleted` 0,
+  `archived` 0. The schema has no soft-delete flag: a deleted lead is removed outright.
+- Same database as the live API: customers 19, projects 16 (the same numbers you see); payments 13 records.
+- Other collections still point at deleted leads: 2 lead calls (July) and lead notifications naming **29 leads** that
+  no longer exist (created between 23 Jul and 10 Dec).
+- The `"13"` next to Leads in the sidebar was never the number of leads. It counts **unread lead notifications**
+  (`MainLayout.jsx` badge), which is why it still said 13 when the list was empty.
+
+### 2. When: 10 Dec, between 17:05 and 17:19 IST (11:35–11:49 UTC)
+Evidence: the live smoke screenshots taken during the 10 Dec deploys, all signed in as admin and with writes blocked:
+| Time (IST, 10 Dec) | Live /leads showed | Screenshot |
+|---|---|---|
+| 16:37 | "Needs Attention (7)" + full table (Won, Proposal Sent, New …) | `_advisor/screenshots/deploy-2026-12-10/smoke/admin_leads-1440.png` |
+| 17:05 | same 7 cards + full table | `…/smoke-logo/admin_leads-1440.png` |
+| **17:19** | **"No leads found"**, "All caught up" | `…/smoke-badge/admin_leads-1440.png` |
+| 17:52, 19:52; 11 Dec 12:51; 12 Dec 10:37 (board 0 in every column, lead report Total 0) | empty | `smoke-leave/`, `web-welcome-leads/`, scratchpad `smoke-p1/`, `smoke-1212/` |
+- The Atlas oplog only reaches back to 13 Dec 02:40 UTC, so it holds no delete record (it shows no lead deletes since then).
+- **My miss:** the live walks on 11, 12 and 14 Dec reported /leads as PASS even though the page said "No leads found". They
+  checked that the page loaded, not that it had data. From now on a live check must compare record counts with the previous run.
+
+### 3. How: deleted through the app's own delete, by a signed-in user (most likely the web bulk "Delete")
+- Nothing in the code removes leads except `DELETE /api/v1/leads/:id` (`lead.service.js#deleteLead`: one lead, hard
+  delete, **no audit record**). No user delete, customer delete, cron, import or script touches leads.
+  `seedDemoData.js` can drop the whole database, but customers/payments/projects are intact, so that's ruled out.
+- The web Leads table has **bulk delete**: tick "select all", then Delete, then confirm "Delete N lead(s)?" (a Popconfirm),
+  and it sends one DELETE per lead. The pop-up has to be confirmed, so this cannot fire by itself on page load.
+- Roles allowed to delete leads: admin, manager, sales associate. Live users: admin (Vinay), a manager created 10 Dec
+  16:57 IST and an accountant created 17:01 IST (cannot delete leads). No sales associates.
+- Sessions in the window: only phone-app sessions are recorded (admin on an OPPO phone, signed in 17:08 IST; accountant on a
+  OnePlus, 17:02–17:06). The app has no lead delete. **Web sessions are not recorded**, so the database can't say which web
+  user pressed Delete. Many of the 10 Dec leads were test entries ("Test", "Same Email Twice", "Testing Leads 1",
+  "CDP Submit Test …"), so this looks like a test-data clean-up that also took the real leads.
+  **Please ask Vinay (admin login) and whoever had the new manager login whether they bulk-deleted leads around
+  5:05–5:20 PM on 10 Dec.**
+- Ruled out (checked):
+  - Automated tests always use an in-memory database (`tests/helpers/testDb.js`).
+  - Every script that touched a database was local only (127.0.0.1).
+  - Both live smoke scripts of 10 Dec (`D:/Tools/verify/deploy-smoke-2026-12-10.mjs`, `-raw-`) block every non-GET request.
+  - The web deploy in that window (149ad88, sidebar logo) changed only the logo.
+  - Vercel request logs from 10 Dec are past retention.
+
+### 4. Backups and recovery options (nothing restored)
+- The cluster is **shared-tier Atlas** (namespaces carry a tenant prefix), so it is either M0 (free) or Flex.
+  - **M0 has no backups.**
+  - **Flex keeps daily snapshots for a limited number of days.** A snapshot from 10 Dec, before 17:05 IST, would
+    still have all the leads, but it **expires soon: check today** in Atlas → the cluster → Backup.
+    I can't see this from here: it needs the Atlas login.
+- If a snapshot exists, the safe way back:
+  1. Restore it to a NEW cluster, or download it. Never restore over production: that would wipe everything entered since.
+  2. Export only `leads` (and `leadcalls`).
+  3. Insert only the lead `_id`s that are missing now, without overwriting anything, after the owner approves the list.
+- If there is no snapshot, only part of the data can be rebuilt:
+  - lead names and dates from the 29 lead notifications;
+  - the 10 Dec screenshots (the 7 cards + first table rows, with names, phones, status, owner);
+  - "Hare Krishna Cold Store", which became a customer from a lead on 10 Dec and is still there;
+  - Atlas → Project → Activity Feed: worth checking for any Data Explorer deletes on 10 Dec.
+  - No lead export file was found on this PC, and the app keeps no offline copy of leads.
+
+### 5. Proposed fix (not built; waiting for your go)
+No code bug made leads disappear, so there is nothing to "fix" in the query. To stop this happening again:
+1. **Soft delete for leads:** Delete sets `deletedAt`/`deletedBy` and hides the lead, with Restore for admin and a delete
+   audit log (as `DeletedUserAuditLog` already does for users).
+2. **Bulk delete for admin only,** capped (e.g. 20 at a time), and the confirmation asks you to type the number of leads.
+3. **The live check compares record counts** (leads, customers, payments) with the last run and fails on a drop.
+4. **Atlas backups:** move to a tier with daily snapshots, if it doesn't have them already.
+
+### 6. Security note: database password exposed in this session
+When my first read-only query script failed, Node's error message printed the full connection string, password
+included, into this session's tool output. It was not written to any file or the repo, and I haven't repeated it.
+**Rotate the Atlas database user's password**, then update `MONGODB_URI` on Vercel (`smartrays-crm-backend`) and in
+`backend/.env`. Every later script cleaned its error messages before printing.
+
+### 7. Test-looking customers (listed only, nothing touched): 18 of 19
+| id | company | created (UTC) | status | linked records |
+|---|---|---|---|---|
+| 6a61f2e94f439ab14cac3b41 | ABC Pvt ltd | 23 Jul 10:54 | active | none |
+| 6a61f42e4f439ab14cac3bb7 | ABC Pvt ltd | 23 Jul 10:59 | active | none |
+| 6a61f44a4f439ab14cac3c2d | ABC Pvt ltd | 23 Jul 11:00 | active | none |
+| 6a61f47e4f439ab14cac3ca1 | ABC Pvt ltd | 23 Jul 11:01 | active | 1 project, 1 contract |
+| 6a61f4954f439ab14cac3d1f | ABC Pvt ltd | 23 Jul 11:01 | active | 1 project, 1 contract, 1 payment |
+| 6a61f58d4f439ab14cac3e20 | Won Flow Test | 23 Jul 11:05 | active | 1 project, 1 contract |
+| 6a61f661ff4628896efb8d5f | Prod Convert Test | 23 Jul 11:09 | active | 1 project, 1 contract, 1 payment |
+| 6a61f6c05439f6733da000ec | Prod Convert Test | 23 Jul 11:10 | active | 1 project, 1 contract, 2 payments |
+| 6a62040178dcbb38b43e243f | Carryover Test | 23 Jul 12:07 | inactive | 1 project, 2 contracts, 1 payment |
+| 6a66ef4f54f9068b6cbdf52f | Testing Company | 27 Jul 05:40 | active | 1 project, 3 contracts, 3 payments |
+| 6a66ef6a54f9068b6cbdf5a8 | Testing Comapany Two | 27 Jul 05:40 | active | 1 project, 1 contract, 1 payment |
+| 6a6701bd54f9068b6cbe0685 | CDP Submit Test 1785130664674 | 27 Jul 06:59 | inactive | 1 project, 2 contracts |
+| 6a6749df114750abad20aa54 | Fresh CDP Co | 27 Jul 12:06 | active | 1 project, 1 contract, 2 payments |
+| 6a69de75187d0fb277b19517 | Repro Test Co | 29 Jul 11:05 | active | none |
+| 6a69dea7187d0fb277b195e3 | Repro Wizard Co | 29 Jul 11:06 | active | 1 project, 1 contract |
+| 6a69e07d187d0fb277b19b3d | Repro Wizard Co 2 | 29 Jul 11:14 | active | 1 project, 1 contract |
+| 6a69e0a9187d0fb277b19c56 | Repro Wizard Co 2 | 29 Jul 11:14 | active | 1 project, 1 contract |
+| 6a69e6a86d22d83780448d56 | New Co | 29 Jul 11:40 | active | 1 project, 2 contracts, 1 payment, 5 AMC visits |
+
+The one real-looking customer is `6b1a8016402d573fdf4a2e9b` (created 10 Dec 10:33 UTC from a won lead). 12 of the 13
+payment records belong to these test customers: a clean-up would remove customers, projects, contracts,
+payments and AMC visits together, and needs your explicit approval of this list.
+
+**Status:** investigation done; **stopped, waiting for your go.** The pastel lead-card task (request before this one)
+is paused: only the local "before" screenshots were taken (`_advisor/screenshots/pastel-leads-14dec/`), no code changed.
+<!-- URGENT-LEADS-14DEC-END -->
+
 
 <!-- CLIENT-ISSUES-14DEC-START -->
 ## CLIENT ISSUES — STATUS (Vinay, 12 Dec evening) — LIVE 14 Dec 2026 (~13:00–13:40 IST)
