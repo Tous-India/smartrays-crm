@@ -1,3 +1,6 @@
 <resources>
-    <color name="bootsplash_background">#fbfbfa</color>
+    <!-- The launch splash background: white (client, 14 Dec 2026). Android 12+ uses it as
+         windowSplashScreenBackground, older versions as the layer-list windowBackground;
+         the logo + tagline drawable is bootsplash_logo (scripts/generate-splash.mjs). -->
+    <color name="bootsplash_background">#ffffff</color>
 </resources>

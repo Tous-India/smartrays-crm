@@ -1,5 +1,9 @@
 import BrandLogo from "./BrandLogo";
 
+// The brand tagline (client, 14 Dec 2026) — directly under the logo, exactly as
+// written. Same line as the app's boot and sign-in screens and its launch splash.
+export const BRAND_TAGLINE = "We Deliver, What we Commit";
+
 /**
  * Shared shell for every public auth screen (login, forgot-password,
  * reset-password) — two opaque panels, both LIGHT since §7.61 (2026-08-13).
@@ -28,9 +32,10 @@ import BrandLogo from "./BrandLogo";
 function AuthLayout({ children }) {
   return (
     <div className="auth-shell flex flex-col lg:flex-row">
-      {/* Compact brand header — below `lg` only. Logo and wordmark, nothing else. */}
-      <header className="flex items-center justify-center border-b border-[#c8c8c8] bg-[#ededed] px-6 py-7 lg:hidden">
+      {/* Compact brand header — below `lg` only. Logo and wordmark, the tagline under it. */}
+      <header className="flex flex-col items-center justify-center border-b border-[#c8c8c8] bg-[#ededed] px-6 py-7 lg:hidden">
         <BrandLogo className="w-36" variant="color" layout="horizontal" />
+        <p className="!mt-1.5 !mb-0 text-xs font-medium tracking-wide text-slate-700">{BRAND_TAGLINE}</p>
       </header>
 
       {/*
@@ -46,6 +51,10 @@ function AuthLayout({ children }) {
       */}
       <aside className="hidden bg-[#ededed] px-12 pb-10 pt-20 lg:pt-[18vh] lg:flex lg:w-1/2 lg:flex-col lg:justify-start lg:border-r lg:border-[#c8c8c8] xl:px-16">
         <BrandLogo className="w-44" variant="color" layout="horizontal" />
+        {/* The tagline, 8px under the logo so the two read as one lockup; caption
+            size, slate-700 (well over 4.5:1 on #ededed), never louder than the
+            heading below. `!` for the same AntD `p` reset noted further down. */}
+        <p className="!mt-2 !mb-0 text-xs font-medium tracking-wide text-slate-700">{BRAND_TAGLINE}</p>
 
         {/* 40px below the logo — close enough to read as the same block.
             `max-w-md`: at 576px (and still at 512px) the heading wrapped well

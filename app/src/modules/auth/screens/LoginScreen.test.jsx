@@ -165,3 +165,13 @@ test("English only: no हिंदी / English switch, and the app starts in E
   });
   expect(getLanguage()).toBe("en");
 });
+
+/**
+ * The brand tagline (client, 14 Dec 2026): under the logo, exactly as written.
+ */
+test("the tagline 'We Deliver, What we Commit' is under the logo", async () => {
+  const screen = await render(<LoginScreen navigation={navigation} />);
+  expect(screen.getByLabelText("Smartrays")).toBeTruthy();
+  expect(screen.getByTestId("brand-tagline").props.children).toBe("We Deliver, What we Commit");
+  expect(screen.getByText("We Deliver, What we Commit")).toBeTruthy();
+});

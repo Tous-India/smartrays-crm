@@ -37,6 +37,22 @@ describe("LoginPage", () => {
     expect(screen.getByRole("button", { name: "Log in" })).toBeInTheDocument();
   });
 
+  // Client, 14 Dec 2026: the brand tagline sits directly under the logo, as
+  // written. Both logos (the compact header below lg, the brand panel at lg+)
+  // carry it, so whichever one is on screen has it.
+  it("shows the tagline 'We Deliver, What we Commit' under the logo", () => {
+    renderLoginPage();
+
+    const logos = screen.getAllByAltText("Smartrays Solutions");
+    expect(logos.length).toBeGreaterThan(0);
+    logos.forEach((logo) => {
+      const tagline = logo.nextElementSibling;
+      expect(tagline).not.toBeNull();
+      expect(tagline.textContent).toBe("We Deliver, What we Commit");
+    });
+    expect(screen.getAllByText("We Deliver, What we Commit")).toHaveLength(logos.length);
+  });
+
   it("submits the form and redirects to / on success", async () => {
     loginRequest.mockResolvedValue({
       data: { data: { name: "Admin", role: "admin", permissions: {} } },

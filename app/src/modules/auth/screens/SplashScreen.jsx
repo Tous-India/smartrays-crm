@@ -12,7 +12,7 @@ import { t } from "../../../i18n";
 function SplashScreen({ unreachable = false, onRetry }) {
   return (
     <View style={styles.container} testID="splash-screen">
-      <BrandHeader />
+      <BrandHeader tagline />
       {unreachable ? (
         <View style={styles.message}>
           <Text style={styles.text}>{t("Could not reach the server. Check your connection and try again.")}</Text>

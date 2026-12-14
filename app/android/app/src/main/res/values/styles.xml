@@ -4,6 +4,11 @@
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
     </style>
 
+    <!-- The launch theme (react-native-bootsplash): white background, the logo with the
+         tagline under it centred. Android 12+ draws it through the SplashScreen API
+         (windowSplashScreenBackground / windowSplashScreenAnimatedIcon), older versions
+         as a layer-list windowBackground. RNBootSplash.init (MainActivity) switches the
+         window to postBootSplashTheme = AppTheme before React draws. -->
     <style name="BootTheme" parent="Theme.BootSplash">
         <item name="bootSplashBackground">@color/bootsplash_background</item>
         <item name="bootSplashLogo">@drawable/bootsplash_logo</item>

@@ -88,7 +88,7 @@ function LoginScreen({ navigation }) {
 
   return (
     <Screen centered testID="login-screen">
-      <BrandHeader />
+      <BrandHeader tagline />
       <FormSection title={t("Welcome back")} description={t("Sign in to your account to continue")}>
       <ErrorBanner message={errorMessage} testID="login-error" />
 
