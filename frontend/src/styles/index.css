@@ -1080,3 +1080,20 @@ color:black !important;
 .app-tab-pills .ant-radio-button-wrapper::before {
   display: none !important;
 }
+
+/*
+ * The notification bell's panel on a phone (15 Dec audit). It is 384 px wide
+ * and hangs from the bell near the right edge, so at 390 px it ran about
+ * 60 px off the left of the screen and every message was cut. Below 576 px it
+ * is held 8 px from both edges instead, whatever AntD computed.
+ */
+@media (max-width: 575px) {
+  .notification-dropdown {
+    left: 8px !important;
+    right: 8px !important;
+  }
+
+  .notification-dropdown > div {
+    width: 100%;
+  }
+}
