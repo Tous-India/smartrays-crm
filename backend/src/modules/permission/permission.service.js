@@ -19,7 +19,7 @@ const INITIAL_TEMPLATE_DEFAULTS = {
     // Added 2026-07-13 alongside the customer module (§7.2/§7.3). A manager
     // manages their own team's customer portfolio and can assign project
     // teams — credentials.view is included since managers routinely need the
-    // vault (hosting/domain logins) to support their accounts.
+    // saved logins (inverter app, DISCOM portal) to support their accounts.
     customers: { view: true, create: true, edit: true, delete: true },
     credentials: { view: true },
     // create/edit added 2026-12-11 (owner, Part 3): a manager runs projects.

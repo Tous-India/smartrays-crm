@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
@@ -16,7 +16,7 @@ import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { listAmc, renewAmc } from "../api/amcApi";
 import { listServices } from "../../services/api/serviceApi";
-import { amcState, cleaningVisitsFor } from "../amc.utils";
+import { amcServiceLabel, amcState, includedServices, visitGroupsFor, visitsText } from "../amc.utils";
 import { SERVICE_STATUS, isOverdue } from "../../services/services.utils";
 import { formatAmount } from "../../expenses/expenses.utils";
 import { formatDate } from "../../../utils/date.utils";
@@ -28,13 +28,13 @@ import { t } from "../../../i18n";
 
 /**
  * One AMC contract (2026-12-11, app B3): whose it is, its dates and amount,
- * the cleanings it includes and who does them, and its cleaning visits —
- * the services the daily job adds (found by their title, among the services
- * this person may see). The server has no "one AMC" endpoint, so the
+ * the services it includes (read-only, 2026-12-15) and who does them, and its
+ * visits grouped by service — the services the daily job adds, among those
+ * this person may see. The server has no "one AMC" endpoint, so the
  * contract is read from the list (GET /amc), within the same scope.
  *
  * amc.edit: "Renew for one more year" — the server's own defaults (starts
- * where this one ends, one year, same amount and cleaning plan), after
+ * where this one ends, one year, same amount and services), after
  * asking; it opens the new term. Other changes are on the web.
  *
  * route.params.amcId.
@@ -73,14 +73,13 @@ function AmcDetailScreen({ route, navigation }) {
   }
 
   const state = amcState(record);
-  const visits = cleaningVisitsFor(services.data || [], record.customerName);
+  const visitGroups = visitGroupsFor(services.data || [], record);
   const staffNames = (record.cleaningStaff || []).map((person) => person.name).filter(Boolean);
   const rows = [
     [t("Start"), formatDate(record.startDate), "amc-start"],
     [t("Ends"), formatDate(record.renewalDate), "amc-end"],
     [t("Amount"), record.amount ? formatAmount(record.amount) : null, "amc-amount"],
-    [t("Cleanings in a year"), record.cleaningsPerYear ? String(record.cleaningsPerYear) : null, "amc-cleanings"],
-    [t("Cleaning staff"), staffNames.length ? staffNames.join(", ") : null, "amc-staff"],
+    [t("AMC staff"), staffNames.length ? staffNames.join(", ") : null, "amc-staff"],
   ].filter(([, value]) => value);
   const canRenew = canEdit && record.status === "active";
   const newEnd = addOneYear(record.renewalDate);
@@ -124,6 +123,18 @@ function AmcDetailScreen({ route, navigation }) {
         ))}
       </Card>
 
+      <SectionTitle title={t("Services included")} style={styles.section} />
+      <Card>
+        {includedServices(record).map((item) => (
+          <View key={item.type} style={styles.row}>
+            <Text style={typography.body}>{amcServiceLabel(item)}</Text>
+            <Text style={[typography.small, styles.label]} testID={`amc-service-${item.type}`}>
+              {[visitsText(item.visitsPerYear), item.staffName].filter(Boolean).join(" · ")}
+            </Text>
+          </View>
+        ))}
+      </Card>
+
       {canSeeCustomer ? (
         <ListItem
           icon="business-outline"
@@ -141,31 +152,38 @@ function AmcDetailScreen({ route, navigation }) {
 
       {canSeeServices ? (
         <>
-          <SectionTitle title={t("Cleaning visits")} style={styles.section} />
+          <SectionTitle title={t("AMC visits")} style={styles.section} />
           <ListState
             isLoading={services.isLoading}
             error={services.error}
             onRetry={services.refetch}
-            isEmpty={visits.length === 0}
-            emptyText={t("No cleaning visits yet.")}
-            emptyIcon="water-outline"
+            isEmpty={visitGroups.length === 0}
+            emptyText={t("No AMC visits yet.")}
+            emptyIcon="construct-outline"
             skeletonCount={1}
             testID="amc-visits"
           />
-          {visits.map((service) => {
-            const done = service.status === SERVICE_STATUS.COMPLETED;
-            const late = isOverdue(service);
-            return (
-              <ListItem
-                key={service._id}
-                icon={done ? "checkmark-circle-outline" : "water-outline"}
-                title={service.dueDate ? formatDate(service.dueDate) : t("No due date")}
-                right={<StatusPill label={done ? t("Done") : late ? t("Overdue") : t("To Do")} tone={done ? "success" : late ? "danger" : "info"} />}
-                onPress={() => navigation.navigate(SCREENS.AMC_SERVICE_DETAIL, { serviceId: service._id, hideEdit: true })}
-                testID={`amc-visit-${service._id}`}
-              />
-            );
-          })}
+          {visitGroups.map((group) => (
+            <Fragment key={group.type}>
+              <Text style={[typography.label, styles.group]} testID={`amc-visits-${group.type}`}>
+                {group.label}
+              </Text>
+              {group.visits.map((service) => {
+                const done = service.status === SERVICE_STATUS.COMPLETED;
+                const late = isOverdue(service);
+                return (
+                  <ListItem
+                    key={service._id}
+                    icon={done ? "checkmark-circle-outline" : group.type === "panel_cleaning" ? "water-outline" : "construct-outline"}
+                    title={service.dueDate ? formatDate(service.dueDate) : t("No due date")}
+                    right={<StatusPill label={done ? t("Done") : late ? t("Overdue") : t("To Do")} tone={done ? "success" : late ? "danger" : "info"} />}
+                    onPress={() => navigation.navigate(SCREENS.AMC_SERVICE_DETAIL, { serviceId: service._id, hideEdit: true })}
+                    testID={`amc-visit-${service._id}`}
+                  />
+                );
+              })}
+            </Fragment>
+          ))}
         </>
       ) : null}
 
@@ -194,6 +212,7 @@ const styles = StyleSheet.create({
   value: { marginTop: 2 },
   renew: { marginTop: spacing.md },
   section: { marginTop: spacing.xl },
+  group: { color: colors.textSecondary, marginTop: spacing.sm, marginBottom: spacing.xs },
   crm: { marginTop: spacing.lg, marginBottom: spacing.lg },
 });
 

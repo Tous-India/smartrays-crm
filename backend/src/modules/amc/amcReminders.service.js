@@ -1,5 +1,6 @@
 import AMC from "./amc.model.js";
 import ReminderLog from "./reminderLog.model.js";
+import { amcServiceLabel, includedServices } from "./amcServices.js";
 import { getAmcSettings } from "./amcSettings.model.js";
 import Customer from "../customer/customer.model.js";
 import User from "../user/user.model.js";
@@ -20,11 +21,12 @@ import { createNotification } from "../notification/notification.service.js";
  *    warranty in years: end = commissioning date + years (computed here,
  *    never stored). 30 days or less before that end: every active admin.
  *    Customers are only READ here — nothing is ever written to them.
- * 3. Cleaning visits — only when the admin has turned auto-scheduling ON
- *    (default OFF). For each active AMC with cleanings per year and cleaning
- *    staff, the visits are spread evenly from the start date; a visit due in
- *    the next CLEANING_LEAD_DAYS becomes a Service for each cleaning staff
- *    member, who gets a notification + push.
+ * 3. AMC visits — only when the admin has turned auto-scheduling ON
+ *    (default OFF). For each active AMC and each service it includes
+ *    (2026-12-15; panel cleaning alone on older AMCs), that service's visits
+ *    are spread evenly from the start date; a visit due in the next
+ *    CLEANING_LEAD_DAYS becomes a Service for the service's own staff member,
+ *    else for each of the AMC's staff, who get a notification + push.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -63,11 +65,11 @@ export function systemWarrantyEnd(commissioningDate, years) {
 }
 
 /**
- * Due dates of the cleaning visits in one AMC term: `perYear` visits a year,
+ * Due dates of one service's visits in one AMC term: `perYear` visits a year,
  * evenly spaced from the start date, stopping before the end date. Whole
  * months when 12 divides evenly (4 a year → every 3 months), otherwise days.
  */
-export function cleaningDueDates(startDate, endDate, perYear) {
+export function visitDueDates(startDate, endDate, perYear) {
   const count = Number(perYear);
   if (!startDate || !endDate || !Number.isInteger(count) || count <= 0) return [];
   const start = new Date(startDate);
@@ -81,8 +83,22 @@ export function cleaningDueDates(startDate, endDate, perYear) {
   return dates;
 }
 
+// The name this had while panel cleaning was the only service.
+export { visitDueDates as cleaningDueDates };
+
 const dateKey = (date) => new Date(date).toISOString().slice(0, 10);
 const daysLeft = (end, now) => Math.max(0, Math.ceil((end.getTime() - now.getTime()) / DAY_MS));
+
+/**
+ * How one visit is recorded as made. Panel cleaning keeps the kind and key it
+ * has always had, so a cleaning already made for an AMC is not made again
+ * when that AMC gets its services included.
+ */
+export function claimFor(serviceType, due) {
+  return serviceType === "panel_cleaning"
+    ? { kind: "amc_cleaning", key: dateKey(due) }
+    : { kind: "amc_service", key: `${serviceType}:${dateKey(due)}` };
+}
 
 /** True only for the first caller to record this (kind, entity, key). */
 async function claim(kind, entityId, key, extra = {}) {
@@ -172,73 +188,94 @@ export async function sendSystemWarrantyReminders(now = new Date(), admins = nul
   return sent;
 }
 
+/** Who does one service: its own staff member, else every one of the AMC's staff. Active people only. */
+async function staffForService(amc, item) {
+  const active = (ids) => User.find({ _id: { $in: ids }, isActive: true, role: { $ne: "customer" } }).select("_id name").lean();
+  const own = item.staffId ? await active([item.staffId]) : [];
+  return own.length > 0 ? own : active(amc.cleaningStaffIds || []);
+}
+
 /**
- * Auto-scheduled cleaning visits — does nothing unless the setting is ON.
- * Returns `{ enabled, visits, services }`.
+ * Auto-scheduled AMC visits — does nothing unless the setting is ON. Returns
+ * the visits and services made, panel cleaning apart from the other services:
+ * `{ enabled, cleaningVisits, cleaningServices, otherVisits, otherServices }`.
  */
-export async function scheduleAmcCleaningVisits(now = new Date()) {
+export async function scheduleAmcVisits(now = new Date()) {
+  const made = { cleaningVisits: 0, cleaningServices: 0, otherVisits: 0, otherServices: 0 };
   const settings = await getAmcSettings();
-  if (!settings.autoScheduleCleaning) return { enabled: false, visits: 0, services: 0 };
+  if (!settings.autoScheduleCleaning) return { enabled: false, ...made };
 
   const windowEnd = new Date(now.getTime() + CLEANING_LEAD_DAYS * DAY_MS);
   const todayStart = new Date(now.getTime() - DAY_MS);
   const amcs = await AMC.find({
     status: "active",
-    cleaningsPerYear: { $gt: 0 },
-    "cleaningStaffIds.0": { $exists: true },
+    $or: [{ cleaningsPerYear: { $gt: 0 } }, { "servicesIncluded.visitsPerYear": { $gt: 0 } }],
     startDate: { $lte: windowEnd },
     renewalDate: { $gt: now },
   })
     .populate("customerId", "companyName siteAddress")
     .lean()
-    // No cleaning visits for a soft-deleted customer (14 Dec 2026).
+    // No visits for a soft-deleted customer (14 Dec 2026).
     .then((rows) => rows.filter((amc) => amc.customerId));
-  if (amcs.length === 0) return { enabled: true, visits: 0, services: 0 };
+  if (amcs.length === 0) return { enabled: true, ...made };
 
   // Who "created" the visits: the admin who turned the switch on, else any admin.
   const creatorId = settings.updatedBy ?? (await User.findOne({ isActive: true, role: "admin" }).select("_id").lean())?._id;
-  if (!creatorId) return { enabled: true, visits: 0, services: 0 };
+  if (!creatorId) return { enabled: true, ...made };
 
-  let visits = 0;
-  let services = 0;
   for (const amc of amcs) {
-    const staff = await User.find({ _id: { $in: amc.cleaningStaffIds }, isActive: true, role: { $ne: "customer" } })
-      .select("_id name")
-      .lean();
-    if (staff.length === 0) continue;
+    for (const item of includedServices(amc)) {
+      const dueDates = visitDueDates(amc.startDate, amc.renewalDate, item.visitsPerYear).filter(
+        (due) => due >= todayStart && due <= windowEnd
+      );
+      if (dueDates.length === 0) continue;
+      const staff = await staffForService(amc, item);
+      if (staff.length === 0) continue;
 
-    const dueDates = cleaningDueDates(amc.startDate, amc.renewalDate, amc.cleaningsPerYear).filter(
-      (due) => due >= todayStart && due <= windowEnd
-    );
-    const name = amc.customerId?.companyName ?? "Customer";
-    const address = amc.customerId?.siteAddress ?? "";
-
-    for (const due of dueDates) {
-      if (!(await claim("amc_cleaning", amc._id, dateKey(due), { notifiedUserIds: staff.map((person) => person._id) }))) continue;
-      visits += 1;
-      const created = [];
-      for (const person of staff) {
-        const service = await Service.create({
-          title: `Panel cleaning (AMC) — ${name}`,
-          description: `AMC cleaning visit, scheduled automatically.${address ? ` Site: ${address}` : ""}`,
-          assignedToId: person._id,
-          createdById: creatorId,
-          dueDate: due,
-        });
-        created.push(service._id);
-        services += 1;
-        await createNotification(
-          person._id,
-          "service_assigned",
-          `AMC cleaning visit for ${name} on ${indiaDate(due)} has been added to your services.`,
-          { module: "services", id: service._id }
-        );
+      for (const due of dueDates) {
+        const services = await makeVisit({ amc, item, due, staff, creatorId });
+        if (services === null) continue;
+        const kind = item.type === "panel_cleaning" ? "cleaning" : "other";
+        made[`${kind}Visits`] += 1;
+        made[`${kind}Services`] += services;
       }
-      await ReminderLog.updateOne({ kind: "amc_cleaning", entityId: amc._id, key: dateKey(due) }, { $set: { serviceIds: created } });
     }
   }
 
-  return { enabled: true, visits, services };
+  return { enabled: true, ...made };
+}
+
+/** One visit: a Service and a notification per person. Null when it was already made. */
+async function makeVisit({ amc, item, due, staff, creatorId }) {
+  const { kind, key } = claimFor(item.type, due);
+  if (!(await claim(kind, amc._id, key, { notifiedUserIds: staff.map((person) => person._id) }))) return null;
+
+  const name = amc.customerId?.companyName ?? "Customer";
+  const address = amc.customerId?.siteAddress ?? "";
+  const label = amcServiceLabel(item);
+  const isCleaning = item.type === "panel_cleaning";
+
+  const created = [];
+  for (const person of staff) {
+    const service = await Service.create({
+      title: `${label} (AMC) — ${name}`,
+      description: `${isCleaning ? "AMC cleaning visit" : `AMC visit: ${label}`}, scheduled automatically.${address ? ` Site: ${address}` : ""}`,
+      assignedToId: person._id,
+      createdById: creatorId,
+      dueDate: due,
+      amcId: amc._id,
+      serviceType: item.type,
+    });
+    created.push(service._id);
+    await createNotification(
+      person._id,
+      "service_assigned",
+      `${isCleaning ? "AMC cleaning visit" : `AMC visit (${label})`} for ${name} on ${indiaDate(due)} has been added to your services.`,
+      { module: "services", id: service._id }
+    );
+  }
+  await ReminderLog.updateOne({ kind, entityId: amc._id, key }, { $set: { serviceIds: created } });
+  return created.length;
 }
 
 /** Everything the daily run does. */
@@ -246,6 +283,6 @@ export async function runAmcDailyJobs(now = new Date()) {
   const admins = await activeAdmins();
   const amcReminders = await sendAmcRenewalReminders(now, admins);
   const warrantyReminders = await sendSystemWarrantyReminders(now, admins);
-  const cleaning = await scheduleAmcCleaningVisits(now);
-  return { amcReminders, warrantyReminders, cleaningVisits: cleaning.visits, cleaningServices: cleaning.services, autoScheduleCleaning: cleaning.enabled };
+  const { enabled, ...visits } = await scheduleAmcVisits(now);
+  return { amcReminders, warrantyReminders, ...visits, autoScheduleCleaning: enabled };
 }

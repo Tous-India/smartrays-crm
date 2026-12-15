@@ -43,7 +43,7 @@ export function renewAmc(amcId, payload = {}) {
 
 // --- AMC tab (2026-12-11) ---------------------------------------------------
 
-/** `payload`: { flow: "existing_customer", customerId, amount, startDate, renewalDate, cleaningsPerYear, cleaningStaffIds } */
+/** `payload`: { flow: "existing_customer", customerId, amount, startDate, renewalDate, cleaningStaffIds, servicesIncluded } */
 export function createAmc(payload) {
   return apiClient.post("/amc", payload);
 }
@@ -52,7 +52,12 @@ export function updateAmc(amcId, payload) {
   return apiClient.patch(`/amc/${amcId}`, payload);
 }
 
-/** Active staff who can be picked as cleaning staff (`amc.edit`). */
+/** One AMC's visits, grouped by service: done, due and planned. */
+export function getAmcVisits(amcId) {
+  return apiClient.get(`/amc/${amcId}/visits`);
+}
+
+/** Active staff who can be picked for an AMC's visits (`amc.edit`). */
 export function listCleaningStaff() {
   return apiClient.get("/amc/cleaning-staff");
 }

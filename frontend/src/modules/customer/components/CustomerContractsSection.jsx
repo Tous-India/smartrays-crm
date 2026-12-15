@@ -6,7 +6,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import ContractFormModal from "./ContractFormModal";
 import { createContract, updateContract, deleteContract } from "../api/customerApi";
-import { CONTRACT_TYPE_COLORS, CONTRACT_TYPE_LABELS } from "../constants/customer.constants";
+import { CONTRACT_TYPE_COLORS, CONTRACT_TYPE_LABELS, PLANT_TYPE_LABELS } from "../constants/customer.constants";
 import { formatDate } from "../../../utils/date.utils";
 
 const AUTOMATION_CONTRACT_TYPES = ["monthly", "onetime"];
@@ -119,7 +119,13 @@ function CustomerContractsSection({ customerId, contracts, canEdit, onChanged })
           >
             <Space wrap>
               <Tag color={CONTRACT_TYPE_COLORS[contract.type]}>{CONTRACT_TYPE_LABELS[contract.type]}</Tag>
-              <span className="font-medium text-ink-900">{contract.label || "—"}</span>
+              {/* Contracts from before plant types (15 Dec 2026) show their label here. */}
+              <span className="font-medium text-ink-900">
+                {PLANT_TYPE_LABELS[contract.plantType] || contract.label || "—"}
+              </span>
+              {PLANT_TYPE_LABELS[contract.plantType] && contract.label && (
+                <span className="text-ink-600">{contract.label}</span>
+              )}
               {contract.amount != null && <span className="tabular-nums text-ink-600">{money(contract.amount)}</span>}
               {contract.renewalDate && (
                 <span className="text-ink-500">

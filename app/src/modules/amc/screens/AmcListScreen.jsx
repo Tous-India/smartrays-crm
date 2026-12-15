@@ -24,7 +24,7 @@ import { markT, t } from "../../../i18n";
  * overdue, then ending within 30 days, then active, then ended — soonest
  * end date first. Search by customer. Tap → the contract.
  *
- * Adding or editing a contract and the automatic cleaning switch are on the
+ * Adding or editing a contract and the automatic visits switch are on the
  * web ("Open in CRM"); renewing is on the contract's own screen.
  */
 const FILTERS = [
@@ -89,12 +89,12 @@ function AmcListScreen({ navigation, route }) {
 
       {settings.data ? (
         <Text style={[typography.small, styles.note]} testID="amc-auto-cleaning">
-          {autoCleaning ? t("Cleaning visits are added automatically, a week before each one.") : t("Cleaning visits are not added automatically.")}
+          {autoCleaning ? t("AMC visits are added automatically, a week before each one.") : t("AMC visits are not added automatically.")}
         </Text>
       ) : null}
       {canEdit ? (
         <>
-          <Text style={[typography.small, styles.note]}>{t("Add or change a contract, and the cleaning setting, in the CRM.")}</Text>
+          <Text style={[typography.small, styles.note]}>{t("Add or change a contract, and the visits setting, in the CRM.")}</Text>
           <OpenInCrmButton path="/amc" style={styles.crm} testID="amc-open-crm" />
         </>
       ) : null}

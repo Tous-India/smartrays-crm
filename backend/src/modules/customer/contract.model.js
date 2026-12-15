@@ -5,6 +5,7 @@ import softDeletePlugin from "../../utils/softDelete.plugin.js";
 // only describe monthly→recurring-project and onetime→onetime-project automations) — see
 // customer.service.js#applyContractAutomation.
 const CONTRACT_TYPES = ["monthly", "onetime", "yearly"];
+const PLANT_TYPES = ["residential", "commercial", "industrial", "other"];
 
 const contractSchema = new mongoose.Schema(
   {
@@ -23,9 +24,18 @@ const contractSchema = new mongoose.Schema(
       min: 0,
       default: null,
     },
+    // Optional free text, shown as "Note" since 15 Dec 2026. It was the
+    // form's "Label" before that, so older contracts still show theirs.
     label: {
       type: String,
       trim: true,
+    },
+    // What kind of solar plant the contract is for (owner, 15 Dec 2026).
+    // Optional: contracts saved before it have none and are never back-filled.
+    plantType: {
+      type: String,
+      enum: [...PLANT_TYPES, null],
+      default: undefined,
     },
     renewalDate: {
       type: Date,
@@ -57,4 +67,4 @@ contractSchema.plugin(softDeletePlugin);
 const Contract = mongoose.model("Contract", contractSchema);
 
 export default Contract;
-export { CONTRACT_TYPES };
+export { CONTRACT_TYPES, PLANT_TYPES };

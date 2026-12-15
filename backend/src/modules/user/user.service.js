@@ -192,7 +192,7 @@ export async function createCustomerSelfSignupUser({ name, email, password }) {
   if (!customerId) {
     throw new ApiError(
       400,
-      "No matching company found for this email domain — please contact your account manager."
+      "We could not find your company from this email. Please contact the Smartrays office."
     );
   }
 

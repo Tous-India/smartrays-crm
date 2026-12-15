@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Form, Select, InputNumber, Input, DatePicker, Row, Col } from "antd";
 import dayjs from "dayjs";
-import { CONTRACT_TYPE_UI_OPTIONS, CONTRACT_TYPE_LABELS } from "../constants/customer.constants";
+import { CONTRACT_TYPE_UI_OPTIONS, CONTRACT_TYPE_LABELS, PLANT_TYPE_OPTIONS } from "../constants/customer.constants";
 
 const TERM_YEARS_OPTIONS = [1, 2, 3].map((years) => ({ value: years, label: `${years} year${years > 1 ? "s" : ""}` }));
 
@@ -15,8 +15,9 @@ const TERM_YEARS_OPTIONS = [1, 2, 3].map((years) => ({ value: years, label: `${y
  *
  * Term/Start Date/Expiry Date (this last one is just `renewalDate` under a
  * clearer label for this flow) only ever apply to a Yearly contract —
- * One-time keeps the plain Type/Amount/Label form it always had, per this
- * task's own instruction not to touch that flow. `termYears` is a [1, 2, 3]
+ * One-time keeps the short Type/Amount/Plant type/Note form. "Note" is the
+ * contract's `label` field: before 15 Dec 2026 the form called it "Label",
+ * so an older contract opens with its label as the note. `termYears` is a [1, 2, 3]
  * picker here (not the old free-entry number field) since Yearly terms are
  * always a whole number of years in practice; `startDate` is a new field
  * (contract.model.js) added specifically so the term's start is a real,
@@ -41,7 +42,7 @@ const TERM_YEARS_OPTIONS = [1, 2, 3].map((years) => ({ value: years, label: `${y
  * full width — it's the one field that changes what the rest of the form
  * even shows (Yearly's three extra fields), so it reads better as the
  * form's first, primary decision than paired with something else. Row 2:
- * Amount + Label, paired. Row 3 (Yearly only): Term, alone, full width —
+ * Amount + Plant type, paired, with Note full width under them. Row 3 (Yearly only): Term, alone, full width —
  * no natural pairing partner (Start Date and Expiry Date belong together
  * instead, per this task's own instruction), so it gets its own full-width
  * row rather than sharing one or sitting in a half-empty row. Row 4
@@ -66,6 +67,8 @@ function ContractFormModal({ open, mode, initialContract, onCancel, onSubmit, is
       setContractType(initialType);
       setHasManuallyEditedExpiry(Boolean(mode === "edit" && initialContract?.renewalDate));
 
+      // Start clean: the form keeps the last contract's values otherwise.
+      form.resetFields();
       form.setFieldsValue(
         mode === "edit" && initialContract
           ? {
@@ -109,6 +112,7 @@ function ContractFormModal({ open, mode, initialContract, onCancel, onSubmit, is
     const isYearlySubmit = values.type === "yearly";
     onSubmit({
       ...values,
+      plantType: values.plantType ?? null,
       termYears: isYearlySubmit ? values.termYears : null,
       startDate: isYearlySubmit && values.startDate ? values.startDate.toISOString() : null,
       renewalDate: isYearlySubmit && values.renewalDate ? values.renewalDate.toISOString() : null,
@@ -131,7 +135,7 @@ function ContractFormModal({ open, mode, initialContract, onCancel, onSubmit, is
       confirmLoading={isSubmitting}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onValuesChange={handleValuesChange}>
+      <Form form={form} layout="vertical" className="[&_.ant-form-item]:!mb-4" onValuesChange={handleValuesChange}>
         <Form.Item
           label="Type"
           name="type"
@@ -151,11 +155,14 @@ function ContractFormModal({ open, mode, initialContract, onCancel, onSubmit, is
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
-            <Form.Item label="Label" name="label">
-              <Input placeholder='e.g. "Website", "Social Media Mgmt"' />
+            <Form.Item label="Plant type" name="plantType">
+              <Select allowClear placeholder="Choose the plant type" options={PLANT_TYPE_OPTIONS} />
             </Form.Item>
           </Col>
         </Row>
+        <Form.Item label="Note" name="label">
+          <Input placeholder="Optional, e.g. 10 kW rooftop, two sheds" />
+        </Form.Item>
 
         {isYearly && (
           <>

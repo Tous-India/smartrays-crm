@@ -50,10 +50,9 @@ export function customerAmcState(records = [], now = new Date()) {
 }
 
 /**
- * The cleaning visits of a contract are services the daily job creates
- * (amc/amcReminders.service.js) titled "Panel cleaning (AMC) — <customer>";
- * nothing else links them, so they are found by that title among the
- * services this person may see.
+ * Cleaning visits made before 15 Dec 2026 carry no link to their contract;
+ * they are found by the title the daily job gives them
+ * (amc/amcReminders.service.js), "Panel cleaning (AMC) — <customer>".
  */
 export function cleaningTitle(customerName) {
   return `Panel cleaning (AMC) — ${customerName}`;
@@ -63,4 +62,55 @@ export function cleaningVisitsFor(services = [], customerName) {
   if (!customerName) return [];
   const title = cleaningTitle(customerName);
   return services.filter((service) => service.title === title).sort((a, b) => new Date(a.dueDate || 0) - new Date(b.dueDate || 0));
+}
+
+/**
+ * The services an AMC can include (owner, 2026-12-15) — the server's
+ * amc/amcServices.js, worded for the app's language.
+ */
+const SERVICE_LABELS = {
+  panel_cleaning: markT("Panel cleaning"),
+  preventive_maintenance: markT("Preventive maintenance / inspection"),
+  inverter_check: markT("Inverter check"),
+  earthing_wiring_check: markT("Earthing & wiring check"),
+  generation_report: markT("Generation report"),
+  breakdown_support: markT("Breakdown support"),
+  net_meter_support: markT("Net-meter support"),
+  other: markT("Other"),
+};
+
+/** "Other" goes by the note the office wrote. */
+export function amcServiceLabel(item) {
+  if (item.type === "other" && item.note) return item.note;
+  return t(SERVICE_LABELS[item.type] || SERVICE_LABELS.other);
+}
+
+export function visitsText(visitsPerYear) {
+  if (visitsPerYear === null || visitsPerYear === undefined) return t("Visits not set");
+  if (visitsPerYear === 0) return t("On call");
+  return visitsPerYear === 1 ? t("1 visit a year") : t("{count} visits a year", { count: visitsPerYear });
+}
+
+/** The contract's services; the server already reads an older contract as panel cleaning. */
+export function includedServices(record) {
+  return record.servicesIncluded?.length ? record.servicesIncluded : [{ type: "panel_cleaning", visitsPerYear: record.cleaningsPerYear ?? null }];
+}
+
+/**
+ * The contract's visits among the services this person may see, one group per
+ * service with any visits: its included services first, then any that were
+ * taken off the contract later. Soonest first within a group.
+ */
+export function visitGroupsFor(services = [], record) {
+  const mine = services.filter((service) => (service.amcId ? String(service.amcId) === String(record._id) : cleaningVisitsFor([service], record.customerName).length > 0));
+  const typeOf = (service) => service.serviceType || "panel_cleaning";
+  const included = includedServices(record);
+  const removed = [...new Set(mine.map(typeOf))].filter((type) => !included.some((item) => item.type === type)).map((type) => ({ type }));
+  return [...included, ...removed]
+    .map((item) => ({
+      type: item.type,
+      label: amcServiceLabel(item),
+      visits: mine.filter((service) => typeOf(service) === item.type).sort((a, b) => new Date(a.dueDate || 0) - new Date(b.dueDate || 0)),
+    }))
+    .filter((group) => group.visits.length > 0);
 }

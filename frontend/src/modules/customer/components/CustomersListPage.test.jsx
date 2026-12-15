@@ -292,6 +292,11 @@ describe("CustomersListPage — Add Customer wizard", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Add Contract/ }));
     await userEvent.click(screen.getByRole("combobox", { name: "Contract type" }));
     await userEvent.click(await screen.findByTitle("One-time"));
+    // Owner, 15 Dec 2026: plant type and a note, not a free-text "Label (e.g. Website)".
+    expect(screen.queryByPlaceholderText(/website/i)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("combobox", { name: "Plant type" }));
+    await userEvent.click(await screen.findByTitle("Industrial"));
+    await userEvent.type(screen.getByPlaceholderText("Note (optional)"), "Shed roof");
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
     // Step 3: Contacts — skip.
@@ -312,7 +317,7 @@ describe("CustomersListPage — Add Customer wizard", () => {
     await waitFor(() => {
       expect(customerApi.createContract).toHaveBeenCalledWith(
         "new-cust",
-        expect.objectContaining({ type: "onetime" })
+        expect.objectContaining({ type: "onetime", plantType: "industrial", label: "Shed roof" })
       );
     });
 
@@ -321,7 +326,8 @@ describe("CustomersListPage — Add Customer wizard", () => {
         expect.stringContaining("Project + draft Invoice auto-created")
       );
     });
-  });
+    // Five steps and two dropdowns: about 6 s alone, past 15 s on a busy machine.
+  }, 45000);
 
   it("shows the backend's validation message (not a console-only unhandled rejection) when createCustomer fails, and keeps the wizard open", async () => {
     customerApi.createCustomer.mockRejectedValue({

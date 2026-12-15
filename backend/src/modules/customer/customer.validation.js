@@ -1,6 +1,6 @@
 import ApiError from "../../utils/ApiError.js";
 import { BILLING_TYPES, CUSTOMER_STATUSES, NET_METERING_STATUSES, SUBSIDY_CLAIM_STATUSES } from "./customer.model.js";
-import { CONTRACT_TYPES } from "./contract.model.js";
+import { CONTRACT_TYPES, PLANT_TYPES } from "./contract.model.js";
 import { CLIENT_TYPES, ROOF_TYPES, CONNECTION_TYPES } from "../lead/lead.model.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -159,10 +159,14 @@ export function validateContactUpdateInput(req, res, next) {
 }
 
 export function validateContractInput(req, res, next) {
-  const { type, amount } = req.body;
+  const { type, amount, plantType } = req.body;
 
   if (!type || !CONTRACT_TYPES.includes(type)) {
     throw new ApiError(400, `type must be one of: ${CONTRACT_TYPES.join(", ")}`);
+  }
+
+  if (plantType !== undefined && plantType !== null && !PLANT_TYPES.includes(plantType)) {
+    throw new ApiError(400, `Plant type must be one of: ${PLANT_TYPES.join(", ")}`);
   }
 
   if (amount !== undefined && amount !== null && Number(amount) < 0) {

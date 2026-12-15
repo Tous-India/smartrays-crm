@@ -67,7 +67,7 @@ const SAMPLE_CONTRACT = {
   _id: "contract-1",
   type: "monthly",
   amount: 5000,
-  label: "Website Retainer",
+  label: "25 kW rooftop solar",
   renewalDate: null,
 };
 
@@ -105,7 +105,7 @@ describe("CustomerDetailPage", () => {
     expect(await screen.findByText("Acme Corp")).toBeInTheDocument();
     expect(screen.getByText(/hello@acme.com/)).toBeInTheDocument();
     expect(screen.getByText("Acme Corp Pvt Ltd")).toBeInTheDocument(); // billing name
-    expect(screen.getByText("Website Retainer")).toBeInTheDocument(); // contract
+    expect(screen.getByText("25 kW rooftop solar")).toBeInTheDocument(); // contract
   });
 
   it("no longer renders an Invoice History section — invoicing is descoped (2026-08-05)", async () => {
@@ -144,9 +144,9 @@ describe("CustomerDetailPage", () => {
   it("removing a contract shows the completes-project warning and calls the delete endpoint", async () => {
     customerApi.deleteContract.mockResolvedValue({});
     renderDetailPage();
-    await screen.findByText("Website Retainer");
+    await screen.findByText("25 kW rooftop solar");
 
-    const contractItem = screen.getByText("Website Retainer").closest("li");
+    const contractItem = screen.getByText("25 kW rooftop solar").closest("li");
     const [, deleteButton] = within(contractItem).getAllByRole("button");
     await userEvent.click(deleteButton);
 
