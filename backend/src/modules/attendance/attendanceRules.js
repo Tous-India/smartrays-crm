@@ -58,8 +58,8 @@ export function lateLevelAt(moment) {
  *
  *   0–2 → 0 · 3 → ½ · 4 → 1 · 5 → 1½ · 6 → 2 · each further late +½
  *
- * The owner set 3, 4 and 6. 5, and everything after 6, extend the same
- * half-day steps; they are listed under WAITING FOR OWNER until confirmed.
+ * The whole scale is the owner's rule, confirmed by Vinay on 11 Dec 2026
+ * (3 = ½, 4 = 1, 5 = 1½, 6 = 2, then +½ for each further late).
  */
 export function lateDeductionDays(confirmedLates) {
   const count = Math.max(0, Math.floor(Number(confirmedLates) || 0));

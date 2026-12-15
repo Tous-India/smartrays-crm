@@ -8,7 +8,7 @@ import ListGroup from "../../../components/ListGroup";
 import ListRow from "../../../components/ListRow";
 import useSessionStore from "../../../store/sessionStore";
 import useServerData from "../../../hooks/useServerData";
-import useMyPermissions, { can, canAny } from "../../../hooks/useMyPermissions";
+import useMyPermissions, { can, canAny, canViewOwnPayslips } from "../../../hooks/useMyPermissions";
 import { canSeeProjects } from "../../money/projects.utils";
 import { listNotifications } from "../../notifications/api/notificationApi";
 import { signOut } from "../../auth/session.service";
@@ -33,7 +33,7 @@ function FieldMeScreen({ navigation, route }) {
   const user = useSessionStore((state) => state.user);
   const { permissions } = useMyPermissions();
   const canClaim = permissions !== null && can(permissions, "expenses", "create");
-  const hasPayslips = permissions === null || can(permissions, "payroll", "view");
+  const hasPayslips = permissions === null || canViewOwnPayslips(permissions, user?.role);
   // The money screens, by permission — read only. In the Money tab when it shows; here otherwise.
   const moneyTab = fieldTabKeys(user?.role, permissions).includes("money");
   const seesPayments = can(permissions, "payments", "view");

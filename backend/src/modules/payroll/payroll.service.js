@@ -1,5 +1,5 @@
 import ApiError from "../../utils/ApiError.js";
-import { can } from "../../helpers/permission.helper.js";
+import { can, canViewOwnPayslips } from "../../helpers/permission.helper.js";
 import { generatePdfReport } from "../../services/report.service.js";
 import { env } from "../../config/env.js";
 import Payroll from "./payroll.model.js";
@@ -636,7 +636,7 @@ export async function listPayroll({ scope, month }, requestingUser) {
       throw new ApiError(403, "You do not have permission to view all payroll records");
     }
   } else {
-    if (!can(requestingUser, "payroll", "view")) {
+    if (!canViewOwnPayslips(requestingUser)) {
       throw new ApiError(403, "You do not have permission to view your payroll records");
     }
 
@@ -672,7 +672,7 @@ export async function getPayslip(payrollId, requestingUser) {
 
   const isSelf = String(payroll.employeeId._id) === String(requestingUser._id);
 
-  if (isSelf && can(requestingUser, "payroll", "view")) {
+  if (isSelf && canViewOwnPayslips(requestingUser)) {
     return payroll;
   }
 

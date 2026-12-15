@@ -71,6 +71,16 @@ describe("Payroll for staff", () => {
     expect(await screen.findByText("No approved payslips yet")).toBeInTheDocument();
   });
 
+// Owner decision 15 Dec 2026: managers see their own payslips by default.
+  it("a manager with no payroll grant still gets their own payslips", async () => {
+    useSessionStore.setState({ user: { _id: "m-1", name: "Ritu", role: "manager", permissions: {} } });
+    renderAt("/payroll");
+
+    expect(await screen.findByText("November 2026")).toBeInTheDocument();
+    expect(screen.queryByText("Pay runs")).not.toBeInTheDocument();
+    expect(payrollApi.listPayroll).toHaveBeenCalledWith({ scope: "own" });
+  });
+
   it("whoever runs payroll still gets the pay runs", () => {
     useSessionStore.setState({ user: { _id: "a", role: "admin", permissions: {} } });
     renderAt("/payroll");

@@ -1,6 +1,6 @@
 import PayrollYearView from "../modules/payroll/components/PayrollYearView";
 import useSessionStore from "../store/sessionStore";
-import { can } from "../utils/permission.utils";
+import { can, canViewOwnPayslips } from "../utils/permission.utils";
 import PlaceholderPage from "../components/PlaceholderPage";
 import MyPayslips from "../modules/payroll/components/MyPayslips";
 import PageHeader from "../components/ui/PageHeader";
@@ -22,7 +22,7 @@ function PayrollPage() {
 
   if (!can(user, "payroll", "run")) {
     // Staff (payroll.view = own payslip only): their own payslips.
-    return can(user, "payroll", "view") ? (
+    return canViewOwnPayslips(user) ? (
       <>
         <PageHeader title="Payroll" description="Your payslips for each approved month, ready to download." />
         <MyPayslips />

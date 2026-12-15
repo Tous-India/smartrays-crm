@@ -9,7 +9,7 @@ import AppVersionLine from "../components/AppVersionLine";
 import { SkeletonBlock } from "../../../components/Skeleton";
 import useServerData from "../../../hooks/useServerData";
 import useSessionStore from "../../../store/sessionStore";
-import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
+import useMyPermissions, { can, canViewOwnPayslips } from "../../../hooks/useMyPermissions";
 import { signOut } from "../../auth/session.service";
 import { getMyTeam } from "../api/meApi";
 import { SCREENS } from "../../../constants/screens.constants";
@@ -47,7 +47,7 @@ function MeScreen({ navigation }) {
   // associate, a manager) the door would only lead to a refusal. Shown while
   // the permissions are still loading.
   const { permissions } = useMyPermissions();
-  const hasPayslips = permissions === null || can(permissions, "payroll", "view");
+  const hasPayslips = permissions === null || canViewOwnPayslips(permissions, user?.role);
   // Expenses (2026-12-07): anyone who may claim. Hidden while loading — a
   // door that leads to a refusal is worse than one that appears a moment later.
   const canClaim = permissions !== null && can(permissions, "expenses", "create");

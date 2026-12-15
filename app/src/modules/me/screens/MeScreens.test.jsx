@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import MeScreen from "./MeScreen";
 import AttendanceHistoryScreen from "./AttendanceHistoryScreen";
 import PayslipsScreen from "./PayslipsScreen";
@@ -75,6 +75,23 @@ describe("MeScreen", () => {
 
     await waitFor(() => expect(screen.queryByTestId("me-payslips")).toBeNull());
     expect(screen.getByTestId("me-attendance-history")).toBeTruthy();
+  });
+
+  // Owner decision 15 Dec 2026: a manager sees their own payslips by default.
+  test("a manager with no payroll grant still gets the Payslips door", async () => {
+    useSessionStore.getState().setSignedIn({ _id: "m1", name: "Ritu", email: "m1@example.com", role: "manager" });
+    let answered = 0;
+    apiClient.defaults.adapter = async (config) => {
+      answered += 1;
+      return { status: 200, statusText: "200", headers: {}, config, data: { data: { role: "manager", permissions: { leave: { view: true } } } } };
+    };
+    getMyTeam.mockReturnValue(ok(null));
+    const screen = await render(<MeScreen navigation={navigation} />);
+
+    // The door shows while permissions load, so wait for the answer first.
+    await waitFor(() => expect(answered).toBeGreaterThan(0));
+    await act(async () => {});
+    expect(screen.getByTestId("me-payslips")).toBeTruthy();
   });
 
   test("no team (a manager, or nobody assigned) → dashes", async () => {

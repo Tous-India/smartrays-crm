@@ -101,3 +101,11 @@ export function clearPermissionsCache() {
 }
 
 export default useMyPermissions;
+
+/**
+ * Own payslips: `payroll.view` ("own payslip only"), and every manager by
+ * default (owner decision, 15 Dec 2026) — mirrors the server's rule.
+ */
+export function canViewOwnPayslips(permissions, role) {
+  return role === "manager" || can(permissions, "payroll", "view");
+}

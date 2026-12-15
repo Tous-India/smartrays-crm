@@ -24,7 +24,7 @@ import {
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
 import useSessionStore from "../store/sessionStore";
-import { can } from "../utils/permission.utils";
+import { can, canViewOwnPayslips } from "../utils/permission.utils";
 import useSidebarBadgeCounts from "../hooks/useSidebarBadgeCounts";
 import { ROUTE_PATHS } from "../constants/routePaths.constants";
 import BrandLogo from "../components/BrandLogo";
@@ -189,7 +189,7 @@ function MainLayout() {
             icon: <AccountBookOutlined />,
             show: ["view", "view_team", "view_all", "create"].some((action) => can(user, "expenses", action)),
           },
-          { key: ROUTE_PATHS.PAYROLL, label: "Payroll", icon: <WalletOutlined />, show: can(user, "payroll", "view") || can(user, "payroll", "run") },
+          { key: ROUTE_PATHS.PAYROLL, label: "Payroll", icon: <WalletOutlined />, show: canViewOwnPayslips(user) || can(user, "payroll", "run") },
         ],
       },
       {

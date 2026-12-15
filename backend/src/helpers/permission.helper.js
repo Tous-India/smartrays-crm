@@ -27,3 +27,12 @@ export function can(user, module, action) {
 
   return modulePermissions[action] === true;
 }
+
+/**
+ * Own payslips: anyone holding `payroll.view` ("own payslip only"), and every
+ * manager by default — owner decision, 15 Dec 2026. A manager seeing anyone
+ * else's payslip still needs `payroll.run`; this only ever covers their own.
+ */
+export function canViewOwnPayslips(user) {
+  return Boolean(user) && (user.role === "manager" || can(user, "payroll", "view"));
+}

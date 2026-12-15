@@ -381,6 +381,20 @@ describe("GET /payroll?scope=own|all", () => {
     expect(response.status).toBe(403);
   });
 
+  // Owner decision 15 Dec 2026: a manager sees their OWN payslips by default,
+  // without a payroll grant; anyone else's still needs payroll.run.
+  it("a manager sees their own payroll records by default, and only their own", async () => {
+    await adminAgent.patch(`/api/v1/users/${employee1._id}`).send({ baseSalary: 25000 });
+    await adminAgent.patch(`/api/v1/users/${manager1._id}`).send({ baseSalary: 40000 });
+    await adminAgent.post(`/api/v1/payroll/run?month=${MONTH}&year=${YEAR}`);
+
+    const response = await managerAgent.get("/api/v1/payroll");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0].employeeId).toBe(String(manager1._id));
+  });
+
   it("rejects an invalid scope value", async () => {
     const response = await employee1Agent.get("/api/v1/payroll?scope=team");
 
@@ -475,6 +489,20 @@ describe("GET /payroll/:id/payslip", () => {
     const response = await sales2Agent.get(`/api/v1/payroll/${payrollId}/payslip`);
 
     expect(response.status).toBe(404);
+  });
+
+  it("lets a manager download their OWN approved payslip by default (owner decision 15 Dec 2026)", async () => {
+    await adminAgent.patch(`/api/v1/users/${manager1._id}`).send({ baseSalary: 40000 });
+    const runResponse = await adminAgent.post(
+      `/api/v1/payroll/run?employeeId=${manager1._id}&month=${MONTH}&year=${YEAR}`
+    );
+    const payrollId = runResponse.body.data._id;
+    await approvePeriodInTest();
+
+    const response = await managerAgent.get(`/api/v1/payroll/${payrollId}/payslip`).buffer(true).parse(bufferParser);
+
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("application/pdf");
   });
 
   it("returns 404 (not 403) for a manager — no payroll grant at all, even for their own direct report's payslip", async () => {
