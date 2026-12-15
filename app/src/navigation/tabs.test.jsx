@@ -35,6 +35,7 @@ jest.mock("../modules/home/screens/HomeScreen", () => mockStub("office-home"));
 jest.mock("../modules/services/screens/ServicesScreen", () => mockStub("services"));
 jest.mock("../modules/team/screens/TeamScreen", () => mockStub("team"));
 jest.mock("../modules/leave/screens/LeaveScreen", () => mockStub("leave"));
+jest.mock("../modules/office/screens/LeaveApprovalsScreen", () => mockStub("leave-approvals"));
 jest.mock("../modules/me/screens/MeScreen", () => mockStub("me"));
 jest.mock("../modules/home/screens/HubScreen", () => mockStub("hub"));
 jest.mock("../modules/field/screens/FieldHomeScreen", () => mockStub("field-home"));
@@ -158,4 +159,21 @@ describe("the tab bar on screen", () => {
     ["tab-leads", "tab-money"].forEach((id) => expect(screen.queryByTestId(id)).toBeNull());
     expect(screen.getByText("field-home")).toBeTruthy();
   }, 20000);
+});
+
+// App audit, 2026-12-15: an admin takes no leave of their own (the server
+// refuses it), but the tab offered a balance and "Apply for leave".
+test("the Leave tab: an admin gets the requests to answer, a manager their own leave", async () => {
+  mockPermissions = ADMIN;
+  useSessionStore.setState({ user: { _id: "a1", role: "admin" } });
+  const admin = await renderTabs(<MainTabs />);
+  await fireEvent.press(admin.getByTestId("tab-leave"));
+  await waitFor(() => expect(admin.getByText("leave-approvals")).toBeTruthy());
+  await admin.unmount();
+
+  mockPermissions = MANAGER;
+  useSessionStore.setState({ user: { _id: "m1", role: "manager" } });
+  const manager = await renderTabs(<MainTabs />);
+  await fireEvent.press(manager.getByTestId("tab-leave"));
+  await waitFor(() => expect(manager.getByText("leave")).toBeTruthy());
 });

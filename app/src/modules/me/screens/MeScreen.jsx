@@ -84,13 +84,15 @@ function MeScreen({ navigation }) {
           testID="me-attendance-history"
         />
         {/* Leave opens from here when Money takes its tab (tabs.config.js). */}
-        <ListRow
-          icon="calendar-outline"
-          title={t("My leave")}
-          subtitle={t("Your balance and requests")}
-          onPress={() => navigation.navigate(SCREENS.LEAVE, { fromMe: true })}
-          testID="me-leave"
-        />
+        {user?.role === "admin" ? null : (
+          <ListRow
+            icon="calendar-outline"
+            title={t("My leave")}
+            subtitle={t("Your balance and requests")}
+            onPress={() => navigation.navigate(SCREENS.LEAVE, { fromMe: true })}
+            testID="me-leave"
+          />
+        )}
         {hasPayslips ? (
           <ListRow
             icon="document-text-outline"

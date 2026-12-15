@@ -17,7 +17,7 @@ import { t } from "../../../i18n";
  * everyone's (leave.view_all) or the team's, Waiting first. Approve asks
  * first and says whether the day will be paid (TeamLeaveSection).
  */
-function LeaveApprovalsScreen({ navigation }) {
+function LeaveApprovalsScreen({ navigation, route }) {
   const { permissions } = useMyPermissions();
   const { nameById } = useUserDirectory();
   const isOnline = useIsOnline();
@@ -32,7 +32,7 @@ function LeaveApprovalsScreen({ navigation }) {
 
   return (
     <Screen onRefresh={leaves.refetch} refreshing={leaves.isRefreshing} testID="leave-approvals-screen">
-      <ScreenHeader title={t("Leave requests")} subtitle={all ? t("Everyone") : t("Your team")} onBack={() => navigation.goBack()} />
+      <ScreenHeader title={t("Leave requests")} subtitle={all ? t("Everyone") : t("Your team")} onBack={route?.params?.asTab ? undefined : () => navigation.goBack()} />
       <View style={styles.filter}>
         <SegmentedControl
           options={[

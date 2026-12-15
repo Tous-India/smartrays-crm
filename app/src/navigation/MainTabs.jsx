@@ -8,6 +8,8 @@ import ComplaintsScreen from "../modules/complaints/screens/ComplaintsScreen";
 import ComplaintDetailScreen from "../modules/complaints/screens/ComplaintDetailScreen";
 import AssignComplaintScreen from "../modules/complaints/screens/AssignComplaintScreen";
 import LeaveScreen from "../modules/leave/screens/LeaveScreen";
+import LeaveApprovalsScreen from "../modules/office/screens/LeaveApprovalsScreen";
+import useSessionStore from "../store/sessionStore";
 import ApplyLeaveScreen from "../modules/leave/screens/ApplyLeaveScreen";
 import MeScreen from "../modules/me/screens/MeScreen";
 import AttendanceHistoryScreen from "../modules/me/screens/AttendanceHistoryScreen";
@@ -96,9 +98,13 @@ function TeamTab() {
   );
 }
 
+// An admin takes no leave of their own (the server refuses it): their Leave tab
+// is the requests waiting for an answer (2026-12-15).
 function LeaveTab() {
+  const isAdmin = useSessionStore((state) => state.user?.role === "admin");
   return (
     <LeaveStack.Navigator screenOptions={NO_HEADER}>
+      {isAdmin ? <LeaveStack.Screen name={SCREENS.LEAVE_APPROVALS} component={LeaveApprovalsScreen} initialParams={{ asTab: true }} /> : null}
       <LeaveStack.Screen name={SCREENS.LEAVE} component={LeaveScreen} />
       <LeaveStack.Screen name={SCREENS.APPLY_LEAVE} component={ApplyLeaveScreen} />
     </LeaveStack.Navigator>
