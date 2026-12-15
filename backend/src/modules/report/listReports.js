@@ -28,7 +28,7 @@ function render({ title, sheetName = title, subtitle, columns, rows }, format) {
     ? generatePdfReport({
         title,
         subtitle,
-        columns: columns.filter((column) => column.pdf).map(({ header, key, pdf }) => ({ header, key, width: pdf })),
+        columns: columns.filter((column) => column.pdf).map(({ header, key, pdf, wrap }) => ({ header, key, width: pdf, wrap })),
         rows,
       })
     : generateExcelReport({ sheetName, columns: columns.filter((column) => column.xlsx).map(({ header, key, xlsx }) => ({ header, key, width: xlsx })), rows });
@@ -55,8 +55,8 @@ const AMC_COLUMNS = [
   { header: "Amount (₹)", key: "amount", xlsx: 14 },
   { header: "Amount", key: "amount", pdf: 0.8 },
   { header: "Status", key: "status", xlsx: 12, pdf: 0.8 },
-  { header: "Services included", key: "services", xlsx: 60, pdf: 2.6 },
-  { header: "Staff", key: "staff", xlsx: 28, pdf: 1.4 },
+  { header: "Services included", key: "services", xlsx: 60, pdf: 2.6, wrap: true },
+  { header: "Staff", key: "staff", xlsx: 28, pdf: 1.4, wrap: true },
 ];
 
 const COMPLAINT_COLUMNS = [
