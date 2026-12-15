@@ -20,6 +20,13 @@ const NO_PERMISSION = "आपको यह करने की अनुमत�
 const SIGN_IN_AGAIN = "फिर से लॉग इन करें।";
 
 export const EXACT = {
+  // --- Leave and team rules (audit, 15 Dec 2026) ---------------------------
+  "Paid leave is one day at a time — only one paid day is given per month. For a longer leave choose Unpaid.":
+    "सवेतन छुट्टी एक बार में एक ही दिन की होती है — हर महीने एक सवेतन दिन मिलता है। लंबी छुट्टी के लिए अवैतनिक चुनें।",
+  "You cannot decide your own leave request — the admin decides it":
+    "आप अपनी छुट्टी की अर्ज़ी पर खुद फ़ैसला नहीं कर सकते — इसका फ़ैसला एडमिन करेंगे।",
+  "A person cannot be their own reporting manager": "कोई व्यक्ति खुद अपना रिपोर्टिंग मैनेजर नहीं हो सकता।",
+
   // --- Sign in, session, two-factor ---------------------------------------
   "Invalid email or password": "ईमेल या पासवर्ड गलत है।",
   "Your current password is incorrect": "आपका अभी का पासवर्ड गलत है।",
