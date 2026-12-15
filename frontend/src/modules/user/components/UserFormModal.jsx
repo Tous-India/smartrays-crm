@@ -519,7 +519,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
         styles={{ body: { overflowX: "hidden", paddingTop: 8, paddingBottom: 0 } }}
       >
         {formError && (
-          <Alert type="error" showIcon message={formError} className="mb-3" role="alert" data-testid="user-form-error" />
+          <Alert type="error" showIcon message={formError} role="alert" data-testid="user-form-error" />
         )}
         {mode === "edit" ? (
           <Form form={form} layout="vertical" className="app-compact-form" onValuesChange={handleValuesChange}>

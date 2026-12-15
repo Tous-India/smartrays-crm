@@ -16,7 +16,7 @@ function LiveStaffMapPreview({ people, height = 200 }) {
     shape: "current",
   }));
 
-  return <LeafletMapView markers={markers} height={height} scrollWheelZoom={false} />;
+  return <LeafletMapView markers={markers} height={height} />;
 }
 
 export default LiveStaffMapPreview;

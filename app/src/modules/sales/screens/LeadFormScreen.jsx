@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
@@ -14,6 +14,7 @@ import ChoiceChips from "../../../components/ChoiceChips";
 import OfflineNote from "../../../components/OfflineNote";
 import PersonPicker from "../components/PersonPicker";
 import useServerData from "../../../hooks/useServerData";
+import { newRequestKey } from "../../../api/sendOnce";
 import useIsOnline from "../../../hooks/useIsOnline";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useSessionStore from "../../../store/sessionStore";
@@ -88,6 +89,10 @@ function LeadFormScreen({ navigation, route }) {
   const [showMore, setShowMore] = useState(Boolean(editing));
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  // One key for this new lead (audit 15 Dec 2026): a second Save after a lost
+  // answer is the same request to the server (POST /leads honours the key), so
+  // a weak connection cannot make the same lead twice.
+  const createKey = useRef(newRequestKey());
   const [error, setError] = useState(null);
 
   const set = (field) => (value) => setValues((current) => ({ ...current, [field]: value }));
@@ -142,7 +147,7 @@ function LeadFormScreen({ navigation, route }) {
         confirmDone(t("Lead saved"), { afterLeaving: true });
         navigation.goBack();
       } else {
-        const response = await createLead(payloadFrom());
+        const response = await createLead(payloadFrom(), { requestKey: createKey.current });
         confirmDone(t("Lead added"), { afterLeaving: true });
         navigation.replace(SCREENS.LEAD_DETAIL, { leadId: response.data.data._id });
       }

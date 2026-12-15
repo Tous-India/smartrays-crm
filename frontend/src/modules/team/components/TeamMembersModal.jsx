@@ -81,7 +81,7 @@ function TeamMembersModal({ open, team, users, onCancel, onChanged, readOnly = f
           roster only; the backend rejects both writes below for it anyway,
           so rendering them would only produce a guaranteed 403. */}
       {!readOnly && (
-      <Space.Compact className="mb-4 w-full">
+      <Space.Compact className="!mb-4 w-full">
         <Select
           showSearch
           optionFilterProp="label"

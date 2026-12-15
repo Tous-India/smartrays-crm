@@ -328,13 +328,12 @@ function AccountSecurityPage() {
         <Alert
           type="warning"
           showIcon
-          className="!mb-3"
           message="This also signs out every trusted device"
           description="Any browser you told to skip the code will have to verify again if you turn this back on."
         />
 
         {disableError && (
-          <Alert type="error" showIcon className="!mb-3" message={disableError} data-testid="disable-error" />
+          <Alert type="error" showIcon message={disableError} data-testid="disable-error" />
         )}
 
         <Form form={disableForm} layout="vertical" onFinish={handleDisable}>
@@ -371,7 +370,6 @@ function AccountSecurityPage() {
         <Alert
           type="warning"
           showIcon
-          className="!mb-3"
           message="Shown only once"
           description="Your previous codes no longer work."
         />

@@ -1,6 +1,7 @@
 import apiClient from "../../../api/apiClient";
 import { sendOnce } from "../../../api/sendOnce";
 import { API_PATHS } from "../../../constants/api.constants";
+import { createGeocoder } from "../../../utils/geocode.utils";
 
 /**
  * Verified site visits (2026-10-22). A visit sits behind a Service; the app
@@ -71,13 +72,9 @@ export function listVisitLeadOptions() {
 }
 
 /**
- * The web's "Find" (AssignVisitModal): OpenStreetMap's Nominatim, one search
- * per tap, India only. `{ lat, lng, label }` or null.
+ * The web's "Find" (AddressSearch): OpenStreetMap, leaning to Haryana and
+ * Delhi NCR, broader step by step when the house is not on the map.
+ * `{ results: [{ lat, lng, label }], exact, house, area }` or null. The map
+ * service asks every app to say its name; it gets no personal details.
  */
-export async function findAddress(query) {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q=${encodeURIComponent(query)}`;
-  const response = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!response.ok) return null;
-  const [first] = await response.json();
-  return first ? { lat: Number(first.lat), lng: Number(first.lon), label: first.display_name } : null;
-}
+export const { searchPlaces } = createGeocoder({ headers: { "User-Agent": "SmartraysCRM-App/1.0 (address search)" } });

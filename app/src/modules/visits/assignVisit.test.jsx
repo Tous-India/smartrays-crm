@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import AssignVisitScreen, { visitDueIso } from "./screens/AssignVisitScreen";
 import AssignVisitButton from "./components/AssignVisitButton";
-import { createVisit, findAddress, listVisitCustomerOptions, listVisitLeadOptions } from "./api/visitApi";
+import { createVisit, searchPlaces, listVisitCustomerOptions, listVisitLeadOptions } from "./api/visitApi";
 import { listAssignees } from "../team/api/teamApi";
 import { clearPermissionsCache } from "../../hooks/useMyPermissions";
 import apiClient from "../../api/apiClient";
@@ -9,7 +9,7 @@ import { confirmDone } from "../../feedback/feedback";
 
 jest.mock("./api/visitApi", () => ({
   createVisit: jest.fn(),
-  findAddress: jest.fn(),
+  searchPlaces: jest.fn(),
   listVisitCustomerOptions: jest.fn(),
   listVisitLeadOptions: jest.fn(),
 }));
@@ -49,7 +49,7 @@ test("the visit's day is sent at 11:00 local time, as on the web", () => {
 });
 
 test("for a lead (from its screen): Find the address, choose who goes, assign â€” leadId only", async () => {
-  findAddress.mockResolvedValue({ lat: 28.47, lng: 77.03, label: "Sector 5, Gurugram, Haryana" });
+  searchPlaces.mockResolvedValue({ exact: true, house: false, area: "Sector 5, Gurugram", results: [{ lat: 28.47, lng: 77.03, label: "Sector 5, Gurugram, Haryana" }, { lat: 28.4, lng: 77, label: "Sector 5, Sohna, Haryana" }] });
   const screen = await render(<AssignVisitScreen navigation={navigation} route={{ params: { leadId: "l1", name: "Meena Joshi", siteAddress: "Sector 5, Gurugram" } }} />);
 
   // Nothing chosen yet: the save says what is missing, sends nothing.
@@ -60,8 +60,13 @@ test("for a lead (from its screen): Find the address, choose who goes, assign â€
   expect(screen.queryByTestId("visit-for")).toBeNull();
 
   await fireEvent.press(screen.getByTestId("visit-find"));
-  await waitFor(() => expect(screen.getByTestId("visit-site-set")).toBeTruthy());
-  expect(findAddress).toHaveBeenCalledWith("Sector 5, Gurugram");
+  // Nothing is taken by itself: the matches are shown to choose from.
+  await waitFor(() => expect(screen.getByTestId("visit-place-1")).toBeTruthy());
+  expect(screen.queryByTestId("visit-site-set")).toBeNull();
+  await fireEvent.press(screen.getByTestId("visit-place-0"));
+  expect(screen.getByTestId("visit-site-set")).toBeTruthy();
+  expect(screen.queryByTestId("visit-places")).toBeNull();
+  expect(searchPlaces).toHaveBeenCalledWith("Sector 5, Gurugram");
   expect(screen.getByText("Found: Sector 5, Gurugram, Haryana")).toBeTruthy();
 
   await fireEvent.press(screen.getByTestId("visit-purpose-Installation"));
@@ -86,6 +91,36 @@ test("for a lead (from its screen): Find the address, choose who goes, assign â€
   expect(new Date(payload.dueDate).getHours()).toBe(11);
   expect(confirmDone).toHaveBeenCalled();
   expect(navigation.goBack).toHaveBeenCalled();
+}, 30000);
+
+test("house not on the map: says which area is shown, and takes it only when chosen", async () => {
+  searchPlaces.mockResolvedValue({ exact: false, house: true, area: "Sonipat", results: [{ lat: 28.995, lng: 77.023, label: "Sonipat, Haryana" }] });
+  const screen = await render(<AssignVisitScreen navigation={navigation} route={{ params: { leadId: "l1", name: "Meena Joshi", siteAddress: "862 F-Block, Omaxe City, Sonipat" } }} />);
+  await fireEvent.press(screen.getByTestId("visit-find"));
+  await waitFor(() => expect(screen.getByText(/Exact house not found â€” showing Sonipat/)).toBeTruthy());
+  expect(screen.queryByTestId("visit-site-set")).toBeNull();
+  await fireEvent.press(screen.getByTestId("visit-place-0"));
+  expect(screen.getByText("Found: Sonipat, Haryana")).toBeTruthy();
+}, 30000);
+
+test("a pasted Google Maps link or coordinates need no search; a short link says what to paste", async () => {
+  const screen = await render(<AssignVisitScreen navigation={navigation} route={{ params: { leadId: "l1", name: "Meena Joshi" } }} />);
+  await fireEvent.changeText(screen.getByTestId("visit-address"), "https://maps.app.goo.gl/AbC123");
+  await fireEvent.press(screen.getByTestId("visit-find"));
+  expect(screen.getByText(/Paste the full link/)).toBeTruthy();
+
+  await fireEvent.changeText(screen.getByTestId("visit-address"), "https://www.google.com/maps/place/X/@28.99,77.02,17z");
+  await fireEvent.press(screen.getByTestId("visit-find"));
+  expect(screen.getByText("The site is the location you pasted.")).toBeTruthy();
+  expect(searchPlaces).not.toHaveBeenCalled();
+
+  await waitFor(() => expect(listAssignees).toHaveBeenCalled());
+  await fireEvent.press(screen.getByTestId("visit-person"));
+  await fireEvent.press(screen.getByTestId("visit-person-option-e1"));
+  await fireEvent.press(screen.getByTestId("visit-save"));
+  await waitFor(() => expect(createVisit).toHaveBeenCalledTimes(1));
+  expect(createVisit.mock.calls[0][0].site).toEqual({ lat: 28.99, lng: 77.02 });
+  expect(createVisit.mock.calls[0][0].siteAddress).toBeUndefined();
 }, 30000);
 
 test("a customer with a saved site needs no pin; the server's refusal is shown", async () => {

@@ -103,7 +103,7 @@ function AttendanceCaptureFlow({ isCheckedIn, onCancel, onDone }) {
 
       {askLateReason && (
         <div>
-          <Alert type="warning" showIcon message="You are checking in after 10:00 — please say why." className="mb-2" />
+          <Alert type="warning" showIcon message="You are checking in after 10:00 — please say why." className="!mb-4" />
           <Input.TextArea
             value={reason}
             onChange={(event) => setReason(event.target.value)}

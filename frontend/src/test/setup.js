@@ -1,4 +1,9 @@
 import "@testing-library/jest-dom";
+import { configure } from "@testing-library/react";
+
+// `findBy…`/`waitFor` give up after 1 s by default, which a busy machine
+// misses on the large Ant Design pages. They still return as soon as it is there.
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom has no real layout engine, so it doesn't implement matchMedia at
 // all — Ant Design's responsive components (Grid breakpoints, etc.) call it

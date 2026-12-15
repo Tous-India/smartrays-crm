@@ -45,7 +45,6 @@ function BulkDeleteCustomersModal({ open, count, onCancel, onConfirm, isSubmitti
       <Alert
         type="warning"
         showIcon
-        className="mb-3"
         message={`${count} ${noun} will be removed from every list, report and picker.`}
         description="Their contacts, contracts, projects and payments are kept. An admin can restore a deleted customer."
       />

@@ -274,12 +274,12 @@ function TodayRosterSection({ employees, recordsByEmployeeId, isSaving, onSetSta
         okButtonProps={{ disabled: !reason.trim(), "data-testid": "roster-reason-submit" }}
         destroyOnHidden
       >
-        <p className="mb-2 text-xs text-ink-500">
+        <p className="mb-4 text-xs text-ink-500">
           This mark carries no photo, location or heartbeat — the reason is the only record of what
           happened.
         </p>
 
-        {error && <Alert type="error" showIcon className="!mb-3" message={error} data-testid="roster-reason-error" />}
+        {error && <Alert type="error" showIcon message={error} data-testid="roster-reason-error" />}
 
         <Input.TextArea
           rows={3}

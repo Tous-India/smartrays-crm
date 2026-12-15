@@ -18,11 +18,12 @@ import PersonPicker from "../../sales/components/PersonPicker";
 import useServerData from "../../../hooks/useServerData";
 import useIsOnline from "../../../hooks/useIsOnline";
 import { listAssignees } from "../../team/api/teamApi";
-import { createVisit, findAddress, listVisitCustomerOptions, listVisitLeadOptions } from "../api/visitApi";
+import { createVisit, searchPlaces, listVisitCustomerOptions, listVisitLeadOptions } from "../api/visitApi";
 import { getFreshFix } from "../visits.utils";
 import { confirmDone } from "../../../feedback/feedback";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { startOfDay } from "../../../utils/date.utils";
+import { parsePlaceInput } from "../../../utils/geocode.utils";
 import { colors, layout, radius, spacing, typography } from "../../../theme";
 import { markT, t } from "../../../i18n";
 
@@ -34,6 +35,14 @@ export const VISIT_PURPOSES = [
   { value: "Inspection", label: markT("Inspection") },
   { value: "Net-meter work", label: markT("Net-meter work") },
 ];
+
+// What to do about a pasted link or coordinates that cannot be used (parsePlaceInput's kinds).
+const PASTE_PROBLEMS = {
+  shortLink: markT("Short Google Maps links cannot be opened here. Paste the full link, or the coordinates (like 28.99, 77.02)."),
+  noCoordinates: markT("This link has no location in it. Paste the full Google Maps link, or the coordinates (like 28.99, 77.02)."),
+  badCoordinates: markT("These coordinates are not valid. Write latitude, then longitude, like 28.99, 77.02."),
+  outsideIndia: markT("These coordinates are outside India. Write latitude first, then longitude, like 28.99, 77.02."),
+};
 
 /** The visit's day at 11:00, local — the web's choice too. */
 export function visitDueIso(day) {
@@ -53,7 +62,8 @@ function optionName(kind, option) {
  * or a new lead (exactly one), what for, who goes, which day, and where.
  *
  * Where: a customer's saved site is used as it is; otherwise "Find" the
- * address (OpenStreetMap, as on the web) or, standing at the site, "Use my
+ * address and choose from up to five matches (OpenStreetMap, as on the web),
+ * paste a Google Maps link or "lat, long", or, standing at the site, "Use my
  * location here". Moving the pin by hand on a map stays in the CRM.
  *
  * `route.params`: `{ leadId, name, siteAddress }` or `{ customerId, name }`
@@ -71,11 +81,12 @@ function AssignVisitScreen({ navigation, route }) {
   const [assignedToId, setAssignedToId] = useState(null);
   const [day, setDay] = useState(startOfDay(new Date()));
   const [address, setAddress] = useState(params.siteAddress || "");
-  const [site, setSite] = useState(null); // { lat, lng, how: "found" | "here", label?, accuracy? }
+  const [site, setSite] = useState(null); // { lat, lng, how: "found" | "pasted" | "here", label?, accuracy? }
   const [saveToCustomer, setSaveToCustomer] = useState(true);
   const [instructions, setInstructions] = useState("");
   const [finding, setFinding] = useState(null); // "find" | "here" | null
   const [placeNote, setPlaceNote] = useState(null);
+  const [places, setPlaces] = useState([]); // matches to choose from
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -96,6 +107,7 @@ function AssignVisitScreen({ navigation, route }) {
     setSite(null);
     setAddress("");
     setPlaceNote(null);
+    setPlaces([]);
   };
 
   const chooseTarget = (option) => {
@@ -103,6 +115,12 @@ function AssignVisitScreen({ navigation, route }) {
     setAddress(option.siteAddress || "");
     setSite(null);
     setPlaceNote(null);
+    setPlaces([]);
+  };
+
+  const choosePlace = (place) => {
+    setSite({ lat: place.lat, lng: place.lng, how: "found", label: place.label });
+    setPlaces([]);
   };
 
   const find = async () => {
@@ -110,12 +128,29 @@ function AssignVisitScreen({ navigation, route }) {
       setPlaceNote(t("Write the address first."));
       return;
     }
-    setFinding("find");
     setPlaceNote(null);
+    setPlaces([]);
+    const pasted = parsePlaceInput(address);
+    if (pasted.kind === "point") {
+      setSite({ lat: pasted.lat, lng: pasted.lng, how: "pasted" });
+      return;
+    }
+    if (pasted.kind !== "text") {
+      setPlaceNote(t(PASTE_PROBLEMS[pasted.kind]));
+      return;
+    }
+    setFinding("find");
     try {
-      const found = await findAddress(address.trim());
+      const found = await searchPlaces(address.trim());
       if (found) {
-        setSite({ lat: found.lat, lng: found.lng, how: "found", label: found.label });
+        setPlaces(found.results);
+        if (!found.exact) {
+          setPlaceNote(
+            found.house
+              ? t("Exact house not found — showing {area}. At the site, use your location for the exact spot.", { area: found.area })
+              : t("Exact place not found — showing {area}. At the site, use your location for the exact spot.", { area: found.area })
+          );
+        }
       } else {
         setPlaceNote(t("Address not found. Write it another way, or use your location at the site."));
       }
@@ -129,6 +164,7 @@ function AssignVisitScreen({ navigation, route }) {
   const useHere = async () => {
     setFinding("here");
     setPlaceNote(null);
+    setPlaces([]);
     try {
       const fix = await getFreshFix();
       setSite({ lat: fix.lat, lng: fix.lng, how: "here", accuracy: fix.accuracy });
@@ -160,7 +196,8 @@ function AssignVisitScreen({ navigation, route }) {
         assignedToId,
         dueDate: visitDueIso(day),
         ...(site ? { site: { lat: site.lat, lng: site.lng } } : {}),
-        siteAddress: address.trim() || undefined,
+        // A pasted link or coordinates set the place; they are not an address.
+        siteAddress: parsePlaceInput(address).kind === "text" ? address.trim() || undefined : undefined,
         instructions: instructions.trim() || undefined,
       });
       confirmDone(t("Visit assigned — they will get a notification"), { afterLeaving: true });
@@ -259,7 +296,11 @@ function AssignVisitScreen({ navigation, route }) {
           <View style={styles.place} testID="visit-site-set">
             <Ionicons name="location" size={20} color={colors.brandNavy} />
             <Text style={[typography.small, styles.placeText]}>
-              {site.how === "here" ? t("The site is where you are now.") : t("Found: {place}", { place: site.label || "" })}
+              {site.how === "here"
+                ? t("The site is where you are now.")
+                : site.how === "pasted"
+                  ? t("The site is the location you pasted.")
+                  : t("Found: {place}", { place: site.label || "" })}
             </Text>
           </View>
         ) : savedSite ? (
@@ -269,6 +310,16 @@ function AssignVisitScreen({ navigation, route }) {
           </View>
         ) : null}
         {placeNote ? <Text style={styles.error}>{placeNote}</Text> : null}
+        {places.length > 0 ? (
+          <View style={styles.places} testID="visit-places">
+            <Text style={[typography.label, styles.label]}>{t("Choose the right place")}</Text>
+            {places.map((place, index) => (
+              <Pressable key={place.label} onPress={() => choosePlace(place)} accessibilityRole="button" style={styles.option} testID={`visit-place-${index}`}>
+                <Text style={typography.body}>{place.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {touched && problems.site ? <Text style={styles.error}>{problems.site}</Text> : null}
         <Text style={[typography.small, styles.hint]}>{t("Arrived and Done work only near the site. To move the pin exactly, use the CRM.")}</Text>
         {kind === "customer" && target && site ? (
@@ -290,6 +341,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
   half: { flex: 1 },
   place: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginVertical: spacing.sm },
+  places: { marginTop: spacing.md },
   placeText: { flex: 1, color: colors.textPrimary },
   sub: { color: colors.textSecondary, marginTop: 2 },
   hint: { color: colors.textSecondary, marginTop: spacing.xs, marginBottom: spacing.md },

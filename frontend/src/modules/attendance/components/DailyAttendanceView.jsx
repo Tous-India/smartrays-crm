@@ -206,7 +206,7 @@ function DailyAttendanceView({ isAdmin = true }) {
       ) : visibleRows.length === 0 ? (
         <EmptyState title="Nobody here" description="No one is in this group for the day." />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="divide-y divide-ink-200 overflow-hidden rounded-lg border border-ink-200 bg-white" data-testid="day-rows">
           {visibleRows.map((row) => (
             <DayRow
               key={row.employee._id}
@@ -290,6 +290,11 @@ function CountTab({ label, count, active, onClick, tone, testId }) {
   );
 }
 
+/**
+ * One person, one compact line (owner, 15 Dec 2026; a card each before). Late
+ * reasons and flags get their own line under it: beside the buttons they were
+ * squeezed to one word a line.
+ */
 function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark, onSunday, onCloseShift }) {
   const { employee, record, state, flags, hours } = row;
   const late = record?.late;
@@ -301,17 +306,17 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
 
   return (
     <div
-      className="flex flex-col gap-2 rounded-lg border border-ink-200 bg-white p-3 md:flex-row md:flex-wrap md:items-center md:gap-x-4 md:gap-y-2"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5"
       data-testid={`day-row-${employee._id}`}
     >
-      <div className="min-w-0 md:w-56 md:shrink-0">
-        <div className="truncate font-medium text-ink-900">{employee.name}</div>
-        <div className="text-xs text-ink-500">
+      <div className="min-w-0 flex-1 basis-1/2 md:flex md:w-72 md:flex-none md:basis-auto md:items-baseline md:gap-2">
+        <div className="truncate text-sm font-medium leading-5 text-ink-900">{employee.name}</div>
+        <div className="truncate text-xs leading-4 text-ink-500 md:shrink-0">
           {[DEPARTMENT_LABELS[employee.department], WORK_TYPE_LABELS[employee.workType]].filter(Boolean).join(" · ") || "—"}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 md:w-40 md:shrink-0">
+      <div className="flex flex-wrap items-center gap-1 md:w-36 md:shrink-0">
         <StatusTag domain="attendance" status={state}>
           {DAY_STATE_LABELS[state] || state}
         </StatusTag>
@@ -322,7 +327,7 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
         )}
       </div>
 
-      <div className="flex gap-4 text-sm text-ink-700 md:w-52 md:shrink-0">
+      <div className="flex shrink-0 gap-2 whitespace-nowrap text-xs text-ink-700 md:w-72 md:gap-4 md:text-sm">
         <span>
           <span className="text-ink-500">In </span>
           {record?.checkIn?.time ? formatTime(record.checkIn.time) : "—"}
@@ -337,7 +342,7 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
         </span>
       </div>
 
-      <div className="min-w-0 text-sm empty:hidden md:order-last md:basis-full">
+      <div className="order-last min-w-0 basis-full text-sm empty:hidden">
         {late && late.level !== "on_time" && (
           <div className="text-ink-700">
             <span className="text-ink-500">Late {late.minutesLate} min: </span>
@@ -365,7 +370,7 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
           </div>
         )}
         {flags.length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1">
             {flags.map((flag, index) => (
               <Tooltip key={`${flag.code}-${index}`} title={flag.detail}>
                 <Tag color={record?.suspicionReview?.decision === "genuine" ? "default" : "red"} icon={<WarningOutlined />}>
@@ -382,7 +387,7 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2 md:ml-auto md:max-w-[20rem] md:justify-end">
+      <div className="ml-auto flex flex-wrap justify-end gap-1.5 empty:hidden">
         {photo && (
           <Button size="small" icon={<PictureOutlined />} href={photo} target="_blank" rel="noreferrer">
             Photo
@@ -480,7 +485,7 @@ function MarkModal({ row, dateKey, onClose, onSaved }) {
       confirmLoading={saving}
       destroyOnHidden
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <Select value={status} onChange={setStatus} options={MARK_OPTIONS} aria-label="Mark as" />
         <Input.TextArea
           value={note}
@@ -553,7 +558,7 @@ function CloseShiftModal({ row, dateKey, onClose, onSaved }) {
       confirmLoading={saving}
       destroyOnHidden
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="text-sm text-ink-600">
           For a check-out that was forgotten. Checked in at {row?.record?.checkIn?.time ? formatTime(row.record.checkIn.time) : "—"}.
         </div>
@@ -614,7 +619,7 @@ function FakeModal({ row, onClose, onSaved }) {
       confirmLoading={saving}
       destroyOnHidden
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="text-sm text-ink-600">
           This records your decision only — no pay changes by itself. To deduct, use Mark (Absent or Half day).
         </div>
@@ -663,7 +668,7 @@ function OfficeModal({ open, onClose }) {
 
   return (
     <Modal open={open} title="Office location" onCancel={onClose} onOk={save} okText="Save" confirmLoading={saving} destroyOnHidden>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="text-sm text-ink-600">
           OFFICE staff who check in further than this from the office are flagged (never blocked).
         </div>
