@@ -2,6 +2,21 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- PUSH-CHECK-15DEC-START -->
+## PUSH NOTIFICATIONS 15 Dec: read-only live check (nothing sent, nothing written)
+- **Registered phones:** Himanshu Rajput, 1 phone, active (registered 12:12, last opened 12:27). Vinay Kumra and Abhinandan Jain: none.
+  Two more registrations (1 active, 1 inactive) belong to users who no longer exist.
+- **App version:** every phone is stored as "0.0.1", a bug: the app sent a fixed number instead of its release. Fixed in 2.6.
+- **Server logs** (Vercel Hobby keeps about 1 hour; read 11:50-12:37): no FCM error, including at Himanshu's check-ins/outs
+  (12:13-12:24), and the token was not rejected. Successful sends were not logged, and FCM_ENABLED is a sensitive variable whose value
+  cannot be read, so this is a good sign, not proof. From this deploy successes are logged too.
+- **Also seen:** the accountant's app was refused /services and /visits 304 times in 17 minutes of use: Home loaded everything twice
+  per opening and asked for lists the role may not read. Fixed.
+- **Built (goes out tonight):** Send test notification (web: Settings > Users > the three dots; app: Me), all channels high importance in 2.6,
+  taps on attendance and claim pushes open the right screen for field staff and the accountant.
+- **Test-data cleanup: ON HOLD** (owner's final go, 15 Dec: no live data changes). Script and rehearsal are ready; not run.
+<!-- PUSH-CHECK-15DEC-END -->
+
 <!-- TEST-RECORDS-15DEC-START -->
 ## TEST RECORDS ON LIVE, 15 Dec (read-only list for your cleanup approval; nothing deleted)
 - Read-only through the redacting runner (`D:/Tools/verify/live-test-records.mjs`).

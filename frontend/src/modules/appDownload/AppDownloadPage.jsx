@@ -109,7 +109,7 @@ function AppDownloadPage() {
                   {text.download}
                 </Button>
               </div>
-              <dl className="m-0 mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-ink-600" data-testid="app-page-meta">
+              <dl className="m-0 !mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-ink-600" data-testid="app-page-meta">
                 <div>
                   <dt className="inline">{text.version}: </dt>
                   <dd className="inline font-semibold text-ink-900">
