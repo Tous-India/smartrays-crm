@@ -40,7 +40,7 @@ function StepImage({ src, alt }) {
 }
 
 /**
- * Public Android app download page (2026-12-10): no login, noindex. Big
+ * Public Android app download page (2026-12-10): no login, noindex. A
  * download button with version and size, a QR code of this page for the office
  * screen, install steps with pictures (English only since 12 Dec), per-brand battery
  * steps, and the SHA-256 to check the file. On an iPhone: "Android only for now".
@@ -92,21 +92,23 @@ function AppDownloadPage() {
               data-testid="app-page-iphone"
             />
           ) : isLoading ? (
-            <Skeleton.Button active block size="large" className="!mt-5 !h-14" />
+            <Skeleton.Button active block size="large" className="!mt-5 !h-12" />
           ) : info ? (
             <>
-              <Button
-                type="primary"
-                size="large"
-                block
-                icon={<DownloadOutlined />}
-                href={info.url || DEFAULT_APK}
-                download="Smartrays.apk"
-                className="!mt-5 !h-14 !text-base !font-semibold"
-                data-testid="app-page-download"
-              >
-                {text.download}
-              </Button>
+              {/* Full width on a phone, a normal centred button on a computer (owner, 15 Dec 2026). */}
+              <div className="mt-5 flex justify-center">
+                <Button
+                  type="primary"
+                  size="large"
+                  icon={<DownloadOutlined />}
+                  href={info.url || DEFAULT_APK}
+                  download="Smartrays.apk"
+                  className="!h-12 w-full !font-semibold sm:!h-11 sm:w-auto sm:!px-8"
+                  data-testid="app-page-download"
+                >
+                  {text.download}
+                </Button>
+              </div>
               <dl className="m-0 mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-ink-600" data-testid="app-page-meta">
                 <div>
                   <dt className="inline">{text.version}: </dt>
