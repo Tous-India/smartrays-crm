@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { App, Button, Checkbox, DatePicker, Input, Modal, Segmented, Select, Tag } from "antd";
-import { SearchOutlined } from "@ant-design/icons";
+import { App, Checkbox, DatePicker, Input, Modal, Segmented, Select, Tag } from "antd";
 import dayjs from "dayjs";
-import { createVisit, findAddress, listVisitAssignees, listVisitCustomers, listVisitLeads } from "../api/visitApi";
+import { createVisit, listVisitAssignees, listVisitCustomers, listVisitLeads } from "../api/visitApi";
 import { VISIT_PURPOSES } from "../constants/visit.constants";
+import AddressSearch from "../../../components/AddressSearch";
+import { parsePlaceInput } from "../../../utils/geocode.utils";
 import VisitMap from "./VisitMap";
 
 const FOR_OPTIONS = [
@@ -20,7 +21,8 @@ function leadLabel(lead) {
  * Assign a site visit (2026-10-22) — admin or manager. Five things, in order:
  * who it is for (an existing customer or, since 11 Dec 2026, a new lead),
  * what for, who goes, which day, where exactly (prefilled from the customer's
- * saved site; otherwise "Find" the address or tap the map). For a customer
+ * saved site; otherwise "Find" the address, paste a Google Maps link, or tap the
+ * map, then drag the pin to the exact spot). For a customer
  * the picked spot can be saved for next time; a lead is never changed.
  */
 function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
@@ -35,10 +37,10 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
   const [assignedToId, setAssignedToId] = useState(null);
   const [date, setDate] = useState(defaultDate || dayjs());
   const [site, setSite] = useState(null);
+  const [focus, setFocus] = useState(null); // where the map should look; only a search or a saved site moves it
   const [address, setAddress] = useState("");
   const [saveToCustomer, setSaveToCustomer] = useState(true);
   const [instructions, setInstructions] = useState("");
-  const [isFinding, setIsFinding] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -55,11 +57,17 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
 
   const customer = useMemo(() => customers.find((c) => c._id === customerId), [customers, customerId]);
 
+  function placeSite({ lat, lng, zoom }) {
+    setSite({ lat, lng });
+    setFocus({ lat, lng, zoom });
+  }
+
   function chooseCustomer(id) {
     setCustomerId(id);
     const chosen = customers.find((c) => c._id === id);
     setAddress(chosen?.siteAddress || "");
-    setSite(chosen?.siteLocation?.lat != null ? { lat: chosen.siteLocation.lat, lng: chosen.siteLocation.lng } : null);
+    if (chosen?.siteLocation?.lat != null) placeSite({ lat: chosen.siteLocation.lat, lng: chosen.siteLocation.lng, zoom: 16 });
+    else setSite(null);
   }
 
   function chooseLead(id) {
@@ -77,24 +85,6 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
     setSite(null);
   }
 
-  async function find() {
-    if (!address.trim()) return;
-    setIsFinding(true);
-    try {
-      const found = await findAddress(address);
-      if (found) {
-        setSite({ lat: found.lat, lng: found.lng });
-        message.success("Found — tap the map to move the pin exactly onto the site");
-      } else {
-        message.warning("Address not found. Tap the map to place the site.");
-      }
-    } catch {
-      message.warning("Could not search the address. Tap the map to place the site.");
-    } finally {
-      setIsFinding(false);
-    }
-  }
-
   async function save() {
     setIsSaving(true);
     try {
@@ -105,7 +95,8 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
         assignedToId,
         dueDate: date.hour(11).minute(0).second(0).toISOString(),
         site,
-        siteAddress: address.trim() || undefined,
+        // A pasted link or coordinates placed the pin; they are not an address.
+        siteAddress: parsePlaceInput(address).kind === "text" ? address.trim() || undefined : undefined,
         instructions: instructions.trim() || undefined,
       });
       message.success("Visit assigned — they will get a notification");
@@ -159,13 +150,12 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
 
         <div>
           <div className="mb-1 font-semibold">Where exactly</div>
-          <div className="mb-2 flex gap-2">
-            <Input size="large" placeholder="Site address" value={address} onChange={(event) => setAddress(event.target.value)} onPressEnter={find} />
-            <Button size="large" icon={<SearchOutlined />} loading={isFinding} onClick={find}>Find</Button>
+          <AddressSearch key={`${visitFor}-${customerId || leadId}`} value={address} onChange={setAddress} onPlace={placeSite} placeholder="Site address, Google Maps link, or lat, long" />
+          <div className="mt-4">
+            <VisitMap site={site} onPick={setSite} focus={focus} height={260} />
           </div>
-          <VisitMap site={site} onPick={setSite} height={260} />
           <div className="mt-1 text-xs text-ink-500">
-            {site ? "Tap the map to move the site. Arrived and Done work only within 200 m of it." : "Find the address, or tap the map to place the site."}
+            {site ? "Drag the pin or tap the map to move the site. Arrived and Done work only within 200 m of it." : "Find the address, paste a Google Maps link, or tap the map to place the site."}
           </div>
           {visitFor === "customer" && customer && (
             <Checkbox className="!mt-4" checked={saveToCustomer} onChange={(event) => setSaveToCustomer(event.target.checked)}>

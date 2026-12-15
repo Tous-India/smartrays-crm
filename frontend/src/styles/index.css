@@ -229,6 +229,11 @@ html body {
   margin-bottom: 16px;
 }
 
+/* A map's pin follows one finger; the map itself leaves that finger to the page (MapGestures.jsx). */
+.leaflet-container .leaflet-marker-draggable {
+  touch-action: none;
+}
+
 /*
  * Section dividers inside a compact form.
  *

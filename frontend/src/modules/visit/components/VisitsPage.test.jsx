@@ -21,8 +21,8 @@ vi.mock("../api/visitApi", () => ({
   listVisitAssignees: vi.fn(),
   listVisitCustomers: vi.fn(),
   listVisitLeads: vi.fn(async () => ({ data: { data: [] } })),
-  findAddress: vi.fn(),
 }));
+vi.mock("../../../services/placeSearch", () => ({ searchPlaces: vi.fn(), suggestPlaces: vi.fn(async () => []) }));
 vi.mock("../../location/api/locationApi", () => ({ fetchLocationHistory: vi.fn(async () => ({ data: { data: { pings: [] } } })) }));
 
 const MANAGER = { _id: "mgr-1", name: "Sandeep", role: "manager", permissions: { services: { view: true, create: true } } };
@@ -127,6 +127,30 @@ describe("VisitsPage", () => {
     expect(within(dialog).getByRole("button", { name: "Assign visit" })).toBeEnabled();
   });
 
+  it("a pasted Google Maps link sets the site and is not saved as the address", async () => {
+    visitApi.listVisitCustomers.mockResolvedValue({ data: { data: [{ _id: "c2", companyName: "New Site Co", siteAddress: null, siteLocation: null }] } });
+    visitApi.listVisitAssignees.mockResolvedValue({ data: { data: [{ _id: "e1", name: "Deepak" }] } });
+    visitApi.createVisit.mockResolvedValue({ data: { data: {} } });
+    renderPage();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Assign a visit/ }));
+    const dialog = await screen.findByRole("dialog");
+    const [customerSelect, personSelect] = within(dialog).getAllByRole("combobox").filter((el) => el.closest(".ant-select"));
+    await user.click(customerSelect);
+    await user.click(await screen.findByTitle("New Site Co"));
+    await user.click(personSelect);
+    await user.click(await screen.findByTitle("Deepak"));
+    await user.click(within(dialog).getByPlaceholderText(/Site address/));
+    await user.paste("https://www.google.com/maps/place/X/@28.99,77.02,17z");
+    await user.click(within(dialog).getByRole("button", { name: /Find/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Assign visit" }));
+
+    await waitFor(() => expect(visitApi.createVisit).toHaveBeenCalled());
+    const payload = visitApi.createVisit.mock.calls[0][0];
+    expect(payload.site).toEqual({ lat: 28.99, lng: 77.02 });
+    expect(payload.siteAddress).toBeUndefined();
+  });
+
   it("assigns a visit to a new lead: picks Lead, sends leadId only, no 'save to customer'", async () => {
     visitApi.listVisitCustomers.mockResolvedValue({ data: { data: [] } });
     visitApi.listVisitLeads.mockResolvedValue({ data: { data: [{ _id: "l1", name: "Ramesh", companyName: null, phone: "9876543210", siteAddress: "Rohtak" }] } });
@@ -141,7 +165,7 @@ describe("VisitsPage", () => {
     const [leadSelect, personSelect] = within(dialog).getAllByRole("combobox").filter((el) => el.closest(".ant-select"));
     await user.click(leadSelect);
     await user.click(await screen.findByTitle("Ramesh · 9876543210"));
-    expect(within(dialog).getByPlaceholderText("Site address")).toHaveValue("Rohtak");
+    expect(within(dialog).getByPlaceholderText(/Site address/)).toHaveValue("Rohtak");
     expect(within(dialog).queryByText(/Save this spot/)).not.toBeInTheDocument();
     await user.click(personSelect);
     await user.click(await screen.findByTitle("Deepak"));
