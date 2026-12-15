@@ -65,7 +65,7 @@ export const MODULE_LABELS = {
   permissions: "Permissions",
   users: "Users",
   customers: "Customers",
-  credentials: "Credentials Vault",
+  credentials: "Saved customer logins",
   projects: "Projects",
   attendance: "Attendance",
   services: "Services",

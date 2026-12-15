@@ -328,7 +328,7 @@ export const EXACT = {
   "You do not have permission to update this user": NO_PERMISSION,
   "You do not have permission to view users": NO_PERMISSION,
   "A user with this email already exists": "इस ईमेल का खाता पहले से है।",
-  "No matching company found for this email domain — please contact your account manager.": "इस ईमेल की कंपनी नहीं मिली। ऑफ़िस से बात करें।",
+  "We could not find your company from this email. Please contact the Smartrays office.": "इस ईमेल की कंपनी नहीं मिली। ऑफ़िस से बात करें।",
   "Your profile name and phone are managed by your manager. Ask them to enable self-editing.":
     "आपका नाम और फ़ोन आपके मैनेजर बदलते हैं। उनसे बात करें।",
 
