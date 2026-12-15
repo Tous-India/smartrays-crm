@@ -122,3 +122,18 @@ test("Home: greeting with the first name, three stat cards that open their lists
   await fireEvent.press(screen.getByTestId("services-due-row-s1"));
   expect(navigation.navigate).toHaveBeenCalledWith(SCREENS.SERVICES_TAB, expect.objectContaining({ screen: SCREENS.SERVICE_DETAIL, params: { serviceId: "s1" } }));
 }, 20000);
+
+// App audit, 2026-12-15: React Navigation ignores a params object it has
+// already used — the second tap on Team showed whatever Work had open.
+test("a quick action sends a fresh params object on every tap", async () => {
+  useSessionStore.setState({ user: { _id: "m1", name: "Neha Arora", role: "manager" } });
+  const screen = await render(<HomeScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByTestId("home-shortcut-team")).toBeTruthy());
+  navigation.navigate.mockClear();
+
+  await fireEvent.press(screen.getByTestId("home-shortcut-team"));
+  await fireEvent.press(screen.getByTestId("home-shortcut-team"));
+  const [[, first], [, second]] = navigation.navigate.mock.calls;
+  expect(first).toEqual({ screen: SCREENS.TEAM, initial: false });
+  expect(second).not.toBe(first);
+}, 20000);

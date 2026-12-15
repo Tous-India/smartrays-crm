@@ -1,15 +1,16 @@
-import { Vibration } from "react-native";
+import { ScrollView, Vibration } from "react-native";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react-native";
 import FieldHomeScreen, { fieldQuickActions } from "./screens/FieldHomeScreen";
 import MyWorkScreen from "./screens/MyWorkScreen";
 import FieldJobScreen from "./screens/FieldJobScreen";
 import FieldLeaveScreen from "./screens/FieldLeaveScreen";
 import QuickClaimScreen from "./screens/QuickClaimScreen";
+import JobPhotoScreen from "./screens/JobPhotoScreen";
 import NumberPad, { indianGrouping } from "./components/NumberPad";
 import { loadMyJobs } from "./field.utils";
 import { getMyAttendance } from "../attendance/api/attendanceApi";
 import { listNotifications } from "../notifications/api/notificationApi";
-import { changeComplaintStatus, listComplaints } from "../complaints/api/complaintApi";
+import { addComplaintPhoto, changeComplaintStatus, listComplaints } from "../complaints/api/complaintApi";
 import { listServices, setServiceStatus } from "../services/api/serviceApi";
 import { getLeaveBalance, listMyLeaves, requestLeave } from "../leave/api/leaveApi";
 import { submitClaim } from "../expenses/api/expenseApi";
@@ -40,7 +41,7 @@ jest.mock("./components/TapCamera", () => {
  * exact body the server already validates, and ending in the green tick.
  */
 const ok = (data) => Promise.resolve({ data: { data } });
-const navigation = { navigate: jest.fn(), goBack: jest.fn(), addListener: jest.fn(() => () => {}) };
+const navigation = { navigate: jest.fn(), goBack: jest.fn(), pop: jest.fn(), addListener: jest.fn(() => () => {}) };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -438,4 +439,27 @@ test("Accountant quick actions (overnight walk 12 Dec): 'Claims' once — the ca
   const labels = actions.map((action) => action.label);
   expect(labels.filter((label) => label === "Claims")).toHaveLength(1);
   expect(actions.find((action) => action.testID === "home-action-claim").label).toBe("New claim");
+});
+
+// App audit, 2026-12-15 — found by using the app on a phone.
+test("Expense: what was chosen scrolls on to the amount — its whole card is measured, not a line inside it", async () => {
+  const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+  const screen = await render(<QuickClaimScreen navigation={navigation} />);
+  await fireEvent.press(screen.getByTestId("quick-claim-camera"));
+  await fireEvent(screen.getByTestId("quick-claim-amount-section"), "layout", { nativeEvent: { layout: { x: 0, y: 900, width: 360, height: 400 } } });
+
+  await fireEvent.press(screen.getByTestId("quick-claim-category-fuel_travel"));
+  expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 892 }));
+  scrollTo.mockRestore();
+});
+
+test("Job photo: a finished job goes back to the list, not to a job that is no longer there", async () => {
+  addComplaintPhoto.mockReturnValue(ok({}));
+  changeComplaintStatus.mockReturnValue(ok({}));
+  const screen = await render(<JobPhotoScreen navigation={navigation} route={{ params: { job: { kind: "complaint", id: "c1" } } }} />);
+  await fireEvent.press(screen.getByTestId("job-photo-screen"));
+
+  await waitFor(() => expect(navigation.pop).toHaveBeenCalledWith(2));
+  expect(navigation.goBack).not.toHaveBeenCalled();
+  expect(changeComplaintStatus).toHaveBeenCalledWith("c1", "resolved", undefined, expect.anything());
 });

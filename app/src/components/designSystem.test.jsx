@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react-native";
 import Button from "./Button";
+import QuickActionGrid from "./QuickAction";
 import PrimaryButton from "./PrimaryButton";
 import ListItem from "./ListItem";
 import KpiCard from "./KpiCard";
@@ -183,4 +184,11 @@ test("the unread count is shared, kept on a failed read, and forgotten when some
 
   useSessionStore.setState({ user: { _id: "u2" } });
   await waitFor(() => expect(useUnreadStore.getState().unread).toBe(0));
+});
+
+// App audit, 2026-12-15: on a 360dp phone "Complaints" broke into "Complaint / s".
+test("quick action labels: one word stays on one line and shrinks to fit; several words may take two", async () => {
+  const screen = await render(<QuickActionGrid actions={[{ key: "a", icon: "alert-circle-outline", label: "Complaints", onPress: jest.fn() }, { key: "b", icon: "add", label: "New complaint", onPress: jest.fn() }]} />);
+  expect(screen.getByText("Complaints").props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+  expect(screen.getByText("New complaint").props.numberOfLines).toBe(2);
 });

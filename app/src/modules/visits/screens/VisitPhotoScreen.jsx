@@ -89,7 +89,10 @@ function VisitPhotoScreen({ navigation, route }) {
       ) : photo ? (
         <Image source={{ uri: photo.uri }} style={styles.preview} testID="visit-photo-preview" />
       ) : device && cameraPermission === PERMISSION_STATUS.GRANTED ? (
-        <Camera ref={cameraRef} style={styles.preview} device={device} isActive={isFocused} photo testID="visit-camera" />
+        // Clipped by a frame: Android draws a camera with its own rounded corners in the wrong place.
+        <View style={styles.preview}>
+          <Camera ref={cameraRef} style={StyleSheet.absoluteFill} device={device} isActive={isFocused} photo testID="visit-camera" />
+        </View>
       ) : (
         <View style={[styles.preview, styles.centre]}>
           <ActivityIndicator color={colors.brandNavy} />

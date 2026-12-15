@@ -81,7 +81,7 @@ jest.mock("react-native-vision-camera", () => {
     React.useImperativeHandle(ref, () => ({
       takePhoto: jest.fn(async () => ({ path: "/tmp/photo.jpg", width: 4000, height: 3000 })),
     }));
-    return React.createElement(View, { testID: props.testID });
+    return React.createElement(View, { testID: props.testID, style: props.style });
   });
   return { Camera, useCameraDevice: jest.fn(() => ({ id: "front", position: "front" })) };
 });

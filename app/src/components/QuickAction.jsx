@@ -30,7 +30,14 @@ export function QuickAction({ icon, label, onPress, badge, disabled = false, tes
         ) : null}
       </View>
       {/* A phone set to large text grows these small labels a little, not past the 4-column grid. */}
-      <Text style={styles.label} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+      {/* One long word ("Complaints") shrinks to its line: Android would break it mid-word. */}
+      <Text
+        style={styles.label}
+        numberOfLines={String(label).trim().includes(" ") ? 2 : 1}
+        adjustsFontSizeToFit={!String(label).trim().includes(" ")}
+        minimumFontScale={0.75}
+        maxFontSizeMultiplier={1.15}
+      >
         {label}
       </Text>
     </Pressable>

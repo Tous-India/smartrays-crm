@@ -57,7 +57,9 @@ function JobPhotoScreen({ navigation, route }) {
         await completeVisit(job.id, { coords, notes: "" }, { requestKey: keyFor(`complete:${photo.uri}`) });
       }
 
-      navigation.goBack();
+      // Past the job screen too: a finished job is off the list, and that
+      // screen would only say "This job is no longer on your list".
+      navigation.pop(2);
       confirmDone(t("Job done"), { spoken: t("Your job is done"), afterLeaving: true });
     } catch (error) {
       setBusy(false);

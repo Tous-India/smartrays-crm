@@ -23,6 +23,7 @@ import { JOB_KINDS, loadMyJobs } from "../field.utils";
 import { jobChip } from "../components/JobCard";
 import { ROLES } from "../../../constants/roles.constants";
 import { CAPTURE_MODES, SCREENS } from "../../../constants/screens.constants";
+import { openShortcut } from "../../home/components/WorkShortcuts";
 import { t } from "../../../i18n";
 
 /**
@@ -53,7 +54,7 @@ export function fieldQuickActions({ role, permissions, user, go, unread }) {
     key: shortcut.key,
     icon: shortcut.icon,
     label: t(shortcut.label),
-    onPress: () => go(shortcut.screen, shortcut.params),
+    onPress: () => openShortcut(go, shortcut),
     testID: `home-shortcut-${shortcut.key}`,
   }));
 
@@ -79,8 +80,8 @@ function FieldHomeScreen({ navigation }) {
   const user = useSessionStore((state) => state.user);
   const isOnline = useIsOnline();
   const attendance = useMyAttendance();
-  const { refetch, openRecord, todayRecord, isLoading } = attendance;
-  const { trackingState } = useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded: !isLoading });
+  const { refetch, openRecord, todayRecord, isLoading, hasLoaded } = attendance;
+  const { trackingState } = useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded: hasLoaded });
   const { permissions } = useMyPermissions();
   const jobs = useServerData(() => loadMyJobs(user?._id, permissions), { initialData: [], deps: [user?._id] });
   const notifications = useServerData(async () => (await listNotifications()).data.data, { initialData: [], deps: [user?._id] });

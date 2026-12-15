@@ -135,8 +135,9 @@ function QuickClaimScreen({ navigation }) {
         />
       </FormSection>
 
-      <FormSection>
-        <Step number={2} icon="wallet-outline" onLayout={place("payment")} />
+      {/* The whole card is placed: a line inside it would measure from the card's top, not the page's. */}
+      <FormSection onLayout={place("payment")} testID="quick-claim-payment-section">
+        <Step number={2} icon="wallet-outline" />
         <PictureChoice
           options={PAYMENT_MODES.map((option) => ({ value: option.value, icon: PAYMENT_ICONS[option.value], label: t(option.label) }))}
           value={paymentMode}
@@ -149,8 +150,8 @@ function QuickClaimScreen({ navigation }) {
         />
       </FormSection>
 
-      <FormSection>
-        <Step number={3} icon="calculator-outline" onLayout={place("amount")}>
+      <FormSection onLayout={place("amount")} testID="quick-claim-amount-section">
+        <Step number={3} icon="calculator-outline">
           <Pressable onPress={() => goTo("payment")} style={styles.paidChip} accessibilityRole="button" accessibilityLabel={paidLabel} testID="quick-claim-paid-chip">
             <Ionicons name={PAYMENT_ICONS[paymentMode]} size={20} color={colors.brandNavy} />
             <Text style={styles.paidChipText}>{paidLabel}</Text>
@@ -163,9 +164,9 @@ function QuickClaimScreen({ navigation }) {
 }
 
 /** A numbered step at the top of a section — "1 🏷", "2 👛", "3 🧮" — instead of a heading to read. */
-function Step({ number, icon, onLayout, children }) {
+function Step({ number, icon, children }) {
   return (
-    <View style={styles.step} onLayout={onLayout}>
+    <View style={styles.step}>
       <View style={styles.stepNumber}>
         <Text style={styles.stepNumberText}>{number}</Text>
       </View>

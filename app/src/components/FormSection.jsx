@@ -6,9 +6,9 @@ import { colors, radius, spacing, typography } from "../theme";
  * like the web's form sections: a short heading, an optional line saying
  * what the group is for, then the fields (labels above, see TextField).
  */
-function FormSection({ title, description, children, style, testID }) {
+function FormSection({ title, description, children, style, onLayout, testID }) {
   return (
-    <View style={[styles.card, style]} testID={testID}>
+    <View style={[styles.card, style]} onLayout={onLayout} testID={testID}>
       {title ? (
         <Text style={styles.title} accessibilityRole="header">
           {title}

@@ -44,3 +44,17 @@ test("nothing allowed → an empty state, not a blank screen; loading → placeh
   await screen.rerender(<HubScreen navigation={navigation} route={{ params: { hub: "money" } }} />);
   expect(screen.queryByTestId("hub-money-empty")).toBeNull();
 });
+
+// App audit, 2026-12-15: React Navigation ignores a params object it has
+// already used, so the second tap on Team did nothing at all.
+test("every tap on a row sends its own params object", async () => {
+  mockPermissions = permissionsFor({ role: "admin" });
+  const screen = await render(<HubScreen navigation={navigation} route={{ params: { hub: "work" } }} />);
+
+  await fireEvent.press(screen.getByTestId("hub-item-team"));
+  await fireEvent.press(screen.getByTestId("hub-item-team"));
+  const [[, first], [, second]] = navigation.navigate.mock.calls;
+  expect(first).toEqual({ screen: SCREENS.TEAM, initial: false });
+  expect(second).toEqual(first);
+  expect(second).not.toBe(first);
+});

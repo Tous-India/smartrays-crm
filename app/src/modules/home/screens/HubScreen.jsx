@@ -6,6 +6,7 @@ import EmptyState from "../../../components/EmptyState";
 import { GenericSkeletonRow } from "../../../components/Skeleton";
 import useMyPermissions from "../../../hooks/useMyPermissions";
 import { hubItems } from "../../../navigation/tabs.config";
+import { openShortcut } from "../components/WorkShortcuts";
 import { markT, t } from "../../../i18n";
 
 /**
@@ -81,7 +82,7 @@ function HubScreen({ navigation, route }) {
               icon={item.icon}
               title={t(item.label)}
               subtitle={SUBTITLES[item.key] ? t(SUBTITLES[item.key]) : undefined}
-              onPress={() => navigation.navigate(item.screen, item.params)}
+              onPress={() => openShortcut(navigation.navigate, item)}
               testID={`hub-item-${item.key}`}
             />
           ))}

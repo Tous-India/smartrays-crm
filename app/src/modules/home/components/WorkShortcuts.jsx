@@ -68,6 +68,15 @@ export const SHORTCUTS = [
   },
 ];
 
+/**
+ * Opens a shortcut with its own copy of the params, on every tap: React
+ * Navigation ignores a params object it has already used, so the shared one
+ * above worked once and then left the Work tab on whatever it had open.
+ */
+export function openShortcut(navigate, shortcut) {
+  navigate(shortcut.screen, shortcut.params ? { ...shortcut.params } : undefined);
+}
+
 export function visibleShortcuts(permissions) {
   return SHORTCUTS.filter((shortcut) => shortcut.allowed(permissions));
 }
@@ -86,7 +95,7 @@ function WorkShortcuts({ permissions, onOpen }) {
           key: shortcut.key,
           icon: shortcut.icon,
           label: t(shortcut.label),
-          onPress: () => onOpen(shortcut.screen, shortcut.params),
+          onPress: () => openShortcut(onOpen, shortcut),
           testID: `home-shortcut-${shortcut.key}`,
         }))}
       />

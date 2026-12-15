@@ -132,3 +132,18 @@ test("face check (flag only): two faces in the selfie still check in, with the c
     global.mockFaceDetection.next = null;
   }
 });
+
+// App audit, 2026-12-15: location switched on from the quick settings (the app
+// never left the screen, so nothing looked again) left every photo refused.
+test("location was off, now it is on: the next photo looks again and checks in", async () => {
+  NativeModules.SmartraysPhone.getLocationState.mockResolvedValue({ enabled: false, network: false });
+  const screen = await render(<FieldCaptureScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("status").props.children).toBe("Location is off. Turn it on."));
+
+  NativeModules.SmartraysPhone.getLocationState.mockResolvedValue({ enabled: true, network: true });
+  global.mockGeolocationNext(at(12));
+  await fireEvent.press(screen.getByTestId("shutter"));
+
+  await waitFor(() => expect(checkIn).toHaveBeenCalled());
+  expect(showProblem).not.toHaveBeenCalled();
+});

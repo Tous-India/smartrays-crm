@@ -9,7 +9,7 @@ import useRefetchOnSync from "../../../hooks/useRefetchOnSync";
 import { staffCounts } from "../homeKpis.utils";
 import HomeGreeting from "../components/HomeGreeting";
 import TodayList from "../components/TodayList";
-import { visibleShortcuts } from "../components/WorkShortcuts";
+import { openShortcut, visibleShortcuts } from "../components/WorkShortcuts";
 import StatCard, { StatRow } from "../../../components/StatCard";
 import SectionTitle from "../../../components/SectionTitle";
 import QuickActionGrid from "../../../components/QuickAction";
@@ -78,8 +78,8 @@ function HomeScreen({ navigation }) {
   const isOnline = useIsOnline();
   const isAdmin = user?.role === "admin";
   const attendance = useMyAttendance();
-  const { refetch, openRecord, isLoading } = attendance;
-  const { trackingState } = useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded: !isLoading, enabled: !isAdmin });
+  const { refetch, openRecord, hasLoaded } = attendance;
+  const { trackingState } = useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded: hasLoaded, enabled: !isAdmin });
   // "My" services: the ones assigned to me (the team's are under Work → Team).
   const servicesDue = useServerData(
     async () => (await listServices(SERVICE_STATUS.TODO)).data.data.filter((service) => String(service.assignedToId) === String(user?._id)),
@@ -171,7 +171,7 @@ function HomeScreen({ navigation }) {
     key: shortcut.key,
     icon: shortcut.icon,
     label: t(shortcut.label),
-    onPress: () => navigation.navigate(shortcut.screen, shortcut.params),
+    onPress: () => openShortcut(navigation.navigate, shortcut),
     testID: `home-shortcut-${shortcut.key}`,
   }));
   if (fits.length < ordered.length) {

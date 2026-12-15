@@ -140,7 +140,12 @@ function FieldCaptureScreen({ navigation, route }) {
       status={statusLine}
       busy={isSending || Boolean(photo && fixStatus === FIX_STATUS.LOCATING)}
       // The face count starts now, while the location settles (faceCheck.js).
-      onPhoto={async (taken) => setPhoto({ ...taken, faceCheck: checkFace(taken.uri) })}
+      onPhoto={async (taken) => {
+        setPhoto({ ...taken, faceCheck: checkFace(taken.uri) });
+        // The last look failed: look again for this photo. Location turned on
+        // from the quick settings never leaves the app, so nothing else would.
+        if (locationProblem(fixStatus, requestFix)) requestFix();
+      }}
       onClose={() => navigation.goBack()}
       testID={`field-capture-${mode}`}
     />

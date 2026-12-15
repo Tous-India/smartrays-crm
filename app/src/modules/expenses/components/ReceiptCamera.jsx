@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { Camera, useCameraDevice } from "react-native-vision-camera";
 import Button from "../../../components/Button";
@@ -28,6 +28,18 @@ function ReceiptCamera({ onTaken, onCancel }) {
     ask();
   }, [ask]);
 
+  // Android's Back closes the camera only; otherwise it would close the form
+  // this camera opened in, with everything typed in it.
+  const cancelRef = useRef(onCancel);
+  cancelRef.current = onCancel;
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      cancelRef.current?.();
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
+
   async function take() {
     setIsCapturing(true);
     setError(null);
@@ -51,7 +63,9 @@ function ReceiptCamera({ onTaken, onCancel }) {
           <LinkText title={t("Open settings")} onPress={openAppSettings} />
         </View>
       ) : device && permission === PERMISSION_STATUS.GRANTED ? (
-        <Camera ref={cameraRef} style={styles.preview} device={device} isActive={isFocused} photo testID="receipt-camera-view" />
+        <View style={styles.preview}>
+          <Camera ref={cameraRef} style={StyleSheet.absoluteFill} device={device} isActive={isFocused} photo testID="receipt-camera-view" />
+        </View>
       ) : (
         <View style={[styles.preview, styles.centre]}>
           <ActivityIndicator color={colors.textOnBrand} />
