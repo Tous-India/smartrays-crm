@@ -33,3 +33,22 @@ export const AMC_VISIT_STATUS_LABELS = {
   overdue: "Overdue",
   planned: "Planned",
 };
+
+/** The form's `services` value (AmcServicesField) to and from what the server stores. */
+export function toServicesPayload(services = {}) {
+  return AMC_SERVICES.filter(({ type }) => services[type]?.included).map(({ type }) => ({
+    type,
+    visitsPerYear: services[type].visitsPerYear ?? null,
+    staffId: services[type].staffId ?? null,
+    note: type === "other" ? (services[type].note || "").trim() : "",
+  }));
+}
+
+export function toServicesFormValue(servicesIncluded = []) {
+  return Object.fromEntries(
+    servicesIncluded.map((item) => [
+      item.type,
+      { included: true, visitsPerYear: item.visitsPerYear, staffId: item.staffId ? String(item.staffId) : undefined, note: item.note },
+    ])
+  );
+}

@@ -80,22 +80,4 @@ function AmcServicesField({ form, staffOptions, error }) {
   );
 }
 
-export function toServicesPayload(services = {}) {
-  return AMC_SERVICES.filter(({ type }) => services[type]?.included).map(({ type }) => ({
-    type,
-    visitsPerYear: services[type].visitsPerYear ?? null,
-    staffId: services[type].staffId ?? null,
-    note: type === "other" ? (services[type].note || "").trim() : "",
-  }));
-}
-
-export function toServicesFormValue(servicesIncluded = []) {
-  return Object.fromEntries(
-    servicesIncluded.map((item) => [
-      item.type,
-      { included: true, visitsPerYear: item.visitsPerYear, staffId: item.staffId ? String(item.staffId) : undefined, note: item.note },
-    ])
-  );
-}
-
 export default AmcServicesField;

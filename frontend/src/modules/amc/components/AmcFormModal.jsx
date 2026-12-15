@@ -4,7 +4,8 @@ import { Modal, Form, InputNumber, DatePicker, Select } from "antd";
 import { validatedValues } from "../../../utils/form.utils";
 import { listCustomers } from "../../customer/api/customerApi";
 import { listCleaningStaff } from "../api/amcApi";
-import AmcServicesField, { toServicesFormValue, toServicesPayload } from "./AmcServicesField";
+import { toServicesFormValue, toServicesPayload } from "../constants/amcServices.constants";
+import AmcServicesField from "./AmcServicesField";
 
 /**
  * Add or edit an AMC (owner, 2026-12-11): customer, start and end dates,

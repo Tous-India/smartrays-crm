@@ -326,7 +326,8 @@ describe("CustomersListPage — Add Customer wizard", () => {
         expect.stringContaining("Project + draft Invoice auto-created")
       );
     });
-  });
+    // Five steps and two dropdowns: about 6 s alone, past 15 s on a busy machine.
+  }, 45000);
 
   it("shows the backend's validation message (not a console-only unhandled rejection) when createCustomer fails, and keeps the wizard open", async () => {
     customerApi.createCustomer.mockRejectedValue({
