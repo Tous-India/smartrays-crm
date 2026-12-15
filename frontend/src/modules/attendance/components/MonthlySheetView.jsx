@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { App, Button, DatePicker, Dropdown, Select, Tag, Tooltip } from "antd";
 import { DownloadOutlined } from "@ant-design/icons";
+import FilterBar from "../../../components/ui/FilterBar";
 import { downloadAttendance, getAttendanceMonthSheet } from "../api/attendanceApi";
 import { triggerBlobDownload } from "../../../services/reportApi";
 import { useUserDirectory } from "../../../hooks/useUserDirectory";
@@ -59,7 +60,17 @@ function MonthlySheetView() {
 
   return (
     <div className="flex flex-col gap-4" data-testid="monthly-sheet">
-      <div className="flex flex-wrap items-center gap-2">
+      <FilterBar
+        actions={
+          <Dropdown
+            menu={{ items: [{ key: "xlsx", label: "Excel" }, { key: "pdf", label: "PDF" }], onClick: ({ key }) => download(key) }}
+            trigger={["click"]}
+            disabled={!employeeId}
+          >
+            <Button icon={<DownloadOutlined />}>Download</Button>
+          </Dropdown>
+        }
+      >
         <Select
           showSearch
           optionFilterProp="label"
@@ -71,16 +82,7 @@ function MonthlySheetView() {
           aria-label="Employee"
         />
         <DatePicker picker="month" value={month} onChange={(value) => value && setMonth(value)} allowClear={false} format="MMM YYYY" aria-label="Month" />
-        <Dropdown
-          menu={{ items: [{ key: "xlsx", label: "Excel" }, { key: "pdf", label: "PDF" }], onClick: ({ key }) => download(key) }}
-          trigger={["click"]}
-          disabled={!employeeId}
-        >
-          <Button icon={<DownloadOutlined />} className="ml-auto">
-            Download
-          </Button>
-        </Dropdown>
-      </div>
+      </FilterBar>
 
       {error ? (
         <ErrorState message="Couldn't load this month" />

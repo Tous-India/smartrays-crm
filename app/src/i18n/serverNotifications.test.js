@@ -37,6 +37,7 @@ describe("notifications in Hindi", () => {
       "Ravi Kumar ने 9 दिसंबर 2026 से 9 दिसंबर 2026 तक पेड छुट्टी माँगी (आधा दिन)"
     );
     expect(message("Your Fuel / Travel claim of ₹1,250 was approved")).toBe("आपका पेट्रोल / किराया का ₹1,250 खर्चा मंज़ूर हुआ");
+    expect(message("Accounts Person entered a claim for you: ₹450, Fuel / Travel")).toBe("Accounts Person ने आपके लिए पेट्रोल / किराया का ₹450 खर्चा डाला");
     expect(message("Your Material claim of ₹480 was paid back")).toBe("आपके सामान के ₹480 खर्चे का पैसा वापस मिल गया");
     expect(message("Neha Arora assigned you: Site visit — Verma Villa (Site survey)")).toBe(
       "Neha Arora ने आपको काम दिया: Site visit — Verma Villa (Site survey)"

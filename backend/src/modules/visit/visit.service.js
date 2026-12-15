@@ -324,7 +324,7 @@ export async function createVisit(payload, requestingUser) {
  * GET /visits?date=YYYY-MM-DD | ?serviceId= — within the caller's Services
  * scope (admin: all; manager: team + self; others: own).
  */
-export async function listVisits({ date, serviceId, assignedTo, leadId, customerId } = {}, requestingUser) {
+export async function listVisits({ date, from, to, serviceId, assignedTo, leadId, customerId } = {}, requestingUser) {
   const serviceFilter = await resolveServiceScopeFilter(requestingUser);
 
   if (serviceId) {
@@ -334,6 +334,12 @@ export async function listVisits({ date, serviceId, assignedTo, leadId, customer
   if (date) {
     const { start, end } = dayBounds(new Date(`${date}T12:00:00`));
     serviceFilter.dueDate = { $gte: start, $lt: end };
+  } else if (from || to) {
+    // The site-visits report (15 Dec 2026): whole days, both ends included.
+    serviceFilter.dueDate = {
+      ...(from && { $gte: dayBounds(new Date(`${from}T12:00:00`)).start }),
+      ...(to && { $lt: dayBounds(new Date(`${to}T12:00:00`)).end }),
+    };
   }
   if (assignedTo && mongoose.isValidObjectId(assignedTo)) {
     serviceFilter.assignedToId = serviceFilter.assignedToId

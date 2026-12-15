@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { App, Button, Segmented, Select, Tag } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
+import FilterBar from "../../../components/ui/FilterBar";
 import PageHeader from "../../../components/ui/PageHeader";
 import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { usePermission } from "../../../hooks/usePermission";
@@ -170,23 +171,21 @@ function ComplaintsPage() {
       />
       <NewComplaintModal open={isNewOpen} onCancel={() => setIsNewOpen(false)} onSubmit={handleCreate} isSubmitting={isCreating} />
       <div className="space-y-4">
+      <FilterBar>
       {/* Four full labels do not fit across a phone: there they scroll sideways
           instead of being cut to "Unass…". */}
-      <div className={isPhone ? "-mx-1 overflow-x-auto px-1 pb-1" : ""}>
+      <div className="app-segmented-scroll">
         <Segmented
-          block={!isPhone}
-          size="large"
+          size={isPhone ? "large" : "middle"}
           value={filter}
           onChange={setFilter}
           options={filters.map((f) => ({ value: f.value, label: `${f.label} (${counts[f.value] ?? 0})` }))}
         />
       </div>
 
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-ink-600">Source</span>
         <Select
           aria-label="Filter by source"
-          className="min-w-[180px]"
+          style={{ width: 180 }}
           value={sourceFilter}
           onChange={setSourceFilter}
           options={[
@@ -195,7 +194,7 @@ function ComplaintsPage() {
             { value: "none", label: "No source (older)" },
           ]}
         />
-      </div>
+      </FilterBar>
 
       {error && <ErrorState message="Could not load complaints" onRetry={load} />}
 

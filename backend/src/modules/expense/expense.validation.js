@@ -38,6 +38,9 @@ export function validateExpenseInput(req, res, next) {
       throw new ApiError(400, `${key === "customerId" ? "Customer" : "Project"} is not valid.`);
     }
   }
+  if (Array.isArray(body.employeeId) || (body.employeeId && !mongoose.isValidObjectId(body.employeeId))) {
+    throw new ApiError(400, "Pick a staff member from the list.");
+  }
   if (body.paidTo && String(body.paidTo).length > 200) {
     throw new ApiError(400, "Paid to is too long.");
   }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Table, Tag, Button, Space, Select } from "antd";
+import FilterBar from "../../../components/ui/FilterBar";
 import { statusTagColor } from "../../../theme/status";
 import useUsers from "../hooks/useUsers";
 import useTeams from "../../team/hooks/useTeams";
@@ -129,7 +130,7 @@ function UserManagementPage() {
         </Space>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
+      <FilterBar boxed className="mb-4">
         <Select
           allowClear
           placeholder="All Roles"
@@ -167,7 +168,7 @@ function UserManagementPage() {
             { value: "false", label: "Inactive" },
           ]}
         />
-      </div>
+      </FilterBar>
 
       <Table
         rowKey="_id"

@@ -1,14 +1,33 @@
 import { useEffect, useMemo, useState } from "react";
 import { App, Button, DatePicker, Form, Input, InputNumber, Modal, Select, Upload } from "antd";
-import { CameraOutlined, DeleteOutlined } from "@ant-design/icons";
+import { CameraOutlined, DeleteOutlined, FilePdfOutlined, UploadOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { getLinkOptions, recordExpense, submitClaim } from "../api/expenseApi";
 import { EXPENSE_CATEGORIES, PAYMENT_MODES } from "../constants/expense.constants";
+import { fetchUserDropdown } from "../../../services/userDirectoryApi";
+
+// The server checks the same (expense.service.js#storeReceipt).
+const OWN_RECEIPT = {
+  accept: "image/*",
+  maxMb: 8,
+  missing: "Add a photo of the receipt.",
+  wrongType: "The receipt must be a photo.",
+  tooBig: "That photo is too large (8 MB at most).",
+};
+const STAFF_RECEIPT = {
+  accept: "image/jpeg,image/png,image/webp,application/pdf",
+  maxMb: 5,
+  missing: "Add the receipt.",
+  wrongType: "The receipt must be a photo or a PDF.",
+  tooBig: "That file is too large (5 MB at most).",
+};
 
 /**
- * One form, two uses (2026-12-07):
+ * One form, three uses (2026-12-07):
  * - `claim`: "I paid, pay me back". The receipt photo is required, because
  *   that is what the approver checks. On a phone the picker offers the camera.
+ * - `staff`: the office files a claim for a staff member (15 Dec 2026): the
+ *   same, plus who spent the money; the receipt may be a PDF, 5 MB at most.
  * - `company`: the office paid. Money Out at once; the receipt is optional.
  */
 function ExpenseFormModal({ open, mode, onClose, onSaved }) {
@@ -17,19 +36,27 @@ function ExpenseFormModal({ open, mode, onClose, onSaved }) {
   const [receipt, setReceipt] = useState(null);
   const [receiptError, setReceiptError] = useState(null);
   const [options, setOptions] = useState({ customers: [], projects: [] });
+  const [staff, setStaff] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
   const customerId = Form.useWatch("customerId", form);
-  const isClaim = mode === "claim";
+  const isForStaff = mode === "staff";
+  const isClaim = mode === "claim" || isForStaff;
+  const limits = isForStaff ? STAFF_RECEIPT : OWN_RECEIPT;
 
   useEffect(() => {
     if (!open) return;
     form.resetFields();
     setReceipt(null);
     setReceiptError(null);
+    if (isForStaff) {
+      fetchUserDropdown()
+        .then((response) => setStaff(response.data.data.filter((person) => person.role !== "customer")))
+        .catch(() => setStaff([]));
+    }
     getLinkOptions()
       .then((response) => setOptions(response.data.data))
       .catch(() => setOptions({ customers: [], projects: [] }));
-  }, [open, form]);
+  }, [open, form, isForStaff]);
 
   const preview = useMemo(() => (receipt ? URL.createObjectURL(receipt) : null), [receipt]);
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
@@ -44,7 +71,7 @@ function ExpenseFormModal({ open, mode, onClose, onSaved }) {
       return;
     }
     if (isClaim && !receipt) {
-      setReceiptError("Add a photo of the receipt.");
+      setReceiptError(limits.missing);
       return;
     }
 
@@ -65,14 +92,24 @@ function ExpenseFormModal({ open, mode, onClose, onSaved }) {
     <Modal
       forceRender
       open={open}
-      title={isClaim ? "Claim an expense" : "Record a company expense"}
+      title={isForStaff ? "New claim" : isClaim ? "Claim an expense" : "Record a company expense"}
       onCancel={onClose}
       okText={isClaim ? "Send for approval" : "Save expense"}
       onOk={save}
       okButtonProps={{ loading: isSaving, size: "large" }}
       cancelButtonProps={{ size: "large" }}
     >
-      <Form form={form} layout="vertical" initialValues={{ date: dayjs(), paymentMode: isClaim ? "cash" : "bank_transfer" }}>
+      <Form form={form} layout="vertical" className="[&_.ant-form-item]:!mb-4" initialValues={{ date: dayjs(), paymentMode: isClaim ? "cash" : "bank_transfer" }}>
+        {isForStaff && (
+          <Form.Item name="employeeId" label="Staff member" rules={[{ required: true, message: "Pick who spent the money." }]}>
+            <Select
+              showSearch
+              optionFilterProp="label"
+              placeholder="Who spent the money"
+              options={staff.map((person) => ({ value: person._id, label: person.name }))}
+            />
+          </Form.Item>
+        )}
         <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
           <Form.Item name="date" label="Date" rules={[{ required: true, message: "Pick the date." }]}>
             <DatePicker
@@ -91,7 +128,7 @@ function ExpenseFormModal({ open, mode, onClose, onSaved }) {
               { type: "number", min: 1, message: "Enter an amount of at least ₹1." },
             ]}
           >
-            <InputNumber className="w-full" min={0} max={10000000} precision={2} inputMode="decimal" placeholder="0" />
+            <InputNumber className="!w-full" min={0} max={10000000} precision={2} inputMode="decimal" placeholder="0" />
           </Form.Item>
           <Form.Item name="category" label="Category" rules={[{ required: true, message: "Pick a category." }]}>
             <Select options={EXPENSE_CATEGORIES} placeholder="Pick one" />
@@ -132,28 +169,34 @@ function ExpenseFormModal({ open, mode, onClose, onSaved }) {
         </Form.Item>
 
         <Form.Item
-          label={isClaim ? "Receipt photo" : "Receipt photo (optional)"}
+          label={isForStaff ? "Receipt (photo or PDF)" : isClaim ? "Receipt photo" : "Receipt photo (optional)"}
           required={isClaim}
           validateStatus={receiptError ? "error" : undefined}
           help={receiptError}
         >
           {receipt ? (
             <div className="flex items-center gap-3">
-              <img src={preview} alt="Receipt" className="h-20 w-20 rounded-lg border border-ink-200 object-cover" />
+              {receipt.type === "application/pdf" ? (
+                <span className="flex min-w-0 items-center gap-2 text-sm text-ink-700">
+                  <FilePdfOutlined /> <span className="truncate">{receipt.name}</span>
+                </span>
+              ) : (
+                <img src={preview} alt="Receipt" className="h-20 w-20 rounded-lg border border-ink-200 object-cover" />
+              )}
               <Button icon={<DeleteOutlined />} onClick={() => setReceipt(null)}>
                 Remove
               </Button>
             </div>
           ) : (
             <Upload
-              accept="image/*"
-              capture="environment"
+              accept={limits.accept}
+              capture={isForStaff ? undefined : "environment"}
               showUploadList={false}
               beforeUpload={(file) => {
-                if (!file.type.startsWith("image/")) {
-                  setReceiptError("The receipt must be a photo.");
-                } else if (file.size > 8 * 1024 * 1024) {
-                  setReceiptError("That photo is too large (8 MB at most).");
+                if (!file.type.startsWith("image/") && !(isForStaff && file.type === "application/pdf")) {
+                  setReceiptError(limits.wrongType);
+                } else if (file.size > limits.maxMb * 1024 * 1024) {
+                  setReceiptError(limits.tooBig);
                 } else {
                   setReceipt(file);
                   setReceiptError(null);
@@ -161,8 +204,8 @@ function ExpenseFormModal({ open, mode, onClose, onSaved }) {
                 return false;
               }}
             >
-              <Button icon={<CameraOutlined />} size="large">
-                Add receipt photo
+              <Button icon={isForStaff ? <UploadOutlined /> : <CameraOutlined />} size="large">
+                {isForStaff ? "Upload receipt" : "Add receipt photo"}
               </Button>
             </Upload>
           )}

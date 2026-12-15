@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, DatePicker, Pagination, Result, Select, Table, Tag } from "antd";
 import { CloseOutlined } from "@ant-design/icons";
+import FilterBar from "../../../components/ui/FilterBar";
 import PageHeader from "../../../components/ui/PageHeader";
 import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import useSessionStore from "../../../store/sessionStore";
@@ -185,12 +186,12 @@ function AuditLogView() {
         description="Who created, edited, deleted or restored leads, customers, projects, payments and users — and when. Only the admin sees this page."
       />
 
-      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
+      <FilterBar className="mb-4">
         <Select
           aria-label="Record type"
           placeholder="All records"
           allowClear
-          className="lg:w-44"
+          className="w-full sm:w-44"
           value={filters.entityType}
           onChange={(value) => setFilter("entityType", value)}
           options={ENTITY_TYPE_OPTIONS}
@@ -199,7 +200,7 @@ function AuditLogView() {
           aria-label="Action"
           placeholder="All actions"
           allowClear
-          className="lg:w-44"
+          className="w-full sm:w-44"
           value={filters.action}
           onChange={(value) => setFilter("action", value)}
           options={ACTION_OPTIONS}
@@ -210,14 +211,14 @@ function AuditLogView() {
           allowClear
           showSearch
           optionFilterProp="label"
-          className="lg:w-52"
+          className="w-full sm:w-52"
           value={filters.actorId}
           onChange={(value) => setFilter("actorId", value)}
           options={users.map((u) => ({ value: u._id, label: u.name }))}
         />
         <RangePicker
           aria-label="Date range"
-          className="w-full lg:w-auto"
+          className="w-full sm:w-auto"
           value={filters.range}
           onChange={(value) => setFilter("range", value)}
           allowClear
@@ -232,7 +233,7 @@ function AuditLogView() {
             Clear filters
           </Button>
         )}
-      </div>
+      </FilterBar>
 
       {error ? (
         <ErrorState message={error} onRetry={retry} />

@@ -59,6 +59,8 @@ const TABLE_BODY_TEXT = "#1f2937";
 const TABLE_MUTED_TEXT = "#6b7280";
 const ROW_HEIGHT = 22;
 const HEADER_HEIGHT = 24;
+// From this many columns on, upright A4 cuts dates and names short.
+const LANDSCAPE_FROM_COLUMNS = 7;
 const CELL_PADDING_X = 6;
 
 /**
@@ -120,7 +122,11 @@ function formatCellValue(value, format) {
  */
 export function generatePdfReport({ title, subtitle, columns, rows }) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 40, size: "A4" });
+    const doc = new PDFDocument({
+      margin: 40,
+      size: "A4",
+      layout: columns.length >= LANDSCAPE_FROM_COLUMNS ? "landscape" : "portrait",
+    });
     const chunks = [];
 
     doc.on("data", (chunk) => chunks.push(chunk));
@@ -151,8 +157,16 @@ export function generatePdfReport({ title, subtitle, columns, rows }) {
     doc.moveDown(1);
     let y = doc.y;
 
+    // A heading of two words may need two lines: the row grows to hold it.
+    doc.fontSize(9).font("Helvetica-Bold");
+    const headerHeight = Math.max(
+      HEADER_HEIGHT,
+      ...scaledColumns.map((column) => Math.ceil(doc.heightOfString(column.header, { width: column.width - CELL_PADDING_X * 2 })) + 12)
+    );
+    doc.font("Helvetica");
+
     function drawHeaderRow() {
-      doc.rect(pageLeft, y, usableWidth, HEADER_HEIGHT).fill(TABLE_HEADER_FILL);
+      doc.rect(pageLeft, y, usableWidth, headerHeight).fill(TABLE_HEADER_FILL);
 
       let x = pageLeft;
       doc.fontSize(9).font("Helvetica-Bold").fillColor(TABLE_HEADER_TEXT);
@@ -162,7 +176,7 @@ export function generatePdfReport({ title, subtitle, columns, rows }) {
       });
       doc.font("Helvetica");
 
-      y += HEADER_HEIGHT;
+      y += headerHeight;
     }
 
     drawHeaderRow();
@@ -174,30 +188,41 @@ export function generatePdfReport({ title, subtitle, columns, rows }) {
         .text("No records match these filters.", pageLeft, y + 8, { width: usableWidth, align: "center" });
     }
 
+    // A column marked `wrap` shows its whole text: the row grows to hold it.
+    const heightOfRow = (row) =>
+      Math.max(
+        ROW_HEIGHT,
+        ...scaledColumns
+          .filter((column) => column.wrap)
+          .map((column) => Math.ceil(doc.heightOfString(formatCellValue(row[column.key], column.format), { width: column.width - CELL_PADDING_X * 2 })) + 12)
+      );
+
     rows.forEach((row, index) => {
-      if (y + ROW_HEIGHT > pageBottom) {
+      doc.fontSize(9);
+      const rowHeight = heightOfRow(row);
+
+      if (y + rowHeight > pageBottom) {
         doc.addPage();
         y = doc.page.margins.top;
         drawHeaderRow();
       }
 
       if (index % 2 === 1) {
-        doc.rect(pageLeft, y, usableWidth, ROW_HEIGHT).fill(TABLE_ROW_ALT_FILL);
+        doc.rect(pageLeft, y, usableWidth, rowHeight).fill(TABLE_ROW_ALT_FILL);
       }
-      doc.rect(pageLeft, y, usableWidth, ROW_HEIGHT).lineWidth(0.5).strokeColor(TABLE_BORDER_COLOR).stroke();
+      doc.rect(pageLeft, y, usableWidth, rowHeight).lineWidth(0.5).strokeColor(TABLE_BORDER_COLOR).stroke();
 
       let x = pageLeft;
       doc.fontSize(9).fillColor(TABLE_BODY_TEXT);
       scaledColumns.forEach((column) => {
         doc.text(formatCellValue(row[column.key], column.format), x + CELL_PADDING_X, y + 6, {
           width: column.width - CELL_PADDING_X * 2,
-          height: ROW_HEIGHT - 4,
-          ellipsis: true,
+          ...(column.wrap ? {} : { height: ROW_HEIGHT - 4, ellipsis: true }),
         });
         x += column.width;
       });
 
-      y += ROW_HEIGHT;
+      y += rowHeight;
     });
 
     doc.end();

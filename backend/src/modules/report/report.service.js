@@ -14,12 +14,14 @@ import Customer from "../customer/customer.model.js";
 import { findExpenses, moneySummary } from "../expense/expense.service.js";
 import { leadStatusLabel } from "../lead/lead.model.js";
 import { generateLeadDetailReport } from "./leadDetail.service.js";
+import { buildAttendanceExport } from "../attendance/attendanceReview.service.js";
+import { LIST_REPORT_HANDLERS } from "./listReports.js";
+import { indiaDay } from "./report.format.js";
 import { listProjects, canSeeProjectMoney } from "../project/project.service.js";
 import { STATUS_LABELS as EXPENSE_STATUS_LABELS, EXPENSE_CATEGORY_LABELS, PAYMENT_MODE_LABELS } from "../expense/expense.constants.js";
 
 /**
- * §7.11 — one dispatcher, six supported `module` values (the exact list
- * §7.11 names): each entry pairs a coarse access check (reusing `can()`
+ * §7.11 — one dispatcher for every report: each entry pairs a coarse access check (reusing `can()`
  * against that module's OWN existing permission actions — no new
  * `reports.generate` permission was invented) with a data-fetch step that
  * calls straight into that module's existing, already-scoped list/report
@@ -47,8 +49,18 @@ import { STATUS_LABELS as EXPENSE_STATUS_LABELS, EXPENSE_CATEGORY_LABELS, PAYMEN
 const MODULE_HANDLERS = {
   attendance: {
     canAccess: (user) => can(user, "attendance", "view_team") || can(user, "attendance", "view_all"),
-    generateBuffer: (filters, format, user) =>
-      generateAttendanceReport({ from: filters.from, to: filters.to, format }, user),
+    generateBuffer: async (filters, format, user) => {
+      // scope day | month (15 Dec 2026): the Attendance page's own sheets —
+      // everyone on one day, or each person's totals for a month. Without a
+      // scope, the day-by-day list for a date range, as before.
+      if (!filters.scope) {
+        return generateAttendanceReport({ from: filters.from, to: filters.to, format }, user);
+      }
+      const table = await buildAttendanceExport({ scope: filters.scope, date: filters.date, month: filters.month, department: filters.department }, user);
+      return format === "pdf"
+        ? generatePdfReport(table)
+        : generateExcelReport({ sheetName: "Attendance", columns: table.columns.map(({ header, key, width }) => ({ header, key, width: Math.max(10, width * 8) })), rows: table.rows });
+    },
   },
   transport: {
     canAccess: (user) => can(user, "travelLogs", "view_team") || can(user, "travelLogs", "view_all"),
@@ -216,6 +228,8 @@ const MODULE_HANDLERS = {
         : generateExcelReport({ sheetName: "Projects", columns: PROJECTS_XLSX_COLUMNS, rows });
     },
   },
+  // Payments, AMC, complaints, site visits, payslips (15 Dec 2026).
+  ...LIST_REPORT_HANDLERS,
   /** The owner's Money In vs Out (2026-12-07): by month, category, customer, project. */
   moneyInOut: {
     canAccess: (user) => can(user, "expenses", "view_all") && can(user, "payments", "view"),
@@ -453,12 +467,6 @@ const CUSTOMERS_PDF_COLUMNS = [
 ];
 
 // --- Expenses rendering (2026-12-07) ---------------------------------------
-// Dates are written as India-day text: the PDF/Excel writers format a Date in
-// the server's own zone (UTC on Vercel), which would show the day before.
-
-function indiaDay(date) {
-  return date ? new Date(date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : null;
-}
 
 function buildExpenseRows(records) {
   return records.map((record) => ({
@@ -468,6 +476,7 @@ function buildExpenseRows(records) {
     paidTo: record.paidTo,
     paymentMode: PAYMENT_MODE_LABELS[record.paymentMode] || record.paymentMode,
     claimedBy: record.kind === "claim" ? record.employeeId?.name || DELETED_USER_LABEL : "Company",
+    enteredBy: record.recordedBy?.name || DELETED_USER_LABEL,
     status: EXPENSE_STATUS_LABELS[record.status] || record.status,
     paidBack: record.kind === "claim" && record.status === "approved" ? (record.paidBackAt ? indiaDay(record.paidBackAt) : "Not yet") : null,
     customer: record.customerId?.companyName || null,
@@ -483,6 +492,7 @@ const EXPENSES_XLSX_COLUMNS = [
   { header: "Paid to", key: "paidTo", width: 22 },
   { header: "Mode", key: "paymentMode", width: 14 },
   { header: "Claimed by", key: "claimedBy", width: 20 },
+  { header: "Entered by", key: "enteredBy", width: 20 },
   { header: "Status", key: "status", width: 20 },
   { header: "Paid back", key: "paidBack", width: 14 },
   { header: "Customer", key: "customer", width: 22 },

@@ -1,7 +1,8 @@
-import { PermissionsAndroid } from "react-native";
+import { Linking, PermissionsAndroid } from "react-native";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import ClaimExpenseScreen from "./ClaimExpenseScreen";
 import MyExpensesScreen from "./MyExpensesScreen";
+import ExpenseCard from "../components/ExpenseCard";
 import TeamClaimsSection from "../../team/components/TeamClaimsSection";
 import { availableSegments } from "../../team/screens/TeamScreen";
 import { approveExpense, getLinkOptions, listMyExpenses, rejectExpense, submitClaim, withdrawClaim } from "../api/expenseApi";
@@ -149,6 +150,16 @@ describe("MyExpensesScreen", () => {
     await fireEvent.press(screen.getByTestId("my-expenses-claim"));
     expect(navigation.navigate).toHaveBeenCalledWith("ClaimExpense");
   });
+});
+
+test("a PDF receipt (filed by the office on the web) opens outside the app", async () => {
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  const item = { ...CLAIM, receiptUrl: null, receiptPdfUrl: "https://signed.test/r.pdf" };
+  const screen = await render(<ExpenseCard expense={item} testID="card" />);
+
+  await fireEvent.press(screen.getByTestId("card-receipt-pdf"));
+  expect(open).toHaveBeenCalledWith("https://signed.test/r.pdf");
+  expect(screen.queryByTestId("card-receipt")).toBeNull();
 });
 
 describe("TeamClaimsSection (manager)", () => {

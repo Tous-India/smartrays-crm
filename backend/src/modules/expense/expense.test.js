@@ -22,6 +22,7 @@ vi.mock("../../services/cloudinary.service.js", () => ({
 }));
 
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]);
+const PDF = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(200, 1)]);
 const TEXT = Buffer.from("this is not a photo at all, just some text");
 
 let app;
@@ -392,5 +393,108 @@ describe("exports through the report service", () => {
     expect(ok.status).toBe(200);
     expect((await managerAgent.post("/api/v1/reports/generate").send({ module: "moneyInOut", format: "xlsx" })).status).toBe(403);
     expect((await adminAgent.post("/api/v1/reports/generate").send({ module: "moneyInOut", format: "xlsx", filters: { from: "1 Dec" } })).status).toBe(400);
+  });
+});
+
+// Owner, 15 Dec 2026 (item 9): the office files a claim for a staff member.
+describe("a claim filed on behalf of someone", () => {
+  let accountsAgent, accounts;
+
+  beforeAll(async () => {
+    accounts = (
+      await adminAgent
+        .post("/api/v1/auth/register")
+        .send({ password: "Password123", name: "Accounts Two", email: "acc2@test.local", role: "accountant" })
+        .expect(201)
+    ).body.data;
+    accountsAgent = await loginAsAgent(app, "acc2@test.local", "Password123");
+  });
+
+  it("the admin and the accountant can; the claim is the staff member's, waits for approval, and says who entered it", async () => {
+    for (const [agent, name] of [[adminAgent, "Owner"], [accountsAgent, "Accounts Two"]]) {
+      const response = await claim(agent, { employeeId: employee._id, customerId: otherCustomer._id });
+      expect(response.status).toBe(201);
+      expect(response.body.data).toMatchObject({ kind: "claim", status: "pending" });
+      expect(response.body.data.employeeId.name).toBe("Field Tech");
+      expect(response.body.data.recordedBy.name).toBe(name);
+      expect(response.body.data.customerId.companyName).toBe("Gupta Farm");
+    }
+    const mine = await employeeAgent.get("/api/v1/expenses");
+    expect(mine.body.data.items).toHaveLength(2);
+  });
+
+  it("the accountant can link any project", async () => {
+    const response = await claim(accountsAgent, { employeeId: otherEmployee._id, projectId: project._id });
+    expect(response.status).toBe(201);
+    expect(response.body.data.projectId.name).toBe("Sharma 5 kW rooftop");
+  });
+
+  it("an employee and a manager cannot file for someone else", async () => {
+    for (const agent of [employeeAgent, managerAgent]) {
+      const response = await claim(agent, { employeeId: otherEmployee._id });
+      expect(response.status).toBe(403);
+      expect(response.body.message).toBe("You can only claim for yourself.");
+    }
+    // Even their own team member: a manager approves, the office enters.
+    expect((await claim(managerAgent, { employeeId: employee._id })).status).toBe(403);
+    expect(await Expense.countDocuments()).toBe(0);
+    expect(uploadExpenseReceipt).not.toHaveBeenCalled();
+    // Naming yourself is your own claim, as always.
+    expect((await claim(employeeAgent, { employeeId: employee._id })).status).toBe(201);
+  });
+
+  it("refuses someone who is not active staff", async () => {
+    const { default: User } = await import("../user/user.model.js");
+    const portal = await createUserDirectly({ name: "Portal", email: "portal@test.local", password: "Password123", role: "customer" });
+    const left = await createUserDirectly({ name: "Left", email: "left@test.local", password: "Password123", role: "employee" });
+    await User.updateOne({ _id: left._id }, { isActive: false });
+    for (const employeeId of [portal._id, left._id, "nonsense", "65f000000000000000000000"]) {
+      const response = await claim(adminAgent, { employeeId });
+      expect(response.status).toBe(400);
+      expect(response.body.message).toBe("Pick a staff member from the list.");
+    }
+  });
+
+  it("nobody approves or rejects their own claim, whoever entered it — not even the admin", async () => {
+    const forAdmin = (await claim(accountsAgent, { employeeId: admin._id })).body.data;
+    const denied = await adminAgent.post(`/api/v1/expenses/${forAdmin._id}/approve`);
+    expect(denied.status).toBe(403);
+    expect(denied.body.message).toBe("You cannot approve your own claim.");
+    expect((await accountsAgent.post(`/api/v1/expenses/${forAdmin._id}/approve`)).status).toBe(200);
+
+    const forAccounts = (await claim(adminAgent, { employeeId: accounts._id })).body.data;
+    expect((await accountsAgent.post(`/api/v1/expenses/${forAccounts._id}/approve`)).status).toBe(403);
+    expect((await accountsAgent.post(`/api/v1/expenses/${forAccounts._id}/reject`).send({ reason: "x" })).status).toBe(403);
+    expect((await adminAgent.post(`/api/v1/expenses/${forAccounts._id}/approve`)).status).toBe(200);
+  });
+
+  it("tells the staff member, and their manager", async () => {
+    await claim(accountsAgent, { employeeId: employee._id });
+    const toEmployee = await Notification.findOne({ userId: employee._id });
+    expect(toEmployee.message).toBe("Accounts Two entered a claim for you: ₹450, Fuel / Travel");
+    const toManager = await Notification.findOne({ userId: manager._id });
+    expect(toManager.message).toBe("Field Tech claimed ₹450 for Fuel / Travel");
+    expect(await Notification.countDocuments({ userId: accounts._id })).toBe(0);
+  });
+
+  it("takes a photo or a PDF up to 5 MB, and still needs a receipt", async () => {
+    const pdf = await claim(adminAgent, { employeeId: employee._id }, { file: PDF });
+    expect(pdf.status).toBe(201);
+    expect(uploadExpenseReceipt).toHaveBeenCalledWith(expect.any(Buffer), "application/pdf");
+    // An installed app draws receiptUrl as a picture, so a PDF has its own link.
+    expect(pdf.body.data.receiptUrl).toBeNull();
+    expect(pdf.body.data.receiptPdfUrl).toMatch(/^https:\/\/signed\.test\//);
+    expect(pdf.body.data.hasReceipt).toBe(true);
+
+    const big = Buffer.concat([JPEG, Buffer.alloc(5 * 1024 * 1024)]);
+    const tooBig = await claim(adminAgent, { employeeId: employee._id }, { file: big });
+    expect(tooBig.status).toBe(400);
+    expect(tooBig.body.message).toBe("The receipt must be smaller than 5 MB.");
+
+    const text = await claim(adminAgent, { employeeId: employee._id }, { file: TEXT });
+    expect(text.status).toBe(400);
+    expect(text.body.message).toBe("The receipt must be a photo (JPEG, PNG or WebP) or a PDF.");
+    expect((await claim(adminAgent, { employeeId: employee._id }, { file: null })).status).toBe(400);
+    expect(await Expense.countDocuments()).toBe(1);
   });
 });

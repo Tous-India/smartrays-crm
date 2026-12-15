@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Table, Button, Popconfirm, Space, App, Tag, Select, Switch, Tooltip } from "antd";
+import FilterBar from "../../../components/ui/FilterBar";
 import { statusTagColor } from "../../../theme/status";
 import { PlusOutlined, EditOutlined, DeleteOutlined, TeamOutlined } from "@ant-design/icons";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -210,8 +211,7 @@ function TeamManagementPage() {
           is the admin's alone — the server refuses anyone else. */}
       <DepartmentsSection users={users} canAdd={user?.role === "admin"} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
-        <Space wrap>
+      <FilterBar boxed className="mb-4">
           <Select
             allowClear
             placeholder="All Types"
@@ -231,8 +231,7 @@ function TeamManagementPage() {
               { value: "false", label: "Inactive" },
             ]}
           />
-        </Space>
-      </div>
+      </FilterBar>
 
       {/* Seven columns; +311px of page overflow at 390 without this. Same
           scroll-in-own-container pattern as every other list table. */}

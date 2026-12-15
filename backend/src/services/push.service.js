@@ -214,6 +214,7 @@ const PRESENTATION = {
   lead_follow_up_due: { title: "Follow-up due", channelId: CHANNELS.REMINDERS },
   ticket_assigned: { title: "Ticket assigned to you", channelId: CHANNELS.WORK },
   expense_claimed: { title: "Expense claim to check", channelId: CHANNELS.WORK },
+  expense_filed_for_you: { title: "Claim entered for you", channelId: CHANNELS.GENERAL },
   expense_approved: { title: "Expense approved", channelId: CHANNELS.GENERAL },
   expense_rejected: { title: "Expense rejected", channelId: CHANNELS.GENERAL },
   expense_paid_back: { title: "Expense paid back", channelId: CHANNELS.GENERAL },

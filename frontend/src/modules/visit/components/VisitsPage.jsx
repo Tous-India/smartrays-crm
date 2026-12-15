@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button, DatePicker, Result, Tag } from "antd";
+import FilterBar from "../../../components/ui/FilterBar";
 import PageHeader from "../../../components/ui/PageHeader";
 import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { statusTagColor } from "../../../theme/status";
@@ -72,13 +73,13 @@ function VisitsPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
+      <FilterBar boxed>
         <Button icon={<LeftOutlined />} onClick={() => setDate((d) => d.subtract(1, "day"))} aria-label="Previous day" />
         <DatePicker value={date} onChange={(value) => value && setDate(value)} allowClear={false} format="ddd, DD MMM YYYY" />
         <Button icon={<RightOutlined />} onClick={() => setDate((d) => d.add(1, "day"))} aria-label="Next day" />
         {!date.isSame(dayjs(), "day") && <Button onClick={() => setDate(dayjs())}>Today</Button>}
         {problems > 0 && <Tag color={statusTagColor("visit", "not_at_site")} className="ml-1">{problems} need a look</Tag>}
-      </div>
+      </FilterBar>
 
       {error && <ErrorState message="Could not load visits" onRetry={load} />}
 

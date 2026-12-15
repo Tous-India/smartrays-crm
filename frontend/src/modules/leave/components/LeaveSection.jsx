@@ -19,6 +19,7 @@ import {
   DATE_RANGE_PRESETS,
   resolveDateRange,
 } from "../../../utils/date.utils";
+import FilterBar from "../../../components/ui/FilterBar";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useTeams from "../../team/hooks/useTeams";
@@ -655,30 +656,25 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
           button, pushing the filters onto a second line. The button moves
           into the filter row instead, so filters and actions share one row. */}
       {!isAdmin && !isPhoneLayout && (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
-        {/* Plain flex, not `Space`: a Space item is content-sized, which would
-            stop the Segmented's scroll wrapper shrinking at narrow widths. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {showScopeTabs && (
-            <div className="app-segmented-scroll">
-              <Segmented options={scopeOptions} value={scope} onChange={setScope} />
-            </div>
-          )}
-        </div>
-        {/* `wrap`: at 390 this pair pushed the page +99px sideways. */}
-        <Space wrap>
-          <ReportDownloadButton module="leave" filters={{ scope: effectiveScope }} filenamePrefix="leave" />
-          {/* Admin exemption (§7.5c, 2026-07-31): admin accounts don't
-              request leave for themselves — the backend rejects it outright,
-              so the button is hidden here rather than surfacing a request
-              that would always 403. */}
-          {!isAdmin && (
+      <FilterBar
+        boxed
+        actions={
+          <>
+            <ReportDownloadButton module="leave" filters={{ scope: effectiveScope }} filenamePrefix="leave" />
+            {/* Never an admin (§7.5c, 2026-07-31): the backend refuses an
+                admin's own leave request, and this row is not theirs. */}
             <Button type="primary" onClick={() => setIsRequestOpen(true)}>
               Request Leave
             </Button>
-          )}
-        </Space>
-      </div>
+          </>
+        }
+      >
+        {showScopeTabs && (
+          <div className="app-segmented-scroll">
+            <Segmented options={scopeOptions} value={scope} onChange={setScope} />
+          </div>
+        )}
+      </FilterBar>
       )}
 
       {/* Same one-row treatment as the Attendance tab (2026-08-09): the layout
@@ -686,7 +682,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
           (200+200+160+140 = 700px) so the export block wrapped onto a second
           row. `flex-wrap` stays, so narrow widths wrap rather than overflow. */}
       {isAdmin && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
+        <FilterBar boxed actions={<ReportDownloadButton module="leave" filters={{ scope: effectiveScope }} filenamePrefix="leave" />}>
           <Select
             aria-label="Employee"
             value={adminFilters.employeeId}
@@ -732,10 +728,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
               onChange={(value) => setAdminFilters((previous) => ({ ...previous, dateRange: value }))}
             />
           )}
-          <div className="ms-auto">
-            <ReportDownloadButton module="leave" filters={{ scope: effectiveScope }} filenamePrefix="leave" />
-          </div>
-        </div>
+        </FilterBar>
       )}
 
       {/* Preserved verbatim from the standalone page (BUG 3, §7.5f): a real

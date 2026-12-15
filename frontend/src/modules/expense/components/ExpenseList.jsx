@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { List, Select, Segmented, Skeleton, Spin, Table, Tag } from "antd";
 import { PaperClipOutlined } from "@ant-design/icons";
 import { useIsPhone } from "../../../hooks/useIsPhone";
+import FilterBar from "../../../components/ui/FilterBar";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
 import { getExpense, listExpenses } from "../api/expenseApi";
 import {
@@ -115,9 +116,9 @@ function ExpenseList({ scope, kind = "", defaultStatus = "", refreshKey = 0, ope
 
   return (
     <div className="space-y-4">
-      {/* One toolbar row: period, then filters, the export on the right. */}
-      <div className="flex flex-wrap items-center gap-2" data-testid="expense-toolbar">
-        <div className="app-segmented-scroll max-w-full">
+      {/* Period, filters and the export, on one line (owner, 15 Dec 2026). */}
+      <FilterBar data-testid="expense-toolbar" actions={<ReportDownloadButton module="expenses" filters={filters} filenamePrefix="claims" />}>
+        <div className="app-segmented-scroll">
           <Segmented value={period} onChange={setPeriod} options={PERIODS} />
         </div>
         <Select value={status} onChange={setStatus} options={STATUS_FILTERS} style={{ width: 190 }} aria-label="Status" />
@@ -128,10 +129,7 @@ function ExpenseList({ scope, kind = "", defaultStatus = "", refreshKey = 0, ope
           style={{ width: 160 }}
           aria-label="Category"
         />
-        <div className="sm:ml-auto">
-          <ReportDownloadButton module="expenses" filters={filters} filenamePrefix="expenses" />
-        </div>
-      </div>
+      </FilterBar>
 
       {/* The totals the owner asks about first, in a light ink-50 panel. */}
       <div

@@ -1,5 +1,6 @@
 import { Segmented, DatePicker } from "antd";
 import dayjs from "dayjs";
+import FilterBar from "../../../components/ui/FilterBar";
 import { ANALYTICS_DATE_FILTER_OPTIONS } from "../utils/analyticsDateFilters";
 
 const { RangePicker } = DatePicker;
@@ -24,7 +25,7 @@ function DateRangeFilter({ activeFilter, onFilterChange, customRange, onCustomRa
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <FilterBar>
       <div className="app-segmented-scroll">
         <Segmented
           value={activeFilter}
@@ -33,7 +34,7 @@ function DateRangeFilter({ activeFilter, onFilterChange, customRange, onCustomRa
         />
       </div>
       {activeFilter === "custom" && <RangePicker value={customValue} onChange={handleCustomChange} allowClear />}
-    </div>
+    </FilterBar>
   );
 }
 

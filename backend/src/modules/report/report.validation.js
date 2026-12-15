@@ -7,6 +7,8 @@ import { LEAD_STATUSES } from "../lead/lead.model.js";
 import { CUSTOMER_STATUSES } from "../customer/customer.model.js";
 import { validateListQuery as validateExpenseListQuery } from "../expense/expense.validation.js";
 import { readLeadDetailFilters } from "./leadDetail.service.js";
+import { AMC_STATUSES } from "../amc/amc.model.js";
+import { COMPLAINT_INTAKE_SOURCES } from "../ticket/ticket.model.js";
 
 // The exact six values §7.11 names — attendance, leave, payroll, transport
 // (TravelLog's module key, matching its folder name), leads, customers.
@@ -31,10 +33,48 @@ const SUPPORTED_MODULES = [
   "leadDetail",
   // Projects with their money (audit 15 Dec 2026) - report.service.js.
   "projects",
+  // The rest of the owner's list (15 Dec 2026) - listReports.js.
+  "payments",
+  "amc",
+  "complaints",
+  "visits",
+  "payslips",
 ];
 const SUPPORTED_FORMATS = ["pdf", "xlsx"];
+// A month of payslips is many PDFs, so it is a zip and nothing else.
+const PAYSLIP_FORMATS = ["zip"];
 
 const noop = () => {};
+
+const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value)) && !Number.isNaN(Date.parse(value));
+
+function checkRange({ from, to }) {
+  if ((from && !isDay(from)) || (to && !isDay(to))) {
+    throw new ApiError(400, "from and to must be dates (YYYY-MM-DD)");
+  }
+  if (from && to && from > to) {
+    throw new ApiError(400, "from must be on or before to");
+  }
+}
+
+function checkOneOf(name, value, allowed) {
+  if (value && !allowed.includes(value)) {
+    throw new ApiError(400, `filters.${name} must be one of: ${allowed.join(", ")}`);
+  }
+}
+
+/** A pay run or its payslips are named by their period, so both parts are required. */
+function checkPayPeriod(filters) {
+  const month = Number(filters.month);
+
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    throw new ApiError(400, "filters.month must be a whole number between 1 and 12");
+  }
+
+  if (!filters.year || !Number.isInteger(Number(filters.year))) {
+    throw new ApiError(400, "filters.year is required");
+  }
+}
 
 /**
  * Per-module `filters` shape checks. Each of these reuses the SAME validator
@@ -53,7 +93,28 @@ const noop = () => {};
  * body validators — rather than inventing a parallel hardcoded list.
  */
 const FILTER_VALIDATORS = {
-  attendance: (filters) => validateAttendanceReportQuery({ query: filters }, null, noop),
+  attendance: (filters) => {
+    if (!filters.scope) {
+      validateAttendanceReportQuery({ query: filters }, null, noop);
+      return;
+    }
+    checkOneOf("scope", filters.scope, ["day", "month"]);
+    if (filters.scope === "day" && !isDay(filters.date)) {
+      throw new ApiError(400, "Pick a day for the attendance report.");
+    }
+    if (filters.scope === "month" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(String(filters.month))) {
+      throw new ApiError(400, "Pick a month for the attendance report.");
+    }
+  },
+  payments: checkRange,
+  visits: checkRange,
+  amc: (filters) => checkOneOf("status", filters.status, AMC_STATUSES),
+  complaints: (filters) => {
+    checkRange(filters);
+    checkOneOf("filter", filters.filter, ["unassigned", "assigned", "resolved"]);
+    checkOneOf("source", filters.source, [...COMPLAINT_INTAKE_SOURCES, "none"]);
+  },
+  payslips: checkPayPeriod,
   transport: (filters) => validateTransportReportQuery({ query: filters }, null, noop),
   leave: (filters) => validateLeaveScopeQuery({ query: filters }, null, noop),
   payroll: (filters) => validatePayrollListQuery({ query: filters }, null, noop),
@@ -67,10 +128,6 @@ const FILTER_VALIDATORS = {
       throw new ApiError(400, `filters.status must be one of: ${CUSTOMER_STATUSES.join(", ")}`);
     }
   },
-  // A run is identified by its PERIOD, so both parts are required — unlike the
-  // sibling `payroll` module, whose `?month=` is an optional narrowing of a
-  // list. Validated here rather than only in the handler so a bad period is a
-  // 400 from the same place every other module's is.
   expenses: (filters) => validateExpenseListQuery({ query: filters }, null, noop),
   moneyInOut: (filters) => validateExpenseListQuery({ query: filters }, null, noop),
   leadDetail: (filters) => readLeadDetailFilters(filters),
@@ -79,18 +136,9 @@ const FILTER_VALIDATORS = {
       throw new ApiError(400, "filters.status must be one of: all, ongoing, active, paused, completed");
     }
   },
-  payrollRun: (filters) => {
-    const month = Number(filters.month);
-    const year = Number(filters.year);
-
-    if (!Number.isInteger(month) || month < 1 || month > 12) {
-      throw new ApiError(400, "filters.month must be a whole number between 1 and 12");
-    }
-
-    if (!Number.isInteger(year)) {
-      throw new ApiError(400, "filters.year is required");
-    }
-  },
+  // Unlike the sibling `payroll` module, whose `?month=` is an optional
+  // narrowing of a list.
+  payrollRun: checkPayPeriod,
 };
 
 export function validateGenerateReportInput(req, res, next) {
@@ -100,8 +148,10 @@ export function validateGenerateReportInput(req, res, next) {
     throw new ApiError(400, `module must be one of: ${SUPPORTED_MODULES.join(", ")}`);
   }
 
-  if (format !== undefined && !SUPPORTED_FORMATS.includes(format)) {
-    throw new ApiError(400, `format must be one of: ${SUPPORTED_FORMATS.join(", ")}`);
+  const formats = module === "payslips" ? PAYSLIP_FORMATS : SUPPORTED_FORMATS;
+
+  if (format !== undefined && !formats.includes(format)) {
+    throw new ApiError(400, `format must be one of: ${formats.join(", ")}`);
   }
 
   if (filters !== undefined && (typeof filters !== "object" || Array.isArray(filters))) {

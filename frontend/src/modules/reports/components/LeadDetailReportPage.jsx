@@ -6,6 +6,7 @@ import dayjs from "dayjs";
 import PageHeader from "../../../components/ui/PageHeader";
 import SectionCard from "../../../components/ui/SectionCard";
 import { StatusTag } from "../../../components/ui/StatusTag";
+import FilterBar from "../../../components/ui/FilterBar";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
 import { usePermission } from "../../../hooks/usePermission";
 import { useUserDirectory } from "../../../hooks/useUserDirectory";
@@ -142,7 +143,7 @@ function LeadDetailReportPage() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
+      <FilterBar boxed actions={<ReportDownloadButton module="leadDetail" filters={filters} filenamePrefix="lead-detailed" />}>
         <RangePicker
           value={range}
           onChange={setRange}
@@ -171,10 +172,7 @@ function LeadDetailReportPage() {
           style={{ width: 190 }}
           options={users.map((user) => ({ value: user._id, label: user.name }))}
         />
-        <div className="ml-auto">
-          <ReportDownloadButton module="leadDetail" filters={filters} filenamePrefix="lead-detailed" />
-        </div>
-      </div>
+      </FilterBar>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="By status" isLoading={isLoading} error={error ? "Could not load the report" : null} onRetry={load} className="!h-auto">

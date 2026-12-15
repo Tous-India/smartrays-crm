@@ -1,5 +1,6 @@
 import { Input, Select, Segmented, Button, Dropdown } from "antd";
 import { PlusOutlined, UploadOutlined, DownloadOutlined, DownOutlined } from "@ant-design/icons";
+import FilterBar from "../../../components/ui/FilterBar";
 import PermissionGate from "../../../routes/PermissionGate";
 import { usePermission } from "../../../hooks/usePermission";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -68,7 +69,20 @@ function LeadFiltersBar({ filters, onFilterChange, view, onViewChange }) {
   ];
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="lead-filters-bar">
+    <FilterBar
+      className="mb-4"
+      data-testid="lead-filters-bar"
+      actions={
+        <Segmented
+          value={view}
+          onChange={onViewChange}
+          options={[
+            { value: "table", label: "Table" },
+            { value: "board", label: "Board" },
+          ]}
+        />
+      }
+    >
       <Input.Search
         allowClear
         placeholder="Search name, company, email, phone"
@@ -81,7 +95,6 @@ function LeadFiltersBar({ filters, onFilterChange, view, onViewChange }) {
         value={filters.owner || ""}
         options={ownerOptions}
         style={{ width: 150 }}
-        className="shrink-0"
         onChange={(value) => onFilterChange({ owner: value })}
       />
 
@@ -89,7 +102,6 @@ function LeadFiltersBar({ filters, onFilterChange, view, onViewChange }) {
         value={filters.followUp || ""}
         options={FOLLOW_UP_FILTER_OPTIONS}
         style={{ width: 140 }}
-        className="shrink-0"
         onChange={(value) => onFilterChange({ followUp: value })}
       />
 
@@ -97,20 +109,9 @@ function LeadFiltersBar({ filters, onFilterChange, view, onViewChange }) {
         value={filters.clientType || ""}
         options={[{ value: "", label: "All client types" }, ...CLIENT_TYPE_OPTIONS]}
         style={{ width: 160 }}
-        className="shrink-0"
         onChange={(value) => onFilterChange({ clientType: value })}
       />
-
-      <Segmented
-        value={view}
-        onChange={onViewChange}
-        className="shrink-0 sm:ml-auto"
-        options={[
-          { value: "table", label: "Table" },
-          { value: "board", label: "Board" },
-        ]}
-      />
-    </div>
+    </FilterBar>
   );
 }
 

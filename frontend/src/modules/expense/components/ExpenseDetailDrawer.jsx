@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { App, Button, Descriptions, Drawer, Image, Input, Modal, Space, Tag } from "antd";
+import { FilePdfOutlined } from "@ant-design/icons";
 import useSessionStore from "../../../store/sessionStore";
 import { can } from "../../../utils/permission.utils";
 import { useIsPhone } from "../../../hooks/useIsPhone";
@@ -9,7 +10,7 @@ import { STATUS_TAGS, formatAmount, formatDay } from "../constants/expense.const
 /**
  * One expense, its receipt and what the viewer may do with it (2026-12-07).
  * The server decides every action; the buttons only show where it would say
- * yes: a manager deciding for their own team, never their own claim.
+ * yes: nobody decides their own claim, the admin neither (15 Dec 2026).
  */
 function ExpenseDetailDrawer({ expense, onClose, onChanged }) {
   const { message } = App.useApp();
@@ -25,7 +26,7 @@ function ExpenseDetailDrawer({ expense, onClose, onChanged }) {
 
   const isMine = expense.employeeId && String(expense.employeeId._id) === String(user?._id);
   const isPendingClaim = expense.kind === "claim" && expense.status === "pending";
-  const canDecide = isPendingClaim && can(user, "expenses", "approve") && (!isMine || user?.role === "admin");
+  const canDecide = isPendingClaim && can(user, "expenses", "approve") && !isMine;
   const canPayBack = expense.kind === "claim" && expense.status === "approved" && !expense.paidBackAt && can(user, "expenses", "record");
   const canWithdraw = isPendingClaim && isMine;
   const canDelete = !canWithdraw && can(user, "expenses", "delete");
@@ -57,6 +58,10 @@ function ExpenseDetailDrawer({ expense, onClose, onChanged }) {
       label: expense.kind === "claim" ? "Claimed by" : "Recorded by",
       children: expense.kind === "claim" ? expense.employeeId?.name || "—" : `${expense.recordedBy?.name || "—"} (company expense)`,
     },
+    // Only when the office filed it for them (15 Dec 2026).
+    ...(expense.kind === "claim" && expense.recordedBy && String(expense.recordedBy._id) !== String(expense.employeeId?._id)
+      ? [{ key: "enteredBy", label: "Entered by", children: expense.recordedBy.name }]
+      : []),
     { key: "customer", label: "Customer", children: expense.customerId?.companyName || "—" },
     { key: "project", label: "Project", children: expense.projectId?.name || "—" },
     { key: "notes", label: "Notes", children: expense.notes || "—" },
@@ -95,6 +100,10 @@ function ExpenseDetailDrawer({ expense, onClose, onChanged }) {
         <div className="mb-2 font-medium">Receipt</div>
         {expense.receiptUrl ? (
           <Image src={expense.receiptUrl} alt="Receipt" className="max-h-80 rounded-lg border border-ink-200" />
+        ) : expense.receiptPdfUrl ? (
+          <Button icon={<FilePdfOutlined />} href={expense.receiptPdfUrl} target="_blank" rel="noreferrer">
+            Open the receipt (PDF)
+          </Button>
         ) : (
           <span className="text-ink-500">No receipt photo.</span>
         )}

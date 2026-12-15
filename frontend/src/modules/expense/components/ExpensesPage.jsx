@@ -25,12 +25,15 @@ function ExpensesPage() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const canAll = can(user, "expenses", "view_all");
-  // "All expenses" already holds every claim, so someone who sees everything
-  // (the admin) gets no separate Team / My tabs. The admin is never a
-  // claimant either: the office records company expenses instead.
+  // "All claims" already holds every claim, so someone who sees everything
+  // (the admin) gets no separate Team / My tabs.
   const isAdmin = user?.role === "admin";
   const canOwn = !isAdmin && (can(user, "expenses", "view") || can(user, "expenses", "create"));
-  const canClaim = !isAdmin && can(user, "expenses", "create");
+  // The admin and the accountant file a claim for any staff member, themselves
+  // included (owner, 15 Dec 2026); everyone else only their own. The same
+  // three grants as the server's canFileForOthers.
+  const canFileForOthers = ["approve", "record", "view_all"].every((action) => can(user, "expenses", action));
+  const canClaim = canFileForOthers || can(user, "expenses", "create");
   const canTeam = !canAll && can(user, "expenses", "view_team");
   // Owner, Part 3 (2026-12-11): the general Expenses tab is gone. Company
   // spending is entered inside a project (Projects tab), and Money In vs Out
@@ -104,8 +107,8 @@ function ExpensesPage() {
         description="Money staff spent for work and asked back. Project spending is entered inside the project."
         extra={
           canClaim && (
-            <Button type="primary" size={isPhone ? "large" : "middle"} icon={<PlusOutlined />} onClick={() => setFormMode("claim")}>
-              Claim an expense
+            <Button type="primary" size={isPhone ? "large" : "middle"} icon={<PlusOutlined />} onClick={() => setFormMode(canFileForOthers ? "staff" : "claim")}>
+              {canFileForOthers ? "New claim" : "Claim an expense"}
             </Button>
           )
         }
