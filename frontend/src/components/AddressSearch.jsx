@@ -129,13 +129,14 @@ function AddressSearch({ value, onChange, onPlace, placeholder = "Site address" 
           value={value}
           options={places.map((place) => ({ value: place.label }))}
           open={isOpen}
-          onOpenChange={(open) => setIsOpen(open && places.length > 0)}
+          // Ant asks to open on every key, with the last search's matches: only closing is its call.
+          onOpenChange={(open) => !open && setIsOpen(false)}
           onSearch={handleTyping}
           onSelect={pick}
           defaultActiveFirstOption={false}
           filterOption={false}
         >
-          <Input size="large" placeholder={placeholder} onPressEnter={handleEnter} />
+          <Input size="large" placeholder={placeholder} onPressEnter={handleEnter} onClick={() => setIsOpen(places.length > 0)} />
         </AutoComplete>
         <Button size="large" icon={<SearchOutlined />} loading={isFinding} onClick={find}>
           Find

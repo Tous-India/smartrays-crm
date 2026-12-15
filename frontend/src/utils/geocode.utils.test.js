@@ -185,6 +185,20 @@ describe("searchPlaces: the fallback chain", () => {
     expect(found.results[0]).toMatchObject({ lat: 28.981, lng: 77.011 });
   });
 
+  it("another sector is not the sector asked for (Nominatim lists the neighbours too)", async () => {
+    const sector = (number, lat) => nom(`Sector ${number}, Sonipat, Haryana, India`, lat, 77.04, { addresstype: "suburb" });
+    const text = "12, Sector 14, Sonipat";
+    const { geocoder } = setup({ nominatim: { [text]: [sector(15, 29)], "Sector 14, Sonipat": [sector(15, 29), sector(14, 28.997), sector(7, 28.98)] } });
+    const answer = await geocoder.searchPlaces(text);
+    expect(answer).toMatchObject({ exact: false, area: "Sector 14, Sonipat" });
+    expect(answer.results.map((place) => place.label)).toEqual(["Sector 14, Sonipat, Haryana"]);
+  });
+
+  it("typing does not offer the same society in another town", async () => {
+    const { geocoder } = setup({ photon: { "Omaxe City Sonip": [OMAXE_BAHADURGARH] } });
+    expect(await geocoder.suggestPlaces("Omaxe City Sonip")).toEqual([]);
+  });
+
   it("answers null when nothing is found anywhere", async () => {
     expect(await setup().geocoder.searchPlaces("Qwertyuiop")).toBeNull();
     expect(await setup().geocoder.searchPlaces("  ")).toBeNull();

@@ -45,6 +45,18 @@ describe("AddressSearch", () => {
     expect(field()).toHaveValue("862 F-Block, Omaxe City, Sonipat");
   });
 
+  it("the message is not covered by the list of matches, also after an earlier search", async () => {
+    searchPlaces.mockResolvedValueOnce({ exact: true, house: false, area: "Sonipat", results: [SONIPAT] });
+    searchPlaces.mockResolvedValueOnce({ exact: false, house: true, area: "Sonipat", results: [SONIPAT] });
+    render(<Harness initial="Sonipat" />);
+    find();
+    fireEvent.click(await screen.findByText("Sonipat, Haryana", { selector: ".ant-select-item-option-content" }));
+    type("862 F-Block, Sonipat");
+    find();
+    await screen.findByText(/Exact house not found/);
+    expect(field()).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("says so when nothing is found, and when the search fails", async () => {
     render(<Harness initial="Qwerty" />);
     find();

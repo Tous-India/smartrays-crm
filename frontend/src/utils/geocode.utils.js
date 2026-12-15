@@ -241,6 +241,12 @@ function wordsFound(place, query, typing = false) {
   return asked.filter(isThere).length / asked.length;
 }
 
+/** Nominatim lists Sector 15 for "Sector 14" too: a number asked for must be there. */
+function hasNumbersOf(place, area) {
+  const has = wordsOf(place.text);
+  return wordsOf(area).every((word) => !/\d/.test(word) || has.includes(word));
+}
+
 const KIND_SCORE = { town: 2, area: 1.5, spot: 1, district: 0 };
 
 /** Best first: the words asked for, then our own area, then a town before its whole district. */
@@ -348,7 +354,7 @@ export function createGeocoder({ fetchFn = (...args) => fetch(...args), headers 
       for (const askService of [askNominatim, askPhotonStrictly]) {
         let places = [];
         try {
-          places = await askService(level.query, signal);
+          places = (await askService(level.query, signal)).filter((place) => hasNumbersOf(place, level.area));
           answered = true;
         } catch (error) {
           if (error.name === "AbortError") throw error;
@@ -371,7 +377,7 @@ export function createGeocoder({ fetchFn = (...args) => fetch(...args), headers 
   async function suggestPlaces(input, { signal } = {}) {
     const text = String(input || "").replace(/\s+/g, " ").trim();
     if (text.length < MIN_SUGGEST_LETTERS || parsePlaceInput(text).kind !== "text") return [];
-    const places = (await askPhoton(text, signal)).filter((place) => wordsFound(place, text, true) >= 0.5);
+    const places = (await askPhoton(text, signal)).filter((place) => wordsFound(place, text, true) === 1);
     return samePlacesOnce(rankPlaces(places, text, true));
   }
 
