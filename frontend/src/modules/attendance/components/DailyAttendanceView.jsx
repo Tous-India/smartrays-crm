@@ -193,7 +193,7 @@ function DailyAttendanceView({ isAdmin = true, onViewMonth }) {
         />
       </FilterBar>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Attendance counts">
+      <div className="-mx-1 -mb-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Attendance counts">
         <CountTab label="Everyone" count={rows.length} active={tab === "all"} onClick={() => setTab("all")} testId="day-tab-all" />
         {DAY_TABS.map((item) => (
           <CountTab
@@ -302,7 +302,7 @@ function CountTab({ label, count, active, onClick, tone, testId }) {
 }
 
 /** The columns of every row, so they line up down the page: Name, Status, In, Out, Hrs, buttons. */
-const ROW_COLUMNS = "xl:grid xl:grid-cols-[250px_140px_84px_96px_64px_minmax(0,1fr)] xl:grid-rows-[auto_1fr] xl:gap-y-0";
+const ROW_COLUMNS = "xl:grid xl:grid-cols-[240px_130px_84px_96px_64px_minmax(0,1fr)] xl:content-center xl:gap-x-4 xl:gap-y-0";
 // antd gives a Tag its own right margin; the rows space everything 8 px apart instead.
 const CHIP = "!me-0";
 // 32 px to tap on a phone.
@@ -407,7 +407,7 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
   ].filter(Boolean);
 
   return (
-    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 xl:items-start ${ROW_COLUMNS}`} data-testid={`day-row-${employee._id}`}>
+    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 p-3 xl:min-h-14 xl:items-start xl:px-5 xl:py-3.5 ${ROW_COLUMNS}`} data-testid={`day-row-${employee._id}`}>
       <div className="min-w-0 flex-1 basis-1/2 xl:flex xl:items-baseline xl:gap-2">
         <div className="truncate text-sm font-medium leading-5 text-ink-900 xl:leading-6">{employee.name}</div>
         <div className="truncate text-xs leading-4 text-ink-500 xl:shrink-0">
@@ -446,14 +446,14 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
           className={`${
             // On a phone the photo and ⋯ fit beside the times; Review goes below what it is about.
             needsReview ? "" : "order-last"
-          } flex min-w-0 basis-full flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-700 xl:order-none xl:col-span-5 xl:col-start-1 xl:row-start-2 xl:mt-1`}
+          } mt-1 flex min-w-0 basis-full flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-700 xl:order-none xl:col-span-5 xl:col-start-1 xl:row-start-2 xl:mt-3`}
           data-testid={`day-details-${employee._id}`}
         >
           {details}
         </div>
       )}
 
-      <div className="ml-auto flex flex-wrap justify-end gap-2 empty:hidden xl:col-start-6 xl:row-span-2 xl:row-start-1">
+      <div className={`ml-auto flex shrink-0 justify-end gap-2 empty:hidden xl:col-start-6 xl:row-start-1 xl:mt-0 ${needsReview ? "mt-1" : ""}`}>
         {photo && (
           <Tooltip title="Check-in photo">
             <Button size="small" className={TAP} icon={<PictureOutlined />} href={photo} target="_blank" rel="noreferrer" aria-label={`Check-in photo of ${employee.name}`} />
