@@ -2,6 +2,48 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- DEPLOY-15DEC-START -->
+## DEPLOY 15 Dec (backend + web) — LIVE, counts unchanged
+**Code:** `ui-redesign-2026-12` at **c7e186c** (pushed; main untouched). This includes the protection fix (soft delete + admin restore for
+leads/customers/payments/users, bulk delete admin-only max 20 with typed number), the admin **Audit log** and **Deleted items**
+pages, the sales/money, service/settings and team/HR audit fixes, managers' own payslips, the late-scale note, and the pastel lead cards.
+
+**Before deploying (all on the merged code):**
+- Backend full suite 1689/1689.
+- Web full suite 1349/1370 under load. The 21 failures were all in 4 files that were being edited during the run (pastel cards, dashboard
+  widget, phone leads) or `UserManagementPage` timing. Rerun: the 3 lead/dashboard files pass, and `UserManagementPage` passes 32/32 alone.
+- App full suite 558/559. The 1 failure was missing Hindi for 3 new server messages; added, now 559/559.
+- `vite build` OK.
+
+**Deploys (rollback targets noted first):**
+| What | New production | Rollback target | Rollback command |
+|---|---|---|---|
+| Backend | `smartrays-crm-backend-ef7gx19ww` | `smartrays-crm-backend-59h0xl01t` (has the new DB password) | `npx vercel rollback smartrays-crm-backend-59h0xl01t-smartrays.vercel.app --scope smartrays` |
+| Web | `smartrays-rcwo2vn1y` (APK 2.5 still on /app) | `smartrays-o6uj5bj2l` | `npx vercel rollback smartrays-o6uj5bj2l-smartrays.vercel.app --scope smartrays` |
+
+**Live counts (read-only, `live-db-counts.mjs` through the redacting runner; fails on any drop):**
+| | leads | customers | projects | payments | users | attendance | leave | complaints | AMC |
+|---|---|---|---|---|---|---|---|---|---|
+| overnight start (14 Dec 17:29 IST) | 1 | 19 | 16 | 11 | 3 | 17 | 12 | 0 | 5 |
+| before backend deploy (15 Dec 11:17 IST) | 3 | 20 | 17 | 11 | 3 | 17 | 12 | 0 | 5 |
+| after backend deploy | 3 | 20 | 17 | 11 | 3 | 17 | 12 | 0 | 5 |
+| after web deploy | 3 | 20 | 17 | 11 | 3 | 17 | 12 | 0 | 5 |
+The rise since last night (2 leads, 1 customer, 1 project) is real use of the live CRM. Nothing dropped.
+
+**Checked on live (view-only; every non-GET request blocked):**
+- `/health` returns 200.
+- The public complaint status link answers correctly.
+- `/api/v1/audit-log` exists: it answers 401 when signed out instead of 404.
+- The live bundle contains the new pages and the pastel cards.
+- `/login`, `/complaint` and `/app` at 1440 and 390: they load, with no sideways scroll and no script errors; /app shows 2.5 (16).
+  Screenshots are local only.
+- **Not checked:** signed-in pages (Leads with real counts, Audit log, Deleted items). The admin session in the `live-chrome`
+  profile has expired, so this needs one admin sign-in (WAITING FOR OWNER).
+
+**Startup on live:** no permission-default changes, so no template or user backfill writes. The only new indexes are on the new
+`auditlogs` collection. No migrations; existing records are not touched (`isDeleted` missing = not deleted).
+<!-- DEPLOY-15DEC-END -->
+
 <!-- OWNER-DECISIONS-15DEC-START -->
 ## OWNER DECISIONS 15 Dec
 **1. Old leave records stored on the wrong day: DRY RUN DONE, WAITING FOR YOUR GO. Nothing was written.**
