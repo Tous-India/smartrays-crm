@@ -15,6 +15,8 @@ vi.mock("../api/adminApi", () => ({
   restoreLead: vi.fn(),
   listDeletedCustomers: vi.fn(),
   restoreCustomer: vi.fn(),
+  listDeletedProjects: vi.fn(),
+  restoreProject: vi.fn(),
   listDeletedPayments: vi.fn(),
   restorePayment: vi.fn(),
   listDeletedUsers: vi.fn(),
@@ -46,6 +48,12 @@ beforeEach(() => {
   adminApi.listDeletedCustomers.mockResolvedValue(
     ok([{ _id: "cust-1", companyName: "Sun Mills", deletedAt: "2026-12-11T10:00:00.000Z", deletedBy: BY }])
   );
+  adminApi.listDeletedProjects.mockResolvedValue(
+    ok([
+      { _id: "proj-1", name: "Mill roof", customerId: { _id: "cust-1", companyName: "Sun Mills" }, deletedAt: "2026-12-15T10:00:00.000Z", deletedBy: BY },
+      { _id: "proj-2", name: "Test roof", customerId: null, deletedAt: "2026-12-15T10:00:00.000Z", deletedBy: null, deleteReason: "cleanup by owner request 15 Dec" },
+    ])
+  );
   adminApi.listDeletedPayments.mockResolvedValue(
     ok([
       {
@@ -62,7 +70,7 @@ beforeEach(() => {
   adminApi.listDeletedUsers.mockResolvedValue(
     ok([{ _id: "user-1", name: "Old Olga", email: "olga@example.test", role: "employee", deletedAt: "2026-12-13T10:00:00.000Z", deletedBy: BY }])
   );
-  for (const fn of ["restoreLead", "restoreCustomer", "restorePayment", "restoreUser"]) {
+  for (const fn of ["restoreLead", "restoreCustomer", "restoreProject", "restorePayment", "restoreUser"]) {
     adminApi[fn].mockResolvedValue(ok({}));
   }
 });
@@ -131,6 +139,22 @@ describe("DeletedItemsPage", () => {
     const popover = await screen.findByRole("tooltip");
     await userEvent.click(within(popover).getByRole("button", { name: /Restore/ }));
     await waitFor(() => expect(adminApi.restoreCustomer).toHaveBeenCalledWith("cust-1"));
+  });
+
+  it("the Projects tab names the customer and who or what deleted it, and restores", async () => {
+    asRole("admin");
+    renderPage("/admin/deleted?type=project");
+
+    const row = (await screen.findByText("Mill roof")).closest("tr");
+    expect(within(row).getByText("Sun Mills")).toBeInTheDocument();
+    expect(within(row).getByText("Admin Asha")).toBeInTheDocument();
+    const cleaned = screen.getByText("Test roof").closest("tr");
+    expect(within(cleaned).getByText("cleanup by owner request 15 Dec")).toBeInTheDocument();
+
+    await userEvent.click(within(row).getByRole("button", { name: /Restore/ }));
+    const popover = await screen.findByRole("tooltip");
+    await userEvent.click(within(popover).getByRole("button", { name: /Restore/ }));
+    await waitFor(() => expect(adminApi.restoreProject).toHaveBeenCalledWith("proj-1"));
   });
 
   it("the Users tab shows the person's name and email, and restores them", async () => {

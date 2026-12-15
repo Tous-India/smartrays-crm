@@ -478,6 +478,7 @@ export async function restoreLead(leadId, requestingUser) {
   lead.isDeleted = false;
   lead.deletedAt = null;
   lead.deletedBy = null;
+  lead.deleteReason = null;
   lead.restoredAt = new Date();
   lead.restoredBy = requestingUser._id;
   await lead.save();

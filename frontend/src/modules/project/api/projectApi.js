@@ -17,6 +17,11 @@ export function updateProject(projectId, payload) {
   return apiClient.patch(`/projects/${projectId}`, payload);
 }
 
+/** Admin only: hides the project; Deleted items can bring it back. */
+export function deleteProject(projectId) {
+  return apiClient.delete(`/projects/${projectId}`);
+}
+
 export function addProjectReceipt(projectId, payload) {
   return apiClient.post(`/projects/${projectId}/receipts`, payload);
 }

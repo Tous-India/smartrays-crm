@@ -21,6 +21,7 @@ vi.mock("../api/projectApi", () => ({
   getProject: vi.fn(),
   createProject: vi.fn(),
   updateProject: vi.fn(),
+  deleteProject: vi.fn(),
   addProjectReceipt: vi.fn(),
   addProjectExpense: vi.fn(),
   getCustomerMoney: vi.fn(),
@@ -235,6 +236,38 @@ describe("Project detail", () => {
     expect(within(dialog).getByLabelText("Notes")).toHaveValue("");
     expect(within(dialog).queryByTitle("UPI")).not.toBeInTheDocument();
   }, 60000);
+});
+
+describe("Delete project", () => {
+  it("the admin confirms first, then the project is deleted and the list opens", async () => {
+    const user = userEvent.setup();
+    projectApi.deleteProject.mockResolvedValue({ data: {} });
+    useSessionStore.setState({ user: ADMIN });
+    render(
+      <MemoryRouter initialEntries={["/projects/p-1"]}>
+        <Routes>
+          <Route path="/projects/:id" element={<ProjectDetailView />} />
+          <Route path="/projects" element={<div>projects list</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByTestId("delete-project"));
+    expect(projectApi.deleteProject).not.toHaveBeenCalled();
+    const popover = await screen.findByRole("tooltip");
+    expect(popover).toHaveTextContent(/Deleted items/);
+    await user.click(within(popover).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(projectApi.deleteProject).toHaveBeenCalledWith("p-1"));
+    expect(await screen.findByText("projects list")).toBeInTheDocument();
+  }, 60000);
+
+  it("nobody else sees the button", async () => {
+    useSessionStore.setState({ user: ACCOUNTANT });
+    renderAt("/projects/p-1", <ProjectDetailView />, "/projects/:id");
+    await screen.findByTestId("project-money");
+    expect(screen.queryByTestId("delete-project")).not.toBeInTheDocument();
+  });
 });
 
 describe("Payments page", () => {

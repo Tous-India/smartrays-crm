@@ -1,8 +1,8 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import { authorize } from "../../middlewares/authorize.middleware.js";
+import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import { verifyMachineToken } from "../../middlewares/machineToken.middleware.js";
-import { list, getOne, updateTeam, create, update, receipt, expense, byCustomer, dueReminders } from "./project.controller.js";
+import { list, getOne, updateTeam, create, update, receipt, expense, byCustomer, dueReminders, remove, listDeleted, restore } from "./project.controller.js";
 import { validateTeamUpdateInput } from "./project.validation.js";
 
 const projectRouter = Router();
@@ -20,6 +20,10 @@ projectRouter.get("/", authenticate, authorize("projects", "view"), list);
 projectRouter.post("/", authenticate, authorize("projects", "create"), create);
 // Payments, customer-wise (owner, Part 3): money people only.
 projectRouter.get("/customer-money", authenticate, authorize("payments", "view"), byCustomer);
+// Soft delete (owner, 15 Dec 2026): the admin only. Before "/:id".
+projectRouter.get("/deleted", authenticate, requireAdmin, listDeleted);
+projectRouter.post("/:id/restore", authenticate, requireAdmin, restore);
+projectRouter.delete("/:id", authenticate, requireAdmin, remove);
 projectRouter.get("/:id", authenticate, authorize("projects", "view"), getOne);
 projectRouter.patch("/:id", authenticate, authorize("projects", "edit"), update);
 projectRouter.post("/:id/receipts", authenticate, authorize("payments", "create"), receipt);

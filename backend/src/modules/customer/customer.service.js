@@ -10,6 +10,7 @@ import Invoice from "./invoice.model.js";
 import CustomerActivity from "./customerActivity.model.js";
 import Project from "../project/project.model.js";
 import User from "../user/user.model.js";
+import { restoreLinkedRecords } from "./customerCleanup.service.js";
 import { listPaymentsForCustomer } from "../payment/payment.service.js";
 import { recordAudit, diffFields, snapshot } from "../audit/audit.service.js";
 
@@ -373,8 +374,8 @@ export async function listDeletedCustomers() {
 /**
  * `POST /customers/:id/restore` — admin only (route). 404 unless the customer
  * exists AND is currently deleted, so a typo'd id or a double click never
- * "restores" a live customer. Nothing else needs putting back: the delete
- * never touched any related record.
+ * "restores" a live customer. An ordinary delete never touched any related
+ * record; one made by customerCleanup.service.js did, and those come back too.
  */
 export async function restoreCustomer(customerId, requestingUser) {
   if (!mongoose.isValidObjectId(customerId)) {
@@ -387,7 +388,12 @@ export async function restoreCustomer(customerId, requestingUser) {
     throw new ApiError(404, "Deleted customer not found");
   }
 
+  // A customer hidden by the cleanup took its records with it: bring back
+  // exactly those (an ordinary delete hides only the customer).
+  if (customer.deleteReason) await restoreLinkedRecords(customer, requestingUser);
+
   customer.isDeleted = false;
+  customer.deleteReason = null;
   customer.restoredAt = new Date();
   customer.restoredBy = requestingUser._id;
   await customer.save();

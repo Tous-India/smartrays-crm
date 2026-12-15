@@ -13,6 +13,8 @@ import {
   restoreLead,
   listDeletedCustomers,
   restoreCustomer,
+  listDeletedProjects,
+  restoreProject,
   listDeletedPayments,
   restorePayment,
   listDeletedUsers,
@@ -21,6 +23,8 @@ import {
 import { roleLabel } from "./auditLabels";
 
 const rupees = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+// A record hidden by an approved clean-up has no person, only the reason.
+const deletedByText = (row) => row.deletedBy?.name || row.deleteReason || "—";
 const paymentClient = (payment) => payment.customerId?.companyName || payment.manualClientName || "—";
 
 /**
@@ -52,6 +56,19 @@ const TYPES = {
     columns: [
       { title: "Customer", dataIndex: "companyName", render: (name) => <span className="font-medium text-ink-900">{name}</span> },
       { title: "Phone", dataIndex: "phone", render: (value) => value || "—" },
+    ],
+  },
+  project: {
+    tab: "Projects",
+    noun: "project",
+    load: listDeletedProjects,
+    restore: restoreProject,
+    name: (project) => project.name,
+    detail: (project) => project.customerId?.companyName || "—",
+    restoreNote: "It goes back into the Projects list and totals.",
+    columns: [
+      { title: "Project", dataIndex: "name", render: (name) => <span className="font-medium text-ink-900">{name}</span> },
+      { title: "Customer", key: "customer", render: (_, project) => project.customerId?.companyName || "—" },
     ],
   },
   payment: {
@@ -168,7 +185,7 @@ function DeletedList({ type }) {
               <div className="break-words font-medium text-ink-900">{config.name(row)}</div>
               <div className="break-words text-sm text-ink-600">{config.detail(row)}</div>
               <div className="mt-1 text-xs text-ink-500">
-                Deleted {formatDateTime(row.deletedAt)} by {row.deletedBy?.name || "—"}
+                Deleted {formatDateTime(row.deletedAt)} by {deletedByText(row)}
               </div>
             </div>
             {restoreButton(row)}
@@ -181,7 +198,7 @@ function DeletedList({ type }) {
   const columns = [
     ...config.columns,
     { title: "Deleted", dataIndex: "deletedAt", render: (value) => (value ? formatDateTime(value) : "—") },
-    { title: "Deleted by", dataIndex: "deletedBy", render: (deletedBy) => deletedBy?.name || "—" },
+    { title: "Deleted by", key: "deletedBy", render: (_, row) => deletedByText(row) },
     { title: "", key: "actions", align: "right", render: (_, row) => restoreButton(row) },
   ];
 
@@ -200,7 +217,7 @@ function DeletedList({ type }) {
 }
 
 /**
- * `/admin/deleted` (14 Dec 2026). Every deleted lead, customer, payment and
+ * `/admin/deleted` (14 Dec 2026). Every deleted lead, customer, project, payment and
  * user in one place, each with Restore. The tab is in the URL (`?type=`), so
  * `/leads/deleted` lands on Leads. The admin ROLE only: anyone else gets
  * "Not authorized" and nothing is fetched.
@@ -214,7 +231,7 @@ function DeletedItemsView() {
     <div>
       <PageHeader
         title="Deleted items"
-        description="Leads, customers, payments and users that were deleted. Restore puts them back. Only the admin sees this page."
+        description="Leads, customers, projects, payments and users that were deleted. Restore puts them back. Only the admin sees this page."
         extra={
           <Link
             to={ROUTE_PATHS.AUDIT_LOG}

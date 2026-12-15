@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import softDeletePlugin from "../../utils/softDelete.plugin.js";
 
 const contactSchema = new mongoose.Schema(
   {
@@ -35,6 +36,9 @@ const contactSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+// Never removed, only hidden (owner, 15 Dec 2026): see softDelete.plugin.js.
+contactSchema.plugin(softDeletePlugin);
 
 const Contact = mongoose.model("Contact", contactSchema);
 

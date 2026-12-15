@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import softDeletePlugin from "../../utils/softDelete.plugin.js";
 
 // yearly contracts have no automation defined yet (§7.2/leads-customer-functional-spec.md
 // only describe monthly→recurring-project and onetime→onetime-project automations) — see
@@ -49,6 +50,9 @@ const contractSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+// Never removed, only hidden (owner, 15 Dec 2026): see softDelete.plugin.js.
+contractSchema.plugin(softDeletePlugin);
 
 const Contract = mongoose.model("Contract", contractSchema);
 
