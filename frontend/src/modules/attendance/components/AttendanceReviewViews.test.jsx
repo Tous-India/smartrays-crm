@@ -113,11 +113,13 @@ describe("DailyAttendanceView", () => {
     render(<DailyAttendanceView />);
     const row = await screen.findByTestId("day-row-emp-2");
     const note = within(row).getByText("Bus was late").closest("div.text-sm");
-    expect(note.className).toMatch(/md:basis-full/);
-    expect(row.className).toMatch(/md:flex-wrap/);
-    const actions = row.lastElementChild;
-    expect(actions.className).toMatch(/md:max-w-\[20rem\]/);
-    expect(row.firstElementChild.className).toMatch(/md:shrink-0/);
+    // The note has its own full-width line below the buttons, the row and the
+    // buttons wrap, and the name column keeps its width.
+    expect(note.className).toMatch(/\bbasis-full\b/);
+    expect(note.className).toMatch(/\border-last\b/);
+    expect(row.className).toMatch(/\bflex-wrap\b/);
+    expect(row.lastElementChild.className).toMatch(/\bflex-wrap\b/);
+    expect(row.firstElementChild.className).toMatch(/md:flex-none/);
   });
 
   it("shows one row per person with the count tabs, and filters by tab", async () => {
