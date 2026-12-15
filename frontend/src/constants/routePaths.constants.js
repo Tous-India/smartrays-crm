@@ -13,7 +13,8 @@ export const ROUTE_PATHS = {
   DASHBOARD: "/dashboard",
   LEADS: "/leads",
   LEADS_BOARD: "/leads/board",
-  // Admin only (14 Dec 2026): soft-deleted leads, with Restore.
+  // Admin only (14 Dec 2026): soft-deleted leads, with Restore. Now redirects
+  // to the Leads tab of DELETED_ITEMS below.
   LEADS_DELETED: "/leads/deleted",
   LEAD_DETAIL: "/leads/:id",
   CUSTOMERS: "/customers",
@@ -66,4 +67,8 @@ export const ROUTE_PATHS = {
   // Permissions onto one page.
   USER_DETAIL: "/settings/users/:id",
   PORTAL: "/portal",
+  // Admin only (14 Dec 2026): who created / edited / deleted / restored what,
+  // and every deleted lead, customer, payment and user with Restore.
+  AUDIT_LOG: "/admin/audit-log",
+  DELETED_ITEMS: "/admin/deleted",
 };

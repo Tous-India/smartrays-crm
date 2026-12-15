@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import router from "./src/route.js";
 import errorHandlerMiddleware from "./src/middlewares/errorHandler.middleware.js";
 import { env } from "./src/config/env.js";
+import { auditContextMiddleware } from "./src/modules/audit/auditContext.js";
 
 const app = express();
 
@@ -33,7 +34,8 @@ app.get("/health", (req, res) => {
   res.status(200).json({ success: true, message: "Server is healthy" });
 });
 
-app.use("/api/v1", router);
+// The request's IP and user agent, for the audit log (14 Dec 2026).
+app.use("/api/v1", auditContextMiddleware, router);
 
 // Must be registered after all routes so it catches everything thrown above.
 app.use(errorHandlerMiddleware);

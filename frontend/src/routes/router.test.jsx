@@ -12,6 +12,12 @@ vi.mock("../pages/SettingsPage", () => ({
   },
 }));
 vi.mock("../pages/NotFoundPage", () => ({ default: () => <p>not found</p> }));
+vi.mock("../modules/admin/components/DeletedItemsPage", () => ({
+  default: function DeletedItemsStub() {
+    const location = useLocation();
+    return <p>deleted items at {location.pathname + location.search}</p>;
+  },
+}));
 
 const { appRoutes } = await import("./router");
 
@@ -25,5 +31,13 @@ describe("route table", () => {
 
     expect(await screen.findByText("settings page at /settings/users")).toBeInTheDocument();
     expect(memory.state.location.pathname).toBe("/settings/users");
+  });
+
+  // 14 Dec 2026: deleted leads moved onto the admin's Deleted items page.
+  it("the old /leads/deleted address opens the Leads tab of Deleted items", async () => {
+    const memory = createMemoryRouter(appRoutes, { initialEntries: ["/leads/deleted"] });
+    render(<RouterProvider router={memory} />);
+
+    expect(await screen.findByText("deleted items at /admin/deleted?type=lead")).toBeInTheDocument();
   });
 });

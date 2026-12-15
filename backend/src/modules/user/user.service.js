@@ -12,6 +12,11 @@ import DeletedUserAuditLog from "./deletedUserAuditLog.model.js";
 import Attendance from "../attendance/attendance.model.js";
 import { revokeAllRefreshTokens } from "../auth/mobileSession.service.js";
 import { ensureValidDepartment } from "../orgOption/orgOption.service.js";
+import { recordAudit, diffFields, snapshot, userLabel } from "../audit/audit.service.js";
+
+function auditUser(user, action, actor, changes) {
+  return recordAudit({ actor, action, entityType: "user", entityId: user._id, entityLabel: userLabel(user), changes });
+}
 
 // Leads in either of these statuses are historically closed — they don't
 // need reassignment before their owner can be deactivated, only leads still
@@ -455,6 +460,7 @@ export async function updateUser(targetId, payload, requestingUser) {
   }
 
   const editableFields = isAdmin ? [...SELF_EDITABLE_FIELDS, ...PRIVILEGED_FIELDS] : SELF_EDITABLE_FIELDS;
+  const before = snapshot(user);
 
   // Owner, 2026-12-12: a real role change brings the new role's CURRENT
   // template, so nobody keeps the screens of a role they no longer have. The
@@ -472,6 +478,8 @@ export async function updateUser(targetId, payload, requestingUser) {
   });
 
   await user.save();
+
+  await auditUser(user, "updated", requestingUser, diffFields(before, snapshot(user), [...editableFields, "permissions"]));
 
   return user;
 }
@@ -549,7 +557,7 @@ export async function getDeactivationImpact(targetId) {
  * the (small, validated-before-write) risk this ordered-writes approach
  * accepts instead.
  */
-export async function setUserActiveStatus(targetId, isActive, reassignments = {}) {
+export async function setUserActiveStatus(targetId, isActive, reassignments = {}, actor = null) {
   const user = await User.findById(targetId);
 
   if (!user) {
@@ -617,8 +625,13 @@ export async function setUserActiveStatus(targetId, isActive, reassignments = {}
     }
   }
 
+  const wasActive = user.isActive;
   user.isActive = isActive;
   await user.save();
+
+  if (actor) {
+    await auditUser(user, "updated", actor, diffFields({ isActive: wasActive }, { isActive }, ["isActive"]));
+  }
 
   // A deactivated account's mobile sessions end with it (mobile-backend-
   // plan.md §1.3c). Reactivation does not bring them back — signing in again
@@ -719,6 +732,8 @@ export async function softDeleteUser(targetId, reason, requestingUser) {
   await user.save();
 
   await revokeAllRefreshTokens(user._id);
+
+  await auditUser(user, "deleted", requestingUser);
 }
 
 /** `GET /users/deleted` — admin only (route). Most recently deleted first. */
@@ -758,6 +773,8 @@ export async function restoreUser(targetId, requestingUser) {
   user.restoredBy = requestingUser._id;
   await user.save();
 
+  await auditUser(user, "restored", requestingUser);
+
   return user;
 }
 
@@ -777,7 +794,7 @@ export async function restoreUser(targetId, requestingUser) {
  *   to invent and type a password themselves every time; an admin who wants
  *   to set a specific password still can via `newPassword`.
  */
-export async function adminResetPassword(targetId, newPassword) {
+export async function adminResetPassword(targetId, newPassword, actor = null) {
   const user = await User.findById(targetId);
 
   if (!user) {
@@ -795,6 +812,11 @@ export async function adminResetPassword(targetId, newPassword) {
   // password end here (mobile-backend-plan.md §1.3c).
   await revokeAllRefreshTokens(user._id);
 
+  // The field NAME only — never the password or its hash.
+  if (actor) {
+    await auditUser(user, "updated", actor, [{ field: "password" }]);
+  }
+
   return { user, tempPassword: newPassword ? null : tempPassword };
 }
 
@@ -802,12 +824,14 @@ export async function adminResetPassword(targetId, newPassword) {
  * Sets or clears (managerId = null) a user's manager. A non-null managerId
  * must belong to a manager or admin — same rule as createUser.
  */
-export async function assignManager(targetId, managerId) {
+export async function assignManager(targetId, managerId, actor = null) {
   const user = await User.findById(targetId);
 
   if (!user) {
     throw new ApiError(404, "User not found");
   }
+
+  const previousManagerId = user.managerId;
 
   if (managerId === null || managerId === undefined) {
     user.managerId = null;
@@ -817,6 +841,10 @@ export async function assignManager(targetId, managerId) {
   }
 
   await user.save();
+
+  if (actor) {
+    await auditUser(user, "updated", actor, diffFields({ managerId: previousManagerId }, user, ["managerId"]));
+  }
 
   return user;
 }
@@ -898,11 +926,15 @@ export async function updateOwnProfile(userId, payload = {}) {
     );
   }
 
+  const before = snapshot(user);
   submittedFields.forEach((field) => {
     user[field] = payload[field];
   });
 
   await user.save();
+
+  // Self-service edit: the person is their own actor.
+  await auditUser(user, "updated", user, diffFields(before, snapshot(user), submittedFields));
 
   return user;
 }
@@ -936,8 +968,11 @@ export async function setCanEditOwnProfile(targetUserId, canEdit, requestingUser
     throw new ApiError(403, "Only this person's manager or an admin can change this");
   }
 
+  const couldEdit = Boolean(target.canEditOwnProfile);
   target.canEditOwnProfile = Boolean(canEdit);
   await target.save();
+
+  await auditUser(target, "updated", requestingUser, diffFields({ canEditOwnProfile: couldEdit }, target, ["canEditOwnProfile"]));
 
   return target;
 }

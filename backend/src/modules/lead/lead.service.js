@@ -15,6 +15,7 @@ import User from "../user/user.model.js";
 import { createCustomer } from "../customer/customer.service.js";
 import Customer from "../customer/customer.model.js";
 import { createNotification } from "../notification/notification.service.js";
+import { recordAudit, recordAuditMany, diffFields, snapshot, leadLabel } from "../audit/audit.service.js";
 
 /**
  * "Push notification when a lead is assigned to you" (leads-customer-
@@ -175,6 +176,8 @@ export async function createLead(payload, requestingUser) {
     siteSurveyDate: payload.siteSurveyDate || null,
   });
 
+  await recordAudit({ actor: requestingUser, action: "created", entityType: "lead", entityId: lead._id, entityLabel: leadLabel(lead) });
+
   await notifyLeadAssignment(lead, requestingUser);
   await notifyLeadCreation(lead);
 
@@ -334,6 +337,7 @@ export async function updateLead(leadId, payload, requestingUser) {
     updatableFields.push("ownerId");
   }
 
+  const before = snapshot(lead);
   const previousOwnerId = String(lead.ownerId);
   const previousFollowUpTime = lead.followUpDate ? lead.followUpDate.getTime() : null;
 
@@ -355,6 +359,15 @@ export async function updateLead(leadId, payload, requestingUser) {
 
   await lead.save();
 
+  await recordAudit({
+    actor: requestingUser,
+    action: "updated",
+    entityType: "lead",
+    entityId: lead._id,
+    entityLabel: leadLabel(lead),
+    changes: diffFields(before, snapshot(lead), [...updatableFields, "ownerId"].filter((f, i, all) => all.indexOf(f) === i)),
+  });
+
   if (payload.ownerId !== undefined && String(lead.ownerId) !== previousOwnerId) {
     await notifyLeadAssignment(lead, requestingUser);
   }
@@ -375,6 +388,8 @@ export async function deleteLead(leadId, requestingUser) {
   lead.deletedAt = new Date();
   lead.deletedBy = requestingUser._id;
   await lead.save();
+
+  await recordAudit({ actor: requestingUser, action: "deleted", entityType: "lead", entityId: lead._id, entityLabel: leadLabel(lead) });
 }
 
 /**
@@ -413,9 +428,22 @@ export async function bulkDeleteLeads({ ids, confirmCount } = {}, requestingUser
     );
   }
 
+  // Named first, so the audit log can say which leads went (by name).
+  const doomed = await Lead.find({ _id: { $in: ids }, ...LEAD_NOT_DELETED }).select("name companyName").lean();
+
   const result = await Lead.updateMany(
-    { _id: { $in: ids }, ...LEAD_NOT_DELETED },
+    { _id: { $in: doomed.map((lead) => lead._id) }, ...LEAD_NOT_DELETED },
     { $set: { isDeleted: true, deletedAt: new Date(), deletedBy: requestingUser._id } }
+  );
+
+  await recordAuditMany(
+    doomed.map((lead) => ({
+      actor: requestingUser,
+      action: "bulk_deleted",
+      entityType: "lead",
+      entityId: lead._id,
+      entityLabel: leadLabel(lead),
+    }))
   );
 
   return { deletedCount: result.modifiedCount };
@@ -454,6 +482,8 @@ export async function restoreLead(leadId, requestingUser) {
   lead.restoredBy = requestingUser._id;
   await lead.save();
 
+  await recordAudit({ actor: requestingUser, action: "restored", entityType: "lead", entityId: lead._id, entityLabel: leadLabel(lead) });
+
   return lead;
 }
 
@@ -464,6 +494,7 @@ export async function changeLeadStatus(leadId, { status, lostReason }, requestin
     throw new ApiError(400, "A reason is required when marking a lead Not eligible");
   }
 
+  const before = snapshot(lead);
   lead.status = status;
 
   if (status === "lost") {
@@ -471,6 +502,15 @@ export async function changeLeadStatus(leadId, { status, lostReason }, requestin
   }
 
   await lead.save();
+
+  await recordAudit({
+    actor: requestingUser,
+    action: "updated",
+    entityType: "lead",
+    entityId: lead._id,
+    entityLabel: leadLabel(lead),
+    changes: diffFields(before, snapshot(lead), ["status", "lostReason"]),
+  });
 
   return lead;
 }
@@ -481,6 +521,15 @@ export async function toggleHotFlag(leadId, requestingUser) {
   lead.isHot = !lead.isHot;
 
   await lead.save();
+
+  await recordAudit({
+    actor: requestingUser,
+    action: "updated",
+    entityType: "lead",
+    entityId: lead._id,
+    entityLabel: leadLabel(lead),
+    changes: [{ field: "isHot", before: !lead.isHot, after: lead.isHot }],
+  });
 
   return lead;
 }
@@ -567,6 +616,15 @@ export async function convertLeadToCustomer(leadId, payload, requestingUser) {
 
   lead.convertedCustomerId = customer._id;
   await lead.save();
+
+  await recordAudit({
+    actor: requestingUser,
+    action: "updated",
+    entityType: "lead",
+    entityId: lead._id,
+    entityLabel: leadLabel(lead),
+    changes: [{ field: "convertedCustomerId", before: null, after: String(customer._id) }],
+  });
 
   return customer;
 }
@@ -704,6 +762,16 @@ export async function importLeadsFromFile(fileBuffer, originalFileName, requesti
   });
 
   const createdLeads = validLeads.length > 0 ? await Lead.insertMany(validLeads) : [];
+
+  await recordAuditMany(
+    createdLeads.map((lead) => ({
+      actor: requestingUser,
+      action: "created",
+      entityType: "lead",
+      entityId: lead._id,
+      entityLabel: leadLabel(lead),
+    }))
+  );
 
   const duplicateCount = skipped.filter((entry) => entry.type === "duplicate").length;
   const failedCount = skipped.filter((entry) => entry.type === "invalid").length;

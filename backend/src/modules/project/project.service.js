@@ -9,6 +9,7 @@ import Customer from "../customer/customer.model.js";
 import User from "../user/user.model.js";
 import { EXPENSE_CATEGORIES, PAYMENT_MODES } from "../expense/expense.constants.js";
 import { DEFAULT_GST, projectMoney } from "./projectMoney.js";
+import { recordAudit, diffFields, snapshot } from "../audit/audit.service.js";
 
 /**
  * Projects have no org-hierarchy "own team" concept the way Leads/Customers
@@ -241,6 +242,7 @@ export async function createProject(body, requestingUser) {
     type: "onetime",
     createdBy: requestingUser._id,
   });
+  await recordAudit({ actor: requestingUser, action: "created", entityType: "project", entityId: project._id, entityLabel: project.name });
   return getProjectDetail(project._id, requestingUser);
 }
 
@@ -259,8 +261,17 @@ export async function updateProject(projectId, body, requestingUser) {
   if (fields.pendingDueDate !== undefined && String(fields.pendingDueDate) !== String(project.pendingDueDate)) {
     project.dueReminderSentFor = null;
   }
+  const before = snapshot(project);
   project.set(fields);
   await project.save();
+  await recordAudit({
+    actor: requestingUser,
+    action: "updated",
+    entityType: "project",
+    entityId: project._id,
+    entityLabel: project.name,
+    changes: diffFields(before, snapshot(project), Object.keys(fields)),
+  });
   return getProjectDetail(project._id, requestingUser);
 }
 
@@ -295,7 +306,7 @@ export async function addReceipt(projectId, body, requestingUser) {
     );
   }
 
-  await Payment.create({
+  const payment = await Payment.create({
     customerId: project.customerId,
     projectId: project._id,
     paymentMode: body.paymentMode,
@@ -303,6 +314,13 @@ export async function addReceipt(projectId, body, requestingUser) {
     amount,
     notes: body.notes ? String(body.notes).trim() : undefined,
     recordedBy: requestingUser._id,
+  });
+  await recordAudit({
+    actor: requestingUser,
+    action: "created",
+    entityType: "payment",
+    entityId: payment._id,
+    entityLabel: `₹${amount} for ${project.name}`,
   });
   return getProjectDetail(project._id, requestingUser);
 }
@@ -446,6 +464,15 @@ export async function updateProjectTeam(projectId, { action, userId }, requestin
   }
 
   await project.save();
+
+  await recordAudit({
+    actor: requestingUser,
+    action: "updated",
+    entityType: "project",
+    entityId: project._id,
+    entityLabel: project.name,
+    changes: [{ field: "teamMemberIds" }],
+  });
 
   return project;
 }

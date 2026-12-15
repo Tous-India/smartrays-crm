@@ -41,7 +41,7 @@ export const update = asyncWrapper(async (req, res) => {
 });
 
 export const deactivate = asyncWrapper(async (req, res) => {
-  const user = await setUserActiveStatus(req.params.id, false, req.body);
+  const user = await setUserActiveStatus(req.params.id, false, req.body, req.user);
 
   res.status(200).json(new ApiResponse(200, user, "User deactivated successfully"));
 });
@@ -53,13 +53,13 @@ export const deactivationImpact = asyncWrapper(async (req, res) => {
 });
 
 export const reactivate = asyncWrapper(async (req, res) => {
-  const user = await setUserActiveStatus(req.params.id, true);
+  const user = await setUserActiveStatus(req.params.id, true, {}, req.user);
 
   res.status(200).json(new ApiResponse(200, user, "User reactivated successfully"));
 });
 
 export const changeManager = asyncWrapper(async (req, res) => {
-  const user = await assignManager(req.params.id, req.body.managerId);
+  const user = await assignManager(req.params.id, req.body.managerId, req.user);
 
   res.status(200).json(new ApiResponse(200, user, "Manager assigned successfully"));
 });
@@ -92,7 +92,7 @@ export const resendWelcomeEmail = asyncWrapper(async (req, res) => {
 });
 
 export const resetPassword = asyncWrapper(async (req, res) => {
-  const { user, tempPassword } = await adminResetPassword(req.params.id, req.body.newPassword);
+  const { user, tempPassword } = await adminResetPassword(req.params.id, req.body.newPassword, req.user);
 
   res
     .status(200)

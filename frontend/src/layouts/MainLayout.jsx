@@ -22,6 +22,8 @@ import {
   MenuUnfoldOutlined,
   MobileOutlined,
   SafetyCertificateOutlined,
+  HistoryOutlined,
+  RestOutlined,
 } from "@ant-design/icons";
 import useSessionStore from "../store/sessionStore";
 import { can, canViewOwnPayslips } from "../utils/permission.utils";
@@ -219,6 +221,9 @@ function MainLayout() {
             show: canViewSettings,
             to: isEmployee || user?.role === "accountant" ? ROUTE_PATHS.SETTINGS_ACCOUNT : ROUTE_PATHS.SETTINGS_USERS,
           },
+          // The admin ROLE only (14 Dec 2026), whatever the permission template says.
+          { key: ROUTE_PATHS.AUDIT_LOG, label: "Audit log", icon: <HistoryOutlined />, show: user?.role === "admin" },
+          { key: ROUTE_PATHS.DELETED_ITEMS, label: "Deleted items", icon: <RestOutlined />, show: user?.role === "admin" },
         ],
       },
     ];
