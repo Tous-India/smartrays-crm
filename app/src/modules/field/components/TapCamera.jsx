@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Camera, useCameraDevice } from "react-native-vision-camera";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Button from "../../../components/Button";
+import useCloseOnBack from "../../../hooks/useCloseOnBack";
 import { compressPhoto } from "../../attendance/photo.utils";
 import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
 import { t } from "../../../i18n";
@@ -41,6 +42,8 @@ function TapCamera({ facing = "back", title, icon, status, busy = false, onPhoto
   useEffect(() => {
     ask();
   }, [ask]);
+
+  useCloseOnBack(onClose);
 
   async function take() {
     if (!cameraRef.current || isTaking || busy) {

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { Camera, useCameraDevice } from "react-native-vision-camera";
 import Button from "../../../components/Button";
 import LinkText from "../../../components/LinkText";
+import useCloseOnBack from "../../../hooks/useCloseOnBack";
 import { compressPhoto } from "../../attendance/photo.utils";
 import { CAMERA_PERMISSION, PERMISSION_STATUS, openAppSettings, requestPermission } from "../../../utils/permissions.utils";
 import { colors, radius, spacing, typography } from "../../../theme";
@@ -28,17 +29,7 @@ function ReceiptCamera({ onTaken, onCancel }) {
     ask();
   }, [ask]);
 
-  // Android's Back closes the camera only; otherwise it would close the form
-  // this camera opened in, with everything typed in it.
-  const cancelRef = useRef(onCancel);
-  cancelRef.current = onCancel;
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      cancelRef.current?.();
-      return true;
-    });
-    return () => subscription.remove();
-  }, []);
+  useCloseOnBack(onCancel);
 
   async function take() {
     setIsCapturing(true);
