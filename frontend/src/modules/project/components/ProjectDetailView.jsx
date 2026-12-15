@@ -160,6 +160,7 @@ function ProjectDetailView() {
         <ArrowLeftOutlined /> All projects
       </Link>
       <PageHeader
+        className="max-sm:[&>div:first-child]:basis-full"
         title={project.name}
         description={[project.customerId?.companyName, project.site, project.systemSizeKw ? `${project.systemSizeKw} kW` : null]
           .filter(Boolean)
@@ -197,7 +198,7 @@ function ProjectDetailView() {
             <span className="text-ink-500">Sales: {project.salesPersonId?.name || "—"}</span>
           </div>
           <Line label="Base amount (before GST)" value={formatAmount(money.base)} />
-          <div className="text-xs text-ink-500">{gstSummary(project.gst)}</div>
+          {gstSummary(project.gst) !== "—" && <div className="text-xs text-ink-500">{gstSummary(project.gst)}</div>}
           {money.lines.map((line) => (
             <Line key={line.label} label={`GST ${line.label} on ${formatAmount(line.base)}`} value={formatAmount(line.tax)} />
           ))}
