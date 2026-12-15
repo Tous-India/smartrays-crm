@@ -6,11 +6,12 @@ import { getLeadDetailReport } from "./leadDetail.service.js";
 const REPORT_CONTENT_TYPES = {
   pdf: "application/pdf",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  zip: "application/zip",
 };
 
 export const generate = asyncWrapper(async (req, res) => {
   const { module, filters } = req.body;
-  const format = req.body.format || "xlsx";
+  const format = req.body.format || (module === "payslips" ? "zip" : "xlsx");
 
   const buffer = await generateReport({ module, filters: filters || {}, format }, req.user);
 

@@ -31,7 +31,7 @@ import { kickComplaintChecks } from "./ticketEscalation.service.js";
 
 const COMPLAINT = { source: "complaint_link" };
 const WORK_STEPS = ["assigned", "on_the_way", "working", "resolved"];
-const STATUS_LABELS = {
+export const COMPLAINT_STATUS_LABELS = {
   open: "Received",
   assigned: "Assigned",
   on_the_way: "On the way",
@@ -388,7 +388,7 @@ export async function changeComplaintStatus(id, { status, note } = {}, user) {
   const to = WORK_STEPS.indexOf(status);
   if (to < 1) throw new ApiError(400, "Please choose: On the way, Working or Resolved.");
   if (from < 0) throw new ApiError(400, "Assign this complaint first.");
-  if (to <= from) throw new ApiError(400, `This complaint is already ${STATUS_LABELS[ticket.status]}.`);
+  if (to <= from) throw new ApiError(400, `This complaint is already ${COMPLAINT_STATUS_LABELS[ticket.status]}.`);
   const text = typeof note === "string" ? note.trim() : "";
   if (text.length > NOTE_MAX) throw new ApiError(400, `Please keep the note under ${NOTE_MAX} characters.`);
 
@@ -398,7 +398,7 @@ export async function changeComplaintStatus(id, { status, note } = {}, user) {
   ticket.history.push({ type: "status_change", authorId: user._id, fromStatus, toStatus: status, comment: text || null });
   await ticket.save();
 
-  const message = `${user.name}: complaint ${ticket.number} is now ${STATUS_LABELS[status]}${text ? ` — ${shortText(text, 80)}` : ""}`;
+  const message = `${user.name}: complaint ${ticket.number} is now ${COMPLAINT_STATUS_LABELS[status]}${text ? ` — ${shortText(text, 80)}` : ""}`;
   await notifyAssigners(ticket, "complaint_status", message, user._id);
 
   return getComplaintDetail(ticket._id, user);
@@ -445,7 +445,7 @@ export async function sendComplaintBack(id, { reason } = {}, user) {
 
 // --- New complaint from the staff side (owner, 2026-12-11) -----------------
 
-const SOURCE_LABELS = {
+export const COMPLAINT_SOURCE_LABELS = {
   online: "Online",
   manual: "Manual",
   customer_call: "Customer call",
@@ -525,7 +525,7 @@ export async function createStaffComplaint(body = {}, user) {
   await notifyAssigners(
     ticket,
     "complaint_new",
-    `New complaint ${number} from ${who} (${SOURCE_LABELS[complaintSource]}, added by ${user.name}): ${shortText(description, 60)}`,
+    `New complaint ${number} from ${who} (${COMPLAINT_SOURCE_LABELS[complaintSource]}, added by ${user.name}): ${shortText(description, 60)}`,
     user._id
   );
   kickComplaintChecks();
