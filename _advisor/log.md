@@ -2,6 +2,112 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- MORNING-SUMMARY-16DEC-START -->
+## MORNING SUMMARY, overnight 15 to 16 Dec 2026 (READ THIS FIRST) — includes LIVE NOW — 15 DEC
+All six tasks are done and live. Nothing was rolled back. Live data was only read; the support account (16:46) is the one write.
+
+### What is live
+| | Deployment | Code | If something breaks, go back to |
+|---|---|---|---|
+| Web | `dpl_7yvJr3ykr5RRA1SYa5pJ22W2RUxb` (20:18 IST) | 7668660 | `smartrays-4us8tvags-smartrays.vercel.app` |
+| Backend | `dpl_CPezme9WoHrDyX23g5uJVku1twou` (18:42 IST) | 7dfc88b | `smartrays-crm-backend-5a8n5tt0l-smartrays.vercel.app` |
+| App | 2.6 (build 17) on /app | c626520 | going back on the web also puts 2.5 back on /app |
+
+Roll back both, web first:
+```
+npx vercel rollback smartrays-4us8tvags-smartrays.vercel.app --scope smartrays
+npx vercel rollback smartrays-crm-backend-5a8n5tt0l-smartrays.vercel.app --scope smartrays
+```
+To undo only the last web change (2.6 and the small web fixes): `npx vercel rollback smartrays-2bgxoj0oa-smartrays.vercel.app --scope smartrays`.
+
+**APK 2.6:** 49,044,577 bytes (46.8 MB); older phones 38,131,981 bytes (36.4 MB). Same signing key as 2.5. Both files were downloaded
+from the live site and match the build exactly.
+
+**Live counts**
+| | Leads | Customers | Projects | Payments | Users | Attendance | Leave | Complaints | AMC |
+|---|---|---|---|---|---|---|---|---|---|
+| Before tonight's first deploy (18:42) | 2 | 20 | 17 | 11 | 6 | 25 | 13 | 0 | 5 |
+| After the last deploy (20:18) | 2 | 20 | 17 | 11 | 6 | 25 | 13 | 0 | 5 |
+
+Leads went from 0 to 2 between 17:40 and 18:42, before the deploy, through normal use of the CRM.
+
+### Team dropdown
+- **Cause:** not proven. Between 17:11 and 17:17 the server answered every team request correctly, to an admin, with no refusals or errors,
+  and both live teams were in the database. The logs cannot show what the client's screen displayed.
+- **The real fault we found:** the form looked the same whether the list was loading, had failed or was empty, and it loaded only once,
+  so one bad moment left it blank until the page was refreshed.
+- **Fix:** Team, Reporting Manager, Department and Designation reload each time the form opens. They now say "Couldn't load teams" with Retry,
+  or "No teams yet" with Create team. Team is also on Edit User now.
+- **Checked on live (opened, not saved), 1440 and 390:** Team 2 choices, Reporting Manager 2, Department 5, Designation 10.
+- Only an admin can create users today, so only an admin gets this list.
+
+### First sign-in password
+- **Who:** anyone an admin creates with a typed password, and anyone whose password an admin resets.
+- **What they see:** after signing in on web or app, only "Please set your own password to continue." It needs 8 or more characters and must
+  differ from the one they were given. After that the CRM opens and the shared password stops working.
+- The link in the welcome email also counts as setting their own password.
+- **Existing users:** nothing changed. To make someone set their own, use Reset password on them.
+- **Someone still on app 2.5** is told to update the app or sign in on the website.
+- **Tested** in a real browser (1440 and 390) and on the Android emulator, on a local test database only.
+
+### Support admin
+Created 15 Dec 16:46: "The Tous Support". Password file: `D:\Tools\keys\test-admin.txt`. Checked on live: it is missing from the staff pickers,
+the user list, attendance, and the service, complaint and AMC pickers. Settings > Users shows it to admins, tagged "Not staff".
+
+### Tests and live check
+- Backend 1814, web 1605, app 639: all pass.
+- Live, view only, signed in as the support admin: every page at 1440 and 390 passed, and every new form opened. No writes were attempted.
+- Not checked: a site visit's own page (there are no visits on live).
+
+### Owner walk-through (local, five roles, every page, tab and form)
+| Module | Result |
+|---|---|
+| Leads | Fixed: on a manager's phone the title was hidden behind the buttons |
+| Customers | Fixed: the accountant's page asked for AMC data it may not see |
+| Payroll | Fixed: said "coming soon" to a sales associate, now "Not authorized" |
+| Reports | Fixed: trend charts looked empty when the range had one month |
+| Users | Fixed: a person's own page wrongly said "Not assigned to a team" |
+| Settings, Profile | Fixed: blank Notifications card; an admin was told to ask their manager |
+| All page headers on phones | Fixed: the description was squeezed beside the button |
+| Dashboard, Services, Visits, AMC, Complaints, Projects, Payments, Claims, Attendance, Leave, Teams, Permissions, Audit log, Deleted items | Opened without errors |
+
+Forms were opened and saved empty to check their messages. Complete records were not saved in every module.
+
+### Phone test (about 10 minutes, real phone)
+1. Open crm.smartrayssolutions.com/app, install 2.6 over the old app. Me should show version 2.6.
+2. **First sign-in:** create a user with a typed password and sign in as them on the phone. Expect the set-password screen. Try the same password
+   (refused), then a new one (the app opens). Sign out and in with the new one.
+3. **Push:** sign in, close the app fully and lock the phone. On the web: Settings > Users > the person's three dots > Send test notification.
+   It should arrive with sound; tapping it opens the app.
+4. **Check-in:** with location on, Check In and take the photo. On the web, Attendance > Today should show the time, photo and place. Then check out.
+5. Put the phone away for 15 minutes during the shift. The live map should keep updating.
+
+### WAITING FOR OWNER
+1. **Leads:** 3 leads were deleted in the app on 15 Dec, 13:00 to 14:00. Was that on purpose? They can be restored from Deleted items.
+2. **Extra users:** two were added around 17:10 to 17:15 on 15 Dec, and one more by 17:40. Please confirm you know them.
+3. **Shared password:** people added before 18:42 on 15 Dec can still use it. Use Reset password on each if you want them to change it.
+4. **Backups:** Atlas has none on the current plan. I recommend moving to Flex (paid, your decision).
+5. **Test data clean-up** is on hold. Most of Money In on live is test payments.
+6. **Orphan "Student" project** with an ₹8,500 payment; its customer was permanently deleted. Keep or remove?
+7. **Leads lost on 10 Dec:** the recovery list is in `_advisor/leads-recovery-10dec.csv` (on this laptop only).
+8. **Claims:** an admin can approve their own claim. Should a second person be required?
+9. **Support account** gets all admin notifications. Keep that?
+10. **AMC:** confirm how many visits a year each plan includes.
+11. **Map:** "862 F-Block, Omaxe City, Sonipat" is placed at Sonipat centre; it needs a pin or exact coordinates.
+
+### Not done, known limits
+- 2.6 has not been on a real phone. The emulator ran the same code in its own build, against a local server.
+- Claim receipts between about 4.5 and 8 MB are accepted by the form but refused by the host.
+- If someone else is already signed in on the web with a shared password, setting a new one does not sign them out there.
+- No email confirms that a password was changed.
+
+### Next things for the business (S, M, L = size)
+- S: rupee format (₹1.5 Cr) on report charts; smaller limit on claim receipts; Download button on AMC, Complaints and Visits.
+- M: phone cards for Customers and Users instead of wide tables; app warns before leaving a half-filled form or signing out during a shift;
+  open payment proofs inside the app.
+- L: automatic nightly backup with a tested restore; WhatsApp reminders for follow-ups and AMC renewals.
+<!-- MORNING-SUMMARY-16DEC-END -->
+
 <!-- INTERNAL-ADMIN-15DEC-START -->
 ## INTERNAL SUPPORT ADMIN ON LIVE, 15 Dec 16:46 IST (the one live write the owner approved)
 - **Created:** "The Tous Support", smartrays.crm@gmail.com, Admin, designation "Support (The Tous)", active, no department, no reporting
