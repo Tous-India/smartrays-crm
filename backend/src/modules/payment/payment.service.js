@@ -6,6 +6,8 @@ import Invoice from "../customer/invoice.model.js";
 import Contact from "../customer/contact.model.js";
 import Customer from "../customer/customer.model.js";
 import { ANY_DELETE_STATE } from "../../utils/softDelete.plugin.js";
+import { projectForPayment } from "../project/project.service.js";
+import { checkProof, cleanReference, storeProof, withProof } from "./paymentProof.js";
 import { recordAudit, diffFields } from "../audit/audit.service.js";
 
 /**
@@ -52,8 +54,10 @@ async function auditPayment(payment, action, requestingUser, changes) {
  * to extend or remove. A payment with `customerId` and no `invoiceId` — which
  * is every payment the app can actually produce — is a plain log entry.
  */
-export async function createPayment(payload, requestingUser) {
-  const { customerId, manualClientName, invoiceId, contactId } = payload;
+export async function createPayment(payload, requestingUser, file) {
+  const { customerId, manualClientName, invoiceId, contactId, projectId } = payload;
+  const proof = checkProof(file);
+  const referenceNo = cleanReference(payload.referenceNo);
 
   let invoice = null;
   let contact = null;
@@ -66,8 +70,17 @@ export async function createPayment(payload, requestingUser) {
     contact = await resolveContactForPayment(customerId, contactId);
   }
 
+  // The same over-pending check as the project page's own form.
+  const project = projectId ? await projectForPayment(projectId, customerId, payload.amount, requestingUser) : null;
+  // Uploaded last, once nothing else can refuse the payment.
+  const stored = await storeProof(proof);
+
   const payment = await Payment.create({
+    ...stored,
     customerId: customerId || null,
+    projectId: project ? project._id : undefined,
+    paymentMode: payload.paymentMode,
+    referenceNo: referenceNo || undefined,
     manualClientName: manualClientName || null,
     contactId: contact ? contact._id : null,
     // Snapshotted here, at write time (§7.70) — see payment.model.js for why
@@ -115,9 +128,9 @@ async function resolveContactForPayment(customerId, contactId) {
  */
 export async function listPaymentsForCustomer(customerId) {
   const filter = { customerId, isDeleted: { $ne: true } };
-  const items = await Payment.find(filter).sort({ date: -1 });
+  const items = await Payment.find(filter).select("+proofPublicId").sort({ date: -1 });
 
-  return { items, total: items.length, page: 1, limit: null };
+  return { items: items.map(withProof), total: items.length, page: 1, limit: null };
 }
 
 /**
@@ -208,7 +221,7 @@ export async function listPayments({ from, to, page, limit } = {}) {
 
   const total = await Payment.countDocuments(filter);
 
-  let query = Payment.find(filter).sort({ date: -1 });
+  let query = Payment.find(filter).select("+proofPublicId").sort({ date: -1 });
 
   const pageNumber = Number(page) || 1;
   const limitNumber = Number(limit) || null;
@@ -224,7 +237,7 @@ export async function listPayments({ from, to, page, limit } = {}) {
 
 // --- Edit/delete audit trail (§7.9 extension, 2026-07-30) ----------------
 
-const EDITABLE_PAYMENT_FIELDS = ["amount", "date", "notes", "collectedBy"];
+const EDITABLE_PAYMENT_FIELDS = ["amount", "date", "notes", "collectedBy", "paymentMode", "referenceNo"];
 
 /**
  * A plain-object snapshot of the fields `PaymentAuditLog.previousValues`
@@ -240,6 +253,8 @@ function snapshotPayment(payment) {
     date: payment.date,
     amount: payment.amount,
     notes: payment.notes,
+    paymentMode: payment.paymentMode,
+    referenceNo: payment.referenceNo,
     recordedBy: payment.recordedBy,
     collectedBy: payment.collectedBy,
     invoiceId: payment.invoiceId,
@@ -247,7 +262,7 @@ function snapshotPayment(payment) {
 }
 
 async function findActivePaymentOrThrow(paymentId) {
-  const payment = await Payment.findOne({ _id: paymentId, isDeleted: { $ne: true } });
+  const payment = await Payment.findOne({ _id: paymentId, isDeleted: { $ne: true } }).select("+proofPublicId");
 
   if (!payment) {
     throw new ApiError(404, "Payment not found");
@@ -262,7 +277,7 @@ async function findActivePaymentOrThrow(paymentId) {
  * (§7.9/§11.3), and re-pointing a payment at a different customer/invoice
  * after the fact has knock-on effects on that invoice's balance this task
  * doesn't ask for. Editing here is scoped to correcting a mistaken
- * amount/date/notes/collectedBy, not moving money between accounts.
+ * amount/date/notes/collectedBy/method/reference, not moving money between accounts.
  */
 export async function updatePayment(paymentId, payload, requestingUser) {
   if (!payload.reason || !payload.reason.trim()) {
@@ -274,7 +289,9 @@ export async function updatePayment(paymentId, payload, requestingUser) {
 
   EDITABLE_PAYMENT_FIELDS.forEach((field) => {
     if (payload[field] !== undefined) {
-      payment[field] = field === "date" ? new Date(payload[field]) : payload[field];
+      if (field === "date") payment.date = new Date(payload.date);
+      else if (field === "referenceNo") payment.referenceNo = cleanReference(payload.referenceNo);
+      else payment[field] = payload[field];
     }
   });
 
@@ -338,7 +355,7 @@ export async function restorePayment(paymentId, reason, requestingUser) {
     throw new ApiError(404, "Deleted payment not found");
   }
 
-  const payment = await Payment.findOne({ _id: paymentId, isDeleted: true });
+  const payment = await Payment.findOne({ _id: paymentId, isDeleted: true }).select("+proofPublicId");
 
   if (!payment) {
     throw new ApiError(404, "Deleted payment not found");
@@ -372,6 +389,7 @@ export async function restorePayment(paymentId, reason, requestingUser) {
  */
 export async function listDeletedPayments() {
   return Payment.find({ isDeleted: true })
+    .select("+proofPublicId")
     .sort({ deletedAt: -1 })
     .populate({ path: "customerId", select: "companyName", match: { isDeleted: ANY_DELETE_STATE } })
     .populate("deletedBy", "name email");

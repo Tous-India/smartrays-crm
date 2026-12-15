@@ -214,7 +214,7 @@ describe("payments", () => {
 
     const created = await adminAgent
       .post("/api/v1/payments")
-      .send({ customerId: String(customer._id), date: "2026-12-01", amount: 5000 })
+      .send({ paymentMode: "cash", customerId: String(customer._id), date: "2026-12-01", amount: 5000 })
       .expect(201);
     const id = created.body.data._id;
 

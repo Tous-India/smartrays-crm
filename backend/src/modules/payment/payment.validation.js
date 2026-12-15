@@ -1,4 +1,5 @@
 import ApiError from "../../utils/ApiError.js";
+import { checkPaymentMode } from "./paymentProof.js";
 
 export function validateCreatePaymentInput(req, res, next) {
   const { customerId, manualClientName, invoiceId, contactId, date, amount } = req.body;
@@ -28,6 +29,14 @@ export function validateCreatePaymentInput(req, res, next) {
     throw new ApiError(400, "amount must be a positive number");
   }
 
+  if (req.body.projectId && !hasCustomerId) {
+    throw new ApiError(400, "Pick the customer before the project");
+  }
+
+  // Required on every new payment (owner, 15 Dec 2026). Older payments without
+  // one are left as they are.
+  checkPaymentMode(req.body.paymentMode);
+
   next();
 }
 
@@ -51,6 +60,8 @@ export function validateUpdatePaymentInput(req, res, next) {
   if (date !== undefined && Number.isNaN(Date.parse(date))) {
     throw new ApiError(400, "A valid date is required");
   }
+
+  if (req.body.paymentMode !== undefined) checkPaymentMode(req.body.paymentMode);
 
   next();
 }

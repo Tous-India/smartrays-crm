@@ -49,7 +49,7 @@ export const update = asyncWrapper(async (req, res) => {
 });
 
 export const receipt = asyncWrapper(async (req, res) => {
-  const project = await addReceipt(req.params.id, req.body || {}, req.user);
+  const project = await addReceipt(req.params.id, req.body || {}, req.user, req.file);
 
   res.status(201).json(new ApiResponse(201, project, "Payment received added"));
 });

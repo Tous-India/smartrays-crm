@@ -9,6 +9,7 @@ import Customer from "../customer/customer.model.js";
 import User from "../user/user.model.js";
 import { EXPENSE_CATEGORIES, PAYMENT_MODES } from "../expense/expense.constants.js";
 import { DEFAULT_GST, projectMoney } from "./projectMoney.js";
+import { checkProof, cleanReference, storeProof, withProof } from "../payment/paymentProof.js";
 import { recordAudit, diffFields, snapshot } from "../audit/audit.service.js";
 import { ANY_DELETE_STATE } from "../../utils/softDelete.plugin.js";
 
@@ -68,7 +69,7 @@ const round2 = (value) => Math.round(value * 100) / 100;
 async function moneyRows(projectIds) {
   const [receipts, expenses] = await Promise.all([
     Payment.find({ projectId: { $in: projectIds }, isDeleted: { $ne: true } })
-      .select("projectId amount date paymentMode notes recordedBy")
+      .select("projectId amount date paymentMode referenceNo proofType notes recordedBy collectedBy +proofPublicId")
       .sort({ date: -1 })
       .lean(),
     Expense.find({ projectId: { $in: projectIds }, isDeleted: { $ne: true }, status: "approved" })
@@ -85,7 +86,7 @@ async function moneyRows(projectIds) {
     });
     return map;
   };
-  return { receipts: group(receipts), expenses: group(expenses) };
+  return { receipts: group(receipts.map(withProof)), expenses: group(expenses) };
 }
 
 function withMoney(project, rows, now = new Date()) {
@@ -95,7 +96,8 @@ function withMoney(project, rows, now = new Date()) {
 
 /**
  * Filters (all optional): status (active | completed | paused, or "ongoing"
- * = active + paused), customerId, salesPersonId, projectManagerId.
+ * = active + paused), customerId, salesPersonId, projectManagerId, search
+ * (project, customer or site) and overdue ("true").
  */
 export async function listProjects(requestingUser, query = {}) {
   const filter = { ...resolveProjectVisibilityFilter(requestingUser) };
@@ -113,7 +115,14 @@ export async function listProjects(requestingUser, query = {}) {
     .lean();
   const rows = await moneyRows(projects.map((project) => project._id));
 
-  return projects.map((project) => withMoney(project, rows));
+  // The same two filters the table applies as you type, so its download matches.
+  const words = String(query.search || "").trim().toLowerCase();
+  const overdueOnly = String(query.overdue) === "true";
+  const matches = (project) =>
+    [project.name, project.customerId?.companyName, project.site].some((text) => String(text || "").toLowerCase().includes(words));
+  return projects
+    .map((project) => withMoney(project, rows))
+    .filter((project) => (!words || matches(project)) && (!overdueOnly || project.money.overdue));
 }
 
 /**
@@ -322,11 +331,17 @@ export async function restoreProject(projectId, requestingUser) {
   return project;
 }
 
-/** Money received for a project: a NEW Payment linked to the project. */
-export async function addReceipt(projectId, body, requestingUser) {
+/** The project a payment recorded on the Payments page is for, checked. */
+export async function projectForPayment(projectId, customerId, amount, requestingUser) {
   const project = await visibleProject(projectId, requestingUser);
-  const { amount, date } = cleanAmountDate(body);
+  if (String(project.customerId) !== String(customerId)) {
+    throw new ApiError(400, "That project belongs to a different customer.");
+  }
+  await checkWithinPending(project, amount);
+  return project;
+}
 
+async function checkWithinPending(project, amount) {
   // Never more than what is still pending (audit 15 Dec 2026: an extra zero
   // was saved, pending went to 0 and profit was overstated). A real change
   // in the deal is made by editing the project's amount first. A project
@@ -341,8 +356,22 @@ export async function addReceipt(projectId, body, requestingUser) {
         : "Nothing is pending on this project. If the deal changed, edit the project amount first."
     );
   }
+}
+
+/** Money received for a project: a NEW Payment linked to the project. */
+export async function addReceipt(projectId, body, requestingUser, file) {
+  const project = await visibleProject(projectId, requestingUser);
+  const { amount, date } = cleanAmountDate(body);
+  const proof = checkProof(file);
+  const referenceNo = cleanReference(body.referenceNo);
+  const collectedBy = await checkUser(body.collectedBy, "Collected by");
+  await checkWithinPending(project, amount);
+  const stored = await storeProof(proof);
 
   const payment = await Payment.create({
+    ...stored,
+    referenceNo: referenceNo || undefined,
+    collectedBy,
     customerId: project.customerId,
     projectId: project._id,
     paymentMode: body.paymentMode,

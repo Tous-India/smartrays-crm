@@ -9,24 +9,25 @@ import {
   restorePayment,
   listDeletedPayments,
 } from "./payment.service.js";
+import { withProof } from "./paymentProof.js";
 
 export const create = asyncWrapper(async (req, res) => {
-  const payment = await createPayment(req.body, req.user);
+  const payment = await createPayment(req.body, req.user, req.file);
 
-  res.status(201).json(new ApiResponse(201, payment, "Payment recorded successfully"));
+  res.status(201).json(new ApiResponse(201, withProof(payment), "Payment recorded successfully"));
 });
 
 export const list = asyncWrapper(async (req, res) => {
   const { from, to, page, limit } = req.query;
   const result = await listPayments({ from, to, page, limit });
 
-  res.status(200).json(new ApiResponse(200, result, "Payments fetched successfully"));
+  res.status(200).json(new ApiResponse(200, { ...result, items: result.items.map(withProof) }, "Payments fetched successfully"));
 });
 
 export const update = asyncWrapper(async (req, res) => {
   const payment = await updatePayment(req.params.id, req.body, req.user);
 
-  res.status(200).json(new ApiResponse(200, payment, "Payment updated successfully"));
+  res.status(200).json(new ApiResponse(200, withProof(payment), "Payment updated successfully"));
 });
 
 export const remove = asyncWrapper(async (req, res) => {
@@ -44,11 +45,11 @@ export const getAuditLog = asyncWrapper(async (req, res) => {
 export const listDeleted = asyncWrapper(async (req, res) => {
   const payments = await listDeletedPayments();
 
-  res.status(200).json(new ApiResponse(200, payments, "Deleted payments fetched successfully"));
+  res.status(200).json(new ApiResponse(200, payments.map(withProof), "Deleted payments fetched successfully"));
 });
 
 export const restore = asyncWrapper(async (req, res) => {
   const payment = await restorePayment(req.params.id, req.body?.reason, req.user);
 
-  res.status(200).json(new ApiResponse(200, payment, "Payment restored successfully"));
+  res.status(200).json(new ApiResponse(200, withProof(payment), "Payment restored successfully"));
 });

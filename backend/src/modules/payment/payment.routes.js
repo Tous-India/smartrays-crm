@@ -1,5 +1,6 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
+import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import { create, list, update, remove, getAuditLog, restore, listDeleted } from "./payment.controller.js";
 import {
@@ -7,6 +8,7 @@ import {
   validateUpdatePaymentInput,
   validateDeletePaymentInput,
 } from "./payment.validation.js";
+import { receiveProof } from "./paymentProof.js";
 
 const paymentRouter = Router();
 
@@ -14,7 +16,9 @@ const paymentRouter = Router();
 // all, unlike every other feature module; a plain authorize() gate is
 // sufficient since there's nothing further to resolve in the service.
 paymentRouter.get("/", authenticate, authorize("payments", "view"), list);
-paymentRouter.post("/", authenticate, authorize("payments", "create"), validateCreatePaymentInput, create);
+// The form sends one Idempotency-Key per entry, so a repeat after a lost answer
+// records the money once.
+paymentRouter.post("/", authenticate, authorize("payments", "create"), idempotency, receiveProof, validateCreatePaymentInput, create);
 // The admin's Deleted items page (14 Dec 2026) — admin only, registered
 // before any "/:id" route.
 paymentRouter.get("/deleted", authenticate, requireAdmin, listDeleted);

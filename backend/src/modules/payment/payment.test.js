@@ -73,7 +73,7 @@ afterAll(async () => {
 
 describe("POST /payments — access", () => {
   it("is admin-only — manager/sales_associate/employee all blocked", async () => {
-    const body = { manualClientName: "Walk-in Client", date: "2026-07-01", amount: 500 };
+    const body = { paymentMode: "cash", manualClientName: "Walk-in Client", date: "2026-07-01", amount: 500 };
 
     expect((await managerAgent.post("/api/v1/payments").send(body)).status).toBe(403);
     expect((await sales1Agent.post("/api/v1/payments").send(body)).status).toBe(403);
@@ -83,7 +83,7 @@ describe("POST /payments — access", () => {
 
 describe("POST /payments — standalone (no reconciliation)", () => {
   it("logs a manual-client payment with no customerId, nothing to reconcile", async () => {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Walk-in Client",
       date: "2026-07-01",
       amount: 1500,
@@ -97,7 +97,7 @@ describe("POST /payments — standalone (no reconciliation)", () => {
   });
 
   it("stores collectedBy when provided — the employee who physically collected it, distinct from recordedBy (whoever entered it)", async () => {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Walk-in Client",
       date: "2026-07-01",
       amount: 1500,
@@ -110,7 +110,7 @@ describe("POST /payments — standalone (no reconciliation)", () => {
   });
 
   it("defaults collectedBy to null when not provided", async () => {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Walk-in Client",
       date: "2026-07-01",
       amount: 1500,
@@ -123,7 +123,7 @@ describe("POST /payments — standalone (no reconciliation)", () => {
   it("logs a payment against a real customerId with no invoiceId, nothing to reconcile", async () => {
     const invoice = await Invoice.create({ customerId: customer1._id, amount: 10000, balance: 10000 });
 
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       date: "2026-07-01",
       amount: 1500,
@@ -138,7 +138,7 @@ describe("POST /payments — standalone (no reconciliation)", () => {
   });
 
   it("rejects providing both customerId and manualClientName", async () => {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       manualClientName: "Also this one",
       date: "2026-07-01",
@@ -149,7 +149,7 @@ describe("POST /payments — standalone (no reconciliation)", () => {
   });
 
   it("rejects providing neither customerId nor manualClientName", async () => {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       date: "2026-07-01",
       amount: 500,
     });
@@ -158,7 +158,7 @@ describe("POST /payments — standalone (no reconciliation)", () => {
   });
 
   it("rejects an invoiceId without a customerId", async () => {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Walk-in Client",
       invoiceId: "507f1f77bcf86cd799439011",
       date: "2026-07-01",
@@ -169,14 +169,14 @@ describe("POST /payments — standalone (no reconciliation)", () => {
   });
 
   it("rejects a missing/invalid date or a non-positive amount", async () => {
-    const badDate = await adminAgent.post("/api/v1/payments").send({
+    const badDate = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Walk-in Client",
       date: "not-a-date",
       amount: 500,
     });
     expect(badDate.status).toBe(400);
 
-    const badAmount = await adminAgent.post("/api/v1/payments").send({
+    const badAmount = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Walk-in Client",
       date: "2026-07-01",
       amount: -50,
@@ -189,7 +189,7 @@ describe("POST /payments — partial reconciliation against an Invoice", () => {
   it("a partial payment reduces the balance and sets status to partially_paid", async () => {
     const invoice = await Invoice.create({ customerId: customer1._id, amount: 10000, balance: 10000 });
 
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       invoiceId: String(invoice._id),
       date: "2026-07-01",
@@ -207,7 +207,7 @@ describe("POST /payments — partial reconciliation against an Invoice", () => {
   it("a payment that exactly zeroes the balance sets status to paid", async () => {
     const invoice = await Invoice.create({ customerId: customer1._id, amount: 10000, balance: 10000 });
 
-    await adminAgent.post("/api/v1/payments").send({
+    await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       invoiceId: String(invoice._id),
       date: "2026-07-01",
@@ -222,7 +222,7 @@ describe("POST /payments — partial reconciliation against an Invoice", () => {
   it("an overpayment clamps the balance to 0 and sets status to paid, rather than going negative", async () => {
     const invoice = await Invoice.create({ customerId: customer1._id, amount: 10000, balance: 10000 });
 
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       invoiceId: String(invoice._id),
       date: "2026-07-01",
@@ -239,13 +239,13 @@ describe("POST /payments — partial reconciliation against an Invoice", () => {
   it("a second partial payment on the same invoice compounds correctly", async () => {
     const invoice = await Invoice.create({ customerId: customer1._id, amount: 10000, balance: 10000 });
 
-    await adminAgent.post("/api/v1/payments").send({
+    await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       invoiceId: String(invoice._id),
       date: "2026-07-01",
       amount: 3000,
     });
-    await adminAgent.post("/api/v1/payments").send({
+    await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       invoiceId: String(invoice._id),
       date: "2026-07-05",
@@ -260,7 +260,7 @@ describe("POST /payments — partial reconciliation against an Invoice", () => {
   it("rejects an invoiceId that belongs to a different customer", async () => {
     const invoice = await Invoice.create({ customerId: customer2._id, amount: 10000, balance: 10000 });
 
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       invoiceId: String(invoice._id),
       date: "2026-07-01",
@@ -276,7 +276,7 @@ describe("POST /payments — partial reconciliation against an Invoice", () => {
   it("rejects reconciling against an invoice with no balance set (e.g. a draft with no contract amount)", async () => {
     const invoice = await Invoice.create({ customerId: customer1._id });
 
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       invoiceId: String(invoice._id),
       date: "2026-07-01",
@@ -294,7 +294,7 @@ describe("POST /payments — partial reconciliation against an Invoice", () => {
       status: "cancelled",
     });
 
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       invoiceId: String(invoice._id),
       date: "2026-07-01",
@@ -305,7 +305,7 @@ describe("POST /payments — partial reconciliation against an Invoice", () => {
   });
 
   it("rejects a nonexistent invoiceId", async () => {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       invoiceId: "507f1f77bcf86cd799439011",
       date: "2026-07-01",
@@ -318,12 +318,12 @@ describe("POST /payments — partial reconciliation against an Invoice", () => {
 
 describe("GET /payments", () => {
   it("is admin-only and lists both manual and customer-linked payments", async () => {
-    await adminAgent.post("/api/v1/payments").send({
+    await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Walk-in Client",
       date: "2026-07-01",
       amount: 500,
     });
-    await adminAgent.post("/api/v1/payments").send({
+    await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       date: "2026-07-02",
       amount: 700,
@@ -340,7 +340,7 @@ describe("GET /payments", () => {
 
   it("returns every matching row unpaginated when no limit is given", async () => {
     for (let i = 0; i < 3; i += 1) {
-      await adminAgent.post("/api/v1/payments").send({
+      await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
         manualClientName: `Client ${i}`,
         date: "2026-07-01",
         amount: 100,
@@ -356,7 +356,7 @@ describe("GET /payments", () => {
 
   it("paginates via page/limit", async () => {
     for (let i = 0; i < 3; i += 1) {
-      await adminAgent.post("/api/v1/payments").send({
+      await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
         manualClientName: `Client ${i}`,
         date: "2026-07-01",
         amount: 100,
@@ -375,22 +375,22 @@ describe("GET /payments", () => {
   });
 
   it("filters by from/to date range, inclusive on both ends", async () => {
-    await adminAgent.post("/api/v1/payments").send({
+    await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Before Range",
       date: "2026-06-30",
       amount: 100,
     });
-    await adminAgent.post("/api/v1/payments").send({
+    await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Start Of Range",
       date: "2026-07-01",
       amount: 200,
     });
-    await adminAgent.post("/api/v1/payments").send({
+    await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "End Of Range",
       date: "2026-07-05",
       amount: 300,
     });
-    await adminAgent.post("/api/v1/payments").send({
+    await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "After Range",
       date: "2026-07-06",
       amount: 400,
@@ -407,7 +407,7 @@ describe("GET /payments", () => {
 });
 
 async function createTestPayment(overrides = {}) {
-  const response = await adminAgent.post("/api/v1/payments").send({
+  const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
     manualClientName: "Edit Me Client",
     date: "2026-07-01",
     amount: 1000,
@@ -654,7 +654,7 @@ describe("POST /payments — contactId (§7.70)", () => {
   });
 
   it("stores the ref AND snapshots the contact's name at write time", async () => {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       contactId: String(ramesh._id),
       date: "2026-09-18",
@@ -669,7 +669,7 @@ describe("POST /payments — contactId (§7.70)", () => {
   it("rejects a contact that belongs to a DIFFERENT customer", async () => {
     // The exact shape of the invoiceId rule: never attribute money to a
     // person at someone else's company.
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       contactId: String(sunitaAtOtherCustomer._id),
       date: "2026-09-18",
@@ -681,7 +681,7 @@ describe("POST /payments — contactId (§7.70)", () => {
   });
 
   it("rejects a contactId alongside manualClientName", async () => {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       manualClientName: "Walk-in",
       contactId: String(ramesh._id),
       date: "2026-09-18",
@@ -694,7 +694,7 @@ describe("POST /payments — contactId (§7.70)", () => {
   it("is optional — a customer with no contacts is still payable", async () => {
     await Contact.deleteMany({ customerId: customer1._id });
 
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       date: "2026-09-18",
       amount: 750,
@@ -706,7 +706,7 @@ describe("POST /payments — contactId (§7.70)", () => {
   });
 
   it("keeps the snapshot name after the contact is hard-deleted", async () => {
-    const created = await adminAgent.post("/api/v1/payments").send({
+    const created = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       contactId: String(ramesh._id),
       date: "2026-09-18",
@@ -727,7 +727,7 @@ describe("POST /payments — contactId (§7.70)", () => {
   });
 
   it("carries contactId/contactName into the audit-log snapshot", async () => {
-    const created = await adminAgent.post("/api/v1/payments").send({
+    const created = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer1._id),
       contactId: String(ramesh._id),
       date: "2026-09-18",
@@ -748,7 +748,7 @@ describe("POST /payments — contactId (§7.70)", () => {
 
 describe("GET /customers/:id/payments (§7.70)", () => {
   async function recordFor(customer, amount, date = "2026-09-18") {
-    const response = await adminAgent.post("/api/v1/payments").send({
+    const response = await adminAgent.post("/api/v1/payments").send({ paymentMode: "cash",
       customerId: String(customer._id),
       date,
       amount,
