@@ -1,5 +1,6 @@
 import apiClient from "../../../api/apiClient";
 import { API_PATHS } from "../../../constants/api.constants";
+import { sendOnce } from "../../../api/sendOnce";
 
 /**
  * Money on the phone (2026-12-10, app redesign phase D) — the web's own
@@ -46,16 +47,19 @@ export function markExpensePaidBack(expenseId) {
  * 2026-12-11 (app parity B4): money entered from the phone, on the web's own
  * endpoints and with the same gates. The server works out every figure; the
  * answer is the project again, with its new money.
+ *
+ * Audit 15 Dec 2026: with `requestKey` (sendOnce.js) as the Idempotency-Key —
+ * the server records the same entry once however often it arrives.
  */
 
 /** `POST /projects/:id/receipts` — money received: `{ amount, date, paymentMode, notes }` (payments.create). */
-export function addProjectReceipt(projectId, { amount, date, paymentMode, notes }) {
-  return apiClient.post(`${API_PATHS.PROJECTS}/${projectId}/receipts`, { amount, date, paymentMode, notes });
+export function addProjectReceipt(projectId, { amount, date, paymentMode, notes }, { requestKey } = {}) {
+  return sendOnce((config) => apiClient.post(`${API_PATHS.PROJECTS}/${projectId}/receipts`, { amount, date, paymentMode, notes }, config), requestKey);
 }
 
 /** `POST /projects/:id/expenses` — money spent on the project: `+ category, paidTo` (expenses.record). */
-export function addProjectExpense(projectId, { amount, date, paymentMode, category, paidTo, notes }) {
-  return apiClient.post(`${API_PATHS.PROJECTS}/${projectId}/expenses`, { amount, date, paymentMode, category, paidTo, notes });
+export function addProjectExpense(projectId, { amount, date, paymentMode, category, paidTo, notes }, { requestKey } = {}) {
+  return sendOnce((config) => apiClient.post(`${API_PATHS.PROJECTS}/${projectId}/expenses`, { amount, date, paymentMode, category, paidTo, notes }, config), requestKey);
 }
 
 /** `GET /projects/customer-money` — every customer with their projects' money added up (payments.view). */

@@ -251,3 +251,31 @@ describe("payment due reminder", () => {
     expect((await runProjectDueReminders(new Date("2026-12-18T05:00:00Z"))).sent).toBe(0);
   });
 });
+
+// Audit 15 Dec 2026: on a weak connection the phone cannot tell "not sent"
+// from "sent, answer lost". The app sends an Idempotency-Key with a receipt
+// or a project expense and keeps it across Save taps; the same key twice must
+// record the money once.
+describe("the same Idempotency-Key twice on project money", () => {
+  it("a receipt is recorded once", async () => {
+    const id = (await newProject(adminAgent)).body.data._id;
+    const body = { amount: 25000, date: "2026-12-11", paymentMode: "upi" };
+    const first = await accountantAgent.post(`/api/v1/projects/${id}/receipts`).set("Idempotency-Key", "receipt-key-0001").send(body);
+    const second = await accountantAgent.post(`/api/v1/projects/${id}/receipts`).set("Idempotency-Key", "receipt-key-0001").send(body);
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(await Payment.countDocuments({ projectId: id })).toBe(1);
+  });
+
+  it("a project expense is recorded once", async () => {
+    const id = (await newProject(adminAgent)).body.data._id;
+    const body = { amount: 4000, date: "2026-12-11", category: "material", paymentMode: "cash" };
+    const first = await accountantAgent.post(`/api/v1/projects/${id}/expenses`).set("Idempotency-Key", "pexpense-key-0001").send(body);
+    const second = await accountantAgent.post(`/api/v1/projects/${id}/expenses`).set("Idempotency-Key", "pexpense-key-0001").send(body);
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(second.body.data.expenses).toHaveLength(1);
+  });
+});
