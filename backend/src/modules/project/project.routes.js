@@ -1,5 +1,6 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
+import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import { verifyMachineToken } from "../../middlewares/machineToken.middleware.js";
 import { list, getOne, updateTeam, create, update, receipt, expense, byCustomer, dueReminders, remove, listDeleted, restore } from "./project.controller.js";
@@ -26,8 +27,11 @@ projectRouter.post("/:id/restore", authenticate, requireAdmin, restore);
 projectRouter.delete("/:id", authenticate, requireAdmin, remove);
 projectRouter.get("/:id", authenticate, authorize("projects", "view"), getOne);
 projectRouter.patch("/:id", authenticate, authorize("projects", "edit"), update);
-projectRouter.post("/:id/receipts", authenticate, authorize("payments", "create"), receipt);
-projectRouter.post("/:id/expenses", authenticate, authorize("expenses", "record"), expense);
+// Idempotency (audit 15 Dec 2026): the app keeps one key per entry across Save
+// taps, so a lost answer on a weak connection never records the money twice.
+// The website sends no key and is unchanged.
+projectRouter.post("/:id/receipts", authenticate, authorize("payments", "create"), idempotency, receipt);
+projectRouter.post("/:id/expenses", authenticate, authorize("expenses", "record"), idempotency, expense);
 projectRouter.post(
   "/:id/team",
   authenticate,

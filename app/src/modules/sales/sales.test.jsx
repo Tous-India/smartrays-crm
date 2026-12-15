@@ -175,8 +175,8 @@ test("add lead: the name is required; then it opens the new lead", async () => {
   await fireEvent.press(screen.getByTestId("add-lead-type-commercial"));
   await fireEvent.press(screen.getByTestId("add-lead-save"));
   await waitFor(() =>
-    // 2026-12-11 (app parity B2): one plain attempt — POST /leads has no repeat guard on the server.
-    expect(api.createLead).toHaveBeenCalledWith({ name: "Asha Devi", phone: "9811122233", clientType: "commercial", siteSurveyStatus: "not_scheduled" })
+    // Audit 15 Dec 2026: with an Idempotency-Key — POST /leads now has a repeat guard on the server.
+    expect(api.createLead).toHaveBeenCalledWith({ name: "Asha Devi", phone: "9811122233", clientType: "commercial", siteSurveyStatus: "not_scheduled" }, { requestKey: expect.any(String) })
   );
   await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("LeadDetail", { leadId: "new1" }));
 });
