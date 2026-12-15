@@ -1097,3 +1097,14 @@ color:black !important;
     width: 100%;
   }
 }
+
+/* Lead card quick actions (owner, 15 Dec 2026): grey icons, navy on hover. */
+.lead-card-actions .ant-btn.ant-btn-text,
+.lead-card-actions .ant-btn.ant-btn-text .anticon {
+  color: #6b7280;
+}
+.lead-card-actions .ant-btn.ant-btn-text:not(:disabled):hover,
+.lead-card-actions .ant-btn.ant-btn-text:not(:disabled):hover .anticon {
+  color: #163b78;
+  background: rgba(22, 59, 120, 0.06);
+}

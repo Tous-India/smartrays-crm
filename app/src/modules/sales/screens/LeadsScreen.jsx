@@ -18,6 +18,7 @@ import { listLeads } from "../api/salesApi";
 import { CLIENT_TYPES, FOLLOW_UP_FILTERS, LEAD_STATUSES, crmUrl, clientTypeLabel, followUpState, leadStatusLabel, leadStatusTone, leadTitle } from "../sales.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { colors, layout, radius, spacing, typography } from "../../../theme";
+import { LEAD_CARD } from "../../../theme/tones";
 import { t } from "../../../i18n";
 
 export const SEARCH_DELAY_MS = 350;
@@ -192,9 +193,16 @@ function LeadsScreen({ navigation, route }) {
 function LeadRow({ lead, onPress }) {
   const followUp = followUpState(lead);
   const sub = [lead.companyName && lead.companyName !== lead.name ? lead.companyName : null, lead.phone].filter(Boolean).join(" · ");
+  // Soft pastel card (owner, 15 Dec 2026): overdue rose (also when hot), hot peach, else white.
+  const overdue = followUp?.key === "overdue";
+  const pastel = overdue ? LEAD_CARD.overdue : lead.isHot ? LEAD_CARD.hot : null;
 
   return (
-    <Card onPress={onPress} testID={`lead-row-${lead._id}`}>
+    <Card
+      onPress={onPress}
+      style={pastel ? { backgroundColor: pastel.bg, borderColor: pastel.border } : undefined}
+      testID={`lead-row-${lead._id}`}
+    >
       <View style={styles.rowTop}>
         <View style={styles.rowText}>
           <Text style={typography.bodyStrong} numberOfLines={1}>
@@ -212,10 +220,17 @@ function LeadRow({ lead, onPress }) {
         <StatusPill label={leadStatusLabel(lead.status)} tone={leadStatusTone(lead.status)} />
         {lead.isHot ? (
           <View accessibilityLabel={t("Hot lead")} testID={`lead-hot-${lead._id}`}>
-            <StatusPill label={t("Hot")} tone="orange" />
+            <StatusPill label={t("Hot")} palette={LEAD_CARD.hot.chip} testID={`lead-hot-pill-${lead._id}`} />
           </View>
         ) : null}
-        {followUp ? <StatusPill label={followUp.label} tone={followUp.tone} testID={`lead-followup-${lead._id}`} /> : null}
+        {followUp ? (
+          <StatusPill
+            label={followUp.label}
+            tone={followUp.tone}
+            palette={overdue ? LEAD_CARD.overdue.chip : undefined}
+            testID={`lead-followup-${lead._id}`}
+          />
+        ) : null}
         {lead.clientType ? <Text style={[typography.small, styles.type]}>{clientTypeLabel(lead.clientType)}</Text> : null}
       </View>
     </Card>

@@ -213,3 +213,22 @@ test("a customer: contacts to call and the money received, read only", async () 
   expect(screen.getByText("Second part")).toBeTruthy();
   expect(screen.queryByText(/Record payment|Edit/)).toBeNull();
 });
+
+// Owner, 15 Dec 2026: soft pastel lead cards, as on the web.
+test("lead cards: hot is peach, overdue (also when hot) rose, others white; chips in the same pastels", async () => {
+  const { StyleSheet } = require("react-native");
+  api.listLeads.mockResolvedValue({
+    data: { data: [...LEADS, { _id: "l3", name: "Hot Only", status: "new", isHot: true }] },
+  });
+  signedInAs("manager", { leads: { view: true } });
+  const screen = await render(<LeadsScreen navigation={navigation} />);
+  await waitFor(() => expect(screen.getByTestId("lead-row-l3")).toBeTruthy());
+  const style = (id) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+  expect(style("lead-row-l1")).toMatchObject({ backgroundColor: "#FFF1F2", borderColor: "#FFD9DD", borderWidth: 1 });
+  expect(style("lead-row-l3")).toMatchObject({ backgroundColor: "#FFF4EC", borderColor: "#FFE0CC" });
+  expect(style("lead-row-l2").backgroundColor).toBe("#ffffff");
+  expect(style("lead-row-l1").borderLeftWidth).toBeUndefined();
+  expect(StyleSheet.flatten(screen.getByTestId("lead-hot-pill-l3").props.style)).toMatchObject({ color: "#9A3412" });
+  expect(StyleSheet.flatten(screen.getByTestId("lead-followup-l1").props.style)).toMatchObject({ color: "#9F1239" });
+});

@@ -10,8 +10,9 @@ import { TONES } from "../theme/tones";
  * theme/tones.js = the web's tokens. `icon` is accepted for old callers and
  * ignored: the dot is the one marker.
  */
-function Chip({ label, tone = "neutral", style, testID }) {
-  const palette = TONES[tone] || TONES.neutral;
+function Chip({ label, tone = "neutral", palette: custom, style, testID }) {
+  // `palette` ({ bg, border, fg, solid }) overrides the tone: the pastel lead chips (15 Dec 2026).
+  const palette = custom || TONES[tone] || TONES.neutral;
 
   return (
     <View style={[styles.chip, { backgroundColor: palette.bg, borderColor: palette.border }, style]}>

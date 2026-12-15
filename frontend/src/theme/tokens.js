@@ -80,6 +80,23 @@ export const tones = {
   neutral: { fg: "#344054", bg: "#f2f4f7", border: "#e4e7ec", solid: "#98a2b3", tag: "default" },
 };
 
+/**
+ * Soft pastel lead cards (owner, 15 Dec 2026): no thick left stripe. A hot
+ * lead is peach, an overdue follow-up rose (hot + overdue = rose). Chip text
+ * on chip background: hot 6.1:1, overdue 6.7:1 (WCAG AA).
+ */
+export const leadCard = {
+  hot: { bg: "#FFF4EC", border: "#FFE0CC", chipBg: "#FFE6D5", chipFg: "#9A3412" },
+  overdue: { bg: "#FFF1F2", border: "#FFD9DD", chipBg: "#FFE4E6", chipFg: "#9F1239" },
+};
+
+/** Which pastel a lead card gets: "overdue" wins over "hot"; otherwise "normal". */
+export function leadCardTone({ isHot, overdue }) {
+  if (overdue) return "overdue";
+  if (isHot) return "hot";
+  return "normal";
+}
+
 /** 4 px spacing scale (px). Tailwind's own 4 px scale matches it 1:1. */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 };
 

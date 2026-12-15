@@ -6,8 +6,8 @@ import Chip from "./Chip";
  * strong tone text (theme/tones.js = the web's tokens). `tone`: neutral,
  * success, danger, warning, info, progress, accent, teal, orange.
  */
-function StatusPill({ label, tone = "neutral", style, testID }) {
-  return <Chip label={label} tone={tone} style={style} testID={testID} />;
+function StatusPill({ label, tone = "neutral", palette, style, testID }) {
+  return <Chip label={label} tone={tone} palette={palette} style={style} testID={testID} />;
 }
 
 export default StatusPill;

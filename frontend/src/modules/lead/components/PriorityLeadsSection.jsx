@@ -6,7 +6,7 @@ import LeadFollowUpCell from "./LeadFollowUpCell";
 import { formatDateTime } from "../../../utils/date.utils";
 import { EmptyState } from "../../../components/ui/SectionCard";
 import { statusTagColor, statusTone } from "../../../theme/status";
-import { ink, tones } from "../../../theme/tokens";
+import { leadCard, leadCardTone } from "../../../theme/tokens";
 
 // Follow-up urgency: colour from the one mapping (theme/status.js followUp).
 const URGENCY_STYLES = {
@@ -14,7 +14,8 @@ const URGENCY_STYLES = {
   today: { color: statusTagColor("followUp", "today"), label: "Today", accent: statusTone("followUp", "today").solid },
   upcoming: { color: statusTagColor("followUp", "upcoming"), label: "Upcoming", accent: statusTone("followUp", "upcoming").solid },
 };
-const HOT_COLOR = tones.orange.solid;
+// Soft flame (owner, 15 Dec 2026: no heavy red/orange on these cards).
+const HOT_COLOR = "#E8A27C";
 
 
 /**
@@ -99,6 +100,15 @@ const HOT_COLOR = tones.orange.solid;
  * fixes this for every combination, since Card has no fixed/max height —
  * it already grows to fit however many rows are actually present.
  */
+/** A Hot / Overdue chip in the card's own pastel, with dark text (AA). */
+function PastelChip({ colors, children }) {
+  return (
+    <Tag bordered={false} style={{ backgroundColor: colors.chipBg, color: colors.chipFg }}>
+      {children}
+    </Tag>
+  );
+}
+
 function PriorityLeadsSection({
   priorityLeads,
   onLogCall,
@@ -128,13 +138,20 @@ function PriorityLeadsSection({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {visibleLeads.map((lead) => {
             const urgency = lead.followUpUrgency ? URGENCY_STYLES[lead.followUpUrgency] : null;
+            // Soft pastel card, no left stripe (owner, 15 Dec 2026): overdue
+            // rose (also when hot), hot peach, otherwise white.
+            const tone = leadCardTone({ isHot: lead.isHot, overdue: lead.followUpUrgency === "overdue" });
+            const pastel = leadCard[tone];
 
             return (
               <div
                 key={lead._id}
-                className="cursor-pointer rounded-lg border border-ink-200 border-l-[3px] bg-white p-3 shadow-card transition-shadow hover:shadow-raised"
-                style={{ borderLeftColor: urgency ? urgency.accent : HOT_COLOR }}
+                className={`cursor-pointer rounded-lg border p-3 shadow-card transition-shadow hover:shadow-raised ${
+                  pastel ? "" : "border-ink-200 bg-white"
+                }`}
+                style={pastel ? { backgroundColor: pastel.bg, borderColor: pastel.border } : undefined}
                 data-testid="priority-lead-card"
+                data-tone={tone}
                 onClick={() => navigate(`/leads/${lead._id}`)}
               >
                 <div className="flex flex-col items-start justify-between gap-2">
@@ -159,17 +176,23 @@ function PriorityLeadsSection({
 
                 {(lead.isHot || urgency) && (
                   <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                    {lead.isHot && <Tag color={tones.orange.tag}>Hot</Tag>}
-                    {urgency && <Tag color={urgency.color}>{urgency.label}</Tag>}
+                    {lead.isHot && <PastelChip colors={leadCard.hot}>Hot</PastelChip>}
+                    {urgency &&
+                      (lead.followUpUrgency === "overdue" ? (
+                        <PastelChip colors={leadCard.overdue}>{urgency.label}</PastelChip>
+                      ) : (
+                        <Tag color={urgency.color}>{urgency.label}</Tag>
+                      ))}
                   </div>
                 )}
 
-                <div className="-ml-1.5 mt-2 flex items-center justify-start border-t border-ink-100 pt-1.5">
+                <div className="lead-card-actions -ml-1.5 mt-2 flex items-center justify-start border-t border-black/5 pt-1.5">
                   <Space size={0}>
                     <Tooltip title="Log Call">
                       <Button
                         type="text"
                         size="small"
+                        className="lead-card-action"
                         icon={<PhoneOutlined />}
                         aria-label="Log Call"
                         onClick={(event) => {
@@ -183,6 +206,7 @@ function PriorityLeadsSection({
                       <Button
                         type="text"
                         size="small"
+                        className="lead-card-action"
                         icon={<CheckCircleOutlined />}
                         aria-label="Won"
                         onClick={(event) => {
@@ -195,6 +219,7 @@ function PriorityLeadsSection({
                       <Button
                         type="text"
                         size="small"
+                        className="lead-card-action"
                         icon={<CloseCircleOutlined />}
                         aria-label="Not eligible"
                         onClick={(event) => {
@@ -207,12 +232,9 @@ function PriorityLeadsSection({
                       <Button
                         type="text"
                         size="small"
+                        className="lead-card-action"
                         icon={
-                          lead.isHot ? (
-                            <FireFilled style={{ color: HOT_COLOR }} />
-                          ) : (
-                            <FireOutlined style={{ color: ink[400] }} />
-                          )
+                          lead.isHot ? <FireFilled /> : <FireOutlined />
                         }
                         aria-label={lead.isHot ? "Remove Hot" : "Mark as Hot"}
                         onClick={(event) => {

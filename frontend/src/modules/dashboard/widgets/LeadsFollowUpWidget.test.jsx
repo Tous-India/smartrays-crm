@@ -63,4 +63,20 @@ describe("LeadsFollowUpWidget", () => {
 
     expect(await screen.findByText("Couldn't load this widget")).toBeInTheDocument();
   });
+  // Owner, 15 Dec 2026: the same soft pastels as the Leads page cards.
+  it("paints Overdue rose and Hot peach, and an overdue row chip rose", async () => {
+    leadApi.listLeads.mockImplementation(({ followUp }) =>
+      Promise.resolve({ data: { data: followUp === "overdue" ? [{ _id: "l-o", name: "Late Lead" }] : [] } })
+    );
+    leadApi.getLeadCount.mockResolvedValue({ data: { data: { count: 2 } } });
+
+    renderWidget();
+    await screen.findByText("Late Lead");
+
+    const overdueChip = screen.getByText((_, node) => node?.textContent === "Overdue: 1").parentElement;
+    const hotChip = screen.getByText((_, node) => node?.textContent === "Hot: 2").parentElement;
+    expect(overdueChip).toHaveStyle({ backgroundColor: "#FFF1F2", color: "#9F1239" });
+    expect(hotChip).toHaveStyle({ backgroundColor: "#FFF4EC", color: "#9A3412" });
+    expect(screen.getByText("Overdue", { selector: ".ant-tag" })).toHaveStyle({ backgroundColor: "#FFE4E6", color: "#9F1239" });
+  });
 });

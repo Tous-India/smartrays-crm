@@ -66,3 +66,12 @@ export function toneColors(domain, status) {
 export const NAVY = { 50: "#eef3fb", 100: "#dbe5f5", 700: "#163b78", 800: "#112f61" };
 /** Card outline and page tints, the web's "ink" greys. */
 export const INK = { 50: "#f8fafc", 100: "#f1f4f8", 200: "#e4e9f0", 300: "#cfd6e0", 500: "#5b6478", 900: "#101828" };
+
+/**
+ * Soft pastel lead cards (owner, 15 Dec 2026) — same values as the web's
+ * tokens.js `leadCard`. Overdue wins over hot. Chip text is AA on its chip.
+ */
+export const LEAD_CARD = {
+  hot: { bg: "#FFF4EC", border: "#FFE0CC", chip: { bg: "#FFE6D5", border: "#FFE0CC", fg: "#9A3412", solid: "#E8A27C" } },
+  overdue: { bg: "#FFF1F2", border: "#FFD9DD", chip: { bg: "#FFE4E6", border: "#FFD9DD", fg: "#9F1239", solid: "#F19AA6" } },
+};

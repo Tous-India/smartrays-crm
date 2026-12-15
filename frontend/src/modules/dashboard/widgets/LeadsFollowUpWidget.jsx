@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { Tag } from "antd";
+import { leadCard } from "../../../theme/tokens";
 import { PhoneOutlined, RightOutlined } from "@ant-design/icons";
 import { usePermission } from "../../../hooks/usePermission";
 import { getLeadCount, listLeads } from "../../lead/api/leadApi";
@@ -48,9 +50,10 @@ function LeadsFollowUpWidget() {
   ].slice(0, SHOWN);
 
   const chips = [
-    { key: "overdue", label: "Overdue", value: overdueLeads.length, className: overdueLeads.length > 0 ? "bg-danger-bg text-danger-fg" : "bg-ink-50 text-ink-900" },
+    // Overdue rose and Hot peach: the Leads page cards' pastels (owner, 15 Dec 2026).
+    { key: "overdue", label: "Overdue", value: overdueLeads.length, pastel: overdueLeads.length > 0 ? leadCard.overdue : null },
     { key: "today", label: "Today", value: todayLeads.length, className: todayLeads.length > 0 ? "bg-warning-bg text-warning-fg" : "bg-ink-50 text-ink-900" },
-    { key: "hot", label: "Hot", value: hotCount, className: hotCount > 0 ? "bg-warning-bg text-warning-fg" : "bg-ink-50 text-ink-900" },
+    { key: "hot", label: "Hot", value: hotCount, pastel: hotCount > 0 ? leadCard.hot : null },
   ];
 
   return (
@@ -71,7 +74,11 @@ function LeadsFollowUpWidget() {
     >
       <div className="grid grid-cols-3 gap-2">
         {chips.map((chip) => (
-          <div key={chip.key} className={`rounded-lg px-3 py-2 ${chip.className}`}>
+          <div
+            key={chip.key}
+            className={`rounded-lg px-3 py-2 ${chip.pastel ? "" : chip.className || "bg-ink-50 text-ink-900"}`}
+            style={chip.pastel ? { backgroundColor: chip.pastel.bg, color: chip.pastel.chipFg } : undefined}
+          >
             <span className="sr-only">{`${chip.label}: ${chip.value}`}</span>
             <div aria-hidden="true" className="text-xl font-semibold leading-7 tabular-nums">
               {chip.value}
@@ -95,9 +102,19 @@ function LeadsFollowUpWidget() {
                 </div>
               )}
             </div>
-            <StatusTag domain="followUp" status={lead._bucket} className="!mr-0 shrink-0">
-              {lead._bucket === "overdue" ? "Overdue" : "Today"}
-            </StatusTag>
+            {lead._bucket === "overdue" ? (
+              <Tag
+                bordered={false}
+                className="!mr-0 shrink-0"
+                style={{ backgroundColor: leadCard.overdue.chipBg, color: leadCard.overdue.chipFg }}
+              >
+                Overdue
+              </Tag>
+            ) : (
+              <StatusTag domain="followUp" status={lead._bucket} className="!mr-0 shrink-0">
+                Today
+              </StatusTag>
+            )}
           </li>
         ))}
       </ul>
