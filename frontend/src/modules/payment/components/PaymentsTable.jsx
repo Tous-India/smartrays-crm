@@ -2,6 +2,7 @@ import { Table, Space, Tooltip, Button, Skeleton } from "antd";
 import { EditOutlined, DeleteOutlined, HistoryOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import { formatPaymentDate, formatPaymentAmount } from "../utils/paymentFormat";
+import { PaymentMethod, ProofLink } from "./PaymentProof";
 import { EmptyState } from "../../../components/ui/SectionCard";
 
 /**
@@ -56,6 +57,16 @@ function PaymentsTable({
       dataIndex: "amount",
       align: "right",
       render: (value) => <span className="font-semibold tabular-nums text-ink-900">{formatPaymentAmount(value)}</span>,
+    },
+    {
+      title: "Method",
+      key: "method",
+      render: (_, payment) => <PaymentMethod payment={payment} />,
+    },
+    {
+      title: "Proof",
+      key: "proof",
+      render: (_, payment) => <ProofLink payment={payment} />,
     },
     {
       title: "Notes",

@@ -1,4 +1,5 @@
 import apiClient from "../../../services/apiClient";
+import { paymentRequest } from "../utils/paymentRequest";
 
 /**
  * Thin wrapper over the shared apiClient for the Payments endpoint,
@@ -13,8 +14,9 @@ export function listPayments(filters) {
   return apiClient.get("/payments", { params: filters });
 }
 
-export function createPayment(payload) {
-  return apiClient.post("/payments", payload);
+/** `payload.proof`: an optional File. `requestKey`: the entry's Idempotency-Key. */
+export function createPayment(payload, { requestKey } = {}) {
+  return apiClient.post("/payments", ...paymentRequest(payload, requestKey));
 }
 
 export function updatePayment(paymentId, payload) {

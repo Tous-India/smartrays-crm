@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, Form, Select, InputNumber, Input, Typography, Row, Col } from "antd";
+import { App, Modal, Form, Select, InputNumber, Input, Typography, Row, Col } from "antd";
 import dayjs from "dayjs";
 import DateTimePicker from "../../../components/DateTimePicker";
 import { listCustomers, listContacts } from "../../customer/api/customerApi";
+import { listProjects } from "../../project/api/projectApi";
+import { PAYMENT_MODES, formatAmount } from "../../expense/constants/expense.constants";
 import useSessionStore from "../../../store/sessionStore";
+import { paymentErrorMessage } from "../utils/paymentRequest";
+import { ProofInput } from "./PaymentProof";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -36,25 +40,29 @@ const SEARCH_DEBOUNCE_MS = 300;
  * the exact bug from the reverted first attempt, and the same failure the
  * fixed-customer mode above exists to avoid.
  *
- * LAYOUT: four rows instead of six — Customer alone, then Contact | Amount,
- * then Date | Collected By, then Notes alone — with `app-compact-form`'s
- * 12px item margins. The pairs are what belongs together: who paid and how
- * much; when and who took it. The two-column rows are `xs=24 sm=12`, so under
- * 576px everything stacks again. Validation messages sit inside each item's
- * own flow (AntD's explain block), so an error grows its row rather than
- * covering the one beneath.
+ * PROJECT is optional (owner, 15 Dec 2026): the picked customer's projects,
+ * with what is pending on each. The server refuses more than that.
+ *
+ * LAYOUT: pairs of what belongs together, 16px between the rows; on a phone
+ * everything stacks. A refused save keeps the form and says why.
  */
 
 /** The two-column rows: side by side from `sm`, stacked below it. */
 const HALF = { xs: 24, md: 12 };
+
 function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fixedCustomer, fixedCustomerContacts }) {
+  const { message } = App.useApp();
   const [form] = Form.useForm();
   const currentUser = useSessionStore((state) => state.user);
   const [customerOptions, setCustomerOptions] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [contacts, setContacts] = useState([]);
   const [isLoadingContacts, setIsLoadingContacts] = useState(false);
+  const [projects, setProjects] = useState([]);
   const debounceRef = useRef(null);
+  // The customer picked last: a slower answer for an earlier one is dropped.
+  const customerRef = useRef(null);
+  const fixedCustomerId = fixedCustomer?._id;
 
   const isFixed = Boolean(fixedCustomer);
   const contactSource = isFixed ? fixedCustomerContacts || [] : contacts;
@@ -70,6 +78,20 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
       form.setFieldValue("collectedBy", me._id);
     }
   }, [open, users, currentUser, form]);
+
+  async function loadProjects(customerId) {
+    customerRef.current = customerId;
+    // Someone who may not see projects records the payment without one.
+    const found = await listProjects({ customerId }).then(
+      (response) => response.data.data,
+      () => []
+    );
+    if (customerRef.current === customerId) setProjects(found);
+  }
+
+  useEffect(() => {
+    if (open && fixedCustomerId) loadProjects(fixedCustomerId);
+  }, [open, fixedCustomerId]);
 
   function handleCustomerSearch(value) {
     clearTimeout(debounceRef.current);
@@ -95,17 +117,22 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
   // Search mode only: a new customer means a new contact list, and whatever
   // contact was picked belonged to the previous customer.
   async function handleCustomerChange(customerId) {
-    form.setFieldValue("contactId", undefined);
+    form.setFieldsValue({ contactId: undefined, projectId: undefined });
     setContacts([]);
+    setProjects([]);
+    customerRef.current = customerId;
 
     if (!customerId) {
       return;
     }
 
+    loadProjects(customerId);
     setIsLoadingContacts(true);
     try {
       const response = await listContacts(customerId);
-      setContacts(response.data.data);
+      if (customerRef.current === customerId) setContacts(response.data.data);
+    } catch {
+      // The contact is optional: the payment can be recorded without one.
     } finally {
       setIsLoadingContacts(false);
     }
@@ -115,6 +142,8 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
     form.resetFields();
     setCustomerOptions([]);
     setContacts([]);
+    setProjects([]);
+    customerRef.current = null;
   }
 
   async function handleOk() {
@@ -127,14 +156,23 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
       return;
     }
 
-    await onSubmit({
-      customerId: isFixed ? fixedCustomer._id : values.customerId,
-      contactId: values.contactId || null,
-      amount: values.amount,
-      date: values.date.toISOString(),
-      notes: values.notes,
-      collectedBy: values.collectedBy,
-    });
+    try {
+      await onSubmit({
+        customerId: isFixed ? fixedCustomer._id : values.customerId,
+        projectId: values.projectId,
+        contactId: values.contactId || null,
+        amount: values.amount,
+        date: values.date.toISOString(),
+        paymentMode: values.paymentMode,
+        referenceNo: values.referenceNo?.trim() || undefined,
+        notes: values.notes,
+        collectedBy: values.collectedBy,
+        proof: values.proof,
+      });
+    } catch (error) {
+      message.error(paymentErrorMessage(error, values.proof));
+      return;
+    }
 
     resetAll();
   }
@@ -147,9 +185,34 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
   const userOptions = users.map((user) => ({ value: user._id, label: user.name }));
   const contactOptions = contactSource.map((contact) => ({ value: contact._id, label: contact.name }));
 
+  const projectOptions = projects.map((project) => ({
+    value: project._id,
+    label: project.baseAmount != null && project.money ? `${project.name} (${formatAmount(project.money.pending)} pending)` : project.name,
+  }));
+  const customerField = isFixed ? (
+    <Form.Item label="Customer">
+      <Typography.Text strong data-testid="fixed-customer">
+        {fixedCustomer.companyName}
+      </Typography.Text>
+    </Form.Item>
+  ) : (
+    <Form.Item label="Customer" name="customerId" rules={[{ required: true, message: "Select a customer" }]}>
+      <Select
+        showSearch
+        filterOption={false}
+        onSearch={handleCustomerSearch}
+        onChange={handleCustomerChange}
+        loading={isSearching}
+        options={customerOptions}
+        placeholder="Search customer by company name…"
+        notFoundContent={isSearching ? "Searching…" : "Type to search"}
+      />
+    </Form.Item>
+  );
+
   return (
     <Modal
-      title="Record Payment"
+      title="Record payment"
       open={open}
       onOk={handleOk}
       onCancel={handleCancel}
@@ -162,27 +225,50 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
       // same pairing the other compact modals use.
       styles={{ body: { overflowX: "hidden", paddingTop: 8, paddingBottom: 0 } }}
     >
-      <Form form={form} layout="vertical" className="app-compact-form" initialValues={{ date: dayjs() }}>
-        {isFixed ? (
-          <Form.Item label="Customer">
-            <Typography.Text strong data-testid="fixed-customer">
-              {fixedCustomer.companyName}
-            </Typography.Text>
-          </Form.Item>
-        ) : (
-          <Form.Item label="Customer" name="customerId" rules={[{ required: true, message: "Select a customer" }]}>
-            <Select
-              showSearch
-              filterOption={false}
-              onSearch={handleCustomerSearch}
-              onChange={handleCustomerChange}
-              loading={isSearching}
-              options={customerOptions}
-              placeholder="Search customer by company name…"
-              notFoundContent={isSearching ? "Searching…" : "Type to search"}
-            />
-          </Form.Item>
-        )}
+      <Form form={form} layout="vertical" className="[&_.ant-form-item]:!mb-4" initialValues={{ date: dayjs() }}>
+        <Row gutter={16}>
+          <Col {...HALF}>{customerField}</Col>
+          <Col {...HALF}>
+            <Form.Item label="Project (optional)" name="projectId">
+              <Select
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                options={projectOptions}
+                placeholder={projectOptions.length === 0 ? "No projects" : "Which project is it for?"}
+                notFoundContent="No projects"
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col {...HALF}>
+            <Form.Item label="Amount" name="amount" rules={[{ required: true, message: "Amount is required" }]}>
+              <InputNumber min={0} style={{ width: "100%" }} prefix="₹" />
+            </Form.Item>
+          </Col>
+          <Col {...HALF}>
+            <Form.Item label="Date" name="date" rules={[{ required: true, message: "Date is required" }]}>
+              {/* Hours:minutes only, a visible OK, no "Now", and a picked
+                  value is kept even without OK — see DateTimePicker. */}
+              <DateTimePicker style={{ width: "100%" }} />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col {...HALF}>
+            <Form.Item label="Payment method" name="paymentMode" rules={[{ required: true, message: "Pick how it was paid" }]}>
+              <Select options={PAYMENT_MODES} placeholder="Cash, UPI…" />
+            </Form.Item>
+          </Col>
+          <Col {...HALF}>
+            <Form.Item label="Reference no." name="referenceNo">
+              <Input maxLength={100} placeholder="UTR or cheque no. (optional)" />
+            </Form.Item>
+          </Col>
+        </Row>
 
         <Row gutter={16}>
           <Col {...HALF}>
@@ -199,21 +285,6 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
             </Form.Item>
           </Col>
           <Col {...HALF}>
-            <Form.Item label="Amount" name="amount" rules={[{ required: true, message: "Amount is required" }]}>
-              <InputNumber min={0} style={{ width: "100%" }} prefix="₹" />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Row gutter={16}>
-          <Col {...HALF}>
-            <Form.Item label="Date" name="date" rules={[{ required: true, message: "Date is required" }]}>
-              {/* Hours:minutes only, a visible OK, no "Now", and a picked
-                  value is kept even without OK — see DateTimePicker. */}
-              <DateTimePicker style={{ width: "100%" }} />
-            </Form.Item>
-          </Col>
-          <Col {...HALF}>
             <Form.Item label="Collected By" name="collectedBy">
               <Select
                 allowClear
@@ -225,6 +296,10 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
             </Form.Item>
           </Col>
         </Row>
+
+        <Form.Item label="Upload proof (optional)" name="proof">
+          <ProofInput />
+        </Form.Item>
 
         <Form.Item label="Notes" name="notes">
           <Input.TextArea rows={2} />

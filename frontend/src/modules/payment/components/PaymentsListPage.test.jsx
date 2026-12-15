@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import PaymentsListPage from "./PaymentsListPage";
 import useSessionStore from "../../../store/sessionStore";
 import * as paymentApi from "../api/paymentApi";
+import * as projectApi from "../../project/api/projectApi";
 import * as customerApi from "../../customer/api/customerApi";
 
 vi.mock("antd", async (importOriginal) => {
@@ -34,6 +35,8 @@ vi.mock("../../customer/api/customerApi", () => ({
   listCustomerPayments: vi.fn(),
 }));
 
+vi.mock("../../project/api/projectApi", () => ({ listProjects: vi.fn(() => Promise.resolve({ data: { data: [] } })) }));
+
 vi.mock("../../../services/userDirectoryApi", () => ({
   fetchUserDropdown: vi.fn(),
 }));
@@ -49,6 +52,10 @@ const SAMPLE_PAYMENTS = [
     manualClientName: null,
     amount: 5000,
     notes: "First installment",
+    paymentMode: "bank_transfer",
+    referenceNo: "UTR55",
+    hasProof: true,
+    proofUrl: "https://signed.test/pay-1.pdf",
     recordedBy: "user-1",
     collectedBy: "user-2",
   },
@@ -63,6 +70,11 @@ const SAMPLE_PAYMENTS = [
     collectedBy: null,
   },
 ];
+
+async function pickMethod(name = "Cash") {
+  await userEvent.click(screen.getByLabelText("Payment method"));
+  await userEvent.click(await screen.findByTitle(name));
+}
 
 function renderPage() {
   return render(
@@ -110,6 +122,19 @@ describe("PaymentsListPage", () => {
         expect.objectContaining({ page: 1, limit: 20 })
       );
     });
+  });
+
+  it("shows the method, reference and a proof link; an older payment without them still shows", async () => {
+    renderPage();
+    const row = (await screen.findByText("Acme Corp")).closest("tr");
+    expect(row).toHaveTextContent("Bank transfer");
+    expect(row).toHaveTextContent("UTR55");
+    const link = within(row).getByRole("link", { name: "View proof" });
+    expect(link).toHaveAttribute("href", "https://signed.test/pay-1.pdf");
+    expect(link).toHaveAttribute("target", "_blank");
+    const old = screen.getByText("Walk-in Client").closest("tr");
+    expect(old).toHaveTextContent("₹1,500");
+    expect(within(old).queryByRole("link", { name: "View proof" })).not.toBeInTheDocument();
   });
 
   it("displays each payment's date AND time, not just the date", async () => {
@@ -203,7 +228,7 @@ describe("PaymentsListPage", () => {
       renderPage();
       await screen.findByText("Acme Corp");
 
-      await userEvent.click(screen.getByRole("button", { name: /Record Payment/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
 
       const customerSearch = await screen.findByLabelText("Customer");
       await userEvent.type(customerSearch, "Acme");
@@ -218,12 +243,14 @@ describe("PaymentsListPage", () => {
 
       const amountInput = screen.getByLabelText("Amount");
       await userEvent.type(amountInput, "2500");
+      await pickMethod();
 
       await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
       await waitFor(() => {
         expect(paymentApi.createPayment).toHaveBeenCalledWith(
-          expect.objectContaining({ customerId: "cust-1", amount: 2500 })
+          expect.objectContaining({ customerId: "cust-1", amount: 2500, paymentMode: "cash" }),
+          { requestKey: expect.any(String) }
         );
       });
       await waitFor(() => {
@@ -235,16 +262,18 @@ describe("PaymentsListPage", () => {
       });
     });
 
-    it("lays the fields out in reading order — Customer, then Contact | Amount, then Date | Collected By, then Notes — which is also the Tab order", async () => {
+    it("lays the fields out in reading order — Customer | Project, Amount | Date, Method | Reference, Contact | Collected By, Proof, Notes — which is also the Tab order", async () => {
       renderPage();
       await screen.findByText("Acme Corp");
 
-      await userEvent.click(screen.getByRole("button", { name: /Record Payment/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
       await screen.findByLabelText("Customer");
 
       const dialog = screen.getByRole("dialog");
       const labels = [...dialog.querySelectorAll(".ant-form-item-label label")].map((label) => label.textContent.trim());
-      expect(labels).toEqual(["Customer", "Contact", "Amount", "Date", "Collected By", "Notes"]);
+      expect(labels).toEqual([
+        "Customer", "Project (optional)", "Amount", "Date", "Payment method", "Reference no.", "Contact", "Collected By", "Upload proof (optional)", "Notes",
+      ]);
 
       // The two pairs share a row each: same Row, two half Cols.
       // Form.Item renders its own `.ant-row` internally; the grid rows are the others.
@@ -252,8 +281,10 @@ describe("PaymentsListPage", () => {
         [...row.querySelectorAll(":scope > .ant-col .ant-form-item-label label")].map((label) => label.textContent.trim())
       );
       expect(rows).toEqual([
-        ["Contact", "Amount"],
-        ["Date", "Collected By"],
+        ["Customer", "Project (optional)"],
+        ["Amount", "Date"],
+        ["Payment method", "Reference no."],
+        ["Contact", "Collected By"],
       ]);
       expect(dialog.querySelector(".ant-form-item-required")).toBeInTheDocument();
     });
@@ -264,7 +295,7 @@ describe("PaymentsListPage", () => {
       renderPage();
       await screen.findByText("Acme Corp");
 
-      await userEvent.click(screen.getByRole("button", { name: /Record Payment/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
 
       const customerSearch = await screen.findByLabelText("Customer");
       await userEvent.type(customerSearch, "Acme");
@@ -273,6 +304,8 @@ describe("PaymentsListPage", () => {
 
       await userEvent.type(screen.getByLabelText("Amount"), "2500");
 
+      await pickMethod();
+
       await userEvent.click(screen.getByLabelText("Collected By"));
       await userEvent.click(await screen.findByTitle("Sam Sales"));
 
@@ -280,7 +313,8 @@ describe("PaymentsListPage", () => {
 
       await waitFor(() => {
         expect(paymentApi.createPayment).toHaveBeenCalledWith(
-          expect.objectContaining({ collectedBy: "user-2" })
+          expect.objectContaining({ collectedBy: "user-2" }),
+          expect.anything()
         );
       });
     });
@@ -289,13 +323,77 @@ describe("PaymentsListPage", () => {
       renderPage();
       await screen.findByText("Acme Corp");
 
-      await userEvent.click(screen.getByRole("button", { name: /Record Payment/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
       await userEvent.click(await screen.findByRole("button", { name: "Save" }));
 
       expect(await screen.findByText("Select a customer")).toBeInTheDocument();
       expect(screen.getByText("Amount is required")).toBeInTheDocument();
+      expect(screen.getByText("Pick how it was paid")).toBeInTheDocument();
       expect(paymentApi.createPayment).not.toHaveBeenCalled();
     });
+
+    // Owner, 15 Dec 2026.
+    it("offers only the picked customer's projects, with what is pending, and sends the choice", async () => {
+      projectApi.listProjects.mockResolvedValue({ data: { data: [{ _id: "p-1", name: "10 kW rooftop", baseAmount: 100000, money: { pending: 48900 } }] } });
+      paymentApi.createPayment.mockResolvedValue({ data: { data: { _id: "n" } } });
+      renderPage();
+      await screen.findByText("Acme Corp");
+      await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
+      await userEvent.type(await screen.findByLabelText("Customer"), "Acme");
+      await userEvent.click(await screen.findByTitle("Acme Corp"));
+      await waitFor(() => expect(projectApi.listProjects).toHaveBeenCalledWith({ customerId: "cust-1" }));
+
+      await userEvent.click(screen.getByLabelText("Project (optional)"));
+      await userEvent.click(await screen.findByTitle("10 kW rooftop (₹48,900 pending)"));
+      await userEvent.type(screen.getByLabelText("Amount"), "900");
+      await pickMethod("Cheque");
+      await userEvent.type(screen.getByLabelText("Reference no."), "000123");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(paymentApi.createPayment).toHaveBeenCalledWith(
+          expect.objectContaining({ projectId: "p-1", paymentMode: "cheque", referenceNo: "000123" }),
+          expect.anything()
+        )
+      );
+    }, 60000);
+
+    it("refuses a wrong or too large proof file before sending", async () => {
+      renderPage();
+      await screen.findByText("Acme Corp");
+      await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
+      const input = await screen.findByTestId("proof-input");
+      const user = userEvent.setup({ applyAccept: false });
+
+      await user.upload(input, new File(["x"], "notes.txt", { type: "text/plain" }));
+      expect(await screen.findByText("Choose a photo (JPG, PNG or WebP) or a PDF.")).toBeInTheDocument();
+      const big = new File(["x"], "big.pdf", { type: "application/pdf" });
+      Object.defineProperty(big, "size", { value: 5 * 1024 * 1024 + 1 });
+      await user.upload(input, big);
+      expect(await screen.findByText("The proof must be 5 MB or smaller.")).toBeInTheDocument();
+      await user.upload(input, new File(["x"], "ok.pdf", { type: "application/pdf" }));
+      expect(await screen.findByText("ok.pdf")).toBeInTheDocument();
+    }, 60000);
+
+    it("keeps the form and shows the server's words when refused; the same entry again keeps its key", async () => {
+      paymentApi.createPayment
+        .mockRejectedValueOnce({ response: { data: { message: "Only ₹100 is pending on this project." } } })
+        .mockResolvedValueOnce({ data: { data: { _id: "n" } } });
+      renderPage();
+      await screen.findByText("Acme Corp");
+      await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
+      await userEvent.type(await screen.findByLabelText("Customer"), "Acme");
+      await userEvent.click(await screen.findByTitle("Acme Corp"));
+      await userEvent.type(screen.getByLabelText("Amount"), "900");
+      await pickMethod();
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(message.error).toHaveBeenCalledWith("Only ₹100 is pending on this project."));
+      expect(screen.getByLabelText("Amount")).toHaveValue("900");
+
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(paymentApi.createPayment).toHaveBeenCalledTimes(2));
+      const [first, second] = paymentApi.createPayment.mock.calls.map((call) => call[1].requestKey);
+      expect(second).toBe(first);
+    }, 60000);
   });
 
   describe("permission gating", () => {
@@ -309,7 +407,7 @@ describe("PaymentsListPage", () => {
       renderPage();
       await screen.findByText("Acme Corp");
 
-      expect(screen.queryByRole("button", { name: /Record Payment/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Record payment/ })).not.toBeInTheDocument();
     });
 
     it("shows a 403 result instead of the table for a role with no payments.view grant", async () => {
@@ -533,7 +631,7 @@ describe("PaymentsListPage — contact link (§7.70)", () => {
     renderPage();
     await screen.findByText("Acme Corp");
 
-    await userEvent.click(screen.getByRole("button", { name: /Record Payment/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
     await userEvent.type(await screen.findByLabelText("Customer"), "Acme");
     await userEvent.click(await screen.findByTitle("Acme Corp"));
 
@@ -542,11 +640,13 @@ describe("PaymentsListPage — contact link (§7.70)", () => {
     await userEvent.click(screen.getByLabelText("Contact"));
     await userEvent.click(await screen.findByTitle("Sunita Rao"));
     await userEvent.type(screen.getByLabelText("Amount"), "900");
+    await pickMethod();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(paymentApi.createPayment).toHaveBeenCalledWith(
-        expect.objectContaining({ customerId: "cust-1", contactId: "contact-2", amount: 900 })
+        expect.objectContaining({ customerId: "cust-1", contactId: "contact-2", amount: 900 }),
+        expect.anything()
       );
     });
   });
@@ -557,14 +657,15 @@ describe("PaymentsListPage — contact link (§7.70)", () => {
     renderPage();
     await screen.findByText("Acme Corp");
 
-    await userEvent.click(screen.getByRole("button", { name: /Record Payment/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
     await userEvent.type(await screen.findByLabelText("Customer"), "Acme");
     await userEvent.click(await screen.findByTitle("Acme Corp"));
     await userEvent.type(screen.getByLabelText("Amount"), "900");
+    await pickMethod();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(paymentApi.createPayment).toHaveBeenCalledWith(expect.objectContaining({ contactId: null }));
+      expect(paymentApi.createPayment).toHaveBeenCalledWith(expect.objectContaining({ contactId: null }), expect.anything());
     });
   });
 
@@ -572,7 +673,7 @@ describe("PaymentsListPage — contact link (§7.70)", () => {
     renderPage();
     await screen.findByText("Acme Corp");
 
-    await userEvent.click(screen.getByRole("button", { name: /Record Payment/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Record payment/ }));
 
     // The rendered label, not a raw id and not blank: the reverted first
     // attempt set the id before the options existed and showed nothing.
@@ -584,10 +685,11 @@ describe("PaymentsListPage — contact link (§7.70)", () => {
     await userEvent.type(await screen.findByLabelText("Customer"), "Acme");
     await userEvent.click(await screen.findByTitle("Acme Corp"));
     await userEvent.type(screen.getByLabelText("Amount"), "900");
+    await pickMethod();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(paymentApi.createPayment).toHaveBeenCalledWith(expect.objectContaining({ collectedBy: "user-1" }));
+      expect(paymentApi.createPayment).toHaveBeenCalledWith(expect.objectContaining({ collectedBy: "user-1" }), expect.anything());
     });
   });
 });

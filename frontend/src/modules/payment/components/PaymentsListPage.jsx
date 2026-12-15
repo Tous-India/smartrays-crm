@@ -1,16 +1,14 @@
-import { useMemo, useState } from "react";
-import { Button, Segmented, Result, App } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
-import PermissionGate from "../../../routes/PermissionGate";
+import { useEffect, useMemo, useState } from "react";
+import { Segmented, Result, App } from "antd";
 import { usePermission } from "../../../hooks/usePermission";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import usePayments from "../hooks/usePayments";
 import useCustomerDirectory from "../hooks/useCustomerDirectory";
-import { createPayment, updatePayment, deletePayment } from "../api/paymentApi";
+import { updatePayment, deletePayment } from "../api/paymentApi";
 import { PAYMENT_DATE_FILTER_OPTIONS, computePaymentDateRange } from "../utils/paymentDateFilters";
 import PaymentsTable from "./PaymentsTable";
 import PageHeader from "../../../components/ui/PageHeader";
-import RecordPaymentModal from "./RecordPaymentModal";
+import RecordPaymentButton from "./RecordPaymentButton";
 import EditPaymentModal from "./EditPaymentModal";
 import DeletePaymentModal from "./DeletePaymentModal";
 import PaymentAuditLogModal from "./PaymentAuditLogModal";
@@ -21,17 +19,15 @@ const PAGE_SIZE = 20;
  * `/payments` — admin-only (§5's matrix: `payments.view`/`create` are "–"
  * for every other role, no ownership scoping at all). `usePermission` + a
  * 403 `Result` gates the whole page, the same pattern `AttendanceTeamPage`
- * already uses; `PermissionGate` alone additionally gates the "Record
- * Payment" button for `payments.create` specifically, since `view` and
- * `create` are separate grants.
+ * already uses. `embedded` is the Payments page's "All payments" tab: that
+ * page has the header and the Record payment button, and changes
+ * `reloadToken` after a save.
  */
-function PaymentsListPage({ embedded = false }) {
+function PaymentsListPage({ embedded = false, reloadToken = 0 }) {
   const { message } = App.useApp();
   const canView = usePermission("payments", "view");
   const [activeFilter, setActiveFilter] = useState("today");
   const [page, setPage] = useState(1);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingPayment, setEditingPayment] = useState(null);
   const [isEditSubmitting, setIsEditSubmitting] = useState(false);
   const [deletingPayment, setDeletingPayment] = useState(null);
@@ -46,6 +42,11 @@ function PaymentsListPage({ embedded = false }) {
 
   const { payments, total, isLoading, refetch } = usePayments(filters, { enabled: canView });
 
+  useEffect(() => {
+    if (reloadToken) refetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloadToken]);
+
   const userNameById = useMemo(() => new Map(users.map((user) => [user._id, user.name])), [users]);
   const customerNameById = useMemo(
     () => new Map(customers.map((customer) => [customer._id, customer.companyName])),
@@ -55,19 +56,6 @@ function PaymentsListPage({ embedded = false }) {
   function handleFilterChange(key) {
     setActiveFilter(key);
     setPage(1);
-  }
-
-  async function handleRecordPayment(payload) {
-    setIsSubmitting(true);
-
-    try {
-      await createPayment(payload);
-      message.success("Payment recorded");
-      setIsModalOpen(false);
-      refetch();
-    } finally {
-      setIsSubmitting(false);
-    }
   }
 
   async function handleEditPayment(payload) {
@@ -102,25 +90,11 @@ function PaymentsListPage({ embedded = false }) {
 
   return (
     <div>
-      {embedded ? (
-        <div className="mb-3 flex justify-end">
-          <PermissionGate module="payments" action="create">
-            <Button icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
-              Record Payment (no project)
-            </Button>
-          </PermissionGate>
-        </div>
-      ) : (
+      {!embedded && (
         <PageHeader
           title="Payments"
           description="Every payment received from customers, by date."
-          extra={
-            <PermissionGate module="payments" action="create">
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
-                Record Payment
-              </Button>
-            </PermissionGate>
-          }
+          extra={<RecordPaymentButton users={users} onRecorded={refetch} buttonProps={{ type: "primary" }} />}
         />
       )}
 
@@ -148,14 +122,6 @@ function PaymentsListPage({ embedded = false }) {
         onEdit={setEditingPayment}
         onDelete={setDeletingPayment}
         onViewHistory={setHistoryPayment}
-      />
-
-      <RecordPaymentModal
-        open={isModalOpen}
-        onCancel={() => setIsModalOpen(false)}
-        onSubmit={handleRecordPayment}
-        isSubmitting={isSubmitting}
-        users={users}
       />
 
       <EditPaymentModal

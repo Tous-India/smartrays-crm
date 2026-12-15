@@ -1,4 +1,5 @@
 import apiClient from "../../../services/apiClient";
+import { paymentRequest } from "../../payment/utils/paymentRequest";
 
 /** Projects tab (owner, Part 3, 2026-12-11). Every call resolves to the axios response. */
 export function listProjects(filters = {}) {
@@ -22,12 +23,12 @@ export function deleteProject(projectId) {
   return apiClient.delete(`/projects/${projectId}`);
 }
 
-export function addProjectReceipt(projectId, payload) {
-  return apiClient.post(`/projects/${projectId}/receipts`, payload);
+export function addProjectReceipt(projectId, payload, { requestKey } = {}) {
+  return apiClient.post(`/projects/${projectId}/receipts`, ...paymentRequest(payload, requestKey));
 }
 
-export function addProjectExpense(projectId, payload) {
-  return apiClient.post(`/projects/${projectId}/expenses`, payload);
+export function addProjectExpense(projectId, payload, { requestKey } = {}) {
+  return apiClient.post(`/projects/${projectId}/expenses`, ...paymentRequest(payload, requestKey));
 }
 
 export function getCustomerMoney(filters = {}) {

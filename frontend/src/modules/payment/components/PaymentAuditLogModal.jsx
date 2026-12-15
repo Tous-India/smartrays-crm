@@ -1,3 +1,4 @@
+import { PaymentMethod, ProofLink } from "./PaymentProof";
 import { useEffect, useState } from "react";
 import { Modal, List, Tag } from "antd";
 import { EmptyState } from "../../../components/ui/SectionCard";
@@ -38,6 +39,12 @@ function PaymentAuditLogModal({ open, payment, onCancel, userNameById }) {
 
   return (
     <Modal title="Payment History" open={open} onCancel={onCancel} footer={null} destroyOnHidden>
+      {payment && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <PaymentMethod payment={payment} />
+          <ProofLink payment={payment} />
+        </div>
+      )}
       <List
         loading={isLoading}
         dataSource={entries}

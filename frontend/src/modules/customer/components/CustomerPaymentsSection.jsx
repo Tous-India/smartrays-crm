@@ -1,12 +1,10 @@
-import { useMemo, useState } from "react";
-import { Table, Button, App } from "antd";
+import { useMemo } from "react";
+import { Table } from "antd";
 import SectionCard, { EmptyState } from "../../../components/ui/SectionCard";
-import { PlusOutlined } from "@ant-design/icons";
-import PermissionGate from "../../../routes/PermissionGate";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useCustomerPayments from "../hooks/useCustomerPayments";
-import { createPayment } from "../../payment/api/paymentApi";
-import RecordPaymentModal from "../../payment/components/RecordPaymentModal";
+import RecordPaymentButton from "../../payment/components/RecordPaymentButton";
+import { PaymentMethod, ProofLink } from "../../payment/components/PaymentProof";
 import { formatPaymentDate, formatPaymentAmount } from "../../payment/utils/paymentFormat";
 
 /**
@@ -29,28 +27,11 @@ import { formatPaymentDate, formatPaymentAmount } from "../../payment/utils/paym
  * Collected By default, which must not be set until the list has resolved.
  */
 function CustomerPaymentsSection({ customer, contacts }) {
-  const { message } = App.useApp();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
   const { users } = useUserDirectory();
   const { payments, isLoading, refetch } = useCustomerPayments(customer._id);
 
   const userNameById = useMemo(() => new Map(users.map((user) => [user._id, user.name])), [users]);
   const contactNameById = useMemo(() => new Map(contacts.map((contact) => [contact._id, contact.name])), [contacts]);
-
-  async function handleRecordPayment(payload) {
-    setIsSubmitting(true);
-
-    try {
-      await createPayment(payload);
-      message.success("Payment recorded");
-      setIsModalOpen(false);
-      refetch();
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
 
   const columns = [
     {
@@ -74,6 +55,16 @@ function CustomerPaymentsSection({ customer, contacts }) {
       render: formatPaymentAmount,
     },
     {
+      title: "Method",
+      key: "method",
+      render: (_, payment) => <PaymentMethod payment={payment} />,
+    },
+    {
+      title: "Proof",
+      key: "proof",
+      render: (_, payment) => <ProofLink payment={payment} />,
+    },
+    {
       title: "Notes",
       dataIndex: "notes",
       render: (value) => value || "—",
@@ -91,11 +82,13 @@ function CustomerPaymentsSection({ customer, contacts }) {
       className="mb-4 !h-auto"
       data-testid="customer-payments-section"
       extra={
-        <PermissionGate module="payments" action="create">
-          <Button size="small" icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
-            Record Payment
-          </Button>
-        </PermissionGate>
+        <RecordPaymentButton
+          users={users}
+          onRecorded={refetch}
+          fixedCustomer={customer}
+          fixedCustomerContacts={contacts}
+          buttonProps={{ size: "small" }}
+        />
       }
     >
       <Table
@@ -107,16 +100,6 @@ function CustomerPaymentsSection({ customer, contacts }) {
         pagination={false}
         locale={{ emptyText: <EmptyState compact title="No payments recorded yet" /> }}
         scroll={{ x: "max-content" }}
-      />
-
-      <RecordPaymentModal
-        open={isModalOpen}
-        onCancel={() => setIsModalOpen(false)}
-        onSubmit={handleRecordPayment}
-        isSubmitting={isSubmitting}
-        users={users}
-        fixedCustomer={customer}
-        fixedCustomerContacts={contacts}
       />
     </SectionCard>
   );

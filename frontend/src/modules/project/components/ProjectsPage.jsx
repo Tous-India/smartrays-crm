@@ -5,14 +5,15 @@ import { PlusOutlined } from "@ant-design/icons";
 import PageHeader from "../../../components/ui/PageHeader";
 import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { usePermission } from "../../../hooks/usePermission";
-import { useProjectList } from "../useProjectList";
-import { ProjectCard, ProjectFilters } from "./ProjectParts";
+import { setFiltersOnly, useProjectList } from "../useProjectList";
+import { ProjectFilters } from "./ProjectParts";
+import ProjectsTable from "./ProjectsTable";
 import ProjectFormModal from "./ProjectFormModal";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
 
 /**
  * `/projects` (owner, Part 3, 2026-12-11): ongoing and completed projects as
- * cards; a customer can have many. Filters by sales person and project manager.
+ * rows with a totals row (15 Dec 2026); a customer can have many.
  */
 function ProjectsPage() {
   const navigate = useNavigate();
@@ -43,10 +44,10 @@ function ProjectsPage() {
           )
         }
       />
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <ProjectFilters filters={filters} onChange={setFilters} />
         {/* The projects shown, as an Excel/PDF file (audit 15 Dec 2026). */}
-        <ReportDownloadButton module="projects" filters={filters} filenamePrefix="projects" />
+        <ReportDownloadButton module="projects" filters={setFiltersOnly(filters)} filenamePrefix="projects" />
       </div>
 
       {error ? (
@@ -56,11 +57,7 @@ function ProjectsPage() {
       ) : projects.length === 0 ? (
         <EmptyState title="No projects here" description="Add one with New project, or change the filters." />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {projects.map((project) => (
-            <ProjectCard key={project._id} project={project} />
-          ))}
-        </div>
+        <ProjectsTable projects={projects} />
       )}
 
       <ProjectFormModal

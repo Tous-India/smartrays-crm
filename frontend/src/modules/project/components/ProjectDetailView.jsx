@@ -8,30 +8,34 @@ import { ErrorState } from "../../../components/ui/SectionCard";
 import { usePermission } from "../../../hooks/usePermission";
 import useSessionStore from "../../../store/sessionStore";
 import { EXPENSE_CATEGORIES, PAYMENT_MODES, formatAmount, formatDay } from "../../expense/constants/expense.constants";
+import { PaymentMethod, ProofInput, ProofLink } from "../../payment/components/PaymentProof";
+import { paymentErrorMessage } from "../../payment/utils/paymentRequest";
+import { useRequestKeys } from "../../../utils/requestKey";
 import { addProjectExpense, addProjectReceipt, deleteProject, getProject } from "../api/projectApi";
 import { PROJECT_STATUS_COLORS, PROJECT_STATUS_LABELS, gstSummary } from "../projectMoney";
 import ProjectFormModal from "./ProjectFormModal";
 
-const MODE_LABEL = Object.fromEntries(PAYMENT_MODES.map((mode) => [mode.value, mode.label]));
 const CATEGORY_LABEL = Object.fromEntries(EXPENSE_CATEGORIES.map((category) => [category.value, category.label]));
 
-/** Add money received, or a project expense: date, amount, mode (+ category). */
+/** Add money received, or a project expense: date, amount, method (+ reference and proof, or category). */
 function MoneyEntryModal({ kind, projectId, onClose, onSaved }) {
   const { message } = App.useApp();
   const [form] = Form.useForm();
   const [saving, setSaving] = useState(false);
+  const { keyFor } = useRequestKeys();
   const isExpense = kind === "expense";
 
   async function handleSave() {
     const values = await form.validateFields();
     const payload = { ...values, date: values.date.format("YYYY-MM-DD") };
+    const options = { requestKey: keyFor(payload) };
     setSaving(true);
     try {
-      const response = isExpense ? await addProjectExpense(projectId, payload) : await addProjectReceipt(projectId, payload);
+      const response = isExpense ? await addProjectExpense(projectId, payload, options) : await addProjectReceipt(projectId, payload, options);
       message.success(isExpense ? "Expense added" : "Payment added");
       onSaved(response.data.data);
     } catch (error) {
-      message.error(error?.response?.data?.message || "Couldn't save");
+      message.error(isExpense ? error?.response?.data?.message || "Couldn't save" : paymentErrorMessage(error, values.proof));
     } finally {
       setSaving(false);
     }
@@ -47,7 +51,7 @@ function MoneyEntryModal({ kind, projectId, onClose, onSaved }) {
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" initialValues={{ date: dayjs() }} data-testid={`money-form-${kind}`}>
+      <Form form={form} layout="vertical" className="[&_.ant-form-item]:!mb-4" initialValues={{ date: dayjs() }} data-testid={`money-form-${kind}`}>
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Form.Item name="date" label="Date" rules={[{ required: true }]}>
             <DatePicker className="w-full" format="DD MMM YYYY" />
@@ -55,9 +59,14 @@ function MoneyEntryModal({ kind, projectId, onClose, onSaved }) {
           <Form.Item name="amount" label="Amount, ₹" rules={[{ required: true, message: "Enter the amount" }]}>
             <InputNumber min={1} className="w-full" data-testid="money-amount" />
           </Form.Item>
-          <Form.Item name="paymentMode" label="Mode" rules={[{ required: true, message: "Pick how it was paid" }]}>
+          <Form.Item name="paymentMode" label="Payment method" rules={[{ required: true, message: "Pick how it was paid" }]}>
             <Select options={PAYMENT_MODES} placeholder="Cash, UPI…" />
           </Form.Item>
+          {!isExpense && (
+            <Form.Item name="referenceNo" label="Reference no.">
+              <Input maxLength={100} placeholder="UTR or cheque no. (optional)" />
+            </Form.Item>
+          )}
           {isExpense && (
             <Form.Item name="category" label="Category" rules={[{ required: true, message: "Pick a category" }]}>
               <Select options={EXPENSE_CATEGORIES} placeholder="Material, labour…" />
@@ -66,6 +75,11 @@ function MoneyEntryModal({ kind, projectId, onClose, onSaved }) {
           {isExpense && (
             <Form.Item name="paidTo" label="Paid to">
               <Input />
+            </Form.Item>
+          )}
+          {!isExpense && (
+            <Form.Item name="proof" label="Upload proof (optional)" className="sm:col-span-2">
+              <ProofInput />
             </Form.Item>
           )}
           <Form.Item name="notes" label="Notes" className={isExpense ? "" : "sm:col-span-2"}>
@@ -221,7 +235,8 @@ function ProjectDetailView() {
               columns={[
                 { title: "Date", dataIndex: "date", render: formatDay },
                 { title: "Amount", dataIndex: "amount", align: "right", render: formatAmount },
-                { title: "Mode", dataIndex: "paymentMode", render: (mode) => MODE_LABEL[mode] || "—" },
+                { title: "Method", key: "method", render: (_, receipt) => <PaymentMethod payment={receipt} /> },
+                { title: "Proof", key: "proof", render: (_, receipt) => <ProofLink payment={receipt} /> },
                 { title: "Notes", dataIndex: "notes", render: (notes) => notes || "" },
               ]}
             />

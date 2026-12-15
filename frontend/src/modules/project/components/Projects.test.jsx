@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import useSessionStore from "../../../store/sessionStore";
 import * as projectApi from "../api/projectApi";
+import * as paymentApi from "../../payment/api/paymentApi";
+import * as customerApi from "../../customer/api/customerApi";
 import ProjectsPage from "./ProjectsPage";
 import ProjectDetailView from "./ProjectDetailView";
 import PaymentsPage from "../../../pages/PaymentsPage";
@@ -32,6 +34,8 @@ vi.mock("../../../hooks/useUserDirectory", () => ({
   useUserDirectory: () => ({ users: [{ _id: "pm-1", name: "Priya PM", role: "manager" }] }),
 }));
 
+vi.mock("../../payment/api/paymentApi", () => ({ createPayment: vi.fn() }));
+vi.mock("../../customer/api/customerApi", () => ({ listCustomers: vi.fn(), listContacts: vi.fn() }));
 vi.mock("../../payment/hooks/useCustomerDirectory", () => ({
   default: () => ({ customers: [{ _id: "c-1", companyName: "Sharma Farm" }] }),
   useCustomerDirectory: () => ({ customers: [{ _id: "c-1", companyName: "Sharma Farm" }] }),
@@ -87,9 +91,33 @@ const PROJECT = {
   baseAmount: 100000,
   gst: { mode: "split", splitLowPercent: 70, lowRate: 5, highRate: 18 },
   money: MONEY,
-  receipts: [{ _id: "r-1", date: "2026-12-11", amount: 60000, paymentMode: "upi" }],
+  receipts: [{ _id: "r-1", date: "2026-12-11", amount: 60000, paymentMode: "upi", referenceNo: "UTR77", hasProof: true, proofUrl: "https://signed.test/r-1.jpg" }],
   expenses: [{ _id: "e-1", date: "2026-12-11", amount: 15000, category: "material", paidTo: "Panel shop" }],
 };
+
+const PROJECT_2 = {
+  ...PROJECT,
+  _id: "p-9",
+  name: "3 kW villa",
+  site: "Rohtak",
+  customerId: { _id: "c-9", companyName: "Verma Villa" },
+  projectManagerId: { _id: "pm-9", name: "Aman" },
+  money: { ...MONEY, total: 50000, received: 50000, pending: 0, expenses: 5000, profit: 45000, overdue: false, dueDate: null },
+};
+
+/** The text of each table row, top to bottom. */
+const rowNames = () => screen.getAllByTestId(/^money-row-/).map((row) => row.getAttribute("data-testid").replace("money-row-", ""));
+
+function usePhone(isPhone) {
+  window.matchMedia = (query) => ({
+    matches: isPhone && query.includes("max-width: 767px"),
+    media: query,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  });
+}
 
 function renderAt(path, element, routePath) {
   return render(
@@ -103,14 +131,16 @@ function renderAt(path, element, routePath) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  usePhone(false);
+  localStorage.clear();
   projectApi.listProjects.mockResolvedValue({ data: { data: [PROJECT] } });
   projectApi.getProject.mockResolvedValue({ data: { data: PROJECT } });
   projectApi.addProjectReceipt.mockResolvedValue({ data: { data: PROJECT } });
   projectApi.getCustomerMoney.mockResolvedValue({
     data: {
       data: [
-        { customerId: "c-1", name: "Sharma Farm", projects: 1, total: 108900, received: 60000, pending: 48900, profit: 45000, overdue: true, earlierPayments: 0, earlierPaymentCount: 0 },
-        { customerId: "c-2", name: "Old Customer", projects: 0, total: 0, received: 0, pending: 0, profit: 0, overdue: false, earlierPayments: 7000, earlierPaymentCount: 1 },
+        { customerId: "c-1", name: "Sharma Farm", projects: 1, total: 108900, received: 60000, pending: 48900, expenses: 15000, profit: 45000, overdue: true, earlierPayments: 0, earlierPaymentCount: 0 },
+        { customerId: "c-2", name: "Old Customer", projects: 0, total: 0, received: 0, pending: 0, expenses: 0, profit: 0, overdue: false, earlierPayments: 7000, earlierPaymentCount: 1 },
       ],
     },
   });
@@ -124,18 +154,96 @@ describe("GST preview arithmetic (web copy)", () => {
 });
 
 describe("Projects page", () => {
-  it("shows ongoing projects as cards with their money, and an overdue due date", async () => {
+  // Owner, 15 Dec 2026: rows, not cards.
+  it("shows ongoing projects as table rows with every column, and an overdue due date", async () => {
     useSessionStore.setState({ user: ADMIN });
     renderAt("/projects", <ProjectsPage />, "/projects");
 
-    const card = await screen.findByTestId("project-card-p-1");
-    expect(card.parentElement).toHaveClass("grid-cols-1");
-    expect(card).toHaveTextContent("Sharma Farm · Hisar · 10 kW");
-    expect(card).toHaveTextContent("₹1,08,900");
-    expect(card).toHaveTextContent("₹48,900");
-    expect(card).toHaveTextContent("Overdue since 10 Dec 2026");
+    const row = await screen.findByTestId("money-row-p-1");
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "Project", "Customer", "Status", "Total (with GST)", "Received", "Pending", "Expenses", "Profit", "PM", "Sales", "Due date",
+    ]);
+    expect(within(row).getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+      "10 kW rooftopHisar · 10 kW", "Sharma Farm", "Ongoing", "₹1,08,900", "₹60,000", "₹48,900", "₹15,000", "₹45,000", "Priya PM", "Sunil", "10 Dec 2026Overdue",
+    ]);
     expect(projectApi.listProjects).toHaveBeenCalledWith({ status: "ongoing" });
   });
+
+  it("the last row adds up the rows shown, and follows the search and Overdue", async () => {
+    const user = userEvent.setup();
+    projectApi.listProjects.mockResolvedValue({ data: { data: [PROJECT, PROJECT_2] } });
+    useSessionStore.setState({ user: ADMIN });
+    renderAt("/projects", <ProjectsPage />, "/projects");
+
+    const totals = async (text) => waitFor(() => expect(screen.getByTestId("money-totals")).toHaveTextContent(text));
+    await screen.findByTestId("money-row-p-9");
+    await totals("Total (2)₹1,58,900₹1,10,000₹48,900₹20,000₹90,000");
+
+    await user.type(screen.getByPlaceholderText("Search project or customer"), "verma");
+    await totals("Total (1)₹50,000₹50,000₹0₹5,000₹45,000");
+    expect(rowNames()).toEqual(["p-9"]);
+
+    await user.clear(screen.getByPlaceholderText("Search project or customer"));
+    await user.click(screen.getByRole("checkbox", { name: "Overdue" }));
+    await waitFor(() => expect(rowNames()).toEqual(["p-1"]));
+
+    // The download carries the same filters as the rows on screen.
+    await user.click(screen.getByRole("button", { name: /download/i }));
+    await waitFor(() => expect(mockReportApi.generateReport).toHaveBeenCalledWith({ module: "projects", filters: { status: "ongoing", overdue: true }, format: "xlsx" }));
+  }, 60000);
+
+  it("sorts by a column, and a click on a row opens the project", async () => {
+    const user = userEvent.setup();
+    projectApi.listProjects.mockResolvedValue({ data: { data: [PROJECT, PROJECT_2] } });
+    useSessionStore.setState({ user: ADMIN });
+    render(
+      <MemoryRouter initialEntries={["/projects"]}>
+        <Routes>
+          <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/projects/:id" element={<div>project opened</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await screen.findByTestId("money-row-p-1");
+    await user.click(screen.getByRole("columnheader", { name: "Total (with GST)" }));
+    expect(rowNames()).toEqual(["p-9", "p-1"]);
+    await user.click(screen.getByRole("columnheader", { name: "Total (with GST)" }));
+    expect(rowNames()).toEqual(["p-1", "p-9"]);
+
+    await user.click(within(screen.getByTestId("money-row-p-9")).getByText("Ongoing"));
+    expect(await screen.findByText("project opened")).toBeInTheDocument();
+  }, 60000);
+
+  it("has no money columns and no totals when the server sends no money", async () => {
+    const noMoney = { ...PROJECT, money: undefined, baseAmount: undefined };
+    projectApi.listProjects.mockResolvedValue({ data: { data: [noMoney] } });
+    useSessionStore.setState({ user: ADMIN });
+    renderAt("/projects", <ProjectsPage />, "/projects");
+
+    await screen.findByTestId("money-row-p-1");
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Project", "Customer", "Status", "PM", "Sales"]);
+    expect(screen.queryByTestId("money-totals")).not.toBeInTheDocument();
+  });
+
+  it("on a phone: project, customer and pending; a tap shows the rest", async () => {
+    usePhone(true);
+    const user = userEvent.setup();
+    useSessionStore.setState({ user: ADMIN });
+    renderAt("/projects", <ProjectsPage />, "/projects");
+
+    const row = await screen.findByTestId("money-row-p-1");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(row).toHaveTextContent("10 kW rooftop");
+    expect(row).toHaveTextContent("Sharma Farm");
+    expect(row).toHaveTextContent("₹48,900");
+    expect(row).not.toHaveTextContent("₹60,000");
+
+    await user.click(within(row).getByRole("button"));
+    expect(row).toHaveTextContent("Received₹60,000");
+    expect(within(row).getByRole("link", { name: "Open" })).toHaveAttribute("href", "/projects/p-1");
+    expect(screen.getByTestId("money-totals")).toHaveTextContent("₹48,900");
+  }, 60000);
 
   it("the new project form previews GST with the 70/30 split", async () => {
     const user = userEvent.setup();
@@ -154,7 +262,7 @@ describe("Projects page", () => {
     useSessionStore.setState({ user: ACCOUNTANT });
     renderAt("/projects", <ProjectsPage />, "/projects");
 
-    await screen.findByTestId("project-card-p-1");
+    await screen.findByTestId("money-row-p-1");
     await user.click(screen.getByRole("button", { name: /download/i }));
 
     await waitFor(() =>
@@ -171,7 +279,7 @@ describe("Projects page", () => {
     useSessionStore.setState({ user: ADMIN });
     renderAt("/projects", <ProjectsPage />, "/projects");
 
-    const card = await screen.findByTestId("project-card-p-2");
+    const card = await screen.findByTestId("money-row-p-2");
     expect(card).toHaveTextContent("Amount not set");
   });
 
@@ -193,6 +301,8 @@ describe("Project detail", () => {
     expect(money).toHaveTextContent("Profit (received − expenses)₹45,000");
     expect(money).toHaveTextContent("Overdue");
     expect(screen.getByText("Panel shop")).toBeInTheDocument();
+    expect(screen.getByText("UTR77")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View proof" })).toHaveAttribute("href", "https://signed.test/r-1.jpg");
 
     await user.click(screen.getByTestId("add-receipt"));
     const dialog = await screen.findByRole("dialog");
@@ -200,10 +310,17 @@ describe("Project detail", () => {
     await user.type(amount.querySelector("input") || amount, "5000");
     await user.click(within(dialog).getByRole("combobox"));
     await user.click(await screen.findByTitle("UPI"));
+    await user.type(within(dialog).getByLabelText("Reference no."), "UTR900");
+    const proof = new File(["x"], "shot.png", { type: "image/png" });
+    await user.upload(within(dialog).getByTestId("proof-input"), proof);
     await user.click(within(dialog).getByRole("button", { name: "Add" }));
 
     await waitFor(() =>
-      expect(projectApi.addProjectReceipt).toHaveBeenCalledWith("p-1", expect.objectContaining({ amount: 5000, paymentMode: "upi" }))
+      expect(projectApi.addProjectReceipt).toHaveBeenCalledWith(
+        "p-1",
+        expect.objectContaining({ amount: 5000, paymentMode: "upi", referenceNo: "UTR900", proof }),
+        { requestKey: expect.any(String) }
+      )
     );
     await waitFor(() => expect(mockMessage.success).toHaveBeenCalledWith("Payment added"));
     expect(mockMessage.error).not.toHaveBeenCalled();
@@ -278,22 +395,46 @@ describe("Payments page", () => {
 
     const tabs = await screen.findAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent)).toEqual(["Project-wise", "Customer-wise", "All payments", "Money In vs Out"]);
-    expect(await screen.findByTestId("project-card-p-1")).toBeInTheDocument();
+    expect(await screen.findByTestId("money-row-p-1")).toBeInTheDocument();
+    expect(screen.getByTestId("money-totals")).toHaveTextContent("₹1,08,900");
 
     await user.click(screen.getByRole("tab", { name: "Customer-wise" }));
-    expect(await screen.findByTestId("customer-money-c-2")).toHaveTextContent("Earlier payments (before projects): ₹7,000 in 1");
-    expect(screen.getByTestId("customer-money-c-1")).toHaveTextContent("Overdue");
+    expect(await screen.findByTestId("money-row-c-2")).toHaveTextContent("₹7,000");
+    expect(screen.getByTestId("money-row-c-1")).toHaveTextContent("Overdue");
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "Customer", "Projects", "Total (with GST)", "Received", "Pending", "Expenses", "Profit", "Earlier payments",
+    ]);
+    expect(screen.getByTestId("money-totals")).toHaveTextContent("Total (2)1₹1,08,900₹60,000₹48,900₹15,000₹45,000₹7,000");
   });
 
-  it("keeps the project and customer cards inside a phone screen (long names cannot widen the column)", async () => {
+  // Owner, 15 Dec 2026: one button above the tabs, for whoever may record.
+  it("has Record payment at the top, and the open tab reloads after a save", async () => {
     const user = userEvent.setup();
+    customerApi.listCustomers.mockResolvedValue({ data: { data: [{ _id: "c-1", companyName: "Sharma Farm" }] } });
+    customerApi.listContacts.mockResolvedValue({ data: { data: [] } });
+    paymentApi.createPayment.mockResolvedValue({ data: { data: { _id: "new" } } });
     useSessionStore.setState({ user: ACCOUNTANT });
     renderAt("/payments", <PaymentsPage />, "/payments");
+    await screen.findByTestId("money-row-p-1");
 
-    const projectCard = await screen.findByTestId("project-card-p-1");
-    expect(projectCard.parentElement).toHaveClass("grid-cols-1");
+    await user.click(screen.getByRole("button", { name: /Record payment/ }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByLabelText("Customer"), "Sharma");
+    await user.click(await screen.findByTitle("Sharma Farm"));
+    await user.type(dialog.getByLabelText("Amount"), "2500");
+    await user.click(dialog.getByLabelText("Payment method"));
+    await user.click(await screen.findByTitle("UPI"));
+    const before = projectApi.listProjects.mock.calls.length;
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await user.click(screen.getByRole("tab", { name: "Customer-wise" }));
-    expect((await screen.findByTestId("customer-money-c-1")).parentElement).toHaveClass("grid-cols-1");
+    await waitFor(() => expect(paymentApi.createPayment).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(projectApi.listProjects.mock.calls.length).toBeGreaterThan(before));
+  }, 60000);
+
+  it("hides Record payment from someone who may only look", async () => {
+    useSessionStore.setState({ user: { ...ACCOUNTANT, permissions: { ...ACCOUNTANT.permissions, payments: { view: true } } } });
+    renderAt("/payments", <PaymentsPage />, "/payments");
+    await screen.findByTestId("money-row-p-1");
+    expect(screen.queryByRole("button", { name: /Record payment/ })).not.toBeInTheDocument();
   });
 });

@@ -280,7 +280,7 @@ describe("CustomerDetailPage — Payments section (§7.70)", () => {
 
     const section = await screen.findByTestId("customer-payments-section");
     await within(section).findByText("₹12,000");
-    await userEvent.click(within(section).getByRole("button", { name: /Record Payment/ }));
+    await userEvent.click(within(section).getByRole("button", { name: /Record payment/ }));
 
     // The customer is shown as text. No search Select is rendered for it, so
     // there is no option list for a pre-set id to fail to match.
@@ -298,6 +298,8 @@ describe("CustomerDetailPage — Payments section (§7.70)", () => {
     });
 
     await userEvent.type(screen.getByLabelText("Amount"), "5000");
+    await userEvent.click(screen.getByLabelText("Payment method"));
+    await userEvent.click(await screen.findByTitle("UPI"));
     const listCallsBeforeSave = customerApi.listCustomerPayments.mock.calls.length;
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -308,7 +310,9 @@ describe("CustomerDetailPage — Payments section (§7.70)", () => {
           contactId: "contact-1",
           amount: 5000,
           collectedBy: "user-1",
-        })
+          paymentMode: "upi",
+        }),
+        expect.anything()
       );
     });
     // The section refreshes its own list after the save.
@@ -328,6 +332,6 @@ describe("CustomerDetailPage — Payments section (§7.70)", () => {
 
     const section = await screen.findByTestId("customer-payments-section");
     await within(section).findByText("₹12,000");
-    expect(within(section).queryByRole("button", { name: /Record Payment/ })).not.toBeInTheDocument();
+    expect(within(section).queryByRole("button", { name: /Record payment/ })).not.toBeInTheDocument();
   });
 });

@@ -1,30 +1,59 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Input, Tag } from "antd";
+import { Tag } from "antd";
 import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { formatAmount } from "../../expense/constants/expense.constants";
 import { getCustomerMoney } from "../api/projectApi";
+import { setFiltersOnly } from "../useProjectList";
+import MoneyTable from "./MoneyTable";
 import { ProjectFilters } from "./ProjectParts";
+
+const money = (key, title, isDanger = () => false) => ({
+  key,
+  title,
+  total: true,
+  value: (row) => row[key],
+  render: (row) => <span className={isDanger(row) ? "font-semibold text-danger-fg" : ""}>{formatAmount(row[key])}</span>,
+});
+
+const COLUMNS = [
+  {
+    key: "name",
+    title: "Customer",
+    value: (row) => row.name,
+    render: (row) => (
+      <>
+        {row.name} {row.overdue && <Tag color="red">Overdue</Tag>}
+      </>
+    ),
+  },
+  { key: "projects", title: "Projects", total: true, count: true, value: (row) => row.projects, render: (row) => row.projects },
+  money("total", "Total (with GST)"),
+  money("received", "Received"),
+  money("pending", "Pending", (row) => row.overdue),
+  money("expenses", "Expenses"),
+  money("profit", "Profit", (row) => row.profit < 0),
+  // Recorded on the customer before projects existed; not in Received.
+  money("earlierPayments", "Earlier payments"),
+];
 
 /**
  * Payments, customer-wise (owner, Part 3, 2026-12-11): every customer as a
- * card with their projects' money added up. Payments recorded on the customer
+ * row with their projects' money added up, and a totals row. Payments recorded on the customer
  * before projects existed show as "Earlier payments", unchanged.
  */
-function CustomerMoneyView() {
+function CustomerMoneyView({ reloadToken }) {
   const [filters, setFilters] = useState({});
-  const [search, setSearch] = useState("");
   const [rows, setRows] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const key = JSON.stringify(filters);
+  const { search = "", overdue, ...serverFilters } = filters;
+  const key = JSON.stringify(setFiltersOnly(serverFilters));
 
   const load = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const params = Object.fromEntries(Object.entries(JSON.parse(key)).filter(([, value]) => value));
-      const response = await getCustomerMoney(params);
+      const response = await getCustomerMoney(JSON.parse(key));
       setRows(response.data.data);
     } catch (loadError) {
       setError(loadError);
@@ -35,15 +64,14 @@ function CustomerMoneyView() {
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, reloadToken]);
 
-  const visible = rows.filter((row) => row.name?.toLowerCase().includes(search.trim().toLowerCase()));
+  const visible = rows.filter((row) => row.name?.toLowerCase().includes(search.trim().toLowerCase()) && (!overdue || row.overdue));
 
   return (
     <div>
-      <div className="flex flex-wrap items-start gap-2">
-        <Input.Search allowClear placeholder="Find a customer" className="mb-4 w-56" onChange={(event) => setSearch(event.target.value)} />
-        <ProjectFilters filters={filters} onChange={setFilters} showStatus={false} />
+      <div className="mb-4">
+        <ProjectFilters filters={filters} onChange={setFilters} showStatus={false} searchPlaceholder="Find a customer" />
       </div>
       {error ? (
         <ErrorState message="Couldn't load customers" onRetry={load} />
@@ -52,45 +80,8 @@ function CustomerMoneyView() {
       ) : visible.length === 0 ? (
         <EmptyState title="No customers here" description="Change the search or the filters." />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((row) => (
-            <Link
-              key={row.customerId}
-              to={`/customers/${row.customerId}`}
-              className="block rounded-lg border border-ink-200 bg-white p-3 text-ink-900 hover:border-brand-400"
-              data-testid={`customer-money-${row.customerId}`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="truncate font-semibold">{row.name}</div>
-                {row.overdue && <Tag color="red">Overdue</Tag>}
-              </div>
-              <div className="text-xs text-ink-500">
-                {row.projects} project{row.projects === 1 ? "" : "s"}
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm sm:grid-cols-4">
-                <Figure label="Total" value={formatAmount(row.total)} />
-                <Figure label="Received" value={formatAmount(row.received)} />
-                <Figure label="Pending" value={formatAmount(row.pending)} danger={row.overdue} />
-                <Figure label="Profit" value={formatAmount(row.profit)} danger={row.profit < 0} />
-              </div>
-              {row.earlierPaymentCount > 0 && (
-                <div className="mt-2 text-xs text-ink-500">
-                  Earlier payments (before projects): {formatAmount(row.earlierPayments)} in {row.earlierPaymentCount}
-                </div>
-              )}
-            </Link>
-          ))}
-        </div>
+        <MoneyTable rows={visible} idOf={(row) => row.customerId} linkTo={(row) => `/customers/${row.customerId}`} columns={COLUMNS} />
       )}
-    </div>
-  );
-}
-
-function Figure({ label, value, danger = false }) {
-  return (
-    <div>
-      <div className="text-[11px] text-ink-500">{label}</div>
-      <div className={danger ? "font-semibold text-danger-fg" : "font-semibold"}>{value}</div>
     </div>
   );
 }
