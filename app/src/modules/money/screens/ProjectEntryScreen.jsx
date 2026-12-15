@@ -128,6 +128,7 @@ function ProjectEntryScreen({ route, navigation }) {
       testID="project-entry-screen"
       footer={
         <StickyFooter>
+          <ErrorBanner message={serverError} testID="project-entry-error" />
           <Button
             title={isExpense ? t("Add expense") : t("Record receipt")}
             icon={isExpense ? "remove-circle-outline" : "add-circle-outline"}
@@ -146,8 +147,6 @@ function ProjectEntryScreen({ route, navigation }) {
         subtitle={projectName || (isExpense ? t("Money spent on this project") : t("Money received for this project"))}
         onBack={() => navigation.goBack()}
       />
-
-      <ErrorBanner message={serverError} testID="project-entry-error" />
 
       <FormSection>
         <TextField

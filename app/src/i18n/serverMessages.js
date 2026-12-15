@@ -214,8 +214,6 @@ export const EXACT = {
   // --- Leads: edit, Not eligible, convert (2026-12-11, app parity B2) --------------
   "A reason is required when a lead is marked Not eligible": "पात्र नहीं होने की वजह लिखें।",
   "A reason is required when marking a lead Not eligible": "पात्र नहीं होने की वजह लिखें।",
-  "Name cannot be empty": "नाम खाली नहीं हो सकता।",
-  "Email must be a valid email address": "सही ईमेल लिखें।",
   "Budget cannot be negative": "बजट 0 से कम नहीं हो सकता।",
   "clientType cannot be cleared — it is required": "ग्राहक का प्रकार चुनें।",
   "clientType is required": "ग्राहक का प्रकार चुनें।",
