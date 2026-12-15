@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Screen from "../../../components/Screen";
 import BrandHeader from "../../../components/BrandHeader";
@@ -26,6 +26,7 @@ function SetPasswordScreen() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [errorMessage, setErrorMessage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const repeatRef = useRef(null);
 
   async function handleSubmit() {
     if (isSubmitting) {
@@ -69,10 +70,13 @@ function SetPasswordScreen() {
           onToggleHidden={toggleHidden}
           autoComplete="new-password"
           textContentType="newPassword"
+          returnKeyType="next"
+          onSubmitEditing={() => repeatRef.current?.focus()}
           editable={!isSubmitting}
           testID="set-password-new"
         />
         <PasswordField
+          ref={repeatRef}
           label={t("Repeat the new password")}
           value={repeatPassword}
           onChangeText={setRepeatPassword}
@@ -87,7 +91,7 @@ function SetPasswordScreen() {
           testID="set-password-repeat"
         />
 
-        <Button title={t("Save and continue")} icon="checkmark-outline" size="lg" onPress={handleSubmit} loading={isSubmitting} testID="set-password-submit" />
+        <Button title={t("Save and continue")} icon="checkmark-outline" size="lg" onPress={handleSubmit} loading={isSubmitting} style={styles.submit} testID="set-password-submit" />
       </FormSection>
 
       <View style={styles.footer}>
@@ -98,6 +102,7 @@ function SetPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
+  submit: { marginBottom: spacing.md },
   footer: { alignItems: "center", marginTop: spacing.md },
 });
 
