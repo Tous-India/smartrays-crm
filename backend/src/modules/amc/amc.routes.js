@@ -2,7 +2,7 @@ import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import { verifyMachineToken } from "../../middlewares/machineToken.middleware.js";
-import { create, list, update, renew, cleaningStaff, getSettings, putSettings, runDailyJobs } from "./amc.controller.js";
+import { create, list, update, renew, cleaningStaff, visits, getSettings, putSettings, runDailyJobs } from "./amc.controller.js";
 import { validateCreateAMCInput, validateUpdateAMCInput, validateRenewAMCInput } from "./amc.validation.js";
 
 const amcRouter = Router();
@@ -28,6 +28,8 @@ amcRouter.get("/cleaning-staff", authenticate, authorize("amc", "edit"), cleanin
 //   admin can change it.
 amcRouter.get("/settings", authenticate, authorize("amc", "view"), getSettings);
 amcRouter.put("/settings", authenticate, requireAdmin, putSettings);
+// - One AMC's visit history, grouped by service (2026-12-15).
+amcRouter.get("/:id/visits", authenticate, authorize("amc", "view"), visits);
 amcRouter.post("/", authenticate, authorize("amc", "edit"), validateCreateAMCInput, create);
 amcRouter.patch("/:id", authenticate, authorize("amc", "edit"), validateUpdateAMCInput, update);
 

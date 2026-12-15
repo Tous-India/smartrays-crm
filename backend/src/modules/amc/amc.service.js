@@ -2,6 +2,8 @@ import ApiError from "../../utils/ApiError.js";
 import AMC from "./amc.model.js";
 import Customer from "../customer/customer.model.js";
 import User from "../user/user.model.js";
+import { amcServiceLabel, includedServices } from "./amcServices.js";
+import { buildVisitHistory } from "./amcVisits.service.js";
 import { createCustomer, getVisibleCustomerIds, resolveCustomerIdScopeFilter } from "../customer/customer.service.js";
 
 /**
@@ -17,7 +19,7 @@ export async function createAMC(payload, requestingUser) {
   assertEndAfterStart(payload.startDate, payload.renewalDate);
   // Checked BEFORE a new customer is created, so a refused AMC never leaves
   // a customer behind (15 Dec audit).
-  const cleaning = await resolveCleaningFields(payload);
+  const plan = await resolvePlanFields(payload);
 
   const resolvedCustomerId =
     payload.flow === "new_customer"
@@ -30,18 +32,22 @@ export async function createAMC(payload, requestingUser) {
     startDate: payload.startDate,
     renewalDate: payload.renewalDate,
     createdFromFlow: payload.flow,
-    ...cleaning,
+    ...plan,
   });
 
   return getDecoratedAMC(created._id);
 }
 
 /**
- * Cleanings per year and the cleaning staff (2026-12-11) — only the fields
- * that were actually sent come back, so an older client that never sends
- * them changes nothing. Staff must be active, non-customer users.
+ * What the AMC includes and who does it (2026-12-11, 2026-12-15) — only the
+ * fields that were actually sent come back, so an older client that never
+ * sends them changes nothing. Staff must be active, non-customer users.
+ *
+ * `cleaningsPerYear` and the panel cleaning entry of `servicesIncluded` are
+ * one number in two places, kept equal here whichever of them was sent
+ * (`current` is the AMC being edited or renewed).
  */
-async function resolveCleaningFields(payload) {
+async function resolvePlanFields(payload, current = null) {
   const fields = {};
 
   if (payload.cleaningsPerYear !== undefined) {
@@ -57,6 +63,30 @@ async function resolveCleaningFields(payload) {
       }
     }
     fields.cleaningStaffIds = ids;
+  }
+
+  if (payload.servicesIncluded !== undefined) {
+    const ids = [...new Set(payload.servicesIncluded.map((item) => item.staffId && String(item.staffId)).filter(Boolean))];
+    if (ids.length > 0) {
+      const found = await User.countDocuments({ _id: { $in: ids }, isActive: true, role: { $ne: "customer" } });
+      if (found !== ids.length) {
+        throw new ApiError(400, "Please choose active staff members for the AMC services");
+      }
+    }
+    fields.servicesIncluded = payload.servicesIncluded.map((item) => ({
+      type: item.type,
+      visitsPerYear: item.visitsPerYear ?? null,
+      staffId: item.staffId || null,
+      note: item.type === "other" ? item.note.trim() : "",
+    }));
+    fields.cleaningsPerYear = fields.servicesIncluded.find((item) => item.type === "panel_cleaning")?.visitsPerYear ?? null;
+  } else if (fields.cleaningsPerYear !== undefined && current?.servicesIncluded?.length) {
+    fields.servicesIncluded = current.toObject().servicesIncluded.map((item) =>
+      item.type === "panel_cleaning" ? { ...item, visitsPerYear: fields.cleaningsPerYear } : item
+    );
+    if (!fields.servicesIncluded.some((item) => item.type === "panel_cleaning")) {
+      fields.cleaningsPerYear = null;
+    }
   }
 
   return fields;
@@ -75,7 +105,10 @@ function assertEndAfterStart(startDate, renewalDate) {
 
 /** One record, with the customer's and the cleaning staff's names. */
 async function getDecoratedAMC(amcId) {
-  const record = await AMC.findById(amcId).populate("customerId", "companyName").populate("cleaningStaffIds", "name");
+  const record = await AMC.findById(amcId)
+    .populate("customerId", "companyName")
+    .populate("cleaningStaffIds", "name")
+    .populate("servicesIncluded.staffId", "name");
   return decorateAMC(record);
 }
 
@@ -150,6 +183,17 @@ export function decorateAMC(amc, now = new Date()) {
   record.cleaningStaffIds = staff.map((person) => (person && typeof person === "object" && person._id ? person._id : person));
   record.cleaningsPerYear = record.cleaningsPerYear ?? null;
 
+  // Every AMC answers with its services; an older one reads as panel cleaning
+  // (amcServices.js) without anything being stored.
+  record.servicesIncluded = includedServices(record).map((item) => ({
+    type: item.type,
+    label: amcServiceLabel(item),
+    visitsPerYear: item.visitsPerYear ?? null,
+    staffId: item.staffId?._id ?? item.staffId ?? null,
+    staffName: item.staffId?.name ?? null,
+    note: item.note ?? "",
+  }));
+
   const soonCutoff = new Date(now);
   soonCutoff.setDate(soonCutoff.getDate() + EXPIRING_SOON_DAYS);
 
@@ -197,9 +241,22 @@ export async function listAMC(requestingUser, filters = {}) {
   const records = await AMC.find(query)
     .populate("customerId", "companyName")
     .populate("cleaningStaffIds", "name")
+    .populate("servicesIncluded.staffId", "name")
     .sort({ renewalDate: 1 });
 
   return records.map((record) => decorateAMC(record));
+}
+
+/** GET /amc/:id/visits — visit history per service, in the AMC's own scope. */
+export async function getAMCVisits(amcId, requestingUser) {
+  const filter = await resolveAMCFilter(requestingUser);
+  const amc = await AMC.findOne({ _id: amcId, ...filter }).lean();
+
+  if (!amc) {
+    throw new ApiError(404, "AMC record not found");
+  }
+
+  return buildVisitHistory(amc);
 }
 
 /**
@@ -242,7 +299,7 @@ export async function updateAMC(amcId, payload, requestingUser) {
 
   assertEndAfterStart(amc.startDate, amc.renewalDate);
 
-  Object.assign(amc, await resolveCleaningFields(payload));
+  Object.assign(amc, await resolvePlanFields(payload, amc));
 
   await amc.save();
 
@@ -300,10 +357,11 @@ export async function renewAMC(amcId, payload = {}, requestingUser) {
     // change that history.
     createdFromFlow: current.createdFromFlow,
     previousAmcId: current._id,
-    // The cleaning plan carries over unless the renewal sets its own.
+    // The services, visits and staff carry over unless the renewal sets its own.
     cleaningsPerYear: current.cleaningsPerYear ?? undefined,
     cleaningStaffIds: current.cleaningStaffIds?.length ? current.cleaningStaffIds : undefined,
-    ...(await resolveCleaningFields(payload)),
+    servicesIncluded: current.servicesIncluded?.length ? current.toObject().servicesIncluded : undefined,
+    ...(await resolvePlanFields(payload, current)),
   });
 
   // Only after the new term exists, and only `status` — see the docblock

@@ -1,9 +1,11 @@
 import mongoose from "mongoose";
+import { AMC_SERVICE_TYPES } from "../amc/amcServices.js";
 
 /**
  * Services (§7.72, 2026-09-19) — internal work items an admin or manager
- * assigns to ONE employee. Purely internal: no customer, no project, no AMC,
- * no ticket. Two states and nothing in between.
+ * assigns to ONE employee. Purely internal: no customer, no project, no
+ * ticket. One made by the AMC daily run also says which AMC and which of its
+ * services it is for (`amcId`, `serviceType`, 2026-12-15). Two states and nothing in between.
  *
  * This supersedes the Task sub-feature removed on 2026-07-29 (§6.4/§7.3) and
  * deliberately drops what that model assumed: a required `projectId` that
@@ -54,6 +56,18 @@ const serviceSchema = new mongoose.Schema(
     dueDate: {
       type: Date,
       default: null,
+    },
+    // Set only by the AMC daily run (amc/amcReminders.service.js); absent on
+    // every other service and on AMC cleanings made before 15 Dec 2026.
+    amcId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AMC",
+      default: undefined,
+    },
+    serviceType: {
+      type: String,
+      enum: AMC_SERVICE_TYPES,
+      default: undefined,
     },
     subtasks: {
       type: [subtaskSchema],

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { AMC_SERVICE_TYPES } from "./amcServices.js";
 
 const AMC_STATUSES = ["active", "expired"];
 const AMC_CREATED_FROM_FLOWS = ["new_customer", "existing_customer"];
@@ -64,6 +65,23 @@ const amcSchema = new mongoose.Schema(
     },
     cleaningStaffIds: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+      default: undefined,
+    },
+    // Services included (owner, 2026-12-15) — absent on older records and
+    // never back-filled: amcServices.js#includedServices reads those as panel
+    // cleaning at `cleaningsPerYear`. When present, `cleaningsPerYear` follows
+    // its panel cleaning entry. A service without its own `staffId` goes to
+    // `cleaningStaffIds`, the AMC's staff.
+    servicesIncluded: {
+      type: [
+        {
+          _id: false,
+          type: { type: String, enum: AMC_SERVICE_TYPES, required: true },
+          visitsPerYear: { type: Number, min: 0, max: 52, default: null },
+          staffId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+          note: { type: String, trim: true, default: "" },
+        },
+      ],
       default: undefined,
     },
   },

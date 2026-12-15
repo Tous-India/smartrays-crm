@@ -13,8 +13,10 @@ import mongoose from "mongoose";
  *   key = the computed end date (a changed commissioning date or years gives
  *   a new key, so the new date is reminded again).
  * - amc_cleaning: auto-scheduled cleaning visit — key = the visit's due date.
+ * - amc_service: an auto-scheduled visit of any other AMC service (2026-12-15)
+ *   — key = "<service type>:<due date>".
  */
-const REMINDER_LOG_KINDS = ["amc_renewal", "system_warranty", "amc_cleaning"];
+const REMINDER_LOG_KINDS = ["amc_renewal", "system_warranty", "amc_cleaning", "amc_service"];
 
 const reminderLogSchema = new mongoose.Schema(
   {
@@ -22,7 +24,7 @@ const reminderLogSchema = new mongoose.Schema(
     entityId: { type: mongoose.Schema.Types.ObjectId, required: true },
     key: { type: String, required: true },
     notifiedUserIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
-    // amc_cleaning only: the Service records created for the visit.
+    // amc_cleaning and amc_service only: the Service records created for the visit.
     serviceIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Service" }],
   },
   { timestamps: true }

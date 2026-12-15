@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import ApiError from "../../utils/ApiError.js";
 import { AMC_STATUSES, AMC_CREATED_FROM_FLOWS } from "./amc.model.js";
+import { AMC_SERVICE_LABELS, AMC_SERVICE_TYPES } from "./amcServices.js";
 import { validateCreateCustomerInput } from "../customer/customer.validation.js";
 
 /**
@@ -116,6 +117,46 @@ function validateCleaningFields(body) {
   if (cleaningStaffIds !== undefined && cleaningStaffIds !== null) {
     if (!Array.isArray(cleaningStaffIds) || cleaningStaffIds.some((id) => !mongoose.isValidObjectId(id))) {
       throw new ApiError(400, "cleaningStaffIds must be a list of staff ids");
+    }
+  }
+
+  validateServicesIncluded(body.servicesIncluded);
+}
+
+const OTHER_NOTE_MAX = 120;
+
+/**
+ * Services included (2026-12-15) — optional, but when sent it is the whole
+ * list: at least one, each type once. Visits per year may be left empty (not
+ * decided yet) or 0 (on call); neither is ever scheduled.
+ */
+function validateServicesIncluded(services) {
+  if (services === undefined) return;
+
+  if (!Array.isArray(services) || services.length === 0) {
+    throw new ApiError(400, "Please choose at least one service for this AMC");
+  }
+
+  const seen = new Set();
+  for (const item of services) {
+    if (!AMC_SERVICE_TYPES.includes(item?.type)) {
+      throw new ApiError(400, "That is not a service an AMC can include");
+    }
+    if (seen.has(item.type)) {
+      throw new ApiError(400, "Each service can be added only once");
+    }
+    seen.add(item.type);
+
+    const label = AMC_SERVICE_LABELS[item.type];
+    const count = item.visitsPerYear;
+    if (count !== undefined && count !== null && (typeof count !== "number" || !Number.isInteger(count) || count < 0 || count > 52)) {
+      throw new ApiError(400, `${label}: visits per year must be a whole number from 0 to 52`);
+    }
+    if (item.staffId && !mongoose.isValidObjectId(item.staffId)) {
+      throw new ApiError(400, `${label}: please choose a staff member from the list`);
+    }
+    if (item.type === "other" && (typeof item.note !== "string" || !item.note.trim() || item.note.trim().length > OTHER_NOTE_MAX)) {
+      throw new ApiError(400, `Please say what the Other service is, in up to ${OTHER_NOTE_MAX} letters`);
     }
   }
 }

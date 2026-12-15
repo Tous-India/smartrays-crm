@@ -1,7 +1,7 @@
 import asyncWrapper from "../../utils/asyncWrapper.js";
 import ApiResponse from "../../utils/ApiResponse.js";
 import ApiError from "../../utils/ApiError.js";
-import { createAMC, listAMC, updateAMC, renewAMC, listCleaningStaffOptions } from "./amc.service.js";
+import { createAMC, listAMC, updateAMC, renewAMC, listCleaningStaffOptions, getAMCVisits } from "./amc.service.js";
 import { getAmcSettings, saveAmcSettings } from "./amcSettings.model.js";
 import { runAmcDailyJobs } from "./amcReminders.service.js";
 
@@ -33,6 +33,12 @@ export const renew = asyncWrapper(async (req, res) => {
   const amc = await renewAMC(req.params.id, req.body, req.user);
 
   res.status(201).json(new ApiResponse(201, amc, "AMC renewed successfully"));
+});
+
+export const visits = asyncWrapper(async (req, res) => {
+  const history = await getAMCVisits(req.params.id, req.user);
+
+  res.status(200).json(new ApiResponse(200, history, "AMC visits fetched successfully"));
 });
 
 export const cleaningStaff = asyncWrapper(async (req, res) => {
