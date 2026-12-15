@@ -1,6 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import authenticate from "../../middlewares/authenticate.middleware.js";
+import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import { env } from "../../config/env.js";
 import ApiError from "../../utils/ApiError.js";
@@ -66,7 +67,10 @@ function verifyWebsiteIntakeToken(req, res, next) {
 }
 
 leadRouter.get("/", authenticate, authorize("leads", "view"), list);
-leadRouter.post("/", authenticate, authorize("leads", "create"), validateCreateLeadInput, create);
+// Idempotency (audit 15 Dec 2026): the app sends a key with a new lead and a
+// logged call, and retries a logged call on a weak connection. The repeat gets
+// the first answer instead of a second record. The website sends no key.
+leadRouter.post("/", authenticate, authorize("leads", "create"), idempotency, validateCreateLeadInput, create);
 
 // "/count", "/export" and "/import" are registered before "/:id" so Express
 // never matches any of them as a lead id.
@@ -112,6 +116,7 @@ leadRouter.post(
   "/:id/calls",
   authenticate,
   authorize("leads", "edit"),
+  idempotency,
   validateLogCallInput,
   logCall
 );

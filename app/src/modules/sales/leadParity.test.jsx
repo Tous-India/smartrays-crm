@@ -185,8 +185,31 @@ test("add lead with more details: budget, source, follow-up date and time, site 
     followUpDate: new Date(2026, 11, 20, 16, 30).toISOString(),
     ownerId: "u2",
   });
-  expect(api.createLead.mock.calls[0]).toHaveLength(1);
+  // Audit 15 Dec 2026: a new lead carries an Idempotency-Key (POST /leads now honours it).
+  expect(api.createLead.mock.calls[0][1]).toEqual({ requestKey: expect.any(String) });
   await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("LeadDetail", { leadId: "new1" }));
+}, 30000);
+
+/**
+ * Audit 15 Dec 2026: on a weak connection the first Save can reach the server
+ * while its answer is lost. A second tap must send the SAME key, so the
+ * server returns the first lead instead of creating a duplicate.
+ */
+test("add lead: Save again after a lost answer reuses the same key (no duplicate lead)", async () => {
+  signedInAs("sales_associate", { leads: { view: true, create: true } });
+  api.createLead.mockImplementationOnce(() => Promise.reject(Object.assign(new Error("Network Error"), { request: {} }))).mockReturnValueOnce(ok({ _id: "new9" }));
+  const screen = await render(<LeadFormScreen navigation={navigation} />);
+
+  await fireEvent.changeText(screen.getByTestId("add-lead-name"), "Asha Devi");
+  await fireEvent.press(screen.getByTestId("add-lead-save"));
+  await waitFor(() => expect(api.createLead).toHaveBeenCalledTimes(1));
+  await fireEvent.press(screen.getByTestId("add-lead-save"));
+  await waitFor(() => expect(api.createLead).toHaveBeenCalledTimes(2));
+
+  const [firstKey, secondKey] = api.createLead.mock.calls.map((call) => call[1]?.requestKey);
+  expect(firstKey).toEqual(expect.any(String));
+  expect(secondKey).toBe(firstKey);
+  await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("LeadDetail", { leadId: "new9" }));
 }, 30000);
 
 /**

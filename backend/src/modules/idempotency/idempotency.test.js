@@ -29,7 +29,7 @@ const TEST_PHOTO = `data:image/jpeg;base64,${JPEG.toString("base64")}`;
 
 let app;
 let Leave, Expense, Attendance, IdempotencyRecord;
-let employeeAgent, otherAgent;
+let employeeAgent, otherAgent, adminAgent;
 let employee;
 
 function isoDate(daysFromNow) {
@@ -57,7 +57,7 @@ beforeAll(async () => {
   ({ default: IdempotencyRecord } = await import("./idempotencyRecord.model.js"));
 
   await createUserDirectly({ name: "Owner", email: "admin@test.local", password: "AdminPass123!", role: "admin" });
-  const adminAgent = await loginAsAgent(app, "admin@test.local", "AdminPass123!");
+  adminAgent = await loginAsAgent(app, "admin@test.local", "AdminPass123!");
   const register = async (payload) =>
     (await adminAgent.post("/api/v1/auth/register").send({ password: "Password123", ...payload }).expect(201)).body.data;
   const manager = await register({ name: "Manager", email: "manager@test.local", role: "manager" });
@@ -215,5 +215,48 @@ describe("every endpoint the field app retries is covered", () => {
 
     expect(response.status).toBe(201);
     expect(response.body.marker).toBe("first result");
+  });
+});
+
+// Audit 15 Dec 2026: the app sends a key with a new lead and with a logged
+// call, and retries a logged call by itself on a weak connection. The server
+// must treat the repeat as the same request, or the call is logged twice.
+describe("leads: a new lead and a logged call", () => {
+  let Lead;
+  beforeAll(async () => {
+    ({ default: Lead } = await import("../lead/lead.model.js"));
+  });
+  afterEach(async () => {
+    await Lead.deleteMany({});
+  });
+
+  it("POST /leads twice with the same key: one lead, the first answer back", async () => {
+    const body = { name: "Retry Test Lead", phone: "9810000099", clientType: "residential" };
+    const first = await adminAgent.post("/api/v1/leads").set("Idempotency-Key", "lead-key-0001").send(body);
+    const second = await adminAgent.post("/api/v1/leads").set("Idempotency-Key", "lead-key-0001").send(body);
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(second.body.data._id).toBe(first.body.data._id);
+    expect(await Lead.countDocuments({ name: "Retry Test Lead" })).toBe(1);
+  });
+
+  it("POST /leads/:id/calls twice with the same key: the call is logged once", async () => {
+    const lead = (await adminAgent.post("/api/v1/leads").send({ name: "Call Test Lead", phone: "9810000098", clientType: "residential" }).expect(201)).body.data;
+    const call = { calledAt: new Date().toISOString(), outcome: "connected", notes: "Asked for a quote" };
+
+    const first = await adminAgent.post(`/api/v1/leads/${lead._id}/calls`).set("Idempotency-Key", "call-key-0001").send(call);
+    const second = await adminAgent.post(`/api/v1/leads/${lead._id}/calls`).set("Idempotency-Key", "call-key-0001").send(call);
+
+    expect(first.status).toBeLessThan(300);
+    expect(second.status).toBe(first.status);
+    const history = (await adminAgent.get(`/api/v1/leads/${lead._id}/calls`).expect(200)).body.data;
+    expect(history).toHaveLength(1);
+  });
+
+  it("without the header a new lead is created each time (the website sends none)", async () => {
+    await adminAgent.post("/api/v1/leads").send({ name: "Web Lead", phone: "9810000097", clientType: "residential" }).expect(201);
+    await adminAgent.post("/api/v1/leads").send({ name: "Web Lead", phone: "9810000096", clientType: "residential" }).expect(201);
+    expect(await Lead.countDocuments({ name: "Web Lead" })).toBe(2);
   });
 });
