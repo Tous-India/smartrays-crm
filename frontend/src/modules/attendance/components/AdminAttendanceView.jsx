@@ -5,6 +5,7 @@ import AttendanceRecordsSection from "./AttendanceRecordsSection";
 import TodayRosterSection, { isManualRecord } from "./TodayRosterSection";
 import LeaveSection from "../../leave/components/LeaveSection";
 import AttendanceSummaryStats from "./AttendanceSummaryStats";
+import FilterBar from "../../../components/ui/FilterBar";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
 import { getTeamAttendance, markAttendanceStatus, correctRosterStatus } from "../api/attendanceApi";
 import { listUsers } from "../../user/api/userApi";
@@ -330,7 +331,10 @@ function AdminAttendanceView() {
         correct behaviour, and it is what keeps this from ever overflowing
         horizontally.
       */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
+      <FilterBar
+        boxed
+        actions={<ReportDownloadButton module="attendance" filters={{ from, to }} filenamePrefix="org-attendance" />}
+      >
         <Select
           aria-label="Date range"
           value={datePreset}
@@ -372,10 +376,7 @@ function AdminAttendanceView() {
           style={{ width: 140 }}
           onChange={setSelectedStatus}
         />
-        <div className="ms-auto">
-          <ReportDownloadButton module="attendance" filters={{ from, to }} filenamePrefix="org-attendance" />
-        </div>
-      </div>
+      </FilterBar>
 
       {/* §7.4g — the roster sits between the filters and the records table:
           above the thing it acts on, below the controls, without becoming a

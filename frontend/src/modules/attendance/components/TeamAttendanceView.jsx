@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import { DatePicker, Select, Space } from "antd";
 import AttendanceRecordsSection from "./AttendanceRecordsSection";
 import AttendanceSummaryStats from "./AttendanceSummaryStats";
+import FilterBar from "../../../components/ui/FilterBar";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
 import useTeamAttendance from "../hooks/useTeamAttendance";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -67,10 +68,7 @@ function TeamAttendanceView() {
         peopleCount={selectedEmployeeId ? 1 : Math.max(1, employeeOptions.length - 1)}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-ink-50 p-3">
-        {/* `wrap`: the three pickers are 439px together — the outer row wraps
-            but this Space did not, and pushed the page +90px at 390. */}
-        <Space wrap>
+      <FilterBar boxed actions={<ReportDownloadButton module="attendance" filters={{ from, to }} filenamePrefix="team-attendance" />}>
           <DatePicker picker="month" value={month} allowClear={false} onChange={(value) => setMonth(value || dayjs())} />
           <Select
             aria-label="Employee"
@@ -88,9 +86,7 @@ function TeamAttendanceView() {
             style={{ width: 160 }}
             onChange={setSelectedStatus}
           />
-        </Space>
-        <ReportDownloadButton module="attendance" filters={{ from, to }} filenamePrefix="team-attendance" />
-      </div>
+      </FilterBar>
 
       <AttendanceRecordsSection
         records={filteredRecords}

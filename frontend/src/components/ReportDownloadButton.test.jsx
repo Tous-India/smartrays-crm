@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { App } from "antd";
 import ReportDownloadButton from "./ReportDownloadButton";
 import * as reportApi from "../services/reportApi";
 
@@ -32,6 +33,20 @@ describe("ReportDownloadButton", () => {
     });
 
     expect(reportApi.triggerBlobDownload).toHaveBeenCalledWith(FAKE_BLOB, "my-attendance-report.xlsx");
+  });
+
+  it("says why the server refused, in the server's words", async () => {
+    reportApi.generateReport.mockRejectedValue({
+      response: { status: 404, data: { text: async () => JSON.stringify({ message: "No approved payslips for this month yet." }) } },
+    });
+    render(
+      <App>
+        <ReportDownloadButton module="payslips" filters={{}} formats={[{ value: "zip", label: "Zip of PDFs" }]} />
+      </App>
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Download Report/ }));
+    expect(await screen.findByText("No approved payslips for this month yet.")).toBeInTheDocument();
+    expect(reportApi.generateReport).toHaveBeenCalledWith({ module: "payslips", filters: {}, format: "zip" });
   });
 
   it("uses whichever format is selected", async () => {

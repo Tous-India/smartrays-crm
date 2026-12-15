@@ -6,6 +6,7 @@ import ExpensesPage from "./ExpensesPage";
 import MoneyInOutView from "./MoneyInOutView";
 import useSessionStore from "../../../store/sessionStore";
 import * as expenseApi from "../api/expenseApi";
+import { fetchUserDropdown } from "../../../services/userDirectoryApi";
 
 const mockMessage = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock("antd", async (importOriginal) => {
@@ -25,6 +26,7 @@ vi.mock("../api/expenseApi", () => ({
   markPaidBack: vi.fn(),
   deleteExpense: vi.fn(),
 }));
+vi.mock("../../../services/userDirectoryApi", () => ({ fetchUserDropdown: vi.fn() }));
 vi.mock("../../../services/reportApi", () => ({ generateReport: vi.fn(), triggerBlobDownload: vi.fn() }));
 
 const EMPLOYEE = { _id: "emp-1", name: "Deepak", role: "employee", managerId: "mgr-1", permissions: { expenses: { view: true, create: true } } };
@@ -35,6 +37,13 @@ const MANAGER = {
   permissions: { expenses: { view: true, create: true, view_team: true, approve: true } },
 };
 const ADMIN = { _id: "adm-1", name: "Vinay", role: "admin", permissions: {} };
+
+const ACCOUNTANT = {
+  _id: "acc-1",
+  name: "Anita",
+  role: "accountant",
+  permissions: { expenses: { view: true, create: true, view_all: true, record: true, approve: true } },
+};
 
 const CLAIM = {
   _id: "x1",
@@ -207,6 +216,111 @@ describe("claiming an expense", () => {
     await user.click(within(dialog).getByRole("button", { name: "Send for approval" }));
 
     await waitFor(() => expect(mockMessage.error).toHaveBeenCalledWith("The date cannot be in the future."));
+  });
+});
+
+// Owner, 15 Dec 2026 (item 9).
+describe("the office files a claim for a staff member", () => {
+  const open = async (user) => {
+    await user.click(screen.getByRole("button", { name: /New claim/ }));
+    return screen.findByRole("dialog");
+  };
+
+  beforeEach(() => {
+    fetchUserDropdown.mockResolvedValue({
+      data: {
+        data: [
+          { _id: "emp-1", name: "Deepak", role: "employee" },
+          { _id: "acc-1", name: "Anita", role: "accountant" },
+          { _id: "cust-1", name: "Portal person", role: "customer" },
+        ],
+      },
+    });
+  });
+
+  it.each([["the admin", ADMIN], ["the accountant", ACCOUNTANT]])("%s has New claim", async (_, person) => {
+    useSessionStore.setState({ user: person });
+    renderPage();
+    expect(await screen.findByRole("button", { name: /New claim/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Claim an expense/ })).not.toBeInTheDocument();
+  });
+
+  it.each([["a manager", MANAGER], ["an employee", EMPLOYEE]])("%s claims only for themselves", async (_, person) => {
+    useSessionStore.setState({ user: person });
+    renderPage();
+    expect(await screen.findByRole("button", { name: /Claim an expense/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /New claim/ })).not.toBeInTheDocument();
+  });
+
+  it("sends who spent the money, with a PDF receipt", async () => {
+    const user = userEvent.setup();
+    useSessionStore.setState({ user: ADMIN });
+    expenseApi.submitClaim.mockResolvedValue({ data: { data: CLAIM } });
+    renderPage();
+    const dialog = await open(user);
+
+    await user.click(within(dialog).getByRole("button", { name: "Send for approval" }));
+    expect(await within(dialog).findByText("Pick who spent the money.")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByLabelText("Staff member"));
+    expect(screen.queryByTitle("Portal person")).not.toBeInTheDocument();
+    await user.click(await screen.findByTitle("Deepak"));
+    await user.type(within(dialog).getByLabelText("Amount (₹)"), "900");
+    await user.click(within(dialog).getByLabelText("Category"));
+    await user.click(await screen.findByTitle("Tools"));
+    await user.click(within(dialog).getByRole("button", { name: "Send for approval" }));
+    expect(await within(dialog).findByText("Add the receipt.")).toBeInTheDocument();
+
+    const bill = new File(["%PDF-"], "bill.pdf", { type: "application/pdf" });
+    await user.upload(dialog.querySelector('input[type="file"]'), bill);
+    expect(await within(dialog).findByText("bill.pdf")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Send for approval" }));
+
+    await waitFor(() => expect(expenseApi.submitClaim).toHaveBeenCalledTimes(1));
+    const [values, file] = expenseApi.submitClaim.mock.calls[0];
+    expect(values).toMatchObject({ employeeId: "emp-1", amount: 900, category: "tools" });
+    expect(file).toBe(bill);
+  });
+
+  it("refuses a receipt over 5 MB before sending it", async () => {
+    const user = userEvent.setup();
+    useSessionStore.setState({ user: ADMIN });
+    renderPage();
+    const dialog = await open(user);
+    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.jpg", { type: "image/jpeg" });
+    await user.upload(dialog.querySelector('input[type="file"]'), big);
+    expect(await within(dialog).findByText("That file is too large (5 MB at most).")).toBeInTheDocument();
+  });
+
+  it("the claim says who entered it and opens a PDF receipt; the admin cannot approve their own", async () => {
+    const user = userEvent.setup();
+    useSessionStore.setState({ user: ADMIN });
+    const own = {
+      ...CLAIM,
+      employeeId: { _id: "adm-1", name: "Vinay" },
+      recordedBy: { _id: "acc-1", name: "Anita" },
+      receiptUrl: null,
+      receiptPdfUrl: "https://signed.test/bill.pdf",
+    };
+    expenseApi.listExpenses.mockResolvedValue({ data: { data: { items: [own], total: 1, totals: {} } } });
+    renderPage();
+
+    await user.click(await screen.findByText("HP petrol pump"));
+    const drawer = await screen.findByRole("dialog");
+    expect(within(drawer).getByText("Entered by")).toBeInTheDocument();
+    expect(within(drawer).getByText("Anita")).toBeInTheDocument();
+    expect(within(drawer).getByRole("link", { name: /Open the receipt \(PDF\)/ })).toHaveAttribute("href", "https://signed.test/bill.pdf");
+    expect(within(drawer).queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  });
+
+  it("period, status, category, format and Download are one bar", async () => {
+    useSessionStore.setState({ user: ADMIN });
+    renderPage();
+    const bar = await screen.findByTestId("expense-toolbar");
+    expect(bar).toHaveClass("app-filter-bar");
+    for (const name of ["Status", "Category", "Format"]) expect(within(bar).getByRole("combobox", { name })).toBeInTheDocument();
+    expect(within(bar).getByText("This month")).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: /Download Report/ })).toBeInTheDocument();
   });
 });
 

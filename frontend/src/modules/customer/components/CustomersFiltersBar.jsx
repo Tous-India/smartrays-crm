@@ -1,4 +1,5 @@
 import { Input, Select } from "antd";
+import FilterBar from "../../../components/ui/FilterBar";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import { CUSTOMER_STATUS_LABELS } from "../constants/customer.constants";
 
@@ -33,7 +34,7 @@ function CustomersFiltersBar({ filters, onFilterChange }) {
   ];
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="customers-filters-bar">
+    <FilterBar className="mb-4" data-testid="customers-filters-bar">
       <Input.Search
         allowClear
         placeholder="Search company name"
@@ -57,7 +58,7 @@ function CustomersFiltersBar({ filters, onFilterChange }) {
         style={{ width: 140 }}
         onChange={(value) => onFilterChange({ status: value })}
       />
-    </div>
+    </FilterBar>
   );
 }
 

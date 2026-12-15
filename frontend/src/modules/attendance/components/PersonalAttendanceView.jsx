@@ -4,6 +4,7 @@ import { DatePicker } from "antd";
 import CheckInOutWidget from "./CheckInOutWidget";
 import AttendanceRecordsSection from "./AttendanceRecordsSection";
 import AttendanceSummaryStats from "./AttendanceSummaryStats";
+import FilterBar from "../../../components/ui/FilterBar";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
 import useMyAttendance from "../hooks/useMyAttendance";
 import useSessionStore from "../../../store/sessionStore";
@@ -47,10 +48,9 @@ function PersonalAttendanceView() {
           was squeezed to an icon stub and the export controls ran off the
           page. Same fix as the other control rows (TeamAttendanceView,
           PaymentsListPage): let it wrap. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
+      <FilterBar boxed actions={<ReportDownloadButton module="attendance" filters={{ from, to }} filenamePrefix="my-attendance" />}>
         <DatePicker picker="month" value={month} allowClear={false} onChange={(value) => setMonth(value || dayjs())} />
-        <ReportDownloadButton module="attendance" filters={{ from, to }} filenamePrefix="my-attendance" />
-      </div>
+      </FilterBar>
 
       <AttendanceRecordsSection
         records={records}

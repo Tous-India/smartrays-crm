@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { Alert, Segmented, Select, Tag, Typography } from "antd";
+import FilterBar from "../../../components/ui/FilterBar";
 import { EmptyState } from "../../../components/ui/SectionCard";
 import { ink, tones } from "../../../theme/tokens";
 import LeafletMapView from "../../../components/LeafletMapView";
@@ -191,10 +192,7 @@ function LocationHistoryMap() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* A plain flex-wrap row, not an AntD `Space`: a Space item is sized to
-          its content, so the Segmented's scroll wrapper could never shrink
-          inside one (measured 356px in a 310px column at 390). */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
+      <FilterBar boxed>
         <Select
           value={selectedEmployee}
           options={employeeOptions}
@@ -217,7 +215,7 @@ function LocationHistoryMap() {
             Endpoints only — trails are shown for one employee at a time.
           </Text>
         )}
-      </div>
+      </FilterBar>
 
       {error ? (
         <Alert

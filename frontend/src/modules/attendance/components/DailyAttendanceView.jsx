@@ -10,6 +10,7 @@ import {
   PictureOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
+import FilterBar from "../../../components/ui/FilterBar";
 import {
   adjustAttendance,
   decideEarly,
@@ -153,7 +154,23 @@ function DailyAttendanceView({ isAdmin = true }) {
 
   return (
     <div className="flex flex-col gap-4" data-testid="daily-attendance">
-      <div className="flex flex-wrap items-center gap-2">
+      <FilterBar
+        actions={
+          <>
+            {isAdmin && (
+              <Button icon={<EnvironmentOutlined />} onClick={() => setOfficeOpen(true)}>
+                Office location
+              </Button>
+            )}
+            <Dropdown
+              menu={{ items: downloadItems, onClick: ({ key }) => download(...key.split(":")) }}
+              trigger={["click"]}
+            >
+              <Button icon={<DownloadOutlined />}>Download</Button>
+            </Dropdown>
+          </>
+        }
+      >
         <DatePicker
           value={date}
           onChange={(value) => value && setDate(value)}
@@ -169,20 +186,7 @@ function DailyAttendanceView({ isAdmin = true }) {
           style={{ minWidth: 170 }}
           aria-label="Department"
         />
-        <div className="ml-auto flex flex-wrap gap-2">
-          {isAdmin && (
-            <Button icon={<EnvironmentOutlined />} onClick={() => setOfficeOpen(true)}>
-              Office location
-            </Button>
-          )}
-          <Dropdown
-            menu={{ items: downloadItems, onClick: ({ key }) => download(...key.split(":")) }}
-            trigger={["click"]}
-          >
-            <Button icon={<DownloadOutlined />}>Download</Button>
-          </Dropdown>
-        </div>
-      </div>
+      </FilterBar>
 
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Attendance counts">
         <CountTab label="Everyone" count={rows.length} active={tab === "all"} onClick={() => setTab("all")} testId="day-tab-all" />

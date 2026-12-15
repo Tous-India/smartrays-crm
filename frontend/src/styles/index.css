@@ -1048,6 +1048,52 @@ color:black !important;
 }
 
 /*
+ * Filter + export bars (owner, 15 Dec 2026), components/ui/FilterBar.jsx. One
+ * line on a computer: the pickers may get narrower (`min-width: 0`), while the
+ * tabs and the buttons keep their size. Below 1280 px the row wraps.
+ */
+.app-filter-bar,
+.app-filter-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-filter-bar-actions {
+  margin-left: auto;
+}
+
+.app-filter-bar > *,
+.app-filter-bar-actions > * {
+  max-width: 100%;
+}
+
+@media (min-width: 1280px) {
+  .app-filter-bar,
+  .app-filter-bar-actions {
+    flex-wrap: nowrap;
+  }
+
+  .app-filter-bar > * {
+    min-width: 0;
+  }
+
+  .app-filter-bar > .app-segmented-scroll,
+  .app-filter-bar > .ant-btn,
+  .app-filter-bar > .ant-tag,
+  .app-filter-bar > .app-filter-bar-actions {
+    flex: none;
+  }
+}
+
+@media (max-width: 575px) {
+  .app-filter-bar-actions {
+    margin-left: 0;
+  }
+}
+
+/*
  * Date-and-time pickers on a phone (2026-12-07). AntD puts the time columns
  * BESIDE the calendar, about 457 px in all, so at 390 px the panel ran off
  * the left edge and Sunday/Monday were cut off (payments, lead follow-ups,
