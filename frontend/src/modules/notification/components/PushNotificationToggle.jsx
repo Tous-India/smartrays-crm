@@ -21,10 +21,11 @@ const { Text } = Typography;
  * load; registration prompts for nothing.
  *
  * Four states, each rendered honestly:
- * - **unsupported** — no `serviceWorker`/`PushManager`: nothing renders at
- *   all, rather than a control that would error on click.
- * - **not configured** — `VITE_VAPID_PUBLIC_KEY` absent: also renders
- *   nothing, because the toggle could not work. Same reasoning as the
+ * - **unsupported** — no `serviceWorker`/`PushManager`: one line saying so
+ *   and pointing to the app, rather than a control that would error on click
+ *   (it used to leave the Notifications card empty, 2026-12-15).
+ * - **not configured** — `VITE_VAPID_PUBLIC_KEY` absent: the same line,
+ *   because the toggle could not work. Same reasoning as the
  *   backend returning 503 when its cleanup secret is unset rather than
  *   running open.
  * - **denied** — cannot be re-prompted programmatically, so the switch is
@@ -55,7 +56,11 @@ function PushNotificationToggle() {
   }, [refresh]);
 
   if (!supported || !configured) {
-    return null;
+    return (
+      <Text type="secondary" data-testid="push-unavailable">
+        This browser can&apos;t show Smartrays notifications. Install the Smartrays app on your phone to get them.
+      </Text>
+    );
   }
 
   async function handleChange(checked) {

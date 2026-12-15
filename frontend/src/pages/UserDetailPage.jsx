@@ -52,7 +52,10 @@ function UserDetailPage() {
   const isAdmin = currentUser?.role === "admin";
 
   const { user, isLoading, error, refetch } = useUserDetail(id);
-  const { teams, isLoading: isTeamsLoading } = useTeams();
+  // Cards whose list the server refuses to this person are left out (2026-12-15):
+  // the team card used to say "Not assigned to a team", the permissions card an error.
+  const canSeeTeams = can(currentUser, "teams", "manage") || can(currentUser, "teams", "view_team");
+  const { teams, isLoading: isTeamsLoading } = useTeams(undefined, { enabled: canSeeTeams });
   // Expense claims (2026-12-07): everyone's for view_all, a direct report's
   // for their manager.
   const isDirectReport = (person) => person && String(person.managerId?._id || person.managerId) === String(currentUser?._id);
@@ -148,7 +151,7 @@ function UserDetailPage() {
           <UserBasicInfoCard user={user} managerName={managerName} />
         </Col>
         <Col xs={24} md={12} lg={8}>
-          <UserTeamCard user={user} teams={teams} isLoading={isTeamsLoading} />
+          {canSeeTeams && <UserTeamCard user={user} teams={teams} isLoading={isTeamsLoading} />}
 
           {/* §7.39 — grants this person the right to edit their OWN name and
               phone. Their manager or an admin only; the backend enforces
@@ -164,9 +167,11 @@ function UserDetailPage() {
             <UserOwnedLeadsCard user={user} />
           </Col>
         )}
-        <Col xs={24} md={12} lg={8}>
-          <UserPermissionsCard user={user} />
-        </Col>
+        {can(currentUser, "permissions", "manage") && (
+          <Col xs={24} md={12} lg={8}>
+            <UserPermissionsCard user={user} />
+          </Col>
+        )}
         {isAdmin && (
           <Col xs={24} md={12} lg={8}>
             <UserPayrollHistoryCard userId={user._id} />

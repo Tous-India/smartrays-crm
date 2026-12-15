@@ -50,7 +50,12 @@ function CustomerFormWizard({ open, onCancel, onSubmit, isSubmitting }) {
   const canAssignOwner = currentUser?.role !== "sales_associate";
 
   async function handleNext() {
-    await form.validateFields(STEP_FIELDS[currentStep]);
+    try {
+      await form.validateFields(STEP_FIELDS[currentStep]);
+    } catch {
+      return; // The fields say what is missing.
+    }
+
     setCurrentStep((step) => step + 1);
   }
 

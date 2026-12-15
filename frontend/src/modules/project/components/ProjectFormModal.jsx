@@ -48,7 +48,13 @@ function ProjectFormModal({ open, project = null, onClose, onSaved }) {
   const staff = users.filter((user) => user.role !== "customer").map((user) => ({ value: user._id, label: user.name }));
 
   async function handleSave() {
-    const values = await form.validateFields();
+    let values;
+    try {
+      values = await form.validateFields();
+    } catch {
+      return; // The fields say what is missing.
+    }
+
     const gstValue =
       values.gst.mode === "single"
         ? { mode: "single", rate: values.gst.rate }

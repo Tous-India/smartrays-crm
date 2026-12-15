@@ -152,7 +152,9 @@ function CustomersListPage() {
 
       {/* §7.42 — renewals due, so they are visible without opening each
           customer. Renders nothing at all when nothing is due. */}
-      <ExpiringAmcPanel />
+      <PermissionGate module="amc" action="view">
+        <ExpiringAmcPanel />
+      </PermissionGate>
 
       <CustomersFiltersBar
         filters={filters}

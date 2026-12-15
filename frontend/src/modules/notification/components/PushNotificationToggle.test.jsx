@@ -40,24 +40,27 @@ beforeEach(() => {
 });
 
 describe("PushNotificationToggle — when it renders at all", () => {
-  it("renders NOTHING on a browser without push support", () => {
+  it("says so in one line on a browser without push support, with no switch", () => {
     setup({ supported: false });
 
-    const { container } = render(<PushNotificationToggle />);
+    render(<PushNotificationToggle />);
 
-    // A control that errors on click is worse than no control.
-    expect(container).toBeEmptyDOMElement();
+    // A control that errors on click is worse than no control; an empty card
+    // says nothing at all (2026-12-15).
+    expect(screen.getByTestId("push-unavailable")).toHaveTextContent(/Install the Smartrays app/);
+    expect(screen.queryByTestId("push-switch")).not.toBeInTheDocument();
   });
 
-  it("renders NOTHING when the VAPID public key is not configured", () => {
+  it("shows the same line and no switch when the VAPID public key is not configured", () => {
     setup({ configured: false });
 
-    const { container } = render(<PushNotificationToggle />);
+    render(<PushNotificationToggle />);
 
     // Same reasoning as the backend's cleanup endpoint returning 503 when its
     // secret is unset: refuse visibly rather than offer something that cannot
     // work.
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByTestId("push-unavailable")).toBeInTheDocument();
+    expect(screen.queryByTestId("push-switch")).not.toBeInTheDocument();
   });
 
   it("renders the switch when supported and configured", async () => {

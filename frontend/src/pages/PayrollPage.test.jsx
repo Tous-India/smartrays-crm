@@ -81,6 +81,14 @@ describe("Payroll for staff", () => {
     expect(payrollApi.listPayroll).toHaveBeenCalledWith({ scope: "own" });
   });
 
+  it("someone with no payroll access is told so, not 'coming soon'", () => {
+    useSessionStore.setState({ user: { _id: "s-1", name: "Asha", role: "sales_associate", permissions: {} } });
+    renderAt("/payroll");
+
+    expect(screen.getByText("You do not have permission to view payroll.")).toBeInTheDocument();
+    expect(payrollApi.listPayroll).not.toHaveBeenCalled();
+  });
+
   it("whoever runs payroll still gets the pay runs", () => {
     useSessionStore.setState({ user: { _id: "a", role: "admin", permissions: {} } });
     renderAt("/payroll");

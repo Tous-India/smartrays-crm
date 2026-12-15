@@ -173,6 +173,16 @@ describe("UserDetailPage (§7.32)", () => {
     expect(payrollApi.listPayroll).not.toHaveBeenCalled();
   });
 
+  it("leaves out the Team and Permissions cards for someone the server refuses those lists to", async () => {
+    useSessionStore.setState({ user: { ...SALES_USER, permissions: {} }, isAuthenticated: true, isLoading: false });
+    renderDetailPage();
+    await screen.findByText(/sales1@test.local/);
+
+    expect(screen.queryByText("Department / Team")).not.toBeInTheDocument();
+    expect(permissionApi.getUserPermissions).not.toHaveBeenCalled();
+    expect(permissionApi.getPermissionRegistry).not.toHaveBeenCalled();
+  });
+
   it("summarizes permission overrides against the role default, not the full matrix", async () => {
     permissionApi.getUserPermissions.mockResolvedValue({
       data: { data: { leads: { view: true, create: true } } },

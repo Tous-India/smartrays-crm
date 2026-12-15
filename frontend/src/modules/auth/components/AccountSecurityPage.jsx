@@ -255,9 +255,9 @@ function AccountSecurityPage() {
 
       {/*
         §6.7 — browser push opt-in lives here because this is where a user
-        manages how the app reaches them. The toggle renders nothing at all
-        when the browser lacks Push support or the VAPID public key is not
-        configured, so it never shows a control that cannot work.
+        manages how the app reaches them. When the browser lacks Push support
+        or the VAPID public key is not configured it says so in one line, so
+        it never shows a control that cannot work.
       */}
       <Card title="Notifications" className="app-elevated-card">
         <PushNotificationToggle />

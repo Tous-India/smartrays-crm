@@ -28,6 +28,7 @@ function EmployeeProfilePage() {
   const [error, setError] = useState(null);
 
   const canEdit = Boolean(user?.canEditOwnProfile);
+  const isAdmin = user?.role === "admin";
 
   async function handleSubmit(values) {
     setError(null);
@@ -64,8 +65,8 @@ function EmployeeProfilePage() {
           type="info"
           showIcon
           className="!mb-4"
-          message="Your name and phone are managed by your manager"
-          description="You can still change your photo. Ask your manager if these details need updating."
+          message={isAdmin ? "Change your name and phone in Settings → User Management" : "Your name and phone are managed by your manager"}
+          description={isAdmin ? "Your photo can be changed here." : "You can still change your photo. Ask your manager if these details need updating."}
         />
       )}
 

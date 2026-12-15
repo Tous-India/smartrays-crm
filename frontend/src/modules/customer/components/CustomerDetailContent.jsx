@@ -8,6 +8,7 @@ import CustomerContractsSection from "./CustomerContractsSection";
 import CustomerContactsSection from "./CustomerContactsSection";
 import CustomerPaymentsSection from "./CustomerPaymentsSection";
 import CustomerActivityLog from "./CustomerActivityLog";
+import PermissionGate from "../../../routes/PermissionGate";
 import CustomerAmcSection from "../../amc/components/CustomerAmcSection";
 import SiteSurveysSection from "../../siteSurvey/components/SiteSurveysSection";
 import { updateCustomer, deleteCustomer } from "../api/customerApi";
@@ -101,7 +102,9 @@ function CustomerDetailContent({ customer, contacts, contracts, activity, onChan
           threaded through `useCustomerDetail`, so a customer with no AMC
           costs nothing elsewhere and an AMC failure can't break the whole
           detail view. */}
-      <CustomerAmcSection customerId={customer._id} />
+      <PermissionGate module="amc" action="view">
+        <CustomerAmcSection customerId={customer._id} />
+      </PermissionGate>
 
       <CustomerSiteDetailsCard customer={customer} onEdit={() => setIsEditOpen(true)} />
 

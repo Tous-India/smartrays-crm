@@ -49,6 +49,12 @@ vi.mock("../../../services/userDirectoryApi", () => ({
   fetchUserDropdown: vi.fn(),
 }));
 
+vi.mock("../../amc/api/amcApi", async (importOriginal) => ({
+  ...(await importOriginal()),
+  listExpiringAmc: vi.fn(() => Promise.resolve({ data: { data: [] } })),
+}));
+
+const { listExpiringAmc } = await import("../../amc/api/amcApi");
 const { fetchUserDropdown } = await import("../../../services/userDirectoryApi");
 
 const SAMPLE_CUSTOMERS = [
@@ -382,5 +388,20 @@ describe("CustomersListPage — permission gating", () => {
     await screen.findByText("Acme Corp");
 
     expect(screen.queryByRole("button", { name: /Add Customer/ })).not.toBeInTheDocument();
+  });
+
+  // The accountant sees customers but not AMC: the page asked for it anyway
+  // and was refused on every open (owner walk-through, 15 Dec 2026).
+  it("does not ask for AMC renewals when the role cannot see AMC", async () => {
+    useSessionStore.setState({
+      user: { _id: "acc-1", role: "accountant", permissions: { customers: { view: true } } },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    renderPage();
+    await screen.findByText("Acme Corp");
+
+    expect(listExpiringAmc).not.toHaveBeenCalled();
   });
 });

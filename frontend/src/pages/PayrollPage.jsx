@@ -1,7 +1,7 @@
+import { Result } from "antd";
 import PayrollYearView from "../modules/payroll/components/PayrollYearView";
 import useSessionStore from "../store/sessionStore";
 import { can, canViewOwnPayslips } from "../utils/permission.utils";
-import PlaceholderPage from "../components/PlaceholderPage";
 import MyPayslips from "../modules/payroll/components/MyPayslips";
 import PageHeader from "../components/ui/PageHeader";
 
@@ -28,7 +28,7 @@ function PayrollPage() {
         <MyPayslips />
       </>
     ) : (
-      <PlaceholderPage title="Payroll" />
+      <Result status="403" title="Not authorized" subTitle="You do not have permission to view payroll." />
     );
   }
 
