@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import MarkerClusterLayer from "./MarkerClusterLayer";
 import { MAP_TILES } from "../constants/mapTiles.constants";
 import KeepMapSized from "./KeepMapSized";
+import MapGestures from "./MapGestures";
 
 // India centroid — a reasonable default center when there's nothing to plot
 // yet (no live employees checked in, or no history for the selected day).
@@ -239,7 +240,6 @@ function LeafletMapView({
   clusteredMarkers = null,
   renderClusterPopup,
   onClusterMarkerClick,
-  scrollWheelZoom = true,
   fitKey,
 }) {
   const allPoints = [
@@ -251,7 +251,7 @@ function LeafletMapView({
 
   return (
     <div data-testid="leaflet-map-container" style={{ height, width: "100%" }}>
-      <MapContainer center={DEFAULT_CENTER} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom={scrollWheelZoom}>
+      <MapContainer center={DEFAULT_CENTER} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom={false}>
         {/* Tile source: constants/mapTiles.constants.js (OpenStreetMap, 2026-10-23). */}
         <TileLayer attribution={MAP_TILES.attribution} url={MAP_TILES.url} maxZoom={MAP_TILES.maxZoom} />
         {markers.map((marker, index) => (
@@ -311,6 +311,7 @@ function LeafletMapView({
           />
         )}
         <KeepMapSized />
+        <MapGestures />
         <FitBounds points={allPoints} fitKey={fitKey} />
       </MapContainer>
     </div>

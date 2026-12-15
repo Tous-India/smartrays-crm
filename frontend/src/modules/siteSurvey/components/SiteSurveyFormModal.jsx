@@ -196,7 +196,7 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
         <Form.Item name="billingAddress" label={<Label {...L.billingAddress} />} rules={required(L.billingAddress)}>
           <Input.TextArea rows={2} />
         </Form.Item>
-        <Form.Item name="shippingSameAsBilling" valuePropName="checked" className="!mb-2">
+        <Form.Item name="shippingSameAsBilling" valuePropName="checked" className="!mb-4">
           <Checkbox className="text-base">
             <Label {...L.shippingSameAsBilling} />
           </Checkbox>

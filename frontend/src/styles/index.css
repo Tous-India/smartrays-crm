@@ -212,6 +212,29 @@ html body {
 }
 
 /*
+ * Spacing in modals and drawers (owner, 15 Dec 2026): 16 px between form rows.
+ *
+ * Ant Design resets `margin: 0` on Alert, Segmented and friends, and that rule
+ * beats a plain Tailwind margin (Tailwind 4 utilities sit in a cascade layer),
+ * so a `mb-2` on them does nothing: the customer / lead switch touched the
+ * field under it. One rule here covers every modal. A parent that already
+ * spaces its children with `gap-*` is left alone, or the gap would double.
+ * modalSpacing.test.jsx guards both halves.
+ */
+:is(.ant-modal-body, .ant-drawer-body) :is(.ant-segmented, .ant-alert):not(:last-child):not([class*="gap-"] > *) {
+  margin-bottom: 16px;
+}
+
+.ant-modal .app-compact-form .ant-form-item {
+  margin-bottom: 16px;
+}
+
+/* A map's pin follows one finger; the map itself leaves that finger to the page (MapGestures.jsx). */
+.leaflet-container .leaflet-marker-draggable {
+  touch-action: none;
+}
+
+/*
  * Section dividers inside a compact form.
  *
  * MEASURED (2026-08-11), because the cheap levers were spent and the next

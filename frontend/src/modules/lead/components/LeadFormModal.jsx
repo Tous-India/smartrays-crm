@@ -293,7 +293,7 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
                 rather than shown-then-ignored for commercial/industrial. */}
             {clientType === "residential" && (
               <Col xs={24} md={12}>
-                <Form.Item label=" " name="subsidyApplicable" valuePropName="checked" className="!mb-0">
+                <Form.Item label=" " name="subsidyApplicable" valuePropName="checked">
                   <Checkbox>Subsidy Applicable</Checkbox>
                 </Form.Item>
               </Col>

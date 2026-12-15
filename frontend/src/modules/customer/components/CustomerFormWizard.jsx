@@ -195,7 +195,7 @@ function CustomerFormWizard({ open, onCancel, onSubmit, isSubmitting }) {
             {(fields, { add, remove }) => (
               <>
                 {fields.map((field) => (
-                  <Space key={field.key} align="baseline" className="mb-2 flex w-full" wrap>
+                  <Space key={field.key} align="baseline" size={[8, 16]} className="!mb-4 flex w-full" wrap>
                     <Form.Item
                       name={[field.name, "type"]}
                       rules={[{ required: true, message: "Type required" }]}
@@ -242,7 +242,7 @@ function CustomerFormWizard({ open, onCancel, onSubmit, isSubmitting }) {
             {(fields, { add, remove }) => (
               <>
                 {fields.map((field) => (
-                  <Space key={field.key} align="baseline" className="mb-2 flex w-full" wrap>
+                  <Space key={field.key} align="baseline" size={[8, 16]} className="!mb-4 flex w-full" wrap>
                     <Form.Item
                       name={[field.name, "name"]}
                       rules={[{ required: true, message: "Name required" }]}

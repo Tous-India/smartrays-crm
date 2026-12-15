@@ -480,7 +480,7 @@ function MarkModal({ row, dateKey, onClose, onSaved }) {
       confirmLoading={saving}
       destroyOnHidden
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <Select value={status} onChange={setStatus} options={MARK_OPTIONS} aria-label="Mark as" />
         <Input.TextArea
           value={note}
@@ -553,7 +553,7 @@ function CloseShiftModal({ row, dateKey, onClose, onSaved }) {
       confirmLoading={saving}
       destroyOnHidden
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="text-sm text-ink-600">
           For a check-out that was forgotten. Checked in at {row?.record?.checkIn?.time ? formatTime(row.record.checkIn.time) : "—"}.
         </div>
@@ -614,7 +614,7 @@ function FakeModal({ row, onClose, onSaved }) {
       confirmLoading={saving}
       destroyOnHidden
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="text-sm text-ink-600">
           This records your decision only — no pay changes by itself. To deduct, use Mark (Absent or Half day).
         </div>
@@ -663,7 +663,7 @@ function OfficeModal({ open, onClose }) {
 
   return (
     <Modal open={open} title="Office location" onCancel={onClose} onOk={save} okText="Save" confirmLoading={saving} destroyOnHidden>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="text-sm text-ink-600">
           OFFICE staff who check in further than this from the office are flagged (never blocked).
         </div>
