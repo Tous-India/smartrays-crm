@@ -8,6 +8,9 @@ export const ENTITY_TYPE_OPTIONS = [
   { value: "project", label: "Projects" },
   { value: "payment", label: "Payments" },
   { value: "user", label: "Users" },
+  { value: "contract", label: "Contracts" },
+  { value: "contact", label: "Contacts" },
+  { value: "amc", label: "AMCs" },
 ];
 
 export const ENTITY_TYPE_LABELS = {
@@ -16,6 +19,9 @@ export const ENTITY_TYPE_LABELS = {
   project: "Project",
   payment: "Payment",
   user: "User",
+  contract: "Contract",
+  contact: "Contact",
+  amc: "AMC",
 };
 
 export const ACTION_OPTIONS = [

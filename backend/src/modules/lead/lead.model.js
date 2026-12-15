@@ -216,6 +216,11 @@ const leadSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    // Set only by the owner-approved cleanup (customerCleanup.service.js).
+    deleteReason: {
+      type: String,
+      default: null,
+    },
     restoredAt: {
       type: Date,
       default: null,

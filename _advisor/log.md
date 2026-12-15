@@ -91,7 +91,7 @@ The rise since last night (2 leads, 1 customer, 1 project) is real use of the li
 
 <!-- OWNER-DECISIONS-15DEC-START -->
 ## OWNER DECISIONS 15 Dec
-**1. Old leave records stored on the wrong day: DRY RUN DONE, WAITING FOR YOUR GO. Nothing was written.**
+**1. Old leave records stored on the wrong day: CLOSED. Skipped by owner (historic, no payroll impact). Nothing was written; the backup is kept.**
 - Read-only, through the redacting runner (`D:/Tools/verify/leave-day-dryrun.mjs`). Live has 12 leave records; **11 would change**
   (each was stored as Indian midnight, i.e. 18:30 UTC the day before). Each moves forward by one day.
 - **Backup (outside git):** `D:/Tools/backups/leave-day-fix-2026-12-15/backup-full.json` (full JSON of the 11 leaves and the 2

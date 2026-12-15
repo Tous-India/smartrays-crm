@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 
 /**
- * Soft delete for Customer and User (14 Dec 2026 — added after every lead on
+ * Soft delete for Customer and User, and since 15 Dec 2026 Project, Contract,
+ * Contact and AMC (14 Dec 2026 — added after every lead on
  * production was bulk-deleted through the web UI on 10 Dec, permanently and
  * with no audit trail).
  *
@@ -64,6 +65,10 @@ export default function softDeletePlugin(schema) {
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
     deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    // Why, when the delete was not a person pressing Delete (the owner-approved
+    // cleanup of 15 Dec 2026, customerCleanup.service.js). Payment has its own
+    // `deletionReason`.
+    deleteReason: { type: String, default: null },
     restoredAt: { type: Date, default: null },
     restoredBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   });

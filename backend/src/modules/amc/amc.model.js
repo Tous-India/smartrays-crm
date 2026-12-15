@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { AMC_SERVICE_TYPES } from "./amcServices.js";
+import softDeletePlugin from "../../utils/softDelete.plugin.js";
 
 const AMC_STATUSES = ["active", "expired"];
 const AMC_CREATED_FROM_FLOWS = ["new_customer", "existing_customer"];
@@ -89,6 +90,9 @@ const amcSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+// Never removed, only hidden (owner, 15 Dec 2026): see softDelete.plugin.js.
+amcSchema.plugin(softDeletePlugin);
 
 const AMC = mongoose.model("AMC", amcSchema);
 

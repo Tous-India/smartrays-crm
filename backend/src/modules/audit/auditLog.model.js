@@ -16,7 +16,7 @@ import mongoose from "mongoose";
  * (audit.service.js#diffFields), never its value.
  */
 export const AUDIT_ACTIONS = ["created", "updated", "deleted", "restored", "bulk_deleted"];
-export const AUDIT_ENTITY_TYPES = ["lead", "customer", "project", "payment", "user"];
+export const AUDIT_ENTITY_TYPES = ["lead", "customer", "project", "payment", "user", "contract", "contact", "amc"];
 
 const changeSchema = new mongoose.Schema(
   {

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import dayjs from "dayjs";
-import { App, Button, DatePicker, Form, Input, InputNumber, Modal, Result, Select, Table, Tag } from "antd";
-import { ArrowLeftOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { App, Button, DatePicker, Form, Input, InputNumber, Modal, Popconfirm, Result, Select, Table, Tag } from "antd";
+import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import PageHeader from "../../../components/ui/PageHeader";
 import { ErrorState } from "../../../components/ui/SectionCard";
 import { usePermission } from "../../../hooks/usePermission";
+import useSessionStore from "../../../store/sessionStore";
 import { EXPENSE_CATEGORIES, PAYMENT_MODES, formatAmount, formatDay } from "../../expense/constants/expense.constants";
-import { addProjectExpense, addProjectReceipt, getProject } from "../api/projectApi";
+import { addProjectExpense, addProjectReceipt, deleteProject, getProject } from "../api/projectApi";
 import { PROJECT_STATUS_COLORS, PROJECT_STATUS_LABELS, gstSummary } from "../projectMoney";
 import ProjectFormModal from "./ProjectFormModal";
 
@@ -88,6 +89,9 @@ function Line({ label, value, strong = false, danger = false }) {
 /** `/projects/:id` (owner, Part 3, 2026-12-11). */
 function ProjectDetailView() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { message } = App.useApp();
+  const isAdmin = useSessionStore((state) => state.user?.role === "admin");
   const canEdit = usePermission("projects", "edit");
   const canSeeProjects = usePermission("projects", "view");
   const canCreate = usePermission("projects", "create");
@@ -114,6 +118,16 @@ function ProjectDetailView() {
     if (canView) load();
   }, [canView, load]);
 
+  async function handleDelete() {
+    try {
+      await deleteProject(id);
+      message.success("Project deleted");
+      navigate("/projects");
+    } catch (deleteError) {
+      message.error(deleteError?.response?.data?.message || "Couldn't delete the project");
+    }
+  }
+
   if (!canView) {
     return <Result status="403" title="Not authorized" subTitle="You do not have permission to see projects." />;
   }
@@ -137,11 +151,26 @@ function ProjectDetailView() {
           .filter(Boolean)
           .join(" · ")}
         extra={
-          canEdit && (
-            <Button icon={<EditOutlined />} onClick={() => setEditing(true)} data-testid="edit-project">
-              Edit
-            </Button>
-          )
+          <div className="flex flex-wrap gap-2">
+            {canEdit && (
+              <Button icon={<EditOutlined />} onClick={() => setEditing(true)} data-testid="edit-project">
+                Edit
+              </Button>
+            )}
+            {isAdmin && (
+              <Popconfirm
+                title={`Delete ${project.name}?`}
+                description="It leaves the Projects list. Its payments and expenses stay. You can restore it from Deleted items."
+                okText="Delete"
+                okButtonProps={{ danger: true }}
+                onConfirm={handleDelete}
+              >
+                <Button danger icon={<DeleteOutlined />} data-testid="delete-project">
+                  Delete
+                </Button>
+              </Popconfirm>
+            )}
+          </div>
         }
       />
 

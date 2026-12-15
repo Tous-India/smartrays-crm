@@ -28,6 +28,14 @@ export function restoreCustomer(id) {
   return apiClient.post(`/customers/${id}/restore`);
 }
 
+export function listDeletedProjects() {
+  return apiClient.get("/projects/deleted");
+}
+
+export function restoreProject(id) {
+  return apiClient.post(`/projects/${id}/restore`);
+}
+
 export function listDeletedPayments() {
   return apiClient.get("/payments/deleted");
 }

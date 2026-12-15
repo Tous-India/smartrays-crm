@@ -10,6 +10,7 @@ import User from "../user/user.model.js";
 import { EXPENSE_CATEGORIES, PAYMENT_MODES } from "../expense/expense.constants.js";
 import { DEFAULT_GST, projectMoney } from "./projectMoney.js";
 import { recordAudit, diffFields, snapshot } from "../audit/audit.service.js";
+import { ANY_DELETE_STATE } from "../../utils/softDelete.plugin.js";
 
 /**
  * Projects have no org-hierarchy "own team" concept the way Leads/Customers
@@ -284,6 +285,41 @@ function cleanAmountDate(body) {
     throw new ApiError(400, `Mode must be one of: ${PAYMENT_MODES.join(", ")}`);
   }
   return { amount, date };
+}
+
+/**
+ * `DELETE /projects/:id` (owner, 15 Dec 2026) — admin only (route). Hidden,
+ * never removed. Its payments and expenses are money records of their own and
+ * stay where they are.
+ */
+export async function deleteProject(projectId, requestingUser) {
+  const project = await visibleProject(projectId, requestingUser);
+  project.set({ isDeleted: true, deletedAt: new Date(), deletedBy: requestingUser._id, deleteReason: null });
+  await project.save();
+  await recordAudit({ actor: requestingUser, action: "deleted", entityType: "project", entityId: project._id, entityLabel: project.name });
+}
+
+/** `GET /projects/deleted` — admin only (route). Most recently deleted first. */
+export async function listDeletedProjects() {
+  return Project.find({ isDeleted: true })
+    .sort({ deletedAt: -1 })
+    // Named here so a deleted customer's project still says whose it was.
+    .populate({ path: "customerId", select: "companyName", match: { isDeleted: ANY_DELETE_STATE } })
+    .populate("deletedBy", "name email")
+    .lean();
+}
+
+/** `POST /projects/:id/restore` — admin only (route). */
+export async function restoreProject(projectId, requestingUser) {
+  const project = isId(projectId) ? await Project.findOne({ _id: projectId, isDeleted: true }) : null;
+  if (!project) throw new ApiError(404, "Deleted project not found");
+  if (await Customer.exists({ _id: project.customerId, isDeleted: true })) {
+    throw new ApiError(400, "This project's customer is deleted too. Restore the customer first.");
+  }
+  project.set({ isDeleted: false, deleteReason: null, restoredAt: new Date(), restoredBy: requestingUser._id });
+  await project.save();
+  await recordAudit({ actor: requestingUser, action: "restored", entityType: "project", entityId: project._id, entityLabel: project.name });
+  return project;
 }
 
 /** Money received for a project: a NEW Payment linked to the project. */

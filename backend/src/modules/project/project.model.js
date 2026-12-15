@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import softDeletePlugin from "../../utils/softDelete.plugin.js";
 
 const PROJECT_TYPES = ["recurring", "onetime"];
 const PROJECT_STATUSES = ["active", "completed", "paused"];
@@ -74,6 +75,9 @@ const projectSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+// Never removed, only hidden (owner, 15 Dec 2026): see softDelete.plugin.js.
+projectSchema.plugin(softDeletePlugin);
 
 const Project = mongoose.model("Project", projectSchema);
 
