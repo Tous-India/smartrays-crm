@@ -14,7 +14,7 @@ export function ProjectFilters({ filters, onChange, showStatus = true, searchPla
       <Input
         allowClear
         placeholder={searchPlaceholder}
-        className="!w-52"
+        className="!w-44"
         value={filters.search || ""}
         onChange={(event) => onChange({ ...filters, search: event.target.value })}
       />
@@ -33,7 +33,7 @@ export function ProjectFilters({ filters, onChange, showStatus = true, searchPla
         showSearch
         optionFilterProp="label"
         placeholder="Project manager"
-        className="w-40"
+        className="w-[150px]"
         value={filters.projectManagerId || undefined}
         onChange={(projectManagerId) => onChange({ ...filters, projectManagerId })}
         options={staff}

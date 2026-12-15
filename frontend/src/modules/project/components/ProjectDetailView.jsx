@@ -230,6 +230,7 @@ function ProjectDetailView() {
               size="small"
               rowKey="_id"
               pagination={false}
+              scroll={{ x: "max-content" }}
               dataSource={project.receipts}
               locale={{ emptyText: "Nothing received yet" }}
               columns={[

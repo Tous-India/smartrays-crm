@@ -49,12 +49,13 @@ function MoneyTable({ rows, idOf, linkTo, columns, secondIsSubtitle = false }) {
   return (
     <Table
       size="small"
-      className="app-money-table"
+      // Eleven columns fit a 1440 px screen: names wrap, money never does.
+      className="[&_.ant-table-cell]:!px-1.5 [&_.ant-table]:!text-[13px]"
       dataSource={rows}
       rowKey={idOf}
       pagination={false}
       showSorterTooltip={false}
-      scroll={{ x: "max-content" }}
+      scroll={{ x: 1040 }}
       onRow={(row) => ({
         "data-testid": `money-row-${idOf(row)}`,
         className: "cursor-pointer",

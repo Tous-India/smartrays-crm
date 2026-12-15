@@ -189,6 +189,7 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
     value: project._id,
     label: project.baseAmount != null && project.money ? `${project.name} (${formatAmount(project.money.pending)} pending)` : project.name,
   }));
+  const pickedCustomer = Form.useWatch("customerId", form);
   const customerField = isFixed ? (
     <Form.Item label="Customer">
       <Typography.Text strong data-testid="fixed-customer">
@@ -235,8 +236,8 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
                 showSearch
                 optionFilterProp="label"
                 options={projectOptions}
-                placeholder={projectOptions.length === 0 ? "No projects" : "Which project is it for?"}
-                notFoundContent="No projects"
+                placeholder="Which project is it for?"
+                notFoundContent={isFixed || pickedCustomer ? "This customer has no projects" : "Pick the customer first"}
               />
             </Form.Item>
           </Col>

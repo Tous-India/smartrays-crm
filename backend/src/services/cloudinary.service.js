@@ -234,7 +234,10 @@ export function signedSurveyRoofPhotoUrl(publicId, { expiresInSeconds } = {}) {
   return signedPrivatePhotoUrl(publicId, expiresInSeconds);
 }
 
-// Proof of payment (15 Dec 2026): a photo or a PDF, private like the rest.
+// Proof of payment (15 Dec 2026): a photo or a PDF, private like the rest. The
+// link is clicked some time after the list loads, so it lasts 30 minutes.
+const PROOF_URL_TTL_SECONDS = 30 * 60;
+
 // Cloudinary keeps a PDF under resource_type "image", in its own format.
 export async function uploadPaymentProof(buffer, mimeType) {
   const result = await cloudinary.uploader.upload(`data:${mimeType};base64,${buffer.toString("base64")}`, {
@@ -250,6 +253,6 @@ export function signedPaymentProofUrl(publicId, proofType) {
   return cloudinary.utils.private_download_url(publicId, proofType === "pdf" ? "pdf" : PRIVATE_PHOTO_FORMAT, {
     resource_type: "image",
     type: "authenticated",
-    expires_at: Math.round(Date.now() / 1000) + SIGNED_URL_TTL_SECONDS,
+    expires_at: Math.round(Date.now() / 1000) + PROOF_URL_TTL_SECONDS,
   });
 }
