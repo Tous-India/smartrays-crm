@@ -429,8 +429,17 @@ export function dayState(record, leave) {
   return "not_checked_in";
 }
 
+/**
+ * A missing reason is settled once the admin has decided that late or early
+ * check-out (owner, 15 Dec 2026), so it no longer makes the row suspicious.
+ */
 function isSuspicious(flags, record) {
-  return flags.length > 0 && record?.suspicionReview?.decision !== "genuine";
+  const open = flags.filter(
+    (flag) =>
+      !(flag.code === "late_no_reason" && record?.late?.decision) &&
+      !(flag.code === "early_checkout_no_reason" && record?.earlyCheckOut?.decision)
+  );
+  return open.length > 0 && record?.suspicionReview?.decision !== "genuine";
 }
 
 /**

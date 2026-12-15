@@ -329,6 +329,20 @@ describe("Suspicious check-ins", () => {
     expect(rowFor(day).flags.map((flag) => flag.code)).not.toContain("new_device");
   });
 
+  // Owner, 15 Dec 2026: only what is still open stays flagged.
+  it("a late with no reason is no longer Suspicious once the admin has decided it", async () => {
+    useFakeDate();
+    at("10:20");
+    const checkIn = await fieldAgent.post("/api/v1/attendance/check-in").send({ coords: { lat: 28.7, lng: 77.1, accuracy: 20 }, photo: PHOTO_A });
+    const suspicious = async () => (await adminAgent.get("/api/v1/attendance/day?date=2026-11-16")).body.data.counts.suspicious;
+    expect(await suspicious()).toBe(1);
+
+    await adminAgent.patch(`/api/v1/attendance/${checkIn.body.data._id}/late-decision`).send({ decision: "ignored" }).expect(200);
+    expect(await suspicious()).toBe(0);
+    // The flag itself is kept on the record.
+    expect((await Attendance.findById(checkIn.body.data._id)).flags.map((flag) => flag.code)).toContain("late_no_reason");
+  });
+
   it("shows in the day view as Suspicious until the admin calls it genuine", async () => {
     useFakeDate();
     at("09:40");

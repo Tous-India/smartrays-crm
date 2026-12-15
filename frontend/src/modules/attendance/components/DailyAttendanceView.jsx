@@ -294,104 +294,137 @@ function CountTab({ label, count, active, onClick, tone, testId }) {
   );
 }
 
+/** The columns of every row, so they line up down the page: Name, Status, In, Out, Hrs, buttons. */
+const ROW_COLUMNS = "xl:grid xl:grid-cols-[250px_140px_84px_96px_64px_minmax(0,1fr)] xl:grid-rows-[auto_1fr] xl:gap-y-0";
+// antd gives a Tag its own right margin; the rows space everything 8 px apart instead.
+const CHIP = "!me-0";
+const LATE_DECISION = { confirmed: "confirmed", ignored: "excused" };
+
 /**
  * One person, one compact line (owner, 15 Dec 2026; a card each before). Late
- * reasons and flags get their own line under it: beside the buttons they were
- * squeezed to one word a line.
+ * reasons and flags get their own line under the name: beside the buttons they
+ * were squeezed to one word a line. Once the admin has decided something, only
+ * the outcome stays on the row; what led to it moves into the tooltip.
  */
 function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark, onSunday, onCloseShift }) {
   const { employee, record, state, flags, hours } = row;
-  const late = record?.late;
+  const late = record?.late?.level && record.late.level !== "on_time" ? record.late : null;
   const early = record?.earlyCheckOut;
-  const lateWaiting = late && late.level !== "on_time" && !late.decision;
+  const review = record?.suspicionReview;
+  const lateWaiting = late && !late.decision;
   const earlyWaiting = early && !early.decision;
-  const suspiciousWaiting = row.suspicious && !record?.suspicionReview;
+  const suspiciousWaiting = row.suspicious && !review;
   const photo = record?.checkIn?.photoUrl;
 
+  const openFlags = flags.filter(
+    (flag) =>
+      review?.decision !== "genuine" &&
+      !(flag.code === "late_no_reason" && late?.decision) &&
+      !(flag.code === "early_checkout_no_reason" && early?.decision)
+  );
+  const lateOnChip = Boolean(late?.decision) && ["late", "orange"].includes(state);
+  const details = [
+    record?.adminMark && (
+      <Tooltip key="mark" title={record.adminMark.note}>
+        <Tag className={CHIP}>Marked by admin</Tag>
+      </Tooltip>
+    ),
+    late && (
+      <span key="late">
+        <span className="text-ink-500">
+          Late {late.minutesLate} min{late.decision && !lateOnChip ? ` (${LATE_DECISION[late.decision]})` : ""}
+        </span>
+        <Reason text={late.reason} waiting={lateWaiting} />
+      </span>
+    ),
+    early && (
+      <span key="early">
+        <span className="text-ink-500">Left after {early.hours} h</span>
+        <Reason text={early.reason} waiting={earlyWaiting} />
+      </span>
+    ),
+    early?.decision && (
+      <Tooltip key="early-decision" title={early.reason ? null : "No reason was given"}>
+        <Tag className={CHIP}>{early.decision === "half_day" ? "Early · half day" : "Early · excused"}</Tag>
+      </Tooltip>
+    ),
+    row.leave && <span key="leave">On leave{row.leave.reason ? `: ${row.leave.reason}` : ""}</span>,
+    row.shortLeave && (
+      <span key="short" data-testid={`short-leave-${employee._id}`}>
+        <span className="text-ink-500">Short leave from {row.shortLeave.from} for {row.shortLeave.hours} h</span>
+        {row.shortLeave.reason ? `: ${row.shortLeave.reason}` : ""}
+      </span>
+    ),
+    row.sundayWorked && <span key="sunday">Worked on Sunday</span>,
+    row.sundayWorked && row.compOffCredited && (
+      <Tag key="compoff" color="green" className={CHIP}>
+        Comp-off given
+      </Tag>
+    ),
+    ...openFlags.map((flag, index) => (
+      <Tooltip key={`${flag.code}-${index}`} title={flag.detail}>
+        <Tag color={review ? "default" : "red"} icon={<WarningOutlined />} className={CHIP}>
+          {FLAG_LABELS[flag.code] || flag.code}
+        </Tag>
+      </Tooltip>
+    )),
+    review && (
+      <Tooltip key="review" title={<ReviewHistory flags={flags} note={review.note} />}>
+        <Tag color={review.decision === "fake" ? "red" : "green"} className={CHIP}>
+          {review.decision === "fake" ? "Admin: fake" : "Admin: genuine"}
+        </Tag>
+      </Tooltip>
+    ),
+  ].filter(Boolean);
+
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5"
-      data-testid={`day-row-${employee._id}`}
-    >
-      <div className="min-w-0 flex-1 basis-1/2 md:flex md:w-72 md:flex-none md:basis-auto md:items-baseline md:gap-2">
-        <div className="truncate text-sm font-medium leading-5 text-ink-900">{employee.name}</div>
-        <div className="truncate text-xs leading-4 text-ink-500 md:shrink-0">
+    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 xl:items-start ${ROW_COLUMNS}`} data-testid={`day-row-${employee._id}`}>
+      <div className="min-w-0 flex-1 basis-1/2 xl:flex xl:items-baseline xl:gap-2">
+        <div className="truncate text-sm font-medium leading-5 text-ink-900 xl:leading-6">{employee.name}</div>
+        <div className="truncate text-xs leading-4 text-ink-500 xl:shrink-0">
           {[DEPARTMENT_LABELS[employee.department], WORK_TYPE_LABELS[employee.workType]].filter(Boolean).join(" · ") || "—"}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 md:w-36 md:shrink-0">
-        <StatusTag domain="attendance" status={state}>
-          {DAY_STATE_LABELS[state] || state}
-        </StatusTag>
-        {record?.adminMark && (
-          <Tooltip title={record.adminMark.note}>
-            <Tag>Marked by admin</Tag>
+      <div className="flex items-center self-start xl:h-6">
+        {lateOnChip ? (
+          <Tooltip title={`Late ${late.minutesLate} min. ${late.reason || "No reason was given"}`}>
+            <Tag color={late.decision === "confirmed" ? "red" : "default"} className={CHIP}>
+              Late · {LATE_DECISION[late.decision]}
+            </Tag>
           </Tooltip>
+        ) : (
+          <StatusTag domain="attendance" status={state} className={CHIP}>
+            {DAY_STATE_LABELS[state] || state}
+          </StatusTag>
         )}
       </div>
 
-      <div className="flex shrink-0 gap-2 whitespace-nowrap text-xs text-ink-700 md:w-72 md:gap-4 md:text-sm">
-        <span>
-          <span className="text-ink-500">In </span>
-          {record?.checkIn?.time ? formatTime(record.checkIn.time) : "—"}
-        </span>
-        <span>
-          <span className="text-ink-500">Out </span>
-          {record?.checkOut?.time ? formatTime(record.checkOut.time) : row.stillOpen ? "at work" : "—"}
-        </span>
-        <span>
-          <span className="text-ink-500">Hrs </span>
-          {hours == null ? "—" : hours.toFixed(1)}
-        </span>
+      <div className="grid shrink-0 grid-cols-[72px_76px_44px] items-center gap-x-2 whitespace-nowrap text-xs tabular-nums text-ink-700 xl:contents">
+        <Time label="In">{record?.checkIn?.time ? formatTime(record.checkIn.time) : "—"}</Time>
+        {row.stillOpen ? (
+          <span className="flex items-center xl:h-6">
+            <Tag color="blue" className={CHIP}>On shift</Tag>
+          </span>
+        ) : (
+          <Time label="Out">{record?.checkOut?.time ? formatTime(record.checkOut.time) : "—"}</Time>
+        )}
+        <Time label="Hrs">{hours == null ? "—" : hours.toFixed(1)}</Time>
       </div>
 
-      <div className="order-last min-w-0 basis-full text-sm empty:hidden">
-        {late && late.level !== "on_time" && (
-          <div className="text-ink-700">
-            <span className="text-ink-500">Late {late.minutesLate} min: </span>
-            {late.reason || <em className="text-danger-fg">no reason yet</em>}
-            {late.decision && <Tag className="ml-2">{late.decision === "confirmed" ? "Counted" : "Excused"}</Tag>}
-          </div>
-        )}
-        {early && (
-          <div className="text-ink-700">
-            <span className="text-ink-500">Left after {early.hours} h: </span>
-            {early.reason || <em className="text-danger-fg">no reason yet</em>}
-            {early.decision && <Tag className="ml-2">{early.decision === "half_day" ? "Half day" : "Excused"}</Tag>}
-          </div>
-        )}
-        {row.leave && <div className="text-ink-700">On leave{row.leave.reason ? `: ${row.leave.reason}` : ""}</div>}
-        {row.shortLeave && (
-          <div className="text-ink-700" data-testid={`short-leave-${employee._id}`}>
-            <span className="text-ink-500">Short leave from {row.shortLeave.from} for {row.shortLeave.hours} h</span>
-            {row.shortLeave.reason ? `: ${row.shortLeave.reason}` : ""}
-          </div>
-        )}
-        {row.sundayWorked && (
-          <div className="text-ink-700">
-            Worked on Sunday{row.compOffCredited ? <Tag className="ml-2" color="green">Comp-off given</Tag> : ""}
-          </div>
-        )}
-        {flags.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {flags.map((flag, index) => (
-              <Tooltip key={`${flag.code}-${index}`} title={flag.detail}>
-                <Tag color={record?.suspicionReview?.decision === "genuine" ? "default" : "red"} icon={<WarningOutlined />}>
-                  {FLAG_LABELS[flag.code] || flag.code}
-                </Tag>
-              </Tooltip>
-            ))}
-            {record?.suspicionReview && (
-              <Tag color={record.suspicionReview.decision === "fake" ? "red" : "green"}>
-                {record.suspicionReview.decision === "fake" ? "Admin: fake" : "Admin: genuine"}
-              </Tag>
-            )}
-          </div>
-        )}
-      </div>
+      {details.length > 0 && (
+        <div
+          className={`${
+            // On a phone a lone Mark fits beside the times; more buttons go below what they are about.
+            photo || lateWaiting || earlyWaiting || suspiciousWaiting ? "" : "order-last"
+          } flex min-w-0 basis-full flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-700 xl:order-none xl:col-span-5 xl:col-start-1 xl:row-start-2 xl:mt-1`}
+          data-testid={`day-details-${employee._id}`}
+        >
+          {details}
+        </div>
+      )}
 
-      <div className="ml-auto flex flex-wrap justify-end gap-1.5 empty:hidden">
+      <div className="ml-auto flex flex-wrap justify-end gap-2 empty:hidden xl:col-start-6 xl:row-span-2 xl:row-start-1">
         {photo && (
           <Button size="small" icon={<PictureOutlined />} href={photo} target="_blank" rel="noreferrer">
             Photo
@@ -445,6 +478,37 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** One time of the day: never wraps, digits of equal width. */
+function Time({ label, children }) {
+  return (
+    <span className="whitespace-nowrap tabular-nums xl:text-sm xl:leading-6 xl:text-ink-700">
+      <span className="text-ink-500">{label} </span>
+      {children}
+    </span>
+  );
+}
+
+/** The reason given; "no reason yet" only while it still waits for a decision. */
+function Reason({ text, waiting }) {
+  if (text) return <>: {text}</>;
+  return waiting ? <>: <em className="text-danger-fg">no reason yet</em></> : null;
+}
+
+/** What the admin looked at before deciding, greyed: it is settled. */
+function ReviewHistory({ flags, note }) {
+  return (
+    <div className="text-xs opacity-70">
+      {flags.map((flag, index) => (
+        <div key={`${flag.code}-${index}`}>
+          {FLAG_LABELS[flag.code] || flag.code}
+          {flag.detail ? `: ${flag.detail}` : ""}
+        </div>
+      ))}
+      {note && <div>Note: {note}</div>}
     </div>
   );
 }

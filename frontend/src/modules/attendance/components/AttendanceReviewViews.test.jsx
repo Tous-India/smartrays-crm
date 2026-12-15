@@ -105,21 +105,72 @@ describe("attendance day tabs", () => {
 });
 
 describe("DailyAttendanceView", () => {
-  // Overnight walk 12 Dec: at 1440 px a row with many buttons squeezed the
-  // late/early note to one word per line. The note keeps a readable width,
-  // so it gets its own full-width line under the row; the row wraps instead
-  // of overflowing at 1024 px; the buttons wrap in a capped column.
-  it("keeps the late/early note readable next to many buttons", async () => {
+  // Overnight walk 12 Dec: beside many buttons the late/early note was squeezed
+  // to one word per line. Owner, 15 Dec: the columns line up across all rows.
+  it("uses the same fixed columns in every row, with the note and flags on their own line", async () => {
     render(<DailyAttendanceView />);
     const row = await screen.findByTestId("day-row-emp-2");
-    const note = within(row).getByText("Bus was late").closest("div.text-sm");
-    // The note has its own full-width line below the buttons, the row and the
-    // buttons wrap, and the name column keeps its width.
-    expect(note.className).toMatch(/\bbasis-full\b/);
-    expect(note.className).toMatch(/\border-last\b/);
-    expect(row.className).toMatch(/\bflex-wrap\b/);
-    expect(row.lastElementChild.className).toMatch(/\bflex-wrap\b/);
-    expect(row.firstElementChild.className).toMatch(/md:flex-none/);
+    const columns = (element) => element.className.match(/xl:grid-cols-\S+/)[0];
+    expect(columns(row)).toBe(columns(screen.getByTestId("day-row-emp-1")));
+    expect(columns(row)).toBe(columns(screen.getByTestId("day-row-emp-3")));
+
+    const details = screen.getByTestId("day-details-emp-2");
+    expect(details).toHaveTextContent("Late 30 min: Bus was late");
+    expect(within(details).getByText("Outside office")).toBeInTheDocument();
+    expect(details.className).toMatch(/\bbasis-full\b/);
+    expect(details.className).toMatch(/xl:row-start-2/);
+    // Someone with nothing to say has no second line.
+    expect(screen.queryByTestId("day-details-emp-3")).not.toBeInTheDocument();
+  });
+
+  it("times never wrap; someone still at work has an On shift chip", async () => {
+    render(<DailyAttendanceView />);
+    const open = await screen.findByTestId("day-row-emp-2");
+    expect(open).toHaveTextContent("On shift");
+    expect(open).not.toHaveTextContent("at work");
+    const out = within(screen.getByTestId("day-row-emp-3")).getByText("Out");
+    expect(out.parentElement).toHaveTextContent("Out —");
+    expect(out.parentElement.className).toMatch(/whitespace-nowrap/);
+    expect(out.parentElement.className).toMatch(/tabular-nums/);
+  });
+
+  describe("after the admin decides, only what is still open stays red", () => {
+    const FLAGS = [{ code: "late_no_reason", detail: "" }, { code: "no_face", detail: "No face in the check-in selfie." }];
+    async function rowWith(record, extra = {}) {
+      const row = { ...RED_LATE, flags: FLAGS, ...extra, record: { ...RED_LATE.record, late: { level: "red", minutesLate: 30 }, ...record } };
+      attendanceApi.getAttendanceDay.mockResolvedValue({ data: { data: { date: "2026-11-10", rows: [row] } } });
+      render(<DailyAttendanceView />);
+      return screen.findByTestId("day-row-emp-2");
+    }
+
+    it("undecided: the missing reason and both flags show", async () => {
+      const row = await rowWith({});
+      expect(row).toHaveTextContent("no reason yet");
+      expect(row).toHaveTextContent("No late reason");
+      expect(row).toHaveTextContent("No face in the selfie");
+    });
+
+    it.each([
+      ["ignored", "Late · excused", false],
+      ["confirmed", "Late · confirmed", true],
+    ])("late %s: one chip, no missing-reason warnings; the reason is in its tooltip", async (decision, label, red) => {
+      const row = await rowWith({ late: { level: "red", minutesLate: 30, decision } });
+      const chip = within(row).getByText(label);
+      expect(chip.className.includes("ant-tag-red")).toBe(red);
+      expect(row).not.toHaveTextContent("no reason yet");
+      expect(row).not.toHaveTextContent("No late reason");
+      // Not decided yet, so it stays.
+      expect(row).toHaveTextContent("No face in the selfie");
+      await userEvent.hover(chip);
+      expect(await screen.findByText(/Late 30 min\. No reason was given/)).toBeInTheDocument();
+    });
+
+    it("genuine: the face warning leaves the row and is kept in the tooltip", async () => {
+      const row = await rowWith({ suspicionReview: { decision: "genuine" } }, { suspicious: false });
+      expect(row).not.toHaveTextContent("No face in the selfie");
+      await userEvent.hover(within(row).getByText("Admin: genuine"));
+      expect(await screen.findByText(/No face in the selfie: No face in the check-in selfie/)).toBeInTheDocument();
+    });
   });
 
   it("shows one row per person with the count tabs, and filters by tab", async () => {
