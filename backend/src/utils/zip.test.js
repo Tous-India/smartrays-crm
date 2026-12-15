@@ -37,7 +37,7 @@ describe("buildZip", () => {
   it("the files read back byte for byte, with their names", () => {
     const files = [
       { name: "Deepak Yadav - payslip 2026-11.pdf", data: Buffer.from("%PDF-1.3 one") },
-      { name: "रितु.pdf", data: Buffer.alloc(70000, 7) },
+      { name: "\u0930\u093f\u0924\u0941.pdf", data: Buffer.alloc(70000, 7) },
       { name: "empty.txt", data: Buffer.alloc(0) },
     ];
     expect(readZip(buildZip(files))).toEqual(files);

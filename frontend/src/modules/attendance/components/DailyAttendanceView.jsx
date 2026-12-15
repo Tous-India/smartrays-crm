@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { App, Button, DatePicker, Dropdown, Input, InputNumber, Modal, Select, Tag, Tooltip } from "antd";
 import {
-  CheckOutlined,
-  CloseOutlined,
+  CalendarOutlined,
+  ClockCircleOutlined,
+  DownOutlined,
   DownloadOutlined,
   EditOutlined,
   EnvironmentOutlined,
+  MobileOutlined,
+  MoreOutlined,
   PictureOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
@@ -24,7 +27,8 @@ import {
   approveSundayCompOff,
 } from "../api/attendanceApi";
 import { triggerBlobDownload } from "../../../services/reportApi";
-import { StatusTag } from "../../../components/ui/StatusTag";
+import confirmPhoneReset from "../confirmPhoneReset";
+import { StatusDot, StatusTag } from "../../../components/ui/StatusTag";
 import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { formatTime } from "../../../utils/date.utils";
 import {
@@ -43,14 +47,15 @@ import {
  * The one-page daily attendance view (owner, 2026-12-11): count tabs on top
  * (Present, Late, Orange, Absent, On leave, Suspicious, Not checked in), then
  * one row per person — in/out, hours, colour, reason and the admin's buttons.
- * Every decision is a single tap; the ones that need words ask for them.
+ * A row keeps at most three controls (owner, 15 Dec 2026): the photo, Review
+ * (only while something waits for a decision) and ⋯ for the rest.
  * Readable on a phone: each row wraps into a card.
  */
 /** How often the Today view refreshes itself while visible. */
 export const REFRESH_MS = 60 * 1000;
 
-function DailyAttendanceView({ isAdmin = true }) {
-  const { message } = App.useApp();
+function DailyAttendanceView({ isAdmin = true, onViewMonth }) {
+  const { message, modal } = App.useApp();
   const [date, setDate] = useState(() => dayjs());
   const [department, setDepartment] = useState("");
   const [tab, setTab] = useState("all");
@@ -188,7 +193,7 @@ function DailyAttendanceView({ isAdmin = true }) {
         />
       </FilterBar>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Attendance counts">
+      <div className="-mx-1 -mb-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Attendance counts">
         <CountTab label="Everyone" count={rows.length} active={tab === "all"} onClick={() => setTab("all")} testId="day-tab-all" />
         {DAY_TABS.map((item) => (
           <CountTab
@@ -227,6 +232,8 @@ function DailyAttendanceView({ isAdmin = true }) {
               onFake={() => setFakeFor(row)}
               onMark={() => setMarkFor(row)}
               onCloseShift={() => setCloseFor(row)}
+              onViewMonth={onViewMonth && (() => onViewMonth(row.employee._id, date))}
+              onResetPhone={() => confirmPhoneReset({ modal, message, user: row.employee, onDone: () => load({ quiet: true }) })}
               onSunday={() => act(row.record._id, () => approveSundayCompOff(row.record._id), "Comp-off added")}
             />
           ))}
@@ -295,9 +302,11 @@ function CountTab({ label, count, active, onClick, tone, testId }) {
 }
 
 /** The columns of every row, so they line up down the page: Name, Status, In, Out, Hrs, buttons. */
-const ROW_COLUMNS = "xl:grid xl:grid-cols-[250px_140px_84px_96px_64px_minmax(0,1fr)] xl:grid-rows-[auto_1fr] xl:gap-y-0";
+const ROW_COLUMNS = "xl:grid xl:grid-cols-[240px_130px_84px_96px_64px_minmax(0,1fr)] xl:content-center xl:gap-x-4 xl:gap-y-0";
 // antd gives a Tag its own right margin; the rows space everything 8 px apart instead.
 const CHIP = "!me-0";
+// 32 px to tap on a phone.
+const TAP = "max-md:!h-8 max-md:!min-w-8";
 const LATE_DECISION = { confirmed: "confirmed", ignored: "excused" };
 
 /**
@@ -306,7 +315,7 @@ const LATE_DECISION = { confirmed: "confirmed", ignored: "excused" };
  * were squeezed to one word a line. Once the admin has decided something, only
  * the outcome stays on the row; what led to it moves into the tooltip.
  */
-function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark, onSunday, onCloseShift }) {
+function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark, onSunday, onCloseShift, onViewMonth, onResetPhone }) {
   const { employee, record, state, flags, hours } = row;
   const late = record?.late?.level && record.late.level !== "on_time" ? record.late : null;
   const early = record?.earlyCheckOut;
@@ -314,7 +323,27 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
   const lateWaiting = late && !late.decision;
   const earlyWaiting = early && !early.decision;
   const suspiciousWaiting = row.suspicious && !review;
+  const sundayWaiting = row.sundayWorked && !row.compOffCredited && record?._id;
   const photo = record?.checkIn?.photoUrl;
+
+  const item = (key, label, onClick, rest) => ({ key, label: <span data-testid={`${key}-${employee._id}`}>{label}</span>, onClick, ...rest });
+  const group = (label, children) => ({ type: "group", key: label, label, children });
+  // What waits for the admin's decision, grouped by what it is about.
+  const reviewItems = [
+    lateWaiting && group("Late check-in", [item("late-confirm", "Confirm late", () => onLate("confirmed"), { danger: true }), item("late-ignore", "Ignore late", () => onLate("ignored"))]),
+    earlyWaiting && group("Early check-out", [item("early-half", "Half day", () => onEarly("half_day"), { danger: true }), item("early-ignore", "Ignore early", () => onEarly("ignored"))]),
+    suspiciousWaiting && group("Flagged check-in", [item("suspicion-genuine", "Genuine", onGenuine), item("suspicion-fake", "Fake", onFake, { danger: true })]),
+    sundayWaiting && group("Sunday work", [item("sunday-approve", "Approve comp-off", onSunday)]),
+  ].filter(Boolean);
+  const needsReview = isAdmin && reviewItems.length > 0;
+  const moreItems = [
+    // A forgotten check-out (audit, 2026-12-14): the admin closes the shift at
+    // the time the person actually left.
+    row.stillOpen && record?._id && item("close-shift", "Close shift", onCloseShift, { icon: <ClockCircleOutlined /> }),
+    item("mark", "Mark attendance", onMark, { icon: <EditOutlined /> }),
+    onViewMonth && item("view-month", "View month", onViewMonth, { icon: <CalendarOutlined /> }),
+    item("reset-phone", employee.hasPhone ? "Reset phone" : "Reset phone (none registered)", onResetPhone, { icon: <MobileOutlined />, disabled: !employee.hasPhone }),
+  ].filter(Boolean);
 
   const openFlags = flags.filter(
     (flag) =>
@@ -378,7 +407,7 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
   ].filter(Boolean);
 
   return (
-    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 xl:items-start ${ROW_COLUMNS}`} data-testid={`day-row-${employee._id}`}>
+    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 p-3 xl:min-h-14 xl:items-start xl:px-5 xl:py-3.5 ${ROW_COLUMNS}`} data-testid={`day-row-${employee._id}`}>
       <div className="min-w-0 flex-1 basis-1/2 xl:flex xl:items-baseline xl:gap-2">
         <div className="truncate text-sm font-medium leading-5 text-ink-900 xl:leading-6">{employee.name}</div>
         <div className="truncate text-xs leading-4 text-ink-500 xl:shrink-0">
@@ -415,67 +444,34 @@ function DayRow({ row, isAdmin, busy, onLate, onEarly, onGenuine, onFake, onMark
       {details.length > 0 && (
         <div
           className={`${
-            // On a phone a lone Mark fits beside the times; more buttons go below what they are about.
-            photo || lateWaiting || earlyWaiting || suspiciousWaiting ? "" : "order-last"
-          } flex min-w-0 basis-full flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-700 xl:order-none xl:col-span-5 xl:col-start-1 xl:row-start-2 xl:mt-1`}
+            // On a phone the photo and ⋯ fit beside the times; Review goes below what it is about.
+            needsReview ? "" : "order-last"
+          } mt-1 flex min-w-0 basis-full flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-700 xl:order-none xl:col-span-5 xl:col-start-1 xl:row-start-2 xl:mt-3`}
           data-testid={`day-details-${employee._id}`}
         >
           {details}
         </div>
       )}
 
-      <div className="ml-auto flex flex-wrap justify-end gap-2 empty:hidden xl:col-start-6 xl:row-span-2 xl:row-start-1">
+      <div className={`ml-auto flex shrink-0 justify-end gap-2 empty:hidden xl:col-start-6 xl:row-start-1 xl:mt-0 ${needsReview ? "mt-1" : ""}`}>
         {photo && (
-          <Button size="small" icon={<PictureOutlined />} href={photo} target="_blank" rel="noreferrer">
-            Photo
-          </Button>
+          <Tooltip title="Check-in photo">
+            <Button size="small" className={TAP} icon={<PictureOutlined />} href={photo} target="_blank" rel="noreferrer" aria-label={`Check-in photo of ${employee.name}`} />
+          </Tooltip>
         )}
-        {isAdmin && lateWaiting && (
-          <>
-            <Button size="small" danger icon={<CheckOutlined />} loading={busy} onClick={() => onLate("confirmed")} data-testid={`late-confirm-${employee._id}`}>
-              Confirm late
+        {needsReview && (
+          <Dropdown trigger={["click"]} placement="bottomRight" menu={{ items: reviewItems }}>
+            <Button size="small" className={TAP} loading={busy} data-testid={`review-${employee._id}`} aria-label={`Review ${employee.name}: decision needed`}>
+              <StatusDot domain="attendance" status="orange" />
+              Review
+              <DownOutlined className="text-[10px]" />
             </Button>
-            <Button size="small" icon={<CloseOutlined />} loading={busy} onClick={() => onLate("ignored")} data-testid={`late-ignore-${employee._id}`}>
-              Ignore
-            </Button>
-          </>
-        )}
-        {isAdmin && earlyWaiting && (
-          <>
-            <Button size="small" danger loading={busy} onClick={() => onEarly("half_day")} data-testid={`early-half-${employee._id}`}>
-              Half day
-            </Button>
-            <Button size="small" loading={busy} onClick={() => onEarly("ignored")} data-testid={`early-ignore-${employee._id}`}>
-              Ignore early
-            </Button>
-          </>
-        )}
-        {isAdmin && suspiciousWaiting && (
-          <>
-            <Button size="small" loading={busy} onClick={onGenuine} data-testid={`suspicion-genuine-${employee._id}`}>
-              Genuine
-            </Button>
-            <Button size="small" danger loading={busy} onClick={onFake} data-testid={`suspicion-fake-${employee._id}`}>
-              Fake
-            </Button>
-          </>
-        )}
-        {isAdmin && row.sundayWorked && !row.compOffCredited && record?._id && (
-          <Button size="small" type="primary" loading={busy} onClick={onSunday} data-testid={`sunday-approve-${employee._id}`}>
-            Approve comp-off
-          </Button>
-        )}
-        {/* A forgotten check-out (audit, 2026-12-14): the admin closes the
-            shift at the time the person actually left. */}
-        {isAdmin && row.stillOpen && record?._id && (
-          <Button size="small" onClick={onCloseShift} data-testid={`close-shift-${employee._id}`}>
-            Close shift
-          </Button>
+          </Dropdown>
         )}
         {isAdmin && (
-          <Button size="small" icon={<EditOutlined />} onClick={onMark} data-testid={`mark-${employee._id}`}>
-            Mark
-          </Button>
+          <Dropdown trigger={["click"]} placement="bottomRight" menu={{ items: moreItems }}>
+            <Button size="small" className={TAP} icon={<MoreOutlined />} data-testid={`more-${employee._id}`} aria-label={`More for ${employee.name}`} />
+          </Dropdown>
         )}
       </div>
     </div>

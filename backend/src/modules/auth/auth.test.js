@@ -183,7 +183,7 @@ describe("POST /auth/customer/signup", () => {
     });
 
     expect(response.status).toBe(400);
-    expect(response.body.message).toMatch(/no matching company/i);
+    expect(response.body.message).toMatch(/could not find your company from this email/i);
   });
 
   it("is rejected for a duplicate email", async () => {
