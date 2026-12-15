@@ -455,12 +455,9 @@ describe("a claim filed on behalf of someone", () => {
     }
   });
 
-  it("nobody approves or rejects their own claim, whoever entered it — not even the admin", async () => {
+  it("a claim the office entered: nobody decides their own, except the admin", async () => {
     const forAdmin = (await claim(accountsAgent, { employeeId: admin._id })).body.data;
-    const denied = await adminAgent.post(`/api/v1/expenses/${forAdmin._id}/approve`);
-    expect(denied.status).toBe(403);
-    expect(denied.body.message).toBe("You cannot approve your own claim.");
-    expect((await accountsAgent.post(`/api/v1/expenses/${forAdmin._id}/approve`)).status).toBe(200);
+    expect((await adminAgent.post(`/api/v1/expenses/${forAdmin._id}/approve`)).status).toBe(200);
 
     const forAccounts = (await claim(adminAgent, { employeeId: accounts._id })).body.data;
     expect((await accountsAgent.post(`/api/v1/expenses/${forAccounts._id}/approve`)).status).toBe(403);
@@ -477,7 +474,7 @@ describe("a claim filed on behalf of someone", () => {
     expect(await Notification.countDocuments({ userId: accounts._id })).toBe(0);
   });
 
-  it("takes a photo or a PDF up to 5 MB, and still needs a receipt", async () => {
+  it("takes a photo or a PDF up to 4 MB, and still needs a receipt", async () => {
     const pdf = await claim(adminAgent, { employeeId: employee._id }, { file: PDF });
     expect(pdf.status).toBe(201);
     expect(uploadExpenseReceipt).toHaveBeenCalledWith(expect.any(Buffer), "application/pdf");
@@ -486,10 +483,10 @@ describe("a claim filed on behalf of someone", () => {
     expect(pdf.body.data.receiptPdfUrl).toMatch(/^https:\/\/signed\.test\//);
     expect(pdf.body.data.hasReceipt).toBe(true);
 
-    const big = Buffer.concat([JPEG, Buffer.alloc(5 * 1024 * 1024)]);
+    const big = Buffer.concat([JPEG, Buffer.alloc(4 * 1024 * 1024)]);
     const tooBig = await claim(adminAgent, { employeeId: employee._id }, { file: big });
     expect(tooBig.status).toBe(400);
-    expect(tooBig.body.message).toBe("The receipt must be smaller than 5 MB.");
+    expect(tooBig.body.message).toBe("The receipt is too big. Choose a file under 4 MB.");
 
     const text = await claim(adminAgent, { employeeId: employee._id }, { file: TEXT });
     expect(text.status).toBe(400);

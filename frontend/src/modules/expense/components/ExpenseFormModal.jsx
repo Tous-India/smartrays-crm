@@ -16,10 +16,10 @@ const OWN_RECEIPT = {
 };
 const STAFF_RECEIPT = {
   accept: "image/jpeg,image/png,image/webp,application/pdf",
-  maxMb: 5,
+  maxMb: 4,
   missing: "Add the receipt.",
   wrongType: "The receipt must be a photo or a PDF.",
-  tooBig: "That file is too large (5 MB at most).",
+  tooBig: "That file is too big. Choose one under 4 MB.",
 };
 
 /**
@@ -27,7 +27,7 @@ const STAFF_RECEIPT = {
  * - `claim`: "I paid, pay me back". The receipt photo is required, because
  *   that is what the approver checks. On a phone the picker offers the camera.
  * - `staff`: the office files a claim for a staff member (15 Dec 2026): the
- *   same, plus who spent the money; the receipt may be a PDF, 5 MB at most.
+ *   same, plus who spent the money; the receipt may be a PDF, under 4 MB.
  * - `company`: the office paid. Money Out at once; the receipt is optional.
  */
 function ExpenseFormModal({ open, mode, onClose, onSaved }) {

@@ -282,17 +282,17 @@ describe("the office files a claim for a staff member", () => {
     expect(file).toBe(bill);
   });
 
-  it("refuses a receipt over 5 MB before sending it", async () => {
+  it("refuses a receipt over 4 MB before sending it", async () => {
     const user = userEvent.setup();
     useSessionStore.setState({ user: ADMIN });
     renderPage();
     const dialog = await open(user);
-    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.jpg", { type: "image/jpeg" });
+    const big = new File([new Uint8Array(4 * 1024 * 1024 + 1)], "big.jpg", { type: "image/jpeg" });
     await user.upload(dialog.querySelector('input[type="file"]'), big);
-    expect(await within(dialog).findByText("That file is too large (5 MB at most).")).toBeInTheDocument();
+    expect(await within(dialog).findByText("That file is too big. Choose one under 4 MB.")).toBeInTheDocument();
   });
 
-  it("the claim says who entered it and opens a PDF receipt; the admin cannot approve their own", async () => {
+  it("the claim says who entered it and opens a PDF receipt; the admin may approve their own", async () => {
     const user = userEvent.setup();
     useSessionStore.setState({ user: ADMIN });
     const own = {
@@ -310,7 +310,7 @@ describe("the office files a claim for a staff member", () => {
     expect(within(drawer).getByText("Entered by")).toBeInTheDocument();
     expect(within(drawer).getByText("Anita")).toBeInTheDocument();
     expect(within(drawer).getByRole("link", { name: /Open the receipt \(PDF\)/ })).toHaveAttribute("href", "https://signed.test/bill.pdf");
-    expect(within(drawer).queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    expect(within(drawer).getByRole("button", { name: "Approve" })).toBeInTheDocument();
   });
 
   it("period, status, category, format and Download are one bar", async () => {

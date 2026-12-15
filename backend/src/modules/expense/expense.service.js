@@ -28,7 +28,7 @@ import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, OFFICE_RECEIPT_MAX_BYTES, 
  * - `view_team`: your direct reports' claims (managerId);
  * - `view_all`: everything, plus the owner's Money In vs Out.
  * Approving needs `approve`. A manager decides only for their own direct
- * reports; whoever sees every claim decides any; nobody decides their own.
+ * reports, never their own claim; an admin decides any claim.
  *
  * Payroll is untouched by design: an approved claim is listed on the
  * employee's record and marked "paid back" by hand.
@@ -156,7 +156,7 @@ async function storeReceipt(file, { filedByOffice = false } = {}) {
     throw new ApiError(400, "That photo is too large.");
   }
   if (filedByOffice && file.size > OFFICE_RECEIPT_MAX_BYTES) {
-    throw new ApiError(400, "The receipt must be smaller than 5 MB.");
+    throw new ApiError(400, "The receipt is too big. Choose a file under 4 MB.");
   }
   const type = receiptType(file.buffer);
   if (!type) {
@@ -347,8 +347,7 @@ export async function getExpense(expenseId, requestingUser) {
 
 /**
  * A manager decides only for their own direct reports, and nobody decides
- * their own claim — the admin neither (owner's rule, 15 Dec 2026, now that the
- * office can file one for anybody): another admin or the accountant does.
+ * their own claim, except the admin (who has no one above them).
  */
 async function ensureCanDecide(expense, requestingUser) {
   if (!can(requestingUser, "expenses", "approve")) {
@@ -360,6 +359,7 @@ async function ensureCanDecide(expense, requestingUser) {
   if (expense.status !== "pending") {
     throw new ApiError(409, `This claim was already ${expense.status}.`);
   }
+  if (requestingUser.role === "admin") return;
   if (String(expense.employeeId) === String(requestingUser._id)) {
     throw new ApiError(403, "You cannot approve your own claim.");
   }

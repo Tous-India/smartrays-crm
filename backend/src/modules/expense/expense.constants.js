@@ -39,4 +39,5 @@ export const STATUS_LABELS = { pending: "Waiting for approval", approved: "Appro
 
 export const RECEIPT_MAX_BYTES = 8 * 1024 * 1024;
 // A receipt the office uploads when it files a claim for someone (owner, 15 Dec 2026).
-export const OFFICE_RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
+// 4 MB: the live host refuses a request over about 4.5 MB before the CRM sees it.
+export const OFFICE_RECEIPT_MAX_BYTES = 4 * 1024 * 1024;

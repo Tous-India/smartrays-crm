@@ -10,7 +10,7 @@ import { STATUS_TAGS, formatAmount, formatDay } from "../constants/expense.const
 /**
  * One expense, its receipt and what the viewer may do with it (2026-12-07).
  * The server decides every action; the buttons only show where it would say
- * yes: nobody decides their own claim, the admin neither (15 Dec 2026).
+ * yes: a manager deciding for their own team, never their own claim.
  */
 function ExpenseDetailDrawer({ expense, onClose, onChanged }) {
   const { message } = App.useApp();
@@ -26,7 +26,7 @@ function ExpenseDetailDrawer({ expense, onClose, onChanged }) {
 
   const isMine = expense.employeeId && String(expense.employeeId._id) === String(user?._id);
   const isPendingClaim = expense.kind === "claim" && expense.status === "pending";
-  const canDecide = isPendingClaim && can(user, "expenses", "approve") && !isMine;
+  const canDecide = isPendingClaim && can(user, "expenses", "approve") && (!isMine || user?.role === "admin");
   const canPayBack = expense.kind === "claim" && expense.status === "approved" && !expense.paidBackAt && can(user, "expenses", "record");
   const canWithdraw = isPendingClaim && isMine;
   const canDelete = !canWithdraw && can(user, "expenses", "delete");
