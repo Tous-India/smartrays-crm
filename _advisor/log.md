@@ -2,6 +2,49 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- OWNER-DECISIONS-15DEC-START -->
+## OWNER DECISIONS 15 Dec
+**1. Old leave records stored on the wrong day: DRY RUN DONE, WAITING FOR YOUR GO. Nothing was written.**
+- Read-only, through the redacting runner (`D:/Tools/verify/leave-day-dryrun.mjs`). Live has 12 leave records; **11 would change**
+  (each was stored as Indian midnight, i.e. 18:30 UTC the day before). Each moves forward by one day.
+- **Backup (outside git):** `D:/Tools/backups/leave-day-fix-2026-12-15/backup-full.json` (full JSON of the 11 leaves and the 2
+  linked attendance rows) and `dryrun-list.json` (the list below).
+- **Payroll:** none of the 11 has a payroll record for its month, so **no payslip changes**. Only one moves month:
+  the pending request 6a7aaf6b… (its end day moves 31 Aug → 1 Sep).
+- Employees shown by id no longer exist as users on live (removed before soft delete existed); only Vinay's record has a name.
+
+| Leave id | Employee | Type / status | Stored day → India day | Pay month from → to |
+|---|---|---|---|---|
+| 6a69e5e38a195cbd91bc8852 | Vinay Kumra | unpaid, half day / rejected | 29 Jul → 30 Jul | 2026-07 → 2026-07 |
+| 6a70371b755cad1bb470d456 | 6a6c4c86…4201 | unpaid / approved | 3–4 Aug → 4–5 Aug | 2026-08 → 2026-08 |
+| 6a71aca47ce48914129098be | 6a7195787…90d4 | paid / rejected | 6–7 Aug → 7–8 Aug | 2026-08 → 2026-08 |
+| 6a746b6cd55dc38118130cd5 | 6a7195787…90d4 | unpaid / rejected | 6–7 Aug → 7–8 Aug | 2026-08 → 2026-08 |
+| 6a746d04d55dc38118130e01 | 6a7195787…90d4 | unpaid / rejected | 7–8 Aug → 8–9 Aug | 2026-08 → 2026-08 |
+| 6a7564fef643b2aaaa94ab53 | 6a7195787…90d4 | unpaid / approved | 7–8 Aug → 8–9 Aug | 2026-08 → 2026-08 |
+| 6a799a7841efd0b40a171130 | 6a6c4c86…4201 | unpaid / approved | 14–15 Aug → 15–16 Aug | 2026-08 → 2026-08 |
+| 6a799aaf41efd0b40a1711a5 | 6a6c4c86…4201 | unapproved absence, half / approved | 11 Aug → 12 Aug | 2026-08 → 2026-08 |
+| 6a7aa811658e1482fa52c87c | 6a6c4c86…4201 | unpaid, half / pending | 27 Aug → 28 Aug | 2026-08 → 2026-08 |
+| 6a7aaf6b658e1482fa52d292 | 6a6c4c86…4201 | unpaid / pending | 30–31 Aug → 31 Aug–1 Sep | 2026-08 → 2026-08..09 |
+| 6a7ab6b5658e1482fa52d619 | 6a6c4c86…4201 | unpaid / pending | 4 Sep → 5 Sep | 2026-09 → 2026-09 |
+
+- **Attendance:** the approval of 6a799a78… wrote 2 "on leave" days on the WRONG days (14 and 15 Aug instead of 15 and 16 Aug):
+  attendance 6a79b121616c77f221d447a3 and 6a79b121616c77f221d447a7. The other approved leaves have no linked "on leave" rows
+  (they were approved before approval wrote attendance).
+- **Proposed write (on your go):** set startDate/endDate of the 11 leaves to the India day, and move the 2 attendance rows
+  forward one day. Nothing else. Counts must be the same before and after.
+- **Opinion:** all 11 are July–September records, mostly of users who no longer exist, and no payroll is affected. The fix only
+  corrects history; it is safe to do and equally safe to skip.
+
+**2. Late deductions 5+: confirmed by Vinay on 11 Dec** (3 = ½, 4 = 1, 5 = 1½, 6 = 2, then +½ per late). The code already did
+exactly this and its tests cover 3–9 lates; the "WAITING FOR OWNER" note in `attendanceRules.js` is removed (a0c8fb5).
+
+**3. Managers see their OWN payslips by default** (a0c8fb5). It is a rule in code (server list + payslip PDF, web Payroll page
+and menu, app Me screens), so existing managers get it without any data write. Anyone else's payslip still needs
+`payroll.run`. Tests written first: payroll backend 64/64, web 34/34, app 54/54.
+
+**Step 0 (DB password rotation): DONE on 14 Dec** (section below).
+<!-- OWNER-DECISIONS-15DEC-END -->
+
 <!-- DB-ROTATION-DONE-14DEC-START -->
 ## DB PASSWORD ROTATION 14 Dec: DONE (after Atlas "Update User" finished)
 - Checked first: the new password connects (db smartrays, 19 customers) and the old one is now refused.
