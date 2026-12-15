@@ -12,7 +12,6 @@ import ConfirmSheet from "../../../components/ConfirmSheet";
 import FormSection from "../../../components/FormSection";
 import StickyFooter from "../../../components/StickyFooter";
 import useIsOnline from "../../../hooks/useIsOnline";
-import { useRequestKeys } from "../../../api/sendOnce";
 import { addProjectExpense, addProjectReceipt } from "../api/moneyApi";
 import { PROJECT_PAYMENT_MODES } from "../projects.utils";
 import { EXPENSE_CATEGORIES, categoryName, formatAmount, parseAmount, paymentModeName, translatedOptions } from "../../expenses/expenses.utils";
@@ -55,9 +54,6 @@ function ProjectEntryScreen({ route, navigation }) {
   const [serverError, setServerError] = useState(null);
   const [asking, setAsking] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  // One key per entry (audit 15 Dec 2026): the same entry saved again after a
-  // lost answer is the same request, so the money is recorded once.
-  const { keyFor } = useRequestKeys();
   const amount = parseAmount(amountText);
 
   function clearError(field) {
@@ -80,10 +76,9 @@ function ProjectEntryScreen({ route, navigation }) {
     const entry = { amount, date: toDateKey(date), paymentMode, notes: notes.trim() || undefined };
     try {
       if (isExpense) {
-        const body = { ...entry, category, paidTo: paidTo.trim() || undefined };
-        await addProjectExpense(projectId, body, { requestKey: keyFor({ kind: "expense", projectId, ...body }) });
+        await addProjectExpense(projectId, { ...entry, category, paidTo: paidTo.trim() || undefined });
       } else {
-        await addProjectReceipt(projectId, entry, { requestKey: keyFor({ kind: "receipt", projectId, ...entry }) });
+        await addProjectReceipt(projectId, entry);
       }
       setAsking(false);
       navigation.goBack();

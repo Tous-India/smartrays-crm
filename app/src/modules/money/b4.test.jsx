@@ -151,43 +151,6 @@ describe("Record receipt / Add expense", () => {
     expect(addProjectReceipt).not.toHaveBeenCalled();
   });
 
-  // Audit 15 Dec 2026: the answer to the first Save can be lost on a weak
-  // connection after the money was recorded. Saving the same entry again must
-  // send the same Idempotency-Key, so the server records it once.
-  test("receipt: Save again after a lost answer sends the same key (money recorded once)", async () => {
-    addProjectReceipt
-      .mockImplementationOnce(() => Promise.reject(Object.assign(new Error("Network Error"), { request: {} })))
-      .mockResolvedValueOnce({ data: { data: PROJECT } });
-    const screen = await render(<ProjectEntryScreen navigation={navigation} route={receiptRoute} />);
-
-    await fireEvent.changeText(screen.getByTestId("project-entry-amount"), "1000");
-    await fireEvent.press(screen.getByTestId("project-entry-mode-cash"));
-    await fireEvent.press(screen.getByTestId("project-entry-submit"));
-    await fireEvent.press(screen.getByTestId("project-entry-confirm-yes"));
-    await waitFor(() => expect(screen.getByTestId("project-entry-error")).toBeTruthy());
-
-    await fireEvent.press(screen.getByTestId("project-entry-submit"));
-    await fireEvent.press(screen.getByTestId("project-entry-confirm-yes"));
-    await waitFor(() => expect(addProjectReceipt).toHaveBeenCalledTimes(2));
-
-    const [firstKey, secondKey] = addProjectReceipt.mock.calls.map((call) => call[2]?.requestKey);
-    expect(firstKey).toEqual(expect.any(String));
-    expect(secondKey).toBe(firstKey);
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
-  });
-
-  test("expense: sent with a key too", async () => {
-    addProjectExpense.mockResolvedValue({ data: { data: PROJECT } });
-    const screen = await render(<ProjectEntryScreen navigation={navigation} route={{ params: { projectId: "p1", kind: "expense" } }} />);
-    await fireEvent.changeText(screen.getByTestId("project-entry-amount"), "500");
-    await fireEvent.press(screen.getByTestId("project-entry-mode-cash"));
-    await fireEvent.press(screen.getByTestId("project-entry-category-material"));
-    await fireEvent.press(screen.getByTestId("project-entry-submit"));
-    await fireEvent.press(screen.getByTestId("project-entry-confirm-yes"));
-    await waitFor(() => expect(addProjectExpense).toHaveBeenCalledTimes(1));
-    expect(addProjectExpense.mock.calls[0][2]).toEqual({ requestKey: expect.any(String) });
-  });
-
   test("a refusal from the server stays on the form, in the server's words", async () => {
     addProjectReceipt.mockRejectedValue({ response: { status: 403, data: { message: "You do not have permission to do this" } } });
     const screen = await render(<ProjectEntryScreen navigation={navigation} route={receiptRoute} />);
