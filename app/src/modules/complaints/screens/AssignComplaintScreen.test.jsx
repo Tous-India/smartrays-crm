@@ -43,3 +43,9 @@ test("says what is missing before sending", async () => {
   expect(screen.getByText("Choose who should go.")).toBeTruthy();
   expect(assignComplaint).not.toHaveBeenCalled();
 });
+
+test("the matched customer's name is shown when the complaint has no contact name", async () => {
+  getComplaint.mockReturnValue(ok({ _id: "t1", number: 1001, contactName: null, customer: { companyName: "Verma Villa" }, assignedTo: null, priority: null, visitDate: null }));
+  const screen = await render(<AssignComplaintScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByText("1001 · Verma Villa")).toBeTruthy());
+});

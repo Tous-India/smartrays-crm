@@ -106,6 +106,7 @@ function ConvertLeadScreen({ navigation, route }) {
       testID="convert-lead-screen"
       footer={
         <StickyFooter>
+          {error ? <ErrorBanner message={error} testID="convert-error" /> : null}
           <Button title={t("Convert")} icon="swap-horizontal" onPress={save} loading={busy} disabled={!isOnline} size="lg" testID="convert-save" />
           {!isOnline ? <OfflineNote what={t("converting a lead")} /> : null}
         </StickyFooter>
@@ -143,7 +144,6 @@ function ConvertLeadScreen({ navigation, route }) {
         />
       </FormSection>
 
-      {error ? <ErrorBanner message={error} testID="convert-error" /> : null}
     </Screen>
   );
 }

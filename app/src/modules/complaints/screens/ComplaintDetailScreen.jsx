@@ -122,7 +122,7 @@ function ComplaintDetailScreen({ navigation, route }) {
         <>
           <Card>
             <View style={styles.header}>
-              <Text style={[typography.heading, styles.customer]}>{record.contactName || t("Customer")}</Text>
+              <Text style={[typography.heading, styles.customer]}>{record.contactName || record.customer?.companyName || t("Customer")}</Text>
               <StatusPill label={statusLabel(record.status)} tone={STATUS_TONE[record.status]} testID="complaint-status" />
             </View>
             <Text style={[typography.small, styles.line, record.matchedCustomer ? styles.matched : null]} testID="complaint-match">

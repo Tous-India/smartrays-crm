@@ -123,6 +123,7 @@ function ClaimExpenseScreen({ navigation }) {
       testID="claim-expense-screen"
       footer={
         <StickyFooter>
+          <ErrorBanner message={serverError} testID="claim-expense-error" />
           {!isOnline ? <OfflineNote what={t("claiming an expense")} /> : null}
           <Button
             title={t("Send for approval")}
@@ -137,8 +138,6 @@ function ClaimExpenseScreen({ navigation }) {
       }
     >
       <ScreenHeader title={t("New claim")} subtitle={t("Money you paid for work")} onBack={() => navigation.goBack()} />
-
-      <ErrorBanner message={serverError} testID="claim-expense-error" />
 
       <FormSection title={t("Amount")}>
         <TextField

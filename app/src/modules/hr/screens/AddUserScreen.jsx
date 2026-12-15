@@ -75,13 +75,12 @@ function AddUserScreen({ navigation }) {
       testID="add-user-screen"
       footer={
         <StickyFooter>
+          <ErrorBanner message={problem} testID="add-user-error" />
           <Button title={t("Add person")} icon="person-add-outline" size="lg" onPress={save} loading={saving} disabled={!isOnline} testID="add-user-save" />
         </StickyFooter>
       }
     >
       <ScreenHeader title={t("Add person")} onBack={() => navigation.goBack()} />
-      <ErrorBanner message={problem} testID="add-user-error" />
-
       <FormSection title={t("Details")}>
 
       <TextField label={t("Name")} value={form.name} onChangeText={set("name")} autoCapitalize="words" error={errors.name} testID="add-user-name" />

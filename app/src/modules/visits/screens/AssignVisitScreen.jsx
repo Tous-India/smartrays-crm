@@ -218,6 +218,7 @@ function AssignVisitScreen({ navigation, route }) {
       testID="assign-visit-screen"
       footer={
         <StickyFooter>
+          {error ? <ErrorBanner message={error} testID="visit-error" /> : null}
           <Button title={t("Assign visit")} icon="send" onPress={save} loading={busy} disabled={!isOnline} size="lg" testID="visit-save" />
           {!isOnline ? <OfflineNote what={t("assigning a visit")} /> : null}
         </StickyFooter>
@@ -329,7 +330,6 @@ function AssignVisitScreen({ navigation, route }) {
         ) : null}
       </FormSection>
 
-      {error ? <ErrorBanner message={error} testID="visit-error" /> : null}
     </Screen>
   );
 }

@@ -197,14 +197,13 @@ function ApplyLeaveScreen({ navigation }) {
       testID="apply-leave-screen"
       footer={
         <StickyFooter>
+          <ErrorBanner message={serverError} testID="apply-leave-error" />
           {!isOnline ? <OfflineNote what={t("applying for leave")} /> : null}
           <Button title={t("Submit request")} icon="send-outline" size="lg" onPress={handleSubmit} loading={isSubmitting} disabled={!isOnline} testID="apply-leave-submit" />
         </StickyFooter>
       }
     >
       <ScreenHeader title={t("Apply for leave")} onBack={() => navigation.goBack()} />
-
-      <ErrorBanner message={serverError} testID="apply-leave-error" />
 
       <FormSection title={t("Leave type")}>
         {showType ? (

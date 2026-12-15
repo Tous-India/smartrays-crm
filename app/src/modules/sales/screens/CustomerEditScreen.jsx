@@ -116,6 +116,7 @@ function CustomerEditScreen({ route, navigation }) {
       testID="customer-edit-screen"
       footer={
         <StickyFooter>
+          <ErrorBanner message={saveError} testID="customer-edit-error" />
           <Button title={t("Save")} icon="checkmark-circle" size="lg" onPress={save} loading={saving} disabled={statusBusy} testID="customer-edit-save" />
         </StickyFooter>
       }
@@ -168,8 +169,6 @@ function CustomerEditScreen({ route, navigation }) {
         <TextField label={t("Inverter model")} value={form.inverterModel} onChangeText={set("inverterModel")} testID="edit-inverterModel" />
         <TextField label={t("Notes")} value={form.notes} onChangeText={set("notes")} multiline style={styles.multi} testID="edit-notes" />
       </FormSection>
-
-      <ErrorBanner message={saveError} testID="customer-edit-error" />
 
       <Card testID="customer-active-card">
         <View style={styles.statusRow}>

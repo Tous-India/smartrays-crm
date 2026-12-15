@@ -121,6 +121,7 @@ function ServiceFormScreen({ navigation, route }) {
       testID="service-form-screen"
       footer={
         <StickyFooter>
+          <ErrorBanner message={serverError} testID="service-form-error" />
           <Button
             title={editing ? t("Save changes") : t("Assign")}
             icon={editing ? "save-outline" : "person-add-outline"}
@@ -135,8 +136,6 @@ function ServiceFormScreen({ navigation, route }) {
       }
     >
       <ScreenHeader title={editing ? t("Edit service") : t("Assign a service")} onBack={() => navigation.goBack()} />
-
-      <ErrorBanner message={serverError} testID="service-form-error" />
 
       <FormSection title={t("Details")}>
         <TextField label={t("Title")} value={title} onChangeText={handleTitleChange} error={fieldErrors.title} placeholder={t("What needs doing")} autoCapitalize="sentences" testID="service-form-title" />

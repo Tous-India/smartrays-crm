@@ -81,6 +81,7 @@ function ContactFormScreen({ route, navigation }) {
       testID="contact-form-screen"
       footer={
         <StickyFooter>
+          <ErrorBanner message={saveError} testID="contact-error" />
           <Button title={t("Save")} icon="checkmark-circle" size="lg" onPress={save} loading={busy === "save"} disabled={busy !== null} testID="contact-save" />
         </StickyFooter>
       }
@@ -95,7 +96,6 @@ function ContactFormScreen({ route, navigation }) {
         <ToggleRow label={t("Main contact")} hint={t("The first person we call")} value={form.isPrimary} onValueChange={set("isPrimary")} testID="contact-primary" />
       </FormSection>
 
-      <ErrorBanner message={saveError} testID="contact-error" />
       {!isNew ? (
         <Button title={t("Remove contact")} icon="trash-outline" variant="ghost" onPress={() => setAskRemove(true)} disabled={busy !== null} testID="contact-remove" />
       ) : null}

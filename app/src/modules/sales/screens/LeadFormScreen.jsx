@@ -174,6 +174,7 @@ function LeadFormScreen({ navigation, route }) {
       testID={editing ? "edit-lead-screen" : "add-lead-screen"}
       footer={
         <StickyFooter>
+          {error ? <ErrorBanner message={error} testID="lead-form-error" /> : null}
           <Button title={editing ? t("Save changes") : t("Save lead")} icon="checkmark" onPress={save} loading={busy} disabled={!isOnline} size="lg" testID="add-lead-save" />
           {!isOnline ? <OfflineNote what={t("saving a lead")} /> : null}
         </StickyFooter>
@@ -276,7 +277,6 @@ function LeadFormScreen({ navigation, route }) {
         </>
       )}
 
-      {error ? <ErrorBanner message={error} testID="lead-form-error" /> : null}
     </Screen>
   );
 }

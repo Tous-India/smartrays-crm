@@ -199,6 +199,7 @@ function CaptureScreen({ navigation, route }) {
       testID={`capture-screen-${mode}`}
       footer={
         <StickyFooter>
+          <ErrorBanner message={errorMessage} testID="capture-error" />
           {blockingReason() && (
             <Text style={styles.reason} testID="capture-blocking-reason">
               {blockingReason()}
@@ -217,8 +218,6 @@ function CaptureScreen({ navigation, route }) {
       }
     >
       <ScreenHeader title={t(copy.title)} subtitle={t("A live photo and your location — both are required.")} onBack={() => navigation.goBack()} />
-
-      <ErrorBanner message={errorMessage} testID="capture-error" />
 
       {/* --- Photo --- */}
       <FormSection title={t("Photo")}>

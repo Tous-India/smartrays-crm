@@ -175,6 +175,7 @@ function SiteSurveyScreen({ navigation, route }) {
       footer={
         canEdit ? (
           <StickyFooter>
+            <ErrorBanner message={message} testID="survey-error" />
             <PrimaryButton title={t("Save survey")} icon="checkmark-circle" size="large" onPress={save} loading={busy === "save"} disabled={busy !== null} testID="survey-save" />
           </StickyFooter>
         ) : null
@@ -254,7 +255,6 @@ function SiteSurveyScreen({ navigation, route }) {
         <TextField {...field("specialInstruction")} multiline style={styles.multiline} containerStyle={styles.lastField} />
       </FormSection>
 
-      <ErrorBanner message={message} testID="survey-error" />
     </Screen>
   );
 }

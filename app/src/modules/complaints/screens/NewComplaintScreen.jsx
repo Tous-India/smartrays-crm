@@ -126,6 +126,7 @@ function NewComplaintScreen({ navigation }) {
       testID="new-complaint-screen"
       footer={
         <StickyFooter>
+          <ErrorBanner message={message} testID="new-complaint-error" />
           <PrimaryButton title={t("Add complaint")} icon="checkmark-circle" size="large" onPress={save} loading={saving} disabled={saving} testID="new-complaint-save" />
         </StickyFooter>
       }
@@ -223,7 +224,6 @@ function NewComplaintScreen({ navigation }) {
         />
       </FormSection>
 
-      <ErrorBanner message={message} testID="new-complaint-error" />
     </Screen>
   );
 }

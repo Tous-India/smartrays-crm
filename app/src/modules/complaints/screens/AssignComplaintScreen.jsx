@@ -88,13 +88,14 @@ function AssignComplaintScreen({ navigation, route }) {
       testID="assign-complaint-screen"
       footer={
         <StickyFooter>
+          <ErrorBanner message={problem} testID="assign-error" />
           <PrimaryButton title={t("Assign")} icon="person-add" onPress={save} loading={isSaving} disabled={isSaving} testID="assign-save" />
         </StickyFooter>
       }
     >
       <ScreenHeader
         title={record?.assignedTo ? t("Reassign complaint") : t("Assign complaint")}
-        subtitle={record ? `${record.number} · ${record.contactName || t("Customer")}` : undefined}
+        subtitle={record ? `${record.number} · ${record.contactName || record.customer?.companyName || t("Customer")}` : undefined}
         onBack={() => navigation.goBack()}
       />
 
@@ -134,7 +135,6 @@ function AssignComplaintScreen({ navigation, route }) {
         <DateField label={t("Or pick a day")} value={visitDay} onChange={setVisitDay} minimumDate={plusDays(0)} testID="visit-pick" />
       </FormSection>
 
-      <ErrorBanner message={problem} testID="assign-error" />
     </Screen>
   );
 }
