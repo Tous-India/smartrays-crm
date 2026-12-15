@@ -51,6 +51,8 @@ const NOTIFICATION_TYPES = [
   // Owner, Part 3 (2026-12-11): a project payment is due or overdue.
   "project_payment_due",
   "expense_claimed",
+  // The office entered a claim for this person (15 Dec 2026).
+  "expense_filed_for_you",
   "expense_approved",
   "expense_rejected",
   "expense_paid_back",

@@ -175,23 +175,23 @@ function privateFolder(name) {
   return `${process.env.CLOUDINARY_FOLDER_ROOT || "smartrays"}/${name}`;
 }
 
-async function uploadPrivatePhoto(photoBuffer, mimeType, folderName) {
+async function uploadPrivatePhoto(photoBuffer, mimeType, folderName, format = PRIVATE_PHOTO_FORMAT) {
   const result = await cloudinary.uploader.upload(`data:${mimeType};base64,${photoBuffer.toString("base64")}`, {
     folder: privateFolder(folderName),
     resource_type: "image",
     type: "authenticated",
-    format: PRIVATE_PHOTO_FORMAT,
+    format,
   });
 
   return { publicId: result.public_id };
 }
 
-function signedPrivatePhotoUrl(publicId, expiresInSeconds = SIGNED_URL_TTL_SECONDS) {
+function signedPrivatePhotoUrl(publicId, expiresInSeconds = SIGNED_URL_TTL_SECONDS, format = PRIVATE_PHOTO_FORMAT) {
   if (!publicId) {
     return null;
   }
 
-  return cloudinary.utils.private_download_url(publicId, PRIVATE_PHOTO_FORMAT, {
+  return cloudinary.utils.private_download_url(publicId, format, {
     resource_type: "image",
     type: "authenticated",
     expires_at: Math.round(Date.now() / 1000) + expiresInSeconds,
@@ -215,13 +215,15 @@ export function signedVisitPhotoUrl(publicId, { expiresInSeconds } = {}) {
 }
 
 // Expense receipts (2026-12-07): private, like site-visit photos — a receipt
-// can show a supplier's prices or a staff member's bank details.
-export function uploadExpenseReceipt(photoBuffer, mimeType = "image/jpeg") {
-  return uploadPrivatePhoto(photoBuffer, mimeType, "expenses");
+// can show a supplier's prices or a staff member's bank details. A PDF bill
+// (15 Dec 2026) is kept as a PDF, every page of it (Cloudinary files PDFs
+// under resource_type "image").
+export function uploadExpenseReceipt(buffer, mimeType = "image/jpeg") {
+  return uploadPrivatePhoto(buffer, mimeType, "expenses", mimeType === "application/pdf" ? "pdf" : undefined);
 }
 
-export function signedExpenseReceiptUrl(publicId, { expiresInSeconds } = {}) {
-  return signedPrivatePhotoUrl(publicId, expiresInSeconds);
+export function signedExpenseReceiptUrl(publicId, { expiresInSeconds, format } = {}) {
+  return signedPrivatePhotoUrl(publicId, expiresInSeconds, format);
 }
 
 // Site survey roof photos (11 Dec 2026): private, like site-visit photos — a

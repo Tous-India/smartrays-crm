@@ -93,6 +93,7 @@ const TITLES = {
   "Follow-up due": "फॉलो-अप का समय",
   "Ticket assigned to you": "आपको टिकट मिला",
   "Expense claim to check": "जाँचने के लिए खर्च क्लेम",
+  "Claim entered for you": "आपके लिए खर्चा डाला गया",
   "Expense approved": "खर्च मंज़ूर",
   "Expense rejected": "खर्च नामंज़ूर",
   "Expense paid back": "खर्च के पैसे लौटाए",
@@ -250,6 +251,7 @@ export const PATTERNS = [
   ],
 
   // Expenses
+  ["body", /^(.+) entered a claim for you: ₹([\d,.]+), (.+)$/, (m) => `${m[1]} ने आपके लिए ${word(EXPENSE_CATEGORY, m[3])} का ₹${m[2]} खर्चा डाला`],
   ["body", /^(.+) claimed ₹([\d,.]+) for (.+)$/, (m) => `${m[1]} ने ${word(EXPENSE_CATEGORY, m[3])} का ₹${m[2]} खर्चा जमा किया`],
   [
     "body",

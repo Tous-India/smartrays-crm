@@ -22,7 +22,11 @@ const expenseSchema = new mongoose.Schema(
     // Private photo (like site-visit photos): only ever shown through a
     // short-lived signed link.
     receiptPublicId: { type: String, default: null },
-    // Who spent the money and is owed it back (claims only).
+    // "pdf" for a PDF receipt (owner, 15 Dec 2026). Absent = a photo, which is
+    // what every older receipt is.
+    receiptFormat: { type: String, enum: ["pdf"], default: undefined },
+    // Who spent the money and is owed it back (claims only). `recordedBy` is
+    // who entered it: someone else when the office filed it for them.
     employeeId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     status: { type: String, enum: EXPENSE_STATUSES, required: true },

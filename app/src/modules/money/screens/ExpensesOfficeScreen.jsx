@@ -40,7 +40,7 @@ function ExpensesOfficeScreen({ navigation }) {
   const scope = can(permissions, "expenses", "view_all") ? "all" : "team";
   const [view, setView] = useState("pending");
   const me = useSessionStore((state) => state.user);
-  const canDecide = (expense) => me?.role === "admin" || String(expense.employeeId?._id || expense.employeeId) !== String(me?._id);
+  const canDecide = (expense) => String(expense.employeeId?._id || expense.employeeId) !== String(me?._id);
   const expenses = useServerData(async () => (permissions ? (await listExpenses({ scope })).data.data : null), { deps: [scope, Boolean(permissions)] });
 
   const items = expenses.data?.items || [];

@@ -254,12 +254,13 @@ describe("Claims: the accountant decides, as on the web", () => {
     await waitFor(() => expect(rejectExpense).toHaveBeenCalledWith("c1", "Receipt not readable"));
   });
 
-  test("an admin may decide their own claim (the web's rule)", async () => {
+  test("an admin does not decide their own claim either (owner, 15 Dec 2026)", async () => {
     signedInAs("admin", {}, "me1");
-    listExpenses.mockResolvedValue({ data: { data: { items: [claim("c2", "me1")], totals: { pending: 900 } } } });
+    listExpenses.mockResolvedValue({ data: { data: { items: [claim("c1", "u2"), claim("c2", "me1")], totals: { pending: 1800 } } } });
     const screen = await render(<ExpensesOfficeScreen navigation={navigation} />);
 
-    await waitFor(() => expect(screen.getByTestId("team-claim-c2-approve")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("team-claim-c1-approve")).toBeTruthy());
+    expect(screen.queryByTestId("team-claim-c2-approve")).toBeNull();
   });
 });
 

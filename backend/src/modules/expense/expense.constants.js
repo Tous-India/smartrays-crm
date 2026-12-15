@@ -38,3 +38,5 @@ export const EXPENSE_STATUSES = ["pending", "approved", "rejected"];
 export const STATUS_LABELS = { pending: "Waiting for approval", approved: "Approved", rejected: "Rejected" };
 
 export const RECEIPT_MAX_BYTES = 8 * 1024 * 1024;
+// A receipt the office uploads when it files a claim for someone (owner, 15 Dec 2026).
+export const OFFICE_RECEIPT_MAX_BYTES = 5 * 1024 * 1024;

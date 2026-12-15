@@ -3,6 +3,7 @@ export default {
   "Why: {reason}": "वजह: {reason}",
   "Make the receipt small": "बिल छोटा करें",
   "Open the receipt": "बिल खोलें",
+  "Open the receipt (PDF)": "बिल खोलें (PDF)",
   "The camera is needed to photograph the receipt.": "बिल की फ़ोटो के लिए कैमरा चाहिए।",
   "Fuel / Travel": "पेट्रोल / किराया",
   Material: "सामान",

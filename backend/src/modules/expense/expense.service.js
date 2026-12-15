@@ -12,13 +12,14 @@ import Project from "../project/project.model.js";
 import Service from "../service/service.model.js";
 import Visit from "../visit/visit.model.js";
 import Payment from "../payment/payment.model.js";
-import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, PAYMENT_MODE_LABELS, RECEIPT_MAX_BYTES } from "./expense.constants.js";
+import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, OFFICE_RECEIPT_MAX_BYTES, PAYMENT_MODE_LABELS, RECEIPT_MAX_BYTES } from "./expense.constants.js";
 
 /**
  * Expenses (2026-12-07). Two ways in:
  * - a CLAIM: a staff member paid out of pocket (fuel, a part from a local
  *   shop) and asks to be paid back. It waits for their manager or an admin.
- *   The receipt photo is required: that is what the approver checks.
+ *   The receipt is required: that is what the approver checks. The office
+ *   (canFileForOthers) may also file one FOR a staff member (15 Dec 2026).
  * - a COMPANY expense: the office paid (a supplier, rent), entered by someone
  *   with `expenses.record`. It is Money Out at once.
  *
@@ -27,7 +28,7 @@ import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, PAYMENT_MODE_LABELS, RECEI
  * - `view_team`: your direct reports' claims (managerId);
  * - `view_all`: everything, plus the owner's Money In vs Out.
  * Approving needs `approve`. A manager decides only for their own direct
- * reports, never their own claim; an admin decides any claim.
+ * reports; whoever sees every claim decides any; nobody decides their own.
  *
  * Payroll is untouched by design: an approved claim is listed on the
  * employee's record and marked "paid back" by hand.
@@ -39,16 +40,28 @@ function toObjectId(id) {
   return mongoose.isValidObjectId(id) ? new mongoose.Types.ObjectId(String(id)) : null;
 }
 
+/**
+ * Who files a claim for someone else (owner, 15 Dec 2026): whoever decides,
+ * records and sees every claim — the admin and the accountant. A manager holds
+ * only `approve` (for their own team), so files only their own.
+ */
+export function canFileForOthers(user) {
+  return ["approve", "record", "view_all"].every((action) => can(user, "expenses", action));
+}
+
 function present(expense) {
   const plain = typeof expense.toObject === "function" ? expense.toObject() : expense;
-  const { receiptPublicId, ...rest } = plain;
+  const { receiptPublicId, receiptFormat, ...rest } = plain;
+  const isPdf = receiptFormat === "pdf";
 
   return {
     ...rest,
     categoryLabel: EXPENSE_CATEGORY_LABELS[plain.category] || plain.category,
     paymentModeLabel: PAYMENT_MODE_LABELS[plain.paymentMode] || plain.paymentMode,
     hasReceipt: Boolean(receiptPublicId),
-    receiptUrl: receiptPublicId ? signedExpenseReceiptUrl(receiptPublicId) : null,
+    // receiptUrl is always a picture (installed apps draw it); a PDF has its own link.
+    receiptUrl: receiptPublicId && !isPdf ? signedExpenseReceiptUrl(receiptPublicId) : null,
+    receiptPdfUrl: receiptPublicId && isPdf ? signedExpenseReceiptUrl(receiptPublicId, { format: "pdf" }) : null,
   };
 }
 
@@ -73,14 +86,14 @@ async function directReportIds(managerId) {
  * of the projects they work on, so a fuel claim can still name the site.
  */
 export async function getLinkOptions(requestingUser) {
-  const isAdmin = requestingUser.role === "admin";
-  const projectFilter = isAdmin
+  const seesAll = requestingUser.role === "admin" || canFileForOthers(requestingUser);
+  const projectFilter = seesAll
     ? {}
     : { $or: [{ projectManagerId: requestingUser._id }, { teamMemberIds: requestingUser._id }] };
   const projects = await Project.find(projectFilter).select("name customerId").sort({ name: 1 }).lean();
 
   let customerFilter;
-  if (isAdmin) {
+  if (seesAll) {
     customerFilter = {};
   } else {
     const ids = new Set(projects.map((project) => String(project.customerId)).filter(Boolean));
@@ -130,19 +143,42 @@ async function checkLinks({ customerId, projectId }, requestingUser) {
   return { customerId: resolvedCustomerId || null, projectId: project ? project._id : null };
 }
 
-async function storeReceipt(file) {
+/** The receipt's real type, read from its bytes — never from its name. */
+function receiptType(buffer) {
+  return buffer.subarray(0, 5).toString("latin1") === "%PDF-" ? "application/pdf" : detectImageType(buffer);
+}
+
+async function storeReceipt(file, { filedByOffice = false } = {}) {
   if (!file?.buffer) {
-    return null;
+    return { receiptPublicId: null };
   }
   if (file.size > RECEIPT_MAX_BYTES) {
     throw new ApiError(400, "That photo is too large.");
   }
-  const type = detectImageType(file.buffer);
+  if (filedByOffice && file.size > OFFICE_RECEIPT_MAX_BYTES) {
+    throw new ApiError(400, "The receipt must be smaller than 5 MB.");
+  }
+  const type = receiptType(file.buffer);
   if (!type) {
-    throw new ApiError(400, "The receipt must be a photo (JPEG, PNG or WebP).");
+    throw new ApiError(400, "The receipt must be a photo (JPEG, PNG or WebP) or a PDF.");
   }
   const { publicId } = await uploadExpenseReceipt(file.buffer, type);
-  return publicId;
+  return { receiptPublicId: publicId, ...(type === "application/pdf" && { receiptFormat: "pdf" }) };
+}
+
+/** Whose claim it is: the caller's own, or the staff member the office named. */
+async function resolveClaimant(employeeId, requestingUser) {
+  if (!employeeId || String(employeeId) === String(requestingUser._id)) {
+    return requestingUser;
+  }
+  if (!canFileForOthers(requestingUser)) {
+    throw new ApiError(403, "You can only claim for yourself.");
+  }
+  const employee = await User.findOne({ _id: employeeId, role: { $ne: "customer" }, isActive: { $ne: false } }).select("name managerId");
+  if (!employee) {
+    throw new ApiError(400, "Pick a staff member from the list.");
+  }
+  return employee;
 }
 
 function baseFields(payload) {
@@ -156,38 +192,43 @@ function baseFields(payload) {
   };
 }
 
-/** POST /expenses/claims — my own claim, receipt photo required. */
+/**
+ * POST /expenses/claims — my own claim, or (`employeeId`, office only) one for
+ * a staff member; `recordedBy` keeps who entered it. Receipt required. Either
+ * way it waits for approval like any claim.
+ */
 export async function submitClaim(payload, file, requestingUser) {
+  const claimant = await resolveClaimant(payload.employeeId, requestingUser);
   if (!file?.buffer) {
     throw new ApiError(400, "Add a photo of the receipt.");
   }
   const links = await checkLinks(payload, requestingUser);
-  const receiptPublicId = await storeReceipt(file);
+  const receipt = await storeReceipt(file, { filedByOffice: Boolean(payload.employeeId) });
 
   const expense = await Expense.create({
     ...baseFields(payload),
     ...links,
+    ...receipt,
     kind: "claim",
-    receiptPublicId,
-    employeeId: requestingUser._id,
+    employeeId: claimant._id,
     recordedBy: requestingUser._id,
     status: "pending",
   });
 
-  await notifyClaimSubmitted(expense, requestingUser);
+  await notifyClaimSubmitted(expense, claimant, requestingUser);
   return getExpense(expense._id, requestingUser);
 }
 
 /** POST /expenses — a company expense, Money Out at once. Receipt optional. */
 export async function recordExpense(payload, file, requestingUser) {
   const links = await checkLinks(payload, requestingUser);
-  const receiptPublicId = await storeReceipt(file);
+  const receipt = await storeReceipt(file);
 
   const expense = await Expense.create({
     ...baseFields(payload),
     ...links,
+    ...receipt,
     kind: "company",
-    receiptPublicId,
     employeeId: null,
     recordedBy: requestingUser._id,
     status: "approved",
@@ -306,7 +347,8 @@ export async function getExpense(expenseId, requestingUser) {
 
 /**
  * A manager decides only for their own direct reports, and nobody decides
- * their own claim, except the admin (who has no one above them).
+ * their own claim — the admin neither (owner's rule, 15 Dec 2026, now that the
+ * office can file one for anybody): another admin or the accountant does.
  */
 async function ensureCanDecide(expense, requestingUser) {
   if (!can(requestingUser, "expenses", "approve")) {
@@ -318,7 +360,6 @@ async function ensureCanDecide(expense, requestingUser) {
   if (expense.status !== "pending") {
     throw new ApiError(409, `This claim was already ${expense.status}.`);
   }
-  if (requestingUser.role === "admin") return;
   if (String(expense.employeeId) === String(requestingUser._id)) {
     throw new ApiError(403, "You cannot approve your own claim.");
   }
@@ -409,12 +450,22 @@ function formatAmount(amount) {
   return Number(amount).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
-async function notifyClaimSubmitted(expense, employee) {
+async function notifyClaimSubmitted(expense, employee, enteredBy) {
   const recipientIds = new Set();
   if (employee.managerId) recipientIds.add(String(employee.managerId));
   const admins = await User.find({ role: "admin" }).select("_id");
   admins.forEach((admin) => recipientIds.add(String(admin._id)));
   recipientIds.delete(String(employee._id));
+  recipientIds.delete(String(enteredBy._id));
+
+  if (String(enteredBy._id) !== String(employee._id)) {
+    await createNotification(
+      employee._id,
+      "expense_filed_for_you",
+      `${enteredBy.name} entered a claim for you: ₹${formatAmount(expense.amount)}, ${EXPENSE_CATEGORY_LABELS[expense.category]}`,
+      { module: "expenses", id: expense._id }
+    );
+  }
 
   const message = `${employee.name} claimed ₹${formatAmount(expense.amount)} for ${EXPENSE_CATEGORY_LABELS[expense.category]}`;
   await Promise.all(

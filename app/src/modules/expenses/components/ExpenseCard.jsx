@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import { categoryName, claimStatus, formatAmount, paymentModeName } from "../expenses.utils";
@@ -46,6 +46,11 @@ function ExpenseCard({ expense, showName = false, children, testID }) {
           <Image source={{ uri: expense.receiptUrl }} style={isReceiptOpen ? styles.receiptOpen : styles.receipt} resizeMode="contain" />
         </Pressable>
       ) : null}
+      {expense.receiptPdfUrl ? (
+        <Pressable onPress={() => Linking.openURL(expense.receiptPdfUrl)} accessibilityRole="link" testID={testID ? `${testID}-receipt-pdf` : undefined}>
+          <Text style={[typography.bodyStrong, styles.line, styles.link]}>{t("Open the receipt (PDF)")}</Text>
+        </Pressable>
+      ) : null}
       {children}
     </Card>
   );
@@ -55,6 +60,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, marginBottom: spacing.xs },
   line: { marginTop: spacing.xs },
   danger: { color: colors.danger },
+  link: { color: colors.action },
   receipt: { width: 72, height: 96, marginTop: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.page },
   receiptOpen: { width: "100%", aspectRatio: 3 / 4, marginTop: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.page },
 });
