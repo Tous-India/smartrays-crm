@@ -2,6 +2,51 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- TEST-RECORDS-15DEC-START -->
+## TEST RECORDS ON LIVE, 15 Dec (read-only list for your cleanup approval; nothing deleted)
+- Read-only through the redacting runner (`D:/Tools/verify/live-test-records.mjs`).
+- Full JSON (local, outside git): `D:/Tools/backups/test-records-2026-12-15/list.json`.
+- **19 of the 20 live customers look like test data.** The only one that does not is **Hare Krishna Cold Store**
+  (`6b1a8016402d573fdf4a2e9b`, 10 Dec, the real Won lead).
+- All test customers were created by Vinay's account.
+- When you approve, the cleanup will use the new **soft delete** (reversible from Admin → Deleted items). Their projects,
+  contracts, payments and AMCs are listed so nothing is left pointing at a deleted customer.
+
+| # | Customer id | Name | Created | Projects | Payments | AMCs | Contracts |
+|---|---|---|---|---|---|---|---|
+| 1 | 6a61f2e94f439ab14cac3b41 | ABC Pvt ltd | 23 Jul | 0 | 0 | 0 | 0 |
+| 2 | 6a61f42e4f439ab14cac3bb7 | ABC Pvt ltd | 23 Jul | 0 | 0 | 0 | 0 |
+| 3 | 6a61f44a4f439ab14cac3c2d | ABC Pvt ltd | 23 Jul | 0 | 0 | 0 | 0 |
+| 4 | 6a61f47e4f439ab14cac3ca1 | ABC Pvt ltd | 23 Jul | 1 (6a61f47e…3caa) | 0 | 0 | 1 |
+| 5 | 6a61f4954f439ab14cac3d1f | ABC Pvt ltd | 23 Jul | 1 (6a61f495…3d28) | 0 | 0 | 1 |
+| 6 | 6a61f58d4f439ab14cac3e20 | Won Flow Test | 23 Jul | 1 (6a61f58d…3e29) | 0 | 0 | 1 |
+| 7 | 6a61f661ff4628896efb8d5f | Prod Convert Test | 23 Jul | 1 (6a61f663…8d68) | 1: ₹5,00,000 (6a673bad…6057) | 0 | 1 |
+| 8 | 6a61f6c05439f6733da000ec | Prod Convert Test | 23 Jul | 1 (6a61f6c2…00f5) | 2: ₹9,87,456 + ₹5,000 (6a69e203…9d5b, 6a6adcc3…dfa2) | 0 | 1 |
+| 9 | 6a62040178dcbb38b43e243f | Carryover Test | 23 Jul | 1 (6a620401…2448) | 0 | 0 | 2 |
+| 10 | 6a66ef4f54f9068b6cbdf52f | Testing Company | 27 Jul | 1 (6a66ef4f…f538) | 3: ₹10,000 + ₹1,000 + ₹1,000 | 0 | 3 |
+| 11 | 6a66ef6a54f9068b6cbdf5a8 | Testing Comapany Two | 27 Jul | 1 (6a66ef6a…f5b1) | 1: ₹5,000 (6a6724db…5e6f) | 0 | 1 |
+| 12 | 6a6701bd54f9068b6cbe0685 | CDP Submit Test 1785130664674 | 27 Jul | 1 (6a6701bd…068e) | 0 | 0 | 2 |
+| 13 | 6a6749df114750abad20aa54 | Fresh CDP Co | 27 Jul | 1 (6a6749df…aa5d) | 2: ₹8,52,096 + ₹9,60,000 | 0 | 1 |
+| 14 | 6a69de75187d0fb277b19517 | Repro Test Co | 29 Jul | 0 | 0 | 0 | 0 |
+| 15 | 6a69dea7187d0fb277b195e3 | Repro Wizard Co | 29 Jul | 1 (6a69df83…988c) | 0 | 0 | 1 |
+| 16 | 6a69e07d187d0fb277b19b3d | Repro Wizard Co 2 | 29 Jul | 1 | 0 | 0 | 1 |
+| 17 | 6a69e0a9187d0fb277b19c56 | Repro Wizard Co 2 | 29 Jul | 1 | 0 | 0 | 1 |
+| 18 | 6a69e6a86d22d83780448d56 | New Co | 29 Jul | 1 | 1: ₹6,770 | **5** (all 5 live AMCs) | 2 |
+| 19 | 6b20d39aeeec0fd22cdcf078 | test | **15 Dec** (today) | 1 | 0 | 0 | 1 |
+
+- **Test leads:** `6b1fba3de34e679d76e08c4d` "sakshi / test Company" (contacted, 14 Dec) and `6b20d37ceeec0fd22cdcf06b` "test"
+  (won 15 Dec, which made customer #19).
+- **Money:** 10 of the 11 live payments (₹33,28,326 in total) belong to these test customers, so Money In on the dashboard
+  and in reports is mostly test money until they are cleaned up.
+- **Exact duplicates:** ABC Pvt ltd ×5, Prod Convert Test ×2, Repro Wizard Co 2 ×2.
+- **No complaints** are linked to any of them.
+- **Proposed cleanup (on your go only):**
+  1. Soft delete the 19 customers, their projects (projects have no delete yet: they would be hidden with their customer, or
+     we add a project soft delete first), their 10 payments, the 5 AMCs and the 2 test leads.
+  2. Record counts before and after.
+  3. Everything stays restorable.
+<!-- TEST-RECORDS-15DEC-END -->
+
 <!-- DEPLOY-15DEC-START -->
 ## DEPLOY 15 Dec (backend + web) — LIVE, counts unchanged
 **Code:** `ui-redesign-2026-12` at **c7e186c** (pushed; main untouched). This includes the protection fix (soft delete + admin restore for
