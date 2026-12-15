@@ -36,7 +36,7 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 
 - **Test leads:** `6b1fba3de34e679d76e08c4d` "sakshi / test Company" (contacted, 14 Dec) and `6b20d37ceeec0fd22cdcf06b` "test"
   (won 15 Dec, which made customer #19).
-- **Money:** 10 of the 11 live payments (₹33,28,326 in total) belong to these test customers, so Money In on the dashboard
+- **Money:** 10 of the 11 live payments (₹33,28,322 in total) belong to these test customers, so Money In on the dashboard
   and in reports is mostly test money until they are cleaned up.
 - **Exact duplicates:** ABC Pvt ltd ×5, Prod Convert Test ×2, Repro Wizard Co 2 ×2.
 - **No complaints** are linked to any of them.
