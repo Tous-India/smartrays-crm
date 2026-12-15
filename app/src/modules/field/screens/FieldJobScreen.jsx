@@ -1,6 +1,5 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Linking } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import EmptyState from "../../../components/EmptyState";
@@ -41,12 +40,6 @@ function FieldJobScreen({ navigation, route }) {
   const [asking, setAsking] = useState(false);
   // "On the way" to a site visit is not recorded on the server — remembered here for the screen.
   const [onTheWay, setOnTheWay] = useState(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      refetch();
-    }, [refetch])
-  );
 
   const found = work.data?.jobs.find((one) => one.key === jobKey) || null;
   const job = found ? { ...found, stepIndex: Math.max(found.stepIndex, onTheWay ? 1 : 0) } : null;

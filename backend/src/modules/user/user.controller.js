@@ -2,6 +2,7 @@ import asyncWrapper from "../../utils/asyncWrapper.js";
 import { getOwnPermissions, updateOwnProfile, setCanEditOwnProfile } from "./user.service.js";
 import ApiResponse from "../../utils/ApiResponse.js";
 import { resendWelcome } from "./welcomeEmail.service.js";
+import { sendTestPush } from "../../services/push.service.js";
 import {
   listUsers,
   getUserById,
@@ -89,6 +90,14 @@ export const resendWelcomeEmail = asyncWrapper(async (req, res) => {
   const result = await resendWelcome(req.params.id, req.user?.name);
 
   res.status(200).json(new ApiResponse(200, result, result.sent ? "Welcome email sent" : "Email could not be sent"));
+});
+
+/** "Send test notification" (admin): { sent, reason, message }. */
+export const testNotification = asyncWrapper(async (req, res) => {
+  const user = await getUserById(req.params.id, req.user);
+  const result = await sendTestPush(user._id);
+
+  res.status(200).json(new ApiResponse(200, result, result.message));
 });
 
 export const resetPassword = asyncWrapper(async (req, res) => {

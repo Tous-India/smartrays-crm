@@ -13,6 +13,7 @@ import {
   changeManager,
   resetPassword,
   resendWelcomeEmail,
+  testNotification,
   remove,
   listDeleted,
   restore,
@@ -67,6 +68,8 @@ userRouter.patch("/:id/deactivate", authenticate, requireAdmin, deactivate);
 userRouter.patch("/:id/reactivate", authenticate, requireAdmin, reactivate);
 // The welcome email again (2026-12-10), with a fresh set-password link.
 userRouter.post("/:id/welcome-email", authenticate, requireAdmin, resendWelcomeEmail);
+// One test push to the person's phones (owner, 15 Dec 2026); no record is created.
+userRouter.post("/:id/test-notification", authenticate, requireAdmin, testNotification);
 // One phone per employee (2026-12-11): clears the registered phone so the
 // next check-in registers a new one.
 userRouter.post("/:id/reset-device", authenticate, requireAdmin, resetUserDevice);

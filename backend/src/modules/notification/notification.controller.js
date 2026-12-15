@@ -1,5 +1,6 @@
 import asyncWrapper from "../../utils/asyncWrapper.js";
 import ApiResponse from "../../utils/ApiResponse.js";
+import { sendTestPush } from "../../services/push.service.js";
 import { kickComplaintChecks } from "../ticket/ticketEscalation.service.js";
 import {
   subscribe,
@@ -33,6 +34,13 @@ export const unregisterPushDevice = asyncWrapper(async (req, res) => {
   await unregisterDevice(req.user._id, req.params.token);
 
   res.status(200).json(new ApiResponse(200, null, "Device unregistered from push notifications"));
+});
+
+/** "Send test notification" to my own phones (app, Me). */
+export const testMyPush = asyncWrapper(async (req, res) => {
+  const result = await sendTestPush(req.user._id);
+
+  res.status(200).json(new ApiResponse(200, result, result.message));
 });
 
 // Shared by `list`/`markEveryRead` below — `?type=lead_created` or the

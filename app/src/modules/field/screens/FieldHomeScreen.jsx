@@ -81,22 +81,20 @@ function FieldHomeScreen({ navigation }) {
   const attendance = useMyAttendance();
   const { refetch, openRecord, todayRecord, isLoading } = attendance;
   const { trackingState } = useTrackingLifecycle({ openRecord, isOnline, attendanceLoaded: !isLoading });
-  const jobs = useServerData(() => loadMyJobs(user?._id), { initialData: [], deps: [user?._id] });
+  const { permissions } = useMyPermissions();
+  const jobs = useServerData(() => loadMyJobs(user?._id, permissions), { initialData: [], deps: [user?._id] });
   const notifications = useServerData(async () => (await listNotifications()).data.data, { initialData: [], deps: [user?._id] });
   const balance = useServerData(async () => (await getLeaveBalance()).data.data, { deps: [user?._id] });
   const unread = notifications.data.filter((notification) => !notification.isRead).length;
   const { refetch: refetchJobs } = jobs;
   const { refetch: refetchNotifications } = notifications;
   const { refetch: refetchBalance } = balance;
-  const { permissions } = useMyPermissions();
 
+  // Only the shift: useServerData reloads the other three on focus itself.
   useFocusEffect(
     useCallback(() => {
       refetch();
-      refetchJobs();
-      refetchNotifications();
-      refetchBalance();
-    }, [refetch, refetchJobs, refetchNotifications, refetchBalance])
+    }, [refetch])
   );
 
   async function handleCheckIn() {

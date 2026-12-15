@@ -3,7 +3,7 @@ import { deleteToken, getToken, onTokenRefresh } from "@react-native-firebase/me
 import { isFirebaseAvailable, messaging } from "./firebase";
 import { registerPushDevice, unregisterPushDevice } from "./pushApi";
 import { getDeviceId } from "../../store/tokenStorage";
-import packageJson from "../../../package.json";
+import { APP_VERSION } from "../../constants/appVersion";
 
 /**
  * This install's push registration (STEP 4, mobile-backend-plan.md §2).
@@ -69,7 +69,9 @@ export async function registerForPush() {
 
 async function sendToken(token) {
   currentToken = token;
-  await registerPushDevice({ token, deviceId: await getDeviceId(), appVersion: packageJson.version });
+  // The release's own version (the server picks the Android channel by it);
+  // package.json's never changes.
+  await registerPushDevice({ token, deviceId: await getDeviceId(), appVersion: APP_VERSION, notificationsAllowed: Boolean(await notificationsAllowed()) });
 }
 
 /**

@@ -10,6 +10,7 @@ import { listComplaints } from "../complaints/api/complaintApi";
 import { listServices } from "../services/api/serviceApi";
 import apiClient from "../../api/apiClient";
 import useSessionStore from "../../store/sessionStore";
+import { clearPermissionsCache } from "../../hooks/useMyPermissions";
 
 jest.mock("./api/visitApi", () => ({ listVisitsForDay: jest.fn(), getVisit: jest.fn(), arriveAtVisit: jest.fn() }));
 jest.mock("../complaints/api/complaintApi", () => ({ listComplaints: jest.fn(), changeComplaintStatus: jest.fn() }));
@@ -101,6 +102,8 @@ test("a visit not done yet has no survey button; a customer visit opens the cust
 });
 
 test("My Work: an arrived lead visit is tagged and has the survey; a visit done lately stays listed for its survey", async () => {
+  // An earlier test's person had no services permission.
+  clearPermissionsCache();
   listComplaints.mockReturnValue(ok([]));
   listServices.mockReturnValue(ok([{ _id: "s5", title: "Site visit", assignedToId: "u1", status: "todo", dueDate: "2026-12-11" }]));
   const now = Date.now();

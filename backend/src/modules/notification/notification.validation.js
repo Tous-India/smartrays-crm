@@ -24,9 +24,9 @@ export function validateUnsubscribeInput(req, res, next) {
 
 import { DEVICE_PLATFORMS } from "./deviceToken.model.js";
 
-/** POST /notifications/devices — `{ token, platform?, deviceId?, appVersion? }`. */
+/** POST /notifications/devices — `{ token, platform?, deviceId?, appVersion?, notificationsAllowed? }`. */
 export function validateRegisterDeviceInput(req, res, next) {
-  const { token, platform, deviceId, appVersion } = req.body || {};
+  const { token, platform, deviceId, appVersion, notificationsAllowed } = req.body || {};
 
   if (!token || typeof token !== "string" || !token.trim()) {
     throw new ApiError(400, "token is required");
@@ -34,6 +34,10 @@ export function validateRegisterDeviceInput(req, res, next) {
 
   if (platform !== undefined && !DEVICE_PLATFORMS.includes(platform)) {
     throw new ApiError(400, `platform must be one of: ${DEVICE_PLATFORMS.join(", ")}`);
+  }
+
+  if (notificationsAllowed !== undefined && typeof notificationsAllowed !== "boolean") {
+    throw new ApiError(400, "notificationsAllowed must be true or false");
   }
 
   [

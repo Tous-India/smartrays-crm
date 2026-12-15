@@ -18,6 +18,7 @@ import { spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 import { confirmDone, setVoiceEnabled, useVoiceStore } from "../../../feedback/feedback";
 import { ensureNotificationPermission, notificationsAllowed } from "../../push/push.service";
+import TestPushRow from "../../push/TestPushRow";
 import { openAppSettings } from "../../../utils/permissions.utils";
 
 /**
@@ -135,6 +136,7 @@ function MeScreen({ navigation }) {
           }}
           testID="me-popups"
         />
+        <TestPushRow />
         <ListRow
           icon="shield-checkmark-outline"
           title={t("Setup check")}

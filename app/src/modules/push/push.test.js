@@ -2,6 +2,7 @@ import { PermissionsAndroid } from "react-native";
 import apiClient, { refreshClient } from "../../api/apiClient";
 import { saveTokens, clearTokens } from "../../store/tokenStorage";
 import { registerForPush, unregisterForPush, getCurrentPushToken } from "./push.service";
+import { APP_VERSION } from "../../constants/appVersion";
 import { routeForNotification, navigateForNotification } from "./pushNavigation";
 
 /**
@@ -47,7 +48,7 @@ test("registration sends the FCM token with the install's device id and app vers
     {
       method: "post",
       url: "/notifications/devices",
-      body: { token: "fcm-token-1", platform: "android", deviceId: expect.any(String), appVersion: expect.stringMatching(/^\d+\.\d+\.\d+$/) },
+      body: { token: "fcm-token-1", platform: "android", deviceId: expect.any(String), appVersion: APP_VERSION, notificationsAllowed: true },
     },
   ]);
 

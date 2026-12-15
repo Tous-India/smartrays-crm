@@ -61,8 +61,10 @@ async function attemptFcm(device, notification) {
       title: presentation.title,
       body: notification.message,
       data: fcmData(notification),
-      channelId: presentation.channelId,
+      channelId: channelForApp(presentation.channelId, device.appVersion),
     });
+    // A success is logged too: no error line used to be the only sign of one.
+    console.log(`[notification] FCM sent ${notification.type} to device ${device._id} (user ${device.userId})`);
   } catch (error) {
     console.error(`[notification] FCM failed for device ${device._id} (user ${device.userId}):`, error.code || error.message);
 
@@ -71,6 +73,72 @@ async function attemptFcm(device, notification) {
       await device.save();
     }
   }
+}
+
+const TEST_TITLE = "Smartrays CRM";
+const TEST_BODY = "Test from Smartrays CRM — notifications are working ✓";
+
+/**
+ * "Send test notification" (owner, 15 Dec 2026): one push straight to the
+ * person's phones. Writes no notification and no business record, only a log
+ * line (and, as for any push, a token Firebase reports gone is switched off).
+ * Answers `{ sent, reason, message }` in words the admin can act on.
+ */
+export async function sendTestPush(userId) {
+  const answer = (sent, reason, message) => {
+    console.log(`[notification] Test push for user ${userId}: sent ${sent}${reason ? ` (${reason})` : ""}`);
+    return { sent, reason, message };
+  };
+
+  if (!isFcmEnabled()) {
+    return answer(0, "push_disabled", "Push notifications are not switched on for this server");
+  }
+
+  const devices = await DeviceToken.find({ userId });
+  const active = devices.filter((device) => device.isActive);
+
+  if (devices.length === 0) {
+    return answer(0, "no_app", "No app installed: nobody has signed in to the Smartrays app with this account");
+  }
+  if (active.length === 0) {
+    return answer(0, "signed_out", "Signed out, or the app was removed. Open the app and sign in, then try again");
+  }
+
+  const reached = [];
+  let otherError = null;
+
+  for (const device of active) {
+    try {
+      await sendFcm({
+        token: device.token,
+        title: TEST_TITLE,
+        body: TEST_BODY,
+        data: { notificationId: "", type: "test_notification", module: "", id: "" },
+        channelId: channelForApp(CHANNELS.GENERAL, device.appVersion),
+      });
+      reached.push(device);
+    } catch (error) {
+      console.error(`[notification] Test push failed for device ${device._id}:`, error.code || error.message);
+      if (isDeadTokenError(error)) {
+        device.isActive = false;
+        await device.save();
+      } else {
+        otherError = error.code || "unknown error";
+      }
+    }
+  }
+
+  if (reached.length > 0) {
+    const sentTo = `Sent to ${reached.length} device${reached.length === 1 ? "" : "s"}`;
+    // What the phone itself said the last time the app opened.
+    return reached.every((device) => device.notificationsAllowed === false)
+      ? answer(reached.length, "notifications_off", `${sentTo}, but notifications are off on the phone. Turn them on in the app: Me → Phone pop-ups`)
+      : answer(reached.length, null, sentTo);
+  }
+
+  return otherError
+    ? answer(0, "failed", `Not sent: Firebase refused it (${otherError})`)
+    : answer(0, "token_expired", "Token expired. Open the app once on the phone, then try again");
 }
 
 /**
@@ -99,6 +167,22 @@ const CHANNELS = {
   REMINDERS: "smartrays_reminders",
   GENERAL: "smartrays_general",
 };
+
+// App 2.6 made every channel high importance (owner, 15 Dec 2026: pushes must
+// pop up). Android never lets an app raise a channel it already created, so
+// the three quieter ones were replaced by new ids. An older app does not have
+// those, and keeps its own.
+const HIGH_CHANNELS = {
+  [CHANNELS.LEAVE]: "smartrays_leave_v2",
+  [CHANNELS.ATTENDANCE]: "smartrays_attendance_v2",
+  [CHANNELS.GENERAL]: "smartrays_general_v2",
+};
+
+function channelForApp(channelId, appVersion) {
+  const [major = 0, minor = 0] = String(appVersion || "").split(".").map((part) => Number.parseInt(part, 10) || 0);
+  const hasHighChannels = major > 2 || (major === 2 && minor >= 6);
+  return (hasHighChannels && HIGH_CHANNELS[channelId]) || channelId;
+}
 
 const PRESENTATION = {
   service_assigned: { title: "New service assigned", channelId: CHANNELS.WORK },

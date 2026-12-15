@@ -27,6 +27,7 @@ export const API_PATHS = {
   LOCATION_LIVE: "/location/live",
   SERVICE_ASSIGNEES: "/services/assignees",
   PUSH_DEVICES: "/notifications/devices",
+  PUSH_TEST: "/notifications/test",
   // Customer complaints (2026-10-23) — the web's complaint endpoints.
   COMPLAINTS: "/complaints",
   // Verified site visits (2026-10-22).

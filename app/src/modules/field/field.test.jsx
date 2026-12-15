@@ -234,6 +234,16 @@ test("Accountant (review 12 Dec): no complaints or services allowed is no work, 
   expect(screen.queryByText("Could not load")).toBeNull();
 });
 
+test("a list this person may not read is not even asked for once their permissions are known (live, 15 Dec)", async () => {
+  await loadMyJobs("u1", { complaints: { view: true } });
+  expect(listComplaints).toHaveBeenCalledTimes(1);
+  expect(listServices).not.toHaveBeenCalled();
+  expect(apiClient.get).not.toHaveBeenCalled();
+
+  await loadMyJobs("u1", { services: { view: true } });
+  expect(listServices).toHaveBeenCalledTimes(1);
+});
+
 test("Work lists: a real server failure (not a 403) still shows as one", async () => {
   listComplaints.mockReturnValue(Promise.reject(Object.assign(new Error("Server"), { response: { status: 500 } })));
   await expect(loadMyJobs("u1")).rejects.toThrow("Server");

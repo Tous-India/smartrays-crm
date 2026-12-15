@@ -126,12 +126,22 @@ export function fieldRouteForNotification(data = {}) {
     return { name: SCREENS.FIELD_LEAVE };
   }
 
+  // A claim to check (the accountant) → the office list, not my own claims.
+  if (kind === "expense_claimed") {
+    return { name: SCREENS.EXPENSES_OFFICE };
+  }
+
   if (kind.startsWith("expense_")) {
     return { name: SCREENS.MY_EXPENSES };
   }
 
   if (kind.startsWith("lead_")) {
     return id ? { name: SCREENS.LEAD_DETAIL, params: { leadId: id } } : { name: SCREENS.LEADS };
+  }
+
+  // My own check-in, check-out, or the decision on a late one → my hours.
+  if (kind.startsWith("attendance_")) {
+    return { name: SCREENS.ATTENDANCE_HISTORY };
   }
 
   // The accountant (2026-12-11): project money due → that project.

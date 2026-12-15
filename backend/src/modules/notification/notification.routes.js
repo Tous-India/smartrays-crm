@@ -5,6 +5,7 @@ import {
   unsubscribeFromPush,
   registerPushDevice,
   unregisterPushDevice,
+  testMyPush,
   list,
   markOneRead,
   markEveryRead,
@@ -27,6 +28,9 @@ notificationRouter.post("/unsubscribe", authenticate, validateUnsubscribeInput, 
 // DELETE takes the token in the path because there is no body to speak of.
 notificationRouter.post("/devices", authenticate, validateRegisterDeviceInput, registerPushDevice);
 notificationRouter.delete("/devices/:token", authenticate, unregisterPushDevice);
+
+// One test push to the caller's own phones; creates no notification.
+notificationRouter.post("/test", authenticate, testMyPush);
 
 notificationRouter.get("/", authenticate, list);
 notificationRouter.patch("/read-all", authenticate, markEveryRead);

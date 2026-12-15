@@ -51,6 +51,12 @@ const deviceTokenSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    // Whether the phone lets the app show notifications, as the app reported
+    // when it last opened (app 2.6 on; null = not reported).
+    notificationsAllowed: {
+      type: Boolean,
+      default: null,
+    },
     // Soft-disabled on unregister/logout, or when FCM reports the token
     // gone — the same treatment PushSubscription gives a 404/410.
     isActive: {

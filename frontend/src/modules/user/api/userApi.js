@@ -56,6 +56,11 @@ export function deleteUser(id, reason) {
 // Account creation lives on the auth module's own route (admin-gated), not a
 // separate POST /users — matches the backend's own "one place a user gets
 // created" design (see backend/README.md's Auth section).
+/** One test push to the person's phones; answers { sent, reason, message }. */
+export function sendTestNotification(id) {
+  return apiClient.post(`/users/${id}/test-notification`);
+}
+
 /** The welcome email again, with a fresh set-password link (2026-12-10). Answers { sent }. */
 export function resendWelcomeEmail(id) {
   return apiClient.post(`/users/${id}/welcome-email`);

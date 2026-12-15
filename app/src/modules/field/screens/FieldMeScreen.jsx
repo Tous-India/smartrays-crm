@@ -1,5 +1,3 @@
-import { useCallback } from "react";
-import { useFocusEffect } from "@react-navigation/native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import ProfileCard from "../../me/components/ProfileCard";
@@ -11,6 +9,7 @@ import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can, canAny, canViewOwnPayslips } from "../../../hooks/useMyPermissions";
 import { canSeeProjects } from "../../money/projects.utils";
 import { listNotifications } from "../../notifications/api/notificationApi";
+import TestPushRow from "../../push/TestPushRow";
 import { signOut } from "../../auth/session.service";
 import { askConfirm, confirmDone, setVoiceEnabled, useVoiceStore } from "../../../feedback/feedback";
 import { fieldTabKeys } from "../../../navigation/tabs.config";
@@ -43,13 +42,6 @@ function FieldMeScreen({ navigation, route }) {
   const voiceOn = useVoiceStore((state) => state.enabled);
   const notifications = useServerData(async () => (await listNotifications()).data.data, { initialData: [], deps: [user?._id] });
   const unread = notifications.data.filter((notification) => !notification.isRead).length;
-  const { refetch } = notifications;
-
-  useFocusEffect(
-    useCallback(() => {
-      refetch();
-    }, [refetch])
-  );
 
   async function toggleVoice() {
     await setVoiceEnabled(!voiceOn);
@@ -87,6 +79,7 @@ function FieldMeScreen({ navigation, route }) {
 
       <ListGroup title={t("This phone")} testID="me-group-phone">
         <ListRow icon="notifications-outline" title={t("Messages")} badge={unread} onPress={go(SCREENS.NOTIFICATIONS)} testID="me-tile-notifications" />
+        <TestPushRow />
         <ListRow
           icon={voiceOn ? "volume-high-outline" : "volume-mute-outline"}
           title={voiceOn ? t("Voice on") : t("Voice off")}

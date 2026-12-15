@@ -3,6 +3,7 @@ import { listServices } from "../services/api/serviceApi";
 import apiClient from "../../api/apiClient";
 import { API_PATHS } from "../../constants/api.constants";
 import { SERVICE_STATUS } from "../services/services.utils";
+import { can } from "../../hooks/useMyPermissions";
 import { isResolved, mapsUrl } from "../complaints/complaints.utils";
 import { isLeadVisit, visitTargetName, visitTargetPhone } from "../visits/visits.utils";
 
@@ -105,8 +106,8 @@ export function recentDoneVisits(visits, userId, now = new Date()) {
 }
 
 /** My open jobs: customer jobs first, then office tasks; within each, due soonest first. */
-export async function loadMyJobs(userId) {
-  return (await loadMyWork(userId)).jobs;
+export async function loadMyJobs(userId, permissions = null) {
+  return (await loadMyWork(userId, permissions)).jobs;
 }
 
 /** `{ jobs, doneVisits }` — My Work's two lists from one round of requests. */
@@ -123,11 +124,16 @@ function forbiddenIsEmpty(request) {
   });
 }
 
-export async function loadMyWork(userId) {
+// Not asked for at all once we know the answer is "not allowed" (live, 15 Dec
+// 2026: the accountant's Home drew two refusals from the server every time it
+// opened). `permissions` null = not known yet: ask, as before.
+const mayView = (permissions, moduleName) => permissions === null || can(permissions, moduleName, "view");
+
+export async function loadMyWork(userId, permissions = null) {
   const [complaintsResponse, servicesResponse, visitsResponse] = await Promise.all([
     forbiddenIsEmpty(listComplaints()),
-    forbiddenIsEmpty(listServices(SERVICE_STATUS.TODO)),
-    apiClient.get(API_PATHS.VISITS).catch(() => ({ data: { data: [] } })),
+    mayView(permissions, "services") ? forbiddenIsEmpty(listServices(SERVICE_STATUS.TODO)) : NO_ROWS,
+    mayView(permissions, "services") ? apiClient.get(API_PATHS.VISITS).catch(() => NO_ROWS) : NO_ROWS,
   ]);
   const mine = (id) => String(id) === String(userId);
 

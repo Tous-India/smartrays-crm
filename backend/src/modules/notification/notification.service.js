@@ -146,7 +146,7 @@ export async function markAllRead(userId, types = null) {
  * signed in as someone else) rather than duplicated; `lastSeenAt` records
  * the re-registration the app performs on every sign-in and token refresh.
  */
-export async function registerDevice(userId, { token, platform, deviceId, appVersion }) {
+export async function registerDevice(userId, { token, platform, deviceId, appVersion, notificationsAllowed }) {
   return DeviceToken.findOneAndUpdate(
     { token },
     {
@@ -155,6 +155,7 @@ export async function registerDevice(userId, { token, platform, deviceId, appVer
       platform: platform || "android",
       deviceId: deviceId || null,
       appVersion: appVersion || null,
+      notificationsAllowed: notificationsAllowed ?? null,
       isActive: true,
       lastSeenAt: new Date(),
     },

@@ -1,6 +1,4 @@
-import { useCallback } from "react";
 import { StyleSheet, Text } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Chip from "../../../components/Chip";
@@ -38,17 +36,11 @@ import { colors, typography } from "../../../theme";
 function MyWorkScreen({ navigation, route }) {
   const user = useSessionStore((state) => state.user);
   const { permissions } = useMyPermissions();
-  const work = useServerData(() => loadMyWork(user?._id), { initialData: { jobs: [], doneVisits: [] }, deps: [user?._id] });
+  const work = useServerData(() => loadMyWork(user?._id, permissions), { initialData: { jobs: [], doneVisits: [] }, deps: [user?._id] });
   const jobs = { ...work, data: work.data.jobs };
   const doneVisits = work.data.doneVisits || [];
   const { refetch } = work;
   const isComplaintAssigner = canAny(permissions, "complaints", ["assign", "view_all"]);
-
-  useFocusEffect(
-    useCallback(() => {
-      refetch();
-    }, [refetch])
-  );
 
   const go = (screen) => () => navigation.navigate(screen);
 

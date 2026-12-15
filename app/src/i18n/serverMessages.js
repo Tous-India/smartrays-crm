@@ -20,6 +20,7 @@ const NO_PERMISSION = "आपको यह करने की अनुमत�
 const SIGN_IN_AGAIN = "फिर से लॉग इन करें।";
 
 export const EXACT = {
+  "notificationsAllowed must be true or false": APP_PROBLEM,
   // --- Leave and team rules (audit, 15 Dec 2026) ---------------------------
   "Paid leave is one day at a time — only one paid day is given per month. For a longer leave choose Unpaid.":
     "सवेतन छुट्टी एक बार में एक ही दिन की होती है — हर महीने एक सवेतन दिन मिलता है। लंबी छुट्टी के लिए अवैतनिक चुनें।",

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { App, Button, Tooltip, Space } from "antd";
 import { EditOutlined, LockOutlined, StopOutlined, CheckCircleOutlined, DeleteOutlined, MobileOutlined } from "@ant-design/icons";
 import { resetUserDevice } from "../../attendance/api/attendanceApi";
+import UserMoreMenu from "./UserMoreMenu";
 
 /**
  * One phone per employee (owner, 2026-12-11): the first app check-in
@@ -120,6 +121,7 @@ function UserActionButtons({
           />
         </Tooltip>
       )}
+      {isAdmin && user.isActive && <UserMoreMenu user={user} />}
     </Space>
   );
 }

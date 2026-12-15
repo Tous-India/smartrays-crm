@@ -102,22 +102,18 @@ function HomeScreen({ navigation }) {
   // The team today: for whoever may see the team's locations.
   const seesTeam = canAny(permissions, "location", ["view_team", "view_all"]);
   const teamLive = useServerData(async () => (seesTeam ? (await getTeamLiveStatus()).data.data : null), { deps: [user?._id, seesTeam] });
-  const { refetch: refetchTeamLive } = teamLive;
   const staff = teamLive.data ? staffCounts(teamLive.data.people) : null;
 
   // The small numbers: leave left this month, unread messages.
   const balance = useServerData(async () => (isAdmin ? null : (await getLeaveBalance()).data.data), { deps: [user?._id, isAdmin] });
   const notifications = useServerData(async () => (await listNotifications()).data.data, { initialData: [], deps: [user?._id] });
   const unread = (notifications.data || []).filter((row) => !row.isRead).length;
-  const { refetch: refetchNotifications } = notifications;
 
+  // Only the shift: useServerData reloads the others on focus itself.
   useFocusEffect(
     useCallback(() => {
       refetch();
-      refetchMyStatus();
-      refetchTeamLive();
-      refetchNotifications();
-    }, [refetch, refetchMyStatus, refetchTeamLive, refetchNotifications])
+    }, [refetch])
   );
 
   function openLive(filter) {

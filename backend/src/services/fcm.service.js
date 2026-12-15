@@ -51,7 +51,8 @@ export function sendFcm({ token, title, body, data, channelId }) {
     data,
     android: {
       priority: "high",
-      notification: { channelId, sound: "default" },
+      // Before Android 8 there are no channels: the pop-up needs the priority here.
+      notification: { channelId, sound: "default", priority: "high" },
     },
   });
 }
