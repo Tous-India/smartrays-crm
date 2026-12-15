@@ -4,10 +4,12 @@ import { Modal, Form, InputNumber, DatePicker, Select } from "antd";
 import { validatedValues } from "../../../utils/form.utils";
 import { listCustomers } from "../../customer/api/customerApi";
 import { listCleaningStaff } from "../api/amcApi";
+import AmcServicesField, { toServicesFormValue, toServicesPayload } from "./AmcServicesField";
 
 /**
  * Add or edit an AMC (owner, 2026-12-11): customer, start and end dates,
- * amount, cleanings per year and the cleaning staff. On edit the customer is
+ * amount, the AMC's staff and the services it includes, each with its own
+ * visits per year (2026-12-15; an older AMC opens as panel cleaning). On edit the customer is
  * fixed — an AMC never moves to another customer. Only what is on the form is
  * sent; the server sets nothing else.
  */
@@ -15,7 +17,18 @@ function AmcFormModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
   const [form] = Form.useForm();
   const [customers, setCustomers] = useState([]);
   const [staff, setStaff] = useState([]);
+  const [servicesError, setServicesError] = useState(null);
   const isEdit = Boolean(amc);
+
+  const staffOptions = staff.map((person) => ({ value: String(person._id), label: person.name }));
+  // Someone who does a service but has since left still shows by name.
+  const serviceStaffOptions = [
+    ...staffOptions,
+    ...(amc?.servicesIncluded || [])
+      .filter((item, index, all) => item.staffId && all.findIndex((other) => other.staffId === item.staffId) === index)
+      .filter((item) => !staffOptions.some((option) => option.value === String(item.staffId)))
+      .map((item) => ({ value: String(item.staffId), label: item.staffName || "Former staff" })),
+  ];
 
   useEffect(() => {
     if (!open) return;
@@ -30,16 +43,23 @@ function AmcFormModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
         .catch(() => !cancelled && setCustomers([]));
     }
 
+    // Start clean: the form keeps the last AMC's values otherwise.
+    form.resetFields();
     form.setFieldsValue(
       amc
         ? {
             startDate: dayjs(amc.startDate),
             renewalDate: dayjs(amc.renewalDate),
             amount: amc.amount ?? null,
-            cleaningsPerYear: amc.cleaningsPerYear ?? null,
             cleaningStaffIds: (amc.cleaningStaffIds || []).map(String),
+            services: toServicesFormValue(amc.servicesIncluded),
           }
-        : { startDate: dayjs(), renewalDate: dayjs().add(1, "year"), cleaningStaffIds: [] }
+        : {
+            startDate: dayjs(),
+            renewalDate: dayjs().add(1, "year"),
+            cleaningStaffIds: [],
+            services: toServicesFormValue([{ type: "panel_cleaning", visitsPerYear: 4 }]),
+          }
     );
 
     return () => {
@@ -51,13 +71,17 @@ function AmcFormModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
     const values = await validatedValues(form);
     if (!values) return;
 
+    const servicesIncluded = toServicesPayload(values.services);
+    setServicesError(servicesIncluded.length === 0 ? "Please choose at least one service" : null);
+    if (servicesIncluded.length === 0) return;
+
     const payload = {
       // dayjs's own local-date format, never toISOString() (a day early at +5:30).
       startDate: values.startDate.format("YYYY-MM-DD"),
       renewalDate: values.renewalDate.format("YYYY-MM-DD"),
       amount: values.amount ?? null,
-      cleaningsPerYear: values.cleaningsPerYear ?? null,
       cleaningStaffIds: values.cleaningStaffIds || [],
+      servicesIncluded,
     };
     onSubmit(isEdit ? payload : { ...payload, flow: "existing_customer", customerId: values.customerId });
   }
@@ -68,11 +92,13 @@ function AmcFormModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
       open={open}
       onOk={handleOk}
       onCancel={onCancel}
+      afterClose={() => setServicesError(null)}
+      width={640}
       confirmLoading={isSubmitting}
       okText={isEdit ? "Save" : "Add AMC"}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical">
+      <Form form={form} layout="vertical" className="[&_.ant-form-item]:mb-4">
         {!isEdit && (
           <Form.Item label="Customer" name="customerId" rules={[{ required: true, message: "Please choose the customer" }]}>
             <Select
@@ -109,22 +135,18 @@ function AmcFormModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
 
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item label="Amount (₹)" name="amount">
-            <InputNumber min={0} className="w-full" placeholder="Optional" />
+            <InputNumber min={0} style={{ width: "100%" }} placeholder="Optional" />
           </Form.Item>
-          <Form.Item label="Cleanings per year" name="cleaningsPerYear">
-            <InputNumber min={0} max={52} precision={0} className="w-full" placeholder="e.g. 4" />
+          <Form.Item
+            label="AMC staff"
+            name="cleaningStaffIds"
+            extra="They get every visit, unless a service below has its own person."
+          >
+            <Select mode="multiple" allowClear placeholder="Choose staff" optionFilterProp="label" options={staffOptions} />
           </Form.Item>
         </div>
 
-        <Form.Item label="Cleaning staff" name="cleaningStaffIds" extra="Who does the panel cleaning for this AMC.">
-          <Select
-            mode="multiple"
-            allowClear
-            placeholder="Choose staff"
-            optionFilterProp="label"
-            options={staff.map((person) => ({ value: String(person._id), label: person.name }))}
-          />
-        </Form.Item>
+        <AmcServicesField form={form} staffOptions={serviceStaffOptions} error={servicesError} />
       </Form>
     </Modal>
   );

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import dayjs from "dayjs";
 import { App, Button, Result, Segmented, Space, Switch, Table, Typography } from "antd";
-import { EditOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons";
+import { EditOutlined, EyeOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import PageHeader from "../../../components/ui/PageHeader";
 import SectionCard from "../../../components/ui/SectionCard";
 import { StatusTag } from "../../../components/ui/StatusTag";
@@ -10,6 +10,8 @@ import { usePermission } from "../../../hooks/usePermission";
 import useSessionStore from "../../../store/sessionStore";
 import { money } from "../../../utils/currency.utils";
 import { listAmc, createAmc, updateAmc, renewAmc, getAmcSettings, saveAmcSettings } from "../api/amcApi";
+import { amcStaffNames } from "../constants/amcServices.constants";
+import AmcDetailDrawer from "./AmcDetailDrawer";
 import AmcFormModal from "./AmcFormModal";
 import AmcRenewModal from "./AmcRenewModal";
 
@@ -23,13 +25,13 @@ const STATUS_FILTERS = [
 
 /**
  * `/amc` — the AMC tab (owner, 2026-12-11). Every AMC contract the caller can
- * see (scope is the server's), with its dates, amount, cleanings per year and
- * cleaning staff. `amc.edit` adds and edits; renewing keeps the old term as
+ * see (scope is the server's), with its dates, amount, services and staff;
+ * "View" opens one with its visits per service (2026-12-15). `amc.edit` adds and edits; renewing keeps the old term as
  * history (same modal as the Customer page).
  *
  * The admin also sees the auto-scheduling switch: OFF by default. When ON,
- * the daily job creates each cleaning visit (a Service) for the AMC's
- * cleaning staff a week before it is due, with a push. Renewal reminders to
+ * the daily job creates each AMC visit (a Service) for its staff a week
+ * before it is due, with a push. Renewal reminders to
  * the admin (30 days before the end) are sent either way.
  */
 function AmcPage() {
@@ -43,6 +45,7 @@ function AmcPage() {
   const [records, setRecords] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [viewed, setViewed] = useState(null);
   const [modal, setModal] = useState(null); // { mode: "create" } | { mode: "edit", amc } | { mode: "renew", amc }
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [autoSchedule, setAutoSchedule] = useState(null);
@@ -97,7 +100,7 @@ function AmcPage() {
     try {
       const response = await saveAmcSettings({ autoScheduleCleaning: checked });
       setAutoSchedule(Boolean(response.data.data.autoScheduleCleaning));
-      message.success(checked ? "Cleaning visits will be scheduled automatically" : "Automatic cleaning visits turned off");
+      message.success(checked ? "AMC visits will be scheduled automatically" : "Automatic AMC visits turned off");
     } catch (saveError) {
       message.error(saveError.response?.data?.message || "Could not save the setting");
     } finally {
@@ -172,46 +175,56 @@ function AmcPage() {
       render: (value) => <span className="tabular-nums">{value == null ? "—" : money(value)}</span>,
     },
     {
-      title: "Cleanings / year",
-      dataIndex: "cleaningsPerYear",
-      key: "cleaningsPerYear",
-      align: "center",
-      render: (value) => (value == null ? "—" : value),
+      title: "Services (visits a year)",
+      dataIndex: "servicesIncluded",
+      key: "servicesIncluded",
+      render: (services = []) => (
+        <div className="min-w-[180px]">
+          {services.map((item) => (
+            <div key={item.type}>
+              {item.label}
+              <span className="text-ink-500">
+                {item.visitsPerYear === 0 ? " (on call)" : item.visitsPerYear == null ? "" : ` (${item.visitsPerYear})`}
+              </span>
+            </div>
+          ))}
+        </div>
+      ),
     },
     {
-      title: "Cleaning staff",
-      dataIndex: "cleaningStaff",
-      key: "cleaningStaff",
-      render: (staff) => (staff?.length ? staff.map((person) => person.name).join(", ") : "—"),
+      title: "Staff",
+      key: "staff",
+      render: (_, record) => amcStaffNames(record).join(", ") || "—",
     },
-    ...(canEdit
-      ? [
-          {
-            title: "",
-            key: "actions",
-            align: "right",
-            render: (_, record) => (
-              <Space size={4}>
-                <Button size="small" icon={<EditOutlined />} onClick={() => setModal({ mode: "edit", amc: record })}>
-                  Edit
-                </Button>
-                {record.status === "active" && (
-                  <Button size="small" icon={<ReloadOutlined />} onClick={() => setModal({ mode: "renew", amc: record })}>
-                    Renew
-                  </Button>
-                )}
-              </Space>
-            ),
-          },
-        ]
-      : []),
+    {
+      title: "",
+      key: "actions",
+      align: "right",
+      render: (_, record) => (
+        <Space size={4}>
+          <Button size="small" icon={<EyeOutlined />} onClick={() => setViewed(record)}>
+            View
+          </Button>
+          {canEdit && (
+            <Button size="small" icon={<EditOutlined />} onClick={() => setModal({ mode: "edit", amc: record })}>
+              Edit
+            </Button>
+          )}
+          {canEdit && record.status === "active" && (
+            <Button size="small" icon={<ReloadOutlined />} onClick={() => setModal({ mode: "renew", amc: record })}>
+              Renew
+            </Button>
+          )}
+        </Space>
+      ),
+    },
   ];
 
   return (
     <>
       <PageHeader
         title="AMC"
-        description="Annual maintenance contracts: dates, amount, cleanings and who does them. The admin is reminded 30 days before each one ends."
+        description="Annual maintenance contracts: dates, amount, the services included and who does them. The admin is reminded 30 days before each one ends."
         extra={
           canEdit && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setModal({ mode: "create" })}>
@@ -222,19 +235,19 @@ function AmcPage() {
       />
 
       {isAdmin && (
-        <SectionCard title="Cleaning visits" className="mb-4 !h-auto">
+        <SectionCard title="AMC visits" className="mb-4 !h-auto">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl text-sm text-ink-600">
               <Text strong className="!text-ink-900">
-                Schedule cleaning visits automatically
+                Schedule AMC visits automatically
               </Text>
               <div>
-                When on, each AMC&apos;s cleanings are spread evenly from its start date. A week before each one, a service is
-                added for every cleaning staff member, and they get a notification.
+                When on, the visits of each service in an AMC are spread evenly from its start date. A week before each one, a
+                service is added for the staff who do it, and they get a notification.
               </div>
             </div>
             <Switch
-              aria-label="Schedule cleaning visits automatically"
+              aria-label="Schedule AMC visits automatically"
               checked={Boolean(autoSchedule)}
               loading={isSavingSetting || autoSchedule === null}
               onChange={handleToggleAutoSchedule}
@@ -255,9 +268,10 @@ function AmcPage() {
         isEmpty={records.length === 0}
         emptyTitle={statusFilter === "active" ? "No active AMC contracts" : "No AMC contracts"}
       >
-        <Table rowKey="_id" columns={columns} dataSource={records} pagination={false} size="middle" scroll={{ x: 860 }} />
+        <Table rowKey="_id" columns={columns} dataSource={records} pagination={false} size="middle" scroll={{ x: 1000 }} />
       </SectionCard>
 
+      {viewed && <AmcDetailDrawer key={viewed._id} amc={viewed} onClose={() => setViewed(null)} />}
       <AmcFormModal
         open={modal?.mode === "create" || modal?.mode === "edit"}
         amc={modal?.mode === "edit" ? modal.amc : null}

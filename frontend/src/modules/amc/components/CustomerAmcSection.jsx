@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { Col, Row, Button, Space, Typography, Tooltip, App } from "antd";
-import { ReloadOutlined, HistoryOutlined } from "@ant-design/icons";
+import { EyeOutlined, ReloadOutlined, HistoryOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
+import AmcDetailDrawer from "./AmcDetailDrawer";
 import AmcRenewModal from "./AmcRenewModal";
 import { listAmcForCustomer, renewAmc } from "../api/amcApi";
 import SectionCard from "../../../components/ui/SectionCard";
@@ -36,6 +37,7 @@ function CustomerAmcSection({ customerId }) {
   const [records, setRecords] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [viewed, setViewed] = useState(null);
   const [renewTarget, setRenewTarget] = useState(null);
   const [isRenewing, setIsRenewing] = useState(false);
   const [expandedChainId, setExpandedChainId] = useState(null);
@@ -97,6 +99,7 @@ function CustomerAmcSection({ customerId }) {
                 onToggleHistory={() =>
                   setExpandedChainId(expandedChainId === current._id ? null : current._id)
                 }
+                onView={() => setViewed(current)}
                 onRenew={() => setRenewTarget(current)}
               />
             </Col>
@@ -104,6 +107,7 @@ function CustomerAmcSection({ customerId }) {
         </Row>
       </SectionCard>
 
+      {viewed && <AmcDetailDrawer key={viewed._id} amc={viewed} onClose={() => setViewed(null)} />}
       <AmcRenewModal
         open={Boolean(renewTarget)}
         amc={renewTarget}
@@ -115,7 +119,7 @@ function CustomerAmcSection({ customerId }) {
   );
 }
 
-function AmcStatCard({ amc, history, isExpanded, onToggleHistory, onRenew }) {
+function AmcStatCard({ amc, history, isExpanded, onToggleHistory, onView, onRenew }) {
   const isExpired = amc.status === "expired";
   const isExpiringSoon = Boolean(amc.isExpiringSoon);
 
@@ -143,6 +147,7 @@ function AmcStatCard({ amc, history, isExpanded, onToggleHistory, onRenew }) {
       <div className="text-xs text-ink-600">
         <div>Start: {dayjs(amc.startDate).format("DD MMM YYYY")}</div>
         <div>Renews: {dayjs(amc.renewalDate).format("DD MMM YYYY")}</div>
+        {amc.servicesIncluded?.length > 0 && <div>Services: {amc.servicesIncluded.map((item) => item.label).join(", ")}</div>}
       </div>
 
       {history.length > 0 && (
@@ -167,15 +172,18 @@ function AmcStatCard({ amc, history, isExpanded, onToggleHistory, onRenew }) {
       {/* Same `amc.edit` grant that already gates PATCH /amc/:id — renewing
           is a management action on the record, not a new capability, so no
           new permission key was invented for it. */}
-      <PermissionGate module="amc" action="edit">
-        <Space className="mt-3">
+      <Space className="mt-3" wrap>
+        <Button size="small" icon={<EyeOutlined />} onClick={onView}>
+          Visits
+        </Button>
+        <PermissionGate module="amc" action="edit">
           <Tooltip title={isExpired ? "Start a new term from where this one ended" : "Start the next term"}>
             <Button size="small" icon={<ReloadOutlined />} onClick={onRenew}>
               Renew
             </Button>
           </Tooltip>
-        </Space>
-      </PermissionGate>
+        </PermissionGate>
+      </Space>
     </div>
   );
 }

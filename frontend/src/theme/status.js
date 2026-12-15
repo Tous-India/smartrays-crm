@@ -79,6 +79,7 @@ export const STATUS_TONES = {
   payroll: { draft: "neutral", review: "info", approved: "success", paid: "success" },
   customer: { active: "success", inactive: "neutral" },
   amc: { active: "success", expiring: "warning", expired: "danger" },
+  amcVisit: { completed: "success", todo: "info", overdue: "danger", planned: "neutral" },
   followUp: { overdue: "danger", today: "warning", upcoming: "info" },
   // Categories, not states: kept off warning/danger so a type never reads as a problem.
   contractType: { monthly: "info", onetime: "accent", yearly: "teal" },
