@@ -99,3 +99,17 @@ test("short leave shows its time and hours, a long leave its written reason; a c
   await fireEvent.press(screen.getByTestId("team-leave-approve-c1"));
   await waitFor(() => expect(screen.getByText("Recorded as Comp-off: one earned comp-off is used for each day.")).toBeTruthy());
 });
+
+// App audit, 2026-12-15: the sheet promised "Recorded as Unpaid" and the
+// server then refused the approval. The server says why beforehand.
+test("a paid request the server would refuse says so before approving, not 'Recorded as Unpaid'", async () => {
+  getLeaveApprovalPreview.mockResolvedValue({
+    data: { data: { willBePaid: false, days: 2, type: "paid", blockedReason: "A single paid leave request cannot exceed 1 day — only one paid leave is provided per month." } },
+  });
+  const paid = { ...leaves, data: [{ _id: "p1", employeeId: "e1", status: "pending", type: "paid", startDate: "2026-12-18", endDate: "2026-12-19", reason: "Family" }] };
+  const screen = await render(<TeamLeaveSection leaves={paid} nameById={nameById} canApprove canDecline isOnline />);
+
+  await fireEvent.press(screen.getByTestId("team-leave-approve-p1"));
+  await waitFor(() => expect(screen.getByTestId("leave-approval-preview")).toHaveTextContent(/^This can't be approved as Paid: A single paid leave request cannot exceed 1 day/));
+  expect(screen.getByTestId("leave-approval-preview")).toHaveTextContent(/Decline it so they can ask again as Unpaid\.$/);
+});

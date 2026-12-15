@@ -3,7 +3,8 @@ import { StyleSheet, Text } from "react-native";
 import { getLeaveApprovalPreview } from "../api/teamApi";
 import { spacing, typography } from "../../../theme";
 import { TONES } from "../../../theme/tones";
-import { t } from "../../../i18n";
+import { isHindi, t } from "../../../i18n";
+import { knownServerMessageInHindi } from "../../../i18n/serverMessages";
 
 /**
  * Inside the "Approve leave?" sheet (2026-12-10), the same line the web
@@ -37,6 +38,15 @@ function LeaveApprovalPreview({ leaveId }) {
         {preview.type === "comp_off"
           ? t("Recorded as Comp-off: one earned comp-off is used for each day.")
           : t("Recorded as a short leave: part of one day.")}
+      </Text>
+    );
+  }
+  // Asked for as Paid and past the limit: approving would be refused, as on the web.
+  if (preview.blockedReason) {
+    const reason = (isHindi() && knownServerMessageInHindi(preview.blockedReason)) || preview.blockedReason;
+    return (
+      <Text style={[styles.line, { color: TONES.warning.fg }]} testID="leave-approval-preview">
+        {t("This can't be approved as Paid: {reason} Decline it so they can ask again as Unpaid.", { reason })}
       </Text>
     );
   }

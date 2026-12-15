@@ -23,6 +23,7 @@ export default {
   "Payroll cost": "पेरोल खर्च",
   "Recorded as Paid: this uses their one free paid day for the month.": "पेड दर्ज होगी: इससे इस महीने का उनका एक मुफ़्त पेड दिन लगेगा।",
   "Recorded as Unpaid: their free paid day is already used this month, or the leave is longer than one day.": "अनपेड दर्ज होगी: इस महीने का मुफ़्त पेड दिन पहले ही लग चुका है, या छुट्टी एक दिन से ज़्यादा है।",
+  "This can't be approved as Paid: {reason} Decline it so they can ask again as Unpaid.": "यह पेड के रूप में मंज़ूर नहीं हो सकती: {reason} इसे नामंज़ूर करें ताकि वे अनपेड के लिए फिर से माँग सकें।",
   "Reports": "रिपोर्ट",
   "The dashboard's numbers": "डैशबोर्ड के आँकड़े",
   "Year before": "पिछला साल",
