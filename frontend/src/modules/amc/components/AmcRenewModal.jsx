@@ -60,7 +60,6 @@ function AmcRenewModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
       destroyOnHidden
     >
       <Alert
-        className="mb-4"
         type="info"
         showIcon
         message="This starts a new term"

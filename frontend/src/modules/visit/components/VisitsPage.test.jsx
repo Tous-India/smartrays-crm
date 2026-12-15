@@ -92,6 +92,22 @@ describe("VisitsPage", () => {
     expect(payload).toEqual(expect.objectContaining({ customerId: "c1", assignedToId: "e1", purpose: "Inspection", site: { lat: 28.58, lng: 77.05 }, saveToCustomer: true }));
   });
 
+  it("keeps the customer / lead switch and the field below it in separate form rows, 16 px apart", async () => {
+    visitApi.listVisitCustomers.mockResolvedValue({ data: { data: [] } });
+    visitApi.listVisitAssignees.mockResolvedValue({ data: { data: [] } });
+    renderPage();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Assign a visit/ }));
+    const dialog = await screen.findByRole("dialog");
+    const form = dialog.querySelector(".space-y-4");
+    const rowOf = (element) => [...form.children].find((row) => row.contains(element));
+
+    const switchRow = rowOf(dialog.querySelector(".ant-segmented"));
+    const fieldRow = rowOf(within(dialog).getAllByRole("combobox")[0]);
+    expect(fieldRow).not.toBe(switchRow);
+    expect(switchRow.nextElementSibling).toBe(fieldRow);
+  });
+
   it("keeps Assign disabled until a site is placed", async () => {
     visitApi.listVisitCustomers.mockResolvedValue({ data: { data: [{ _id: "c2", companyName: "New Site Co", siteAddress: null, siteLocation: null }] } });
     visitApi.listVisitAssignees.mockResolvedValue({ data: { data: [{ _id: "e1", name: "Deepak" }] } });

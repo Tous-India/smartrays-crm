@@ -124,7 +124,10 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
       <div className="space-y-4">
         <div>
           <div className="mb-1 font-semibold">Visit for</div>
-          <Segmented block size="large" className="mb-2" value={visitFor} onChange={chooseFor} options={FOR_OPTIONS} />
+          <Segmented block size="large" value={visitFor} onChange={chooseFor} options={FOR_OPTIONS} />
+        </div>
+
+        <div>
           {visitFor === "lead" ? (
             <Select className="w-full" size="large" showSearch optionFilterProp="label" placeholder="Choose the lead" value={leadId} onChange={chooseLead} options={leads.map((lead) => ({ value: lead._id, label: leadLabel(lead) }))} notFoundContent="No open leads" />
           ) : (
@@ -143,7 +146,7 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <div className="mb-1 font-semibold">Who goes</div>
             <Select className="w-full" size="large" showSearch optionFilterProp="label" placeholder="Choose a person" value={assignedToId} onChange={setAssignedToId} options={people.map((p) => ({ value: p._id, label: p.name }))} />
@@ -165,7 +168,7 @@ function AssignVisitModal({ defaultDate, onClose, onAssigned }) {
             {site ? "Tap the map to move the site. Arrived and Done work only within 200 m of it." : "Find the address, or tap the map to place the site."}
           </div>
           {visitFor === "customer" && customer && (
-            <Checkbox className="mt-2" checked={saveToCustomer} onChange={(event) => setSaveToCustomer(event.target.checked)}>
+            <Checkbox className="!mt-4" checked={saveToCustomer} onChange={(event) => setSaveToCustomer(event.target.checked)}>
               Save this spot as {customer.companyName}'s site
             </Checkbox>
           )}

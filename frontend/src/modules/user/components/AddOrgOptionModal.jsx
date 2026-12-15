@@ -57,7 +57,7 @@ function AddOrgOptionModal({ open, kind, onCancel, onAdded }) {
 
   return (
     <Modal title={copy.title} open={open} onOk={handleOk} onCancel={handleCancel} confirmLoading={isSaving} okText="Add" destroyOnHidden>
-      {formError && <Alert type="error" showIcon message={formError} className="mb-3" role="alert" />}
+      {formError && <Alert type="error" showIcon message={formError} role="alert" />}
       {/* Its own form name, so its field ids never clash with the user form's "name". */}
       <Form form={form} layout="vertical" name={`add-${kind}`}>
         <Form.Item label={copy.label} name="name" rules={[{ required: true, whitespace: true, message: "A name is required" }]}>
