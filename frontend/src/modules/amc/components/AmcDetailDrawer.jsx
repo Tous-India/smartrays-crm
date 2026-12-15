@@ -58,10 +58,10 @@ function AmcDetailDrawer({ amc, customerName, onClose }) {
         ]}
       />
 
-      <h3 className="mb-0 mt-6 text-base font-semibold text-ink-900">Services and visits</h3>
+      <h3 className="!mb-0 !mt-6 text-base font-semibold text-ink-900">Services and visits</h3>
       {hasFailed && <ErrorState message="Could not load the visits. Please try again." onRetry={() => setReloadKey((key) => key + 1)} />}
       {hasPlanned && !history.autoSchedule && (
-        <p className="mb-0 mt-1 text-sm text-ink-600">
+        <p className="!mb-0 !mt-1 text-sm text-ink-600">
           Automatic visits are off, so planned visits are not given to staff until an admin turns them on.
         </p>
       )}
@@ -90,7 +90,7 @@ function ServiceVisits({ group }) {
       {parts.map((part) => (
         <div key={part.title} className="mt-3">
           <div className="text-xs font-medium text-ink-500">{part.title}</div>
-          <ul className="m-0 list-none divide-y divide-ink-200 p-0">
+          <ul className="!m-0 list-none divide-y divide-ink-200 p-0">
             {part.visits.map((visit) => (
               <li key={visit.serviceId || visit.date} className="flex items-center gap-3 py-2 text-sm">
                 <span className="w-[92px] shrink-0 tabular-nums text-ink-900">{day(visit.date)}</span>

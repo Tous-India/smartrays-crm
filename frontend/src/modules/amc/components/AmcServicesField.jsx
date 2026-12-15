@@ -19,8 +19,8 @@ function AmcServicesField({ form, staffOptions, error }) {
   }
 
   return (
-    <fieldset className="m-0 mb-4 min-w-0 border-0 p-0">
-      <legend className="mb-2 p-0 text-sm text-ink-900">Services included</legend>
+    <div role="group" aria-label="Services included" className="mb-4">
+      <div className="mb-2 text-sm text-ink-900">Services included</div>
       <div className="divide-y divide-ink-200 rounded-lg border border-solid border-ink-200">
         {AMC_SERVICES.map((service) => {
           const value = services[service.type];
@@ -76,7 +76,7 @@ function AmcServicesField({ form, staffOptions, error }) {
       ) : (
         <div className="mt-1 text-sm text-ink-500">Put 0 visits for a service given only when the customer calls.</div>
       )}
-    </fieldset>
+    </div>
   );
 }
 

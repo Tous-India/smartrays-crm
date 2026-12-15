@@ -101,6 +101,9 @@ describe("notifications in Hindi", () => {
     expect(message("AMC cleaning visit for Sharma Residence on 18 Dec 2026 has been added to your services.")).toBe(
       "Sharma Residence की AMC सफ़ाई 18 दिसंबर 2026 को है — आपके कामों में जोड़ दी गई है।"
     );
+    expect(message("AMC visit (Inverter check) for Sharma Residence on 18 Dec 2026 has been added to your services.")).toBe(
+      "Sharma Residence का AMC काम (इन्वर्टर की जाँच) 18 दिसंबर 2026 को है — आपके कामों में जोड़ दिया गया है।"
+    );
   });
 
   it("leaves an unknown text as the server wrote it", () => {

@@ -98,9 +98,9 @@ function AmcFormModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
       okText={isEdit ? "Save" : "Add AMC"}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" className="[&_.ant-form-item]:mb-4">
+      <Form form={form} layout="vertical">
         {!isEdit && (
-          <Form.Item label="Customer" name="customerId" rules={[{ required: true, message: "Please choose the customer" }]}>
+          <Form.Item className="!mb-4" label="Customer" name="customerId" rules={[{ required: true, message: "Please choose the customer" }]}>
             <Select
               showSearch
               placeholder="Search a customer"
@@ -111,10 +111,11 @@ function AmcFormModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
         )}
 
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-          <Form.Item label="Start date" name="startDate" rules={[{ required: true, message: "Start date is required" }]}>
+          <Form.Item className="!mb-4" label="Start date" name="startDate" rules={[{ required: true, message: "Start date is required" }]}>
             <DatePicker className="w-full" format="DD MMM YYYY" />
           </Form.Item>
           <Form.Item
+            className="!mb-4"
             label="End date"
             name="renewalDate"
             dependencies={["startDate"]}
@@ -134,10 +135,11 @@ function AmcFormModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
         </div>
 
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-          <Form.Item label="Amount (₹)" name="amount">
+          <Form.Item className="!mb-4" label="Amount (₹)" name="amount">
             <InputNumber min={0} style={{ width: "100%" }} placeholder="Optional" />
           </Form.Item>
           <Form.Item
+            className="!mb-4"
             label="AMC staff"
             name="cleaningStaffIds"
             extra="They get every visit, unless a service below has its own person."

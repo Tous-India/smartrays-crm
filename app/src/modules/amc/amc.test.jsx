@@ -2,7 +2,7 @@ import { Linking } from "react-native";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react-native";
 import AmcListScreen from "./screens/AmcListScreen";
 import AmcDetailScreen from "./screens/AmcDetailScreen";
-import { amcStateKey, cleaningVisitsFor, customerAmcState, sortForAttention } from "./amc.utils";
+import { amcStateKey, cleaningVisitsFor, visitGroupsFor, customerAmcState, sortForAttention } from "./amc.utils";
 import { getAmcSettings, listAmc, renewAmc } from "./api/amcApi";
 import { listServices } from "../services/api/serviceApi";
 import { clearPermissionsCache } from "../../hooks/useMyPermissions";
@@ -69,6 +69,22 @@ test("cleaning visits are the services titled for that customer, soonest first",
   expect(cleaningVisitsFor(services, null)).toEqual([]);
 });
 
+test("visits are grouped by service: linked ones by contract, older cleanings by title", () => {
+  const record = { _id: "a1", customerName: "Sharma Residence", servicesIncluded: [{ type: "inverter_check", visitsPerYear: 2 }, { type: "other", visitsPerYear: 1, note: "Battery top-up" }] };
+  const services = [
+    { _id: "i2", amcId: "a1", serviceType: "inverter_check", dueDate: inDays(90) },
+    { _id: "i1", amcId: "a1", serviceType: "inverter_check", dueDate: inDays(-90) },
+    { _id: "o1", amcId: "a1", serviceType: "other", dueDate: inDays(3) },
+    { _id: "x1", amcId: "a2", serviceType: "panel_cleaning", title: "Panel cleaning (AMC) — Sharma Residence", dueDate: inDays(4) },
+    { _id: "c1", title: "Panel cleaning (AMC) — Sharma Residence", dueDate: inDays(-200) },
+  ];
+  expect(visitGroupsFor(services, record).map((group) => [group.label, group.visits.map((visit) => visit._id)])).toEqual([
+    ["Inverter check", ["i1", "i2"]],
+    ["Battery top-up", ["o1"]],
+    ["Panel cleaning", ["c1"]],
+  ]);
+});
+
 test("list: the ones needing attention on top; filters and a tap open the contract", async () => {
   signedInAs("manager", { amc: { view: true, edit: true } });
   const screen = await render(<AmcListScreen navigation={navigation} />);
@@ -104,7 +120,30 @@ test("list without amc.edit: no CRM button", async () => {
   expect(screen.queryByTestId("amc-open-crm")).toBeNull();
 });
 
-test("detail: dates, amount, cleanings and staff; its cleaning visits; the customer", async () => {
+test("detail: every included service with its visits a year and own staff", async () => {
+  signedInAs("manager", { amc: { view: true }, services: { view: true } });
+  listAmc.mockReturnValue(
+    ok([
+      {
+        ...ACTIVE,
+        servicesIncluded: [
+          { type: "panel_cleaning", visitsPerYear: 4, staffName: null },
+          { type: "inverter_check", visitsPerYear: 1, staffName: "Imran" },
+          { type: "breakdown_support", visitsPerYear: 0, staffName: null },
+        ],
+      },
+    ])
+  );
+  listServices.mockReturnValue(ok([{ _id: "v1", amcId: "a-active", serviceType: "inverter_check", title: "Inverter check (AMC) — Sharma Residence", status: "todo", dueDate: inDays(3) }]));
+  const screen = await render(<AmcDetailScreen navigation={navigation} route={{ params: { amcId: "a-active" } }} />);
+  await waitFor(() => expect(screen.getByTestId("amc-service-panel_cleaning").props.children).toBe("4 visits a year"));
+  expect(screen.getByTestId("amc-service-inverter_check").props.children).toBe("1 visit a year · Imran");
+  expect(screen.getByTestId("amc-service-breakdown_support").props.children).toBe("On call");
+  await waitFor(() => expect(screen.getByTestId("amc-visits-inverter_check")).toBeTruthy());
+  expect(screen.getByTestId("amc-visit-v1")).toBeTruthy();
+});
+
+test("detail: an older contract reads as panel cleaning, with its staff, cleaning visits and customer", async () => {
   signedInAs("manager", { amc: { view: true }, customers: { view: true }, services: { view: true } });
   listServices.mockReturnValue(
     ok([
@@ -117,7 +156,7 @@ test("detail: dates, amount, cleanings and staff; its cleaning visits; the custo
 
   await waitFor(() => expect(screen.getByTestId("amc-amount")).toBeTruthy());
   expect(screen.getByText("₹6,000")).toBeTruthy();
-  expect(screen.getByTestId("amc-cleanings").props.children).toBe("4");
+  expect(screen.getByTestId("amc-service-panel_cleaning").props.children).toBe("4 visits a year");
   expect(screen.getByText("Suresh")).toBeTruthy();
   expect(screen.getByText("Active")).toBeTruthy();
   await waitFor(() => expect(screen.getByTestId("amc-visit-s1")).toBeTruthy());
