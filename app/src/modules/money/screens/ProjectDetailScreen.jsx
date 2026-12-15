@@ -5,6 +5,7 @@ import Card from "../../../components/Card";
 import StatusPill from "../../../components/StatusPill";
 import ListState from "../../../components/ListState";
 import Button from "../../../components/Button";
+import PaymentProofLink from "../components/PaymentProofLink";
 import OpenInCrmButton from "../components/OpenInCrmButton";
 import useMyPermissions from "../../../hooks/useMyPermissions";
 import { SCREENS } from "../../../constants/screens.constants";
@@ -112,9 +113,11 @@ function ProjectDetailScreen({ route, navigation }) {
           <Entry
             key={receipt._id}
             title={formatDate(receipt.date)}
-            detail={[receipt.paymentMode ? paymentModeName(receipt.paymentMode) : null, receipt.notes].filter(Boolean).join(" · ")}
+            detail={[receipt.paymentMode ? paymentModeName(receipt.paymentMode) : null, receipt.referenceNo, receipt.notes].filter(Boolean).join(" · ")}
             amount={formatAmount(receipt.amount)}
-          />
+          >
+            <PaymentProofLink payment={receipt} />
+          </Entry>
         ))}
       </Card>
 
@@ -145,12 +148,13 @@ function Row({ label, value, strong, testID }) {
   );
 }
 
-function Entry({ title, detail, amount }) {
+function Entry({ title, detail, amount, children }) {
   return (
     <View style={styles.entry}>
       <View style={styles.flex}>
         <Text style={styles.entryTitle}>{title}</Text>
         {detail ? <Text style={typography.small}>{detail}</Text> : null}
+        {children}
       </View>
       <Text style={styles.entryAmount}>{amount}</Text>
     </View>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import Screen from "../../../components/Screen";
 import ScreenHeader from "../../../components/ScreenHeader";
 import Button from "../../../components/Button";
@@ -12,13 +12,16 @@ import ConfirmSheet from "../../../components/ConfirmSheet";
 import FormSection from "../../../components/FormSection";
 import StickyFooter from "../../../components/StickyFooter";
 import useIsOnline from "../../../hooks/useIsOnline";
+import LinkText from "../../../components/LinkText";
+import ReceiptCamera from "../../expenses/components/ReceiptCamera";
+import { useRequestKeys } from "../../../api/sendOnce";
 import { addProjectExpense, addProjectReceipt } from "../api/moneyApi";
 import { PROJECT_PAYMENT_MODES } from "../projects.utils";
 import { EXPENSE_CATEGORIES, categoryName, formatAmount, parseAmount, paymentModeName, translatedOptions } from "../../expenses/expenses.utils";
 import { toDateKey } from "../../../utils/date.utils";
 import { messageFromError } from "../../../utils/apiError.utils";
 import { confirmDone } from "../../../feedback/feedback";
-import { colors, spacing, typography } from "../../../theme";
+import { colors, radius, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
 function today() {
@@ -30,7 +33,8 @@ function today() {
  * Money on a project, entered from the phone (2026-12-11, app parity B4) —
  * the web's "Add money received" and "Add project expense" forms, field for
  * field: date, amount, how it was paid, notes; an expense adds what it was
- * for and who was paid. Sent once, after a "Sure?" sheet that shows the
+ * for and who was paid; money received adds a reference no. and a proof photo,
+ * both optional (15 Dec 2026). Sent once, after a "Sure?" sheet that shows the
  * amount large. The server records it and works out the project's money
  * again (GST, received, pending, profit) — nothing is added up here.
  *
@@ -50,10 +54,16 @@ function ProjectEntryScreen({ route, navigation }) {
   const [category, setCategory] = useState(null);
   const [paidTo, setPaidTo] = useState("");
   const [notes, setNotes] = useState("");
+  const [referenceNo, setReferenceNo] = useState("");
+  const [proof, setProof] = useState(null); // { uri }
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState(null);
   const [asking, setAsking] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  // One key per entry: the same entry saved again after a lost answer is the
+  // same request, so the money is recorded once.
+  const { keyFor } = useRequestKeys();
   const amount = parseAmount(amountText);
 
   function clearError(field) {
@@ -76,9 +86,11 @@ function ProjectEntryScreen({ route, navigation }) {
     const entry = { amount, date: toDateKey(date), paymentMode, notes: notes.trim() || undefined };
     try {
       if (isExpense) {
-        await addProjectExpense(projectId, { ...entry, category, paidTo: paidTo.trim() || undefined });
+        const expense = { ...entry, category, paidTo: paidTo.trim() || undefined };
+        await addProjectExpense(projectId, expense, { requestKey: keyFor({ projectId, kind, ...expense }) });
       } else {
-        await addProjectReceipt(projectId, entry);
+        const receipt = { ...entry, referenceNo: referenceNo.trim() || undefined, proofUri: proof?.uri };
+        await addProjectReceipt(projectId, receipt, { requestKey: keyFor({ projectId, kind, ...receipt }) });
       }
       setAsking(false);
       navigation.goBack();
@@ -88,6 +100,21 @@ function ProjectEntryScreen({ route, navigation }) {
       setServerError(messageFromError(error));
       setIsSaving(false);
     }
+  }
+
+  if (isCameraOpen) {
+    return (
+      <Screen testID="project-entry-camera">
+        <ScreenHeader title={t("Proof of payment")} subtitle={t("The cheque, slip or payment screen")} onBack={() => setIsCameraOpen(false)} />
+        <ReceiptCamera
+          onTaken={(photo) => {
+            setProof(photo);
+            setIsCameraOpen(false);
+          }}
+          onCancel={() => setIsCameraOpen(false)}
+        />
+      </Screen>
+    );
   }
 
   return (
@@ -171,7 +198,30 @@ function ProjectEntryScreen({ route, navigation }) {
               testID="project-entry-paid-to"
             />
           </>
-        ) : null}
+        ) : (
+          <>
+            <TextField
+              label={t("Reference no. (optional)")}
+              value={referenceNo}
+              onChangeText={setReferenceNo}
+              placeholder={t("UTR or cheque no.")}
+              autoCapitalize="characters"
+              maxLength={100}
+              editable={!isSaving}
+              testID="project-entry-reference"
+            />
+            <Text style={styles.label}>{t("Proof (optional)")}</Text>
+            {proof ? (
+              <View style={styles.proof}>
+                <Image source={{ uri: proof.uri }} style={styles.thumb} testID="project-entry-proof-image" />
+                <LinkText title={t("Take again")} onPress={() => setIsCameraOpen(true)} />
+                <LinkText title={t("Remove")} onPress={() => setProof(null)} testID="project-entry-proof-remove" />
+              </View>
+            ) : (
+              <Button title={t("Take a photo of the proof")} icon="camera-outline" variant="secondary" onPress={() => setIsCameraOpen(true)} disabled={isSaving} style={styles.proof} testID="project-entry-proof" />
+            )}
+          </>
+        )}
 
         <TextField
           label={t("Notes (optional)")}
@@ -191,6 +241,7 @@ function ProjectEntryScreen({ route, navigation }) {
         lines={[
           projectName,
           paymentMode ? paymentModeName(paymentMode) : null,
+          !isExpense && referenceNo.trim() ? referenceNo.trim() : null,
           isExpense && category ? categoryName(category) : null,
           isExpense && paidTo.trim() ? paidTo.trim() : null,
         ]}
@@ -207,6 +258,8 @@ function ProjectEntryScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   label: { ...typography.label, marginBottom: spacing.sm },
   error: { ...typography.small, color: colors.danger, marginTop: -spacing.sm, marginBottom: spacing.md },
+  proof: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.md },
+  thumb: { width: 72, height: 96, borderRadius: radius.sm, backgroundColor: colors.page },
   notes: { minHeight: 64, textAlignVertical: "top" },
 });
 

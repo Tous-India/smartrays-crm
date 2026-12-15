@@ -40,6 +40,8 @@ const APP_FILES = [
   "modules/visit/visit.service.js",
   "modules/siteSurvey/siteSurvey.routes.js",
   "modules/siteSurvey/siteSurvey.service.js",
+  // A project receipt: its proof, method and reference (15 Dec 2026).
+  "modules/payment/paymentProof.js",
   "modules/expense/expense.routes.js",
   "modules/expense/expense.service.js",
   "modules/expense/expense.validation.js",
@@ -93,6 +95,13 @@ function literalMessages(file) {
 }
 
 describe("server messages in Hindi", () => {
+  it("translates what a project receipt can be refused for", () => {
+    for (const message of ["Project not found", "Amount must be more than 0", "Pick a category", "Nothing is pending on this project. If the deal changed, edit the project amount first."]) {
+      expect(EXACT[message]).toBeTruthy();
+    }
+    expect(knownServerMessageInHindi("Only ₹1,18,000 is pending on this project. If the deal changed, edit the project amount first.")).toContain("₹1,18,000");
+  });
+
   it("has a Hindi entry for every literal message the app can receive", () => {
     const missing = [];
     for (const file of APP_FILES) {

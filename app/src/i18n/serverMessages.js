@@ -28,6 +28,19 @@ export const EXACT = {
     "आप अपनी छुट्टी की अर्ज़ी पर खुद फ़ैसला नहीं कर सकते — इसका फ़ैसला एडमिन करेंगे।",
   "A person cannot be their own reporting manager": "कोई व्यक्ति खुद अपना रिपोर्टिंग मैनेजर नहीं हो सकता।",
 
+  // --- A payment's method, reference and proof (15 Dec 2026) ---------------
+  "Project not found": "यह प्रोजेक्ट नहीं मिला।",
+  "Amount must be more than 0": "रकम 0 से ज़्यादा डालें।",
+  "Date is not a valid date": "सही तारीख चुनें।",
+  "Pick a category": "चुनें पैसा किस काम के लिए था।",
+  "Pick how it was paid": "चुनें पैसा कैसे दिया गया।",
+  "The reference no. is too long": "रेफ़रेंस नंबर बहुत लंबा है।",
+  "The proof must be 5 MB or smaller.": "सबूत की फ़ाइल 5 MB या उससे छोटी हो।",
+  "The proof could not be read. Please choose it again.": "सबूत की फ़ाइल पढ़ी नहीं गई। फिर से चुनें।",
+  "The proof must be a photo (JPG, PNG or WebP) or a PDF.": "सबूत फ़ोटो (JPG, PNG, WebP) या PDF हो।",
+  "Pick the customer before the project": "पहले ग्राहक चुनें, फिर प्रोजेक्ट।",
+  "Nothing is pending on this project. If the deal changed, edit the project amount first.": "इस प्रोजेक्ट पर कुछ बाकी नहीं है। सौदा बदला हो तो पहले प्रोजेक्ट की रकम बदलें।",
+
   // --- Sign in, session, two-factor ---------------------------------------
   "Invalid email or password": "ईमेल या पासवर्ड गलत है।",
   "Your current password is incorrect": "आपका अभी का पासवर्ड गलत है।",
@@ -409,6 +422,10 @@ const STATUS_WORDS = {
 
 /** [regular expression, (match) => Hindi] — the match's groups carry the numbers and names. */
 export const PATTERNS = [
+  [
+    /^Only (₹[\d,]+) is pending on this project\. If the deal changed, edit the project amount first\.$/,
+    (m) => `इस प्रोजेक्ट पर सिर्फ़ ${m[1]} बाकी है। सौदा बदला हो तो पहले प्रोजेक्ट की रकम बदलें।`,
+  ],
   // Site visits (visit.service.js requireAtSite)
   [
     /^You are ([\d.]+ (?:km|m)) from the site\. You can (.+) only at the site\.$/,

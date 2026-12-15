@@ -31,6 +31,15 @@ jest.mock("./api/moneyApi", () => ({
   markExpensePaidBack: jest.fn(),
 }));
 jest.mock("../expenses/api/expenseApi", () => ({ approveExpense: jest.fn(), rejectExpense: jest.fn() }));
+// The camera itself is covered by the claim screen's tests.
+jest.mock("../expenses/components/ReceiptCamera", () => {
+  const { Text } = require("react-native");
+  return ({ onTaken }) => (
+    <Text testID="fake-camera" onPress={() => onTaken({ uri: "file:///proof.jpg" })}>
+      camera
+    </Text>
+  );
+});
 jest.mock("../office/api/officeApi", () => ({ getPayrollPeriods: jest.fn() }));
 jest.mock("../sales/api/salesApi", () => ({ listCustomers: jest.fn(() => Promise.resolve({ data: { data: [] } })) }));
 jest.mock("@react-navigation/native", () => ({ useFocusEffect: jest.fn() }));
@@ -98,6 +107,36 @@ describe("project detail: the money buttons follow the web's grants", () => {
   });
 });
 
+describe("a payment's method, reference and proof", () => {
+  const PAID = { amount: 900, date: "2026-12-11T00:00:00.000Z", paymentMode: "cheque", referenceNo: "000123", hasProof: true, proofUrl: "https://signed.test/x.pdf" };
+  const OLD = { _id: "old", amount: 700, date: "2026-07-11T00:00:00.000Z", manualClientName: "Walk-in" };
+
+  test("on the Payments rows; an older payment without them still shows", async () => {
+    signedInAs("accountant", ACCOUNTANT);
+    listPayments.mockResolvedValue({ data: { data: { items: [{ _id: "pay1", manualClientName: "Sharma", ...PAID }, OLD], total: 2 } } });
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const screen = await render(<PaymentsScreen navigation={navigation} />);
+
+    expect(await screen.findByText(/Cheque · 000123/)).toBeTruthy();
+    expect(screen.getByText("Walk-in")).toBeTruthy();
+    expect(screen.queryByTestId("payment-proof-old")).toBeNull();
+    await fireEvent.press(screen.getByTestId("payment-proof-pay1"));
+    expect(openURL).toHaveBeenCalledWith("https://signed.test/x.pdf");
+    openURL.mockRestore();
+  });
+
+  test("on the project's receipts", async () => {
+    signedInAs("accountant", ACCOUNTANT);
+    getProject.mockResolvedValue({ data: { data: { ...PROJECT, receipts: [{ _id: "r1", ...PAID }] } } });
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const screen = await render(<ProjectDetailScreen navigation={navigation} route={{ params: { projectId: "p1" } }} />);
+    expect(await screen.findByText(/Cheque · 000123/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("payment-proof-r1"));
+    expect(openURL).toHaveBeenCalledWith("https://signed.test/x.pdf");
+    openURL.mockRestore();
+  });
+});
+
 describe("Record receipt / Add expense", () => {
   const receiptRoute = { params: { projectId: "p1", kind: "receipt", projectName: "Sharma rooftop" } };
 
@@ -128,7 +167,56 @@ describe("Record receipt / Add expense", () => {
     const [projectId, body] = addProjectReceipt.mock.calls[0];
     expect(projectId).toBe("p1");
     expect(body).toEqual({ amount: 50000, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), paymentMode: "cheque", notes: "Second part" });
+    expect(addProjectReceipt.mock.calls[0][2]).toEqual({ requestKey: expect.any(String) });
     expect(navigation.goBack).toHaveBeenCalled();
+  });
+
+  // Owner, 15 Dec 2026: the reference no. and a proof photo, as on the web.
+  test("receipt: the reference no. and a proof photo go with it; nothing typed is lost to the camera", async () => {
+    addProjectReceipt.mockResolvedValue({ data: { data: PROJECT } });
+    const screen = await render(<ProjectEntryScreen navigation={navigation} route={receiptRoute} />);
+    await fireEvent.changeText(screen.getByTestId("project-entry-amount"), "900");
+    await fireEvent.press(screen.getByTestId("project-entry-mode-upi"));
+    await fireEvent.changeText(screen.getByTestId("project-entry-reference"), " UTR900 ");
+    await fireEvent.press(screen.getByTestId("project-entry-proof"));
+    await fireEvent.press(screen.getByTestId("fake-camera"));
+    expect(screen.getByTestId("project-entry-proof-image")).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId("project-entry-submit"));
+    await fireEvent.press(screen.getByTestId("project-entry-confirm-yes"));
+    await waitFor(() => expect(addProjectReceipt).toHaveBeenCalledTimes(1));
+    expect(addProjectReceipt.mock.calls[0][1]).toEqual(expect.objectContaining({ amount: 900, referenceNo: "UTR900", proofUri: "file:///proof.jpg" }));
+  });
+
+  // Audit 15 Dec 2026: the first answer can be lost after the money was saved.
+  test("receipt: Save again after a lost answer sends the same key", async () => {
+    addProjectReceipt
+      .mockImplementationOnce(() => Promise.reject(Object.assign(new Error("Network Error"), { request: {} })))
+      .mockResolvedValueOnce({ data: { data: PROJECT } });
+    const screen = await render(<ProjectEntryScreen navigation={navigation} route={receiptRoute} />);
+    await fireEvent.changeText(screen.getByTestId("project-entry-amount"), "1000");
+    await fireEvent.press(screen.getByTestId("project-entry-mode-cash"));
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      await fireEvent.press(screen.getByTestId("project-entry-submit"));
+      await fireEvent.press(screen.getByTestId("project-entry-confirm-yes"));
+      await waitFor(() => expect(addProjectReceipt).toHaveBeenCalledTimes(attempt));
+    }
+    const [first, second] = addProjectReceipt.mock.calls.map((call) => call[2].requestKey);
+    expect(second).toBe(first);
+  });
+
+  test("expense: no reference or proof; sent with a key too", async () => {
+    addProjectExpense.mockResolvedValue({ data: { data: PROJECT } });
+    const screen = await render(<ProjectEntryScreen navigation={navigation} route={{ params: { projectId: "p1", kind: "expense" } }} />);
+    expect(screen.queryByTestId("project-entry-reference")).toBeNull();
+    expect(screen.queryByTestId("project-entry-proof")).toBeNull();
+    await fireEvent.changeText(screen.getByTestId("project-entry-amount"), "500");
+    await fireEvent.press(screen.getByTestId("project-entry-mode-cash"));
+    await fireEvent.press(screen.getByTestId("project-entry-category-material"));
+    await fireEvent.press(screen.getByTestId("project-entry-submit"));
+    await fireEvent.press(screen.getByTestId("project-entry-confirm-yes"));
+    await waitFor(() => expect(addProjectExpense).toHaveBeenCalledTimes(1));
+    expect(addProjectExpense.mock.calls[0][2]).toEqual({ requestKey: expect.any(String) });
   });
 
   test("expense: the category is required; paid to goes with it", async () => {

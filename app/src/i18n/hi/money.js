@@ -91,6 +91,14 @@ export default {
   "{count} projects": "{count} प्रोजेक्ट",
   "Earlier payments (before projects): {amount} in {count}": "पहले के पेमेंट (प्रोजेक्ट से पहले): {count} में {amount}",
   "Run or approve in CRM": "CRM में चलाएँ या मंज़ूर करें",
+  // 15 Dec 2026: a payment's reference no. and proof.
+  "Reference no. (optional)": "रेफ़रेंस नंबर (ज़रूरी नहीं)",
+  "UTR or cheque no.": "UTR या चेक नंबर",
+  "Proof (optional)": "सबूत (ज़रूरी नहीं)",
+  "Proof of payment": "पेमेंट का सबूत",
+  "The cheque, slip or payment screen": "चेक, पर्ची या पेमेंट की स्क्रीन",
+  "Take a photo of the proof": "सबूत की फ़ोटो लें",
+  "View proof": "सबूत देखें",
   // 2026-12-12 (app redesign v2): the chosen claims filter's total.
   "Total: {amount}": "कुल: {amount}",
 };

@@ -12,11 +12,12 @@ import StatCard, { StatRow } from "../../../components/StatCard";
 import useServerData from "../../../hooks/useServerData";
 import useMyPermissions, { can } from "../../../hooks/useMyPermissions";
 import { getCustomerMoney, listPayments, listProjects } from "../api/moneyApi";
+import PaymentProofLink from "../components/PaymentProofLink";
 import { ProjectCard, Figure } from "./ProjectsScreen";
 import { PROJECT_FILTERS } from "../projects.utils";
 import { listCustomers } from "../../sales/api/salesApi";
 import { PERIODS, periodRange } from "../money.utils";
-import { formatAmount } from "../../expenses/expenses.utils";
+import { formatAmount, paymentModeName } from "../../expenses/expenses.utils";
 import { SCREENS } from "../../../constants/screens.constants";
 import { formatDate } from "../../../utils/date.utils";
 import { spacing, typography } from "../../../theme";
@@ -68,7 +69,7 @@ function AllPayments({ navigation }) {
   const nameOf = (payment) =>
     (payment.customerId && nameById.get(String(payment.customerId?._id || payment.customerId))) || payment.manualClientName || payment.contactName || t("Customer");
   const needle = query.trim().toLowerCase();
-  const items = (payments.data?.items || []).filter((payment) => !needle || [nameOf(payment), payment.notes, String(payment.amount)].some((text) => String(text || "").toLowerCase().includes(needle)));
+  const items = (payments.data?.items || []).filter((payment) => !needle || [nameOf(payment), payment.notes, payment.referenceNo, String(payment.amount)].some((text) => String(text || "").toLowerCase().includes(needle)));
   const total = items.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
 
   return (
@@ -109,8 +110,9 @@ function AllPayments({ navigation }) {
                   {nameOf(payment)}
                 </Text>
                 <Text style={typography.small} numberOfLines={2}>
-                  {[formatDate(payment.date), payment.notes].filter(Boolean).join(" · ")}
+                  {[formatDate(payment.date), payment.paymentMode ? paymentModeName(payment.paymentMode) : null, payment.referenceNo, payment.notes].filter(Boolean).join(" · ")}
                 </Text>
+                <PaymentProofLink payment={payment} />
               </View>
               <Text style={styles.amount}>{formatAmount(payment.amount)}</Text>
             </View>
