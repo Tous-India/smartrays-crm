@@ -46,8 +46,10 @@ function UserManagementPage() {
       teamId: teamFilter,
       isActive: activeFilter,
       department: departmentFilter,
+      // Support logins are in no staff list; an admin manages them here.
+      ...(isAdmin ? { includeInternal: true } : {}),
     }),
-    [roleFilter, teamFilter, activeFilter, departmentFilter]
+    [roleFilter, teamFilter, activeFilter, departmentFilter, isAdmin]
   );
 
   const { users, isLoading, refetch } = useUsers(filters);
@@ -59,7 +61,19 @@ function UserManagementPage() {
   const managerNameById = new Map(users.map((user) => [user._id, user.name]));
 
   const columns = [
-    { title: "Name", dataIndex: "name" },
+    {
+      title: "Name",
+      dataIndex: "name",
+      render: (name, user) =>
+        user.isInternal ? (
+          <Space size={8}>
+            {name}
+            <Tag className="m-0">Not staff</Tag>
+          </Space>
+        ) : (
+          name
+        ),
+    },
     { title: "Email", dataIndex: "email" },
     {
       title: "Role",

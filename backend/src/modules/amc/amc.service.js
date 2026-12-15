@@ -2,6 +2,7 @@ import ApiError from "../../utils/ApiError.js";
 import AMC from "./amc.model.js";
 import Customer from "../customer/customer.model.js";
 import User from "../user/user.model.js";
+import { STAFF_ONLY } from "../user/staffOnly.js";
 import { amcServiceLabel, includedServices } from "./amcServices.js";
 import { buildVisitHistory } from "./amcVisits.service.js";
 import { createCustomer, getVisibleCustomerIds, resolveCustomerIdScopeFilter } from "../customer/customer.service.js";
@@ -57,7 +58,7 @@ async function resolvePlanFields(payload, current = null) {
   if (payload.cleaningStaffIds !== undefined) {
     const ids = [...new Set((payload.cleaningStaffIds || []).map(String))];
     if (ids.length > 0) {
-      const found = await User.countDocuments({ _id: { $in: ids }, isActive: true, role: { $ne: "customer" } });
+      const found = await User.countDocuments({ _id: { $in: ids }, isActive: true, role: { $ne: "customer" }, ...STAFF_ONLY });
       if (found !== ids.length) {
         throw new ApiError(400, "Please choose active staff members for cleaning");
       }
@@ -68,7 +69,7 @@ async function resolvePlanFields(payload, current = null) {
   if (payload.servicesIncluded !== undefined) {
     const ids = [...new Set(payload.servicesIncluded.map((item) => item.staffId && String(item.staffId)).filter(Boolean))];
     if (ids.length > 0) {
-      const found = await User.countDocuments({ _id: { $in: ids }, isActive: true, role: { $ne: "customer" } });
+      const found = await User.countDocuments({ _id: { $in: ids }, isActive: true, role: { $ne: "customer" }, ...STAFF_ONLY });
       if (found !== ids.length) {
         throw new ApiError(400, "Please choose active staff members for the AMC services");
       }
@@ -114,7 +115,7 @@ async function getDecoratedAMC(amcId) {
 
 /** GET /amc/cleaning-staff — who can be picked as cleaning staff. */
 export async function listCleaningStaffOptions() {
-  return User.find({ isActive: true, role: { $ne: "customer" } }).select("_id name department").sort({ name: 1 }).lean();
+  return User.find({ isActive: true, role: { $ne: "customer" }, ...STAFF_ONLY }).select("_id name department").sort({ name: 1 }).lean();
 }
 
 async function resolveExistingCustomerInScope(customerId, requestingUser) {

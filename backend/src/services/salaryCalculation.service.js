@@ -1,6 +1,7 @@
 import Attendance from "../modules/attendance/attendance.model.js";
 import Leave from "../modules/leave/leave.model.js";
 import User from "../modules/user/user.model.js";
+import { STAFF_ONLY } from "../modules/user/staffOnly.js";
 import { lateDeductionDays } from "../modules/attendance/attendanceRules.js";
 
 /**
@@ -446,7 +447,7 @@ function isApprovedPaidLeave(leave) {
 export async function buildMonthlyReport({ year, month }) {
   const { start, end } = monthBounds(year, month);
 
-  const employees = await User.find({ isActive: true, role: { $ne: "customer" } })
+  const employees = await User.find({ isActive: true, role: { $ne: "customer" }, ...STAFF_ONLY })
     .select("+baseSalary")
     .sort({ name: 1 });
 

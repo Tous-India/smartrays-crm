@@ -3,6 +3,7 @@ import { haversineDistanceMeters } from "../../services/geo.service.js";
 import Attendance from "../attendance/attendance.model.js";
 import Leave from "../leave/leave.model.js";
 import User from "../user/user.model.js";
+import { STAFF_ONLY } from "../user/staffOnly.js";
 import Customer from "../customer/customer.model.js";
 import Service from "../service/service.model.js";
 import Visit from "../visit/visit.model.js";
@@ -202,8 +203,8 @@ function indiaDayBounds(date = new Date()) {
 /** Everyone this caller may see: null visible ids = every active staff member. */
 async function visiblePeople(visibleEmployeeIds) {
   const filter = visibleEmployeeIds === null
-    ? { isActive: true, role: { $in: ["employee", "manager", "sales_associate"] } }
-    : { isActive: true, _id: { $in: visibleEmployeeIds } };
+    ? { isActive: true, role: { $in: ["employee", "manager", "sales_associate"] }, ...STAFF_ONLY }
+    : { isActive: true, _id: { $in: visibleEmployeeIds }, ...STAFF_ONLY };
   return User.find(filter).select("_id name role managerId").sort({ name: 1 }).lean();
 }
 

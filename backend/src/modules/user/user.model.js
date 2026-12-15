@@ -119,6 +119,15 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    // A support login, not a member of staff (owner, 2026-12-15): signs in and
+    // works with its role's full access, but is left out of every staff list,
+    // count, picker, attendance, leave, payroll and the live map — see
+    // STAFF_ONLY in ./staffOnly.js. Set only by a script through createUser;
+    // no endpoint accepts it.
+    isInternal: {
+      type: Boolean,
+      default: false,
+    },
     // MONTHLY GROSS. Not annual, not net — every consumer divides this by the
     // number of days in ONE month to get a per-day rate
     // (`salaryCalculation.service.js#perDayRate` and

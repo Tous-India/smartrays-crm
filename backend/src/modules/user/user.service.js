@@ -6,6 +6,7 @@ import { can } from "../../helpers/permission.helper.js";
 import { getTemplatePermissionsForRole } from "../permission/permission.service.js";
 import { resolveCustomerIdByEmailDomain } from "../customer/customer.service.js";
 import User from "./user.model.js";
+import { STAFF_ONLY } from "./staffOnly.js";
 import Team from "../team/team.model.js";
 import Lead, { LEAD_NOT_DELETED } from "../lead/lead.model.js";
 import DeletedUserAuditLog from "./deletedUserAuditLog.model.js";
@@ -133,6 +134,7 @@ export async function createUser({
   department,
   workType,
   designation,
+  isInternal = false,
 }) {
   await ensureEmailAndPhoneAreFree({ email, phone });
 
@@ -161,6 +163,9 @@ export async function createUser({
     ...(workType ? { workType } : {}),
     // Job title (2026-12-14) — optional, empty until the admin picks one.
     ...(typeof designation === "string" ? { designation: designation.trim() } : {}),
+    // A support login, not staff (2026-12-15) — scripts only; the register
+    // route never passes it.
+    ...(isInternal === true ? { isInternal: true } : {}),
   });
 
   return user;
@@ -228,6 +233,10 @@ export async function ensureValidManagerId(managerId, { forUserId = null } = {})
 
   if (!manager) {
     throw new ApiError(400, "managerId does not match an existing user", [{ field: "managerId" }]);
+  }
+
+  if (manager.isInternal) {
+    throw new ApiError(400, "This account cannot be a reporting manager", [{ field: "managerId" }]);
   }
 
   if (manager.role !== "manager" && manager.role !== "admin") {
@@ -301,8 +310,13 @@ export async function listUsers(filters, requestingUser) {
     teamFilter = team ? { managerId: team.headManagerId } : { _id: null };
   }
 
+  // Support logins are left out (2026-12-15) unless an admin asks, as the
+  // Users page does — that is where one is deactivated.
+  const showInternal = requestingUser.role === "admin" && String(filters.includeInternal) === "true";
+  const staffFilter = showInternal ? {} : STAFF_ONLY;
+
   const combinedFilter = {
-    $and: [scopeFilter, roleFilter, isActiveFilter, managerIdFilter, teamFilter, departmentFilter],
+    $and: [scopeFilter, roleFilter, isActiveFilter, managerIdFilter, teamFilter, departmentFilter, staffFilter],
   };
 
   return User.find(combinedFilter).sort({ name: 1 });
@@ -368,7 +382,7 @@ export async function listUsersForDropdown() {
   // `department` and `designation` (2026-12-14): the Teams page counts people
   // per department, and pickers can show a job title. Neither is sensitive —
   // both already show on the attendance roster.
-  return User.find({ isActive: true }).select("_id name role department designation").sort({ name: 1 });
+  return User.find({ isActive: true, ...STAFF_ONLY }).select("_id name role department designation").sort({ name: 1 });
 }
 
 // Exported so user.validation.js can enforce the same restriction at the

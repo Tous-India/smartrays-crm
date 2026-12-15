@@ -2,6 +2,7 @@ import ApiError from "../../utils/ApiError.js";
 import Team from "./team.model.js";
 import TeamType from "./teamType.model.js";
 import User from "../user/user.model.js";
+import { STAFF_ONLY } from "../user/staffOnly.js";
 import { ensureValidManagerId, assignManager } from "../user/user.service.js";
 import { can } from "../../helpers/permission.helper.js";
 
@@ -95,7 +96,7 @@ export async function getTeamMembers(teamId, requestingUser) {
   // later serializer change, a debug log, or a client that ignores the flag.
   const contactFields = team.showContactsToMembers ? " email phone" : "";
 
-  return User.find({ managerId: team.headManagerId })
+  return User.find({ managerId: team.headManagerId, ...STAFF_ONLY })
     .select(`_id name role photo${contactFields}`)
     .sort({ name: 1 });
 }
@@ -129,7 +130,7 @@ export async function getMyTeam(requestingUser) {
 
   const [head, members] = await Promise.all([
     User.findById(team.headManagerId).select(`_id name role photo${contactFields}`),
-    User.find({ managerId: team.headManagerId }).select(`_id name role photo${contactFields}`).sort({ name: 1 }),
+    User.find({ managerId: team.headManagerId, ...STAFF_ONLY }).select(`_id name role photo${contactFields}`).sort({ name: 1 }),
   ]);
 
   return {
@@ -217,7 +218,7 @@ export async function listTeams(filters = {}, requestingUser) {
   // concern it would be for a customer-facing table.
   return Promise.all(
     teams.map(async (team) => {
-      const memberCount = await User.countDocuments({ managerId: team.headManagerId });
+      const memberCount = await User.countDocuments({ managerId: team.headManagerId, ...STAFF_ONLY });
       return { ...team.toObject(), memberCount };
     })
   );

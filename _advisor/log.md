@@ -2,6 +2,24 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- INTERNAL-ADMIN-15DEC-START -->
+## INTERNAL SUPPORT ADMIN ON LIVE, 15 Dec 16:46 IST (the one live write the owner approved)
+- **Created:** "The Tous Support", smartrays.crm@gmail.com, Admin, designation "Support (The Tous)", active, no department, no reporting
+  manager, `isInternal: true`. User id `6b21218179bf345582d132e0`. No welcome email.
+- **How:** the app's own `createUser` through the redacting runner (`D:/Tools/verify/create-internal-admin.mjs`), rehearsed first on a local
+  throwaway database. The password is only in `D:\Tools\keys\test-admin.txt`; the database holds the normal bcrypt hash.
+- **Counts before and after:** users 3 -> 4. Same before and after: leads 0, customers 20, projects 17, payments 11, attendance 24, leave 13,
+  complaints 0, AMC 5.
+- **Not in the app's audit log:** the script did not add an audit entry, because users +1 was the only change allowed.
+- **Leads were already 0 before this write** (3 at 11:20). All 3 are still stored, soft-deleted through the app between 13:00 and 14:00 today;
+  an admin can restore them from Deleted items. Not caused by a script or a deploy.
+- **Left out of staff lists (goes out with tonight's deploy; until then the account can show up):** people pickers including reporting manager and
+  "Who goes", users and team lists, attendance, payroll run, review and monthly sheet (with its leave balances), live map, location consent.
+  It keeps full admin access and still receives admin notifications.
+- **To deactivate:** Settings > Users > "The Tous Support" (tagged "Not staff" after the deploy) > Deactivate. It can no longer sign in; Reactivate undoes it.
+  To remove it, deactivate first, then Delete (restorable). Then delete `test-admin.txt`.
+<!-- INTERNAL-ADMIN-15DEC-END -->
+
 <!-- PUSH-CHECK-15DEC-START -->
 ## PUSH NOTIFICATIONS 15 Dec: read-only live check (nothing sent, nothing written)
 - **Registered phones:** Himanshu Rajput, 1 phone, active (registered 12:12, last opened 12:27). Vinay Kumra and Abhinandan Jain: none.

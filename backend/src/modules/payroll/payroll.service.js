@@ -4,6 +4,7 @@ import { generatePdfReport } from "../../services/report.service.js";
 import { env } from "../../config/env.js";
 import Payroll from "./payroll.model.js";
 import User from "../user/user.model.js";
+import { STAFF_ONLY } from "../user/staffOnly.js";
 import Attendance from "../attendance/attendance.model.js";
 import Leave from "../leave/leave.model.js";
 import TravelLog from "../transport/travelLog.model.js";
@@ -363,7 +364,7 @@ export async function listPayrollYears() {
 export async function getPeriodReview({ month, year }) {
   const [records, employees] = await Promise.all([
     Payroll.find({ month, year }).populate("employeeId", "name email"),
-    User.find({ isActive: true, role: { $ne: "customer" } }).select("+baseSalary name email role"),
+    User.find({ isActive: true, role: { $ne: "customer" }, ...STAFF_ONLY }).select("+baseSalary name email role"),
   ]);
 
   const byEmployee = new Map(records.map((record) => [String(record.employeeId?._id), record]));
@@ -484,7 +485,7 @@ export async function getPeriodReview({ month, year }) {
  * for them until an admin sets one, which is expected, not a bug.
  */
 async function runPayrollBulk(month, year, regenerate, actor = null) {
-  const employees = await User.find({ isActive: true }).select("+baseSalary");
+  const employees = await User.find({ isActive: true, ...STAFF_ONLY }).select("+baseSalary");
   const generated = [];
   const skipped = [];
 

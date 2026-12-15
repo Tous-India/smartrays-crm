@@ -4,6 +4,7 @@ import { resolveDirectReportIds } from "../attendance/attendance.service.js";
 import { createNotification } from "../notification/notification.service.js";
 import Service, { SERVICE_STATUSES } from "./service.model.js";
 import User from "../user/user.model.js";
+import { STAFF_ONLY } from "../user/staffOnly.js";
 import Visit from "../visit/visit.model.js";
 
 /**
@@ -57,7 +58,7 @@ export async function resolveServiceScopeFilter(requestingUser) {
  */
 async function resolveAssignableUsers(requestingUser) {
   const visibleAssigneeIds = await resolveVisibleAssigneeIds(requestingUser);
-  const filter = { isActive: true, ...(visibleAssigneeIds === null ? {} : { _id: { $in: visibleAssigneeIds } }) };
+  const filter = { isActive: true, ...STAFF_ONLY, ...(visibleAssigneeIds === null ? {} : { _id: { $in: visibleAssigneeIds } }) };
 
   return User.find(filter).select("_id name role").sort({ name: 1 });
 }

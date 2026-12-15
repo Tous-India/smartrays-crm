@@ -7,6 +7,7 @@ import LocationPing, { LOCATION_PING_TTL_SECONDS } from "./location.model.js";
 import Attendance from "../attendance/attendance.model.js";
 import { LIVE_FLAGS, LIVE_STATUSES, liveThresholds, recordDeviceReport } from "./liveStatus.service.js";
 import User from "../user/user.model.js";
+import { STAFF_ONLY } from "../user/staffOnly.js";
 
 /**
  * Records a location ping for the currently authenticated employee. employeeId
@@ -301,7 +302,7 @@ export async function getLiveLocations(requestingUser) {
   // itself stays as it was.
   const activeIds = new Set(
     (
-      await User.find({ _id: { $in: allOpenRecords.map((record) => record.employeeId) }, isActive: true })
+      await User.find({ _id: { $in: allOpenRecords.map((record) => record.employeeId) }, isActive: true, ...STAFF_ONLY })
         .select("_id")
         .lean()
     ).map((user) => String(user._id))
@@ -502,7 +503,7 @@ async function resolveRequestedScope(requested, requestingUser) {
 
   if (requested === "all" || requested === null) {
     if (visible === null) {
-      const everyone = await User.find({}).select("_id");
+      const everyone = await User.find({ ...STAFF_ONLY }).select("_id");
       return everyone.map((one) => String(one._id));
     }
 

@@ -6,6 +6,7 @@ import { createNotification } from "../notification/notification.service.js";
 import Customer from "../customer/customer.model.js";
 import Contact from "../customer/contact.model.js";
 import User from "../user/user.model.js";
+import { STAFF_ONLY } from "../user/staffOnly.js";
 import Ticket, { COMPLAINT_PRIORITIES, COMPLAINT_INTAKE_SOURCES, CALLBACK_TIMES } from "./ticket.model.js";
 import { nextTicketNumber } from "./ticketCounter.model.js";
 import { findComplaintAssigners, normalizeIndianMobile } from "./complaintPeople.js";
@@ -159,7 +160,7 @@ export async function listComplaints({ filter, source } = {}, user) {
 
 /** GET /complaints/assignees — every active staff member (not customers). */
 export async function listAssignees() {
-  return User.find({ isActive: true, role: { $ne: "customer" } }).select("_id name role").sort({ name: 1 }).lean();
+  return User.find({ isActive: true, role: { $ne: "customer" }, ...STAFF_ONLY }).select("_id name role").sort({ name: 1 }).lean();
 }
 
 /** GET /complaints/:id */

@@ -4,6 +4,7 @@ import { createNotification } from "../notification/notification.service.js";
 import Attendance from "./attendance.model.js";
 import AttendanceSettings, { getAttendanceSettings } from "./attendanceSettings.model.js";
 import User from "../user/user.model.js";
+import { STAFF_ONLY } from "../user/staffOnly.js";
 import Leave from "../leave/leave.model.js";
 import CompOff from "../leave/compOff.model.js";
 import { compOffYear } from "../leave/leave.service.js";
@@ -392,7 +393,7 @@ function activeFlags(record) {
 export const DAY_STATES = ["present", "late", "orange", "absent", "on_leave", "half_day", "not_checked_in"];
 
 async function staffInScope(requestingUser, { department } = {}) {
-  const filter = { isActive: true, role: { $nin: ["admin", "customer"] } };
+  const filter = { isActive: true, role: { $nin: ["admin", "customer"] }, ...STAFF_ONLY };
 
   if (!can(requestingUser, "attendance", "view_all")) {
     filter._id = { $in: await resolveDirectReportIds(requestingUser) };

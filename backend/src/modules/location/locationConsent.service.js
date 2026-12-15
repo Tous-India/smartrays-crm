@@ -1,5 +1,6 @@
 import LocationConsent from "./locationConsent.model.js";
 import User from "../user/user.model.js";
+import { STAFF_ONLY } from "../user/staffOnly.js";
 import { resolveVisibleEmployeeIds } from "./location.service.js";
 
 /**
@@ -59,7 +60,7 @@ const FIELD_ROLES = ["employee", "manager", "sales_associate"];
 export async function listLatestConsents(requestingUser) {
   const visibleIds = await resolveVisibleEmployeeIds(requestingUser);
 
-  const userFilter = { isActive: true, role: { $in: FIELD_ROLES } };
+  const userFilter = { isActive: true, role: { $in: FIELD_ROLES }, ...STAFF_ONLY };
 
   if (visibleIds) {
     userFilter._id = { $in: visibleIds };

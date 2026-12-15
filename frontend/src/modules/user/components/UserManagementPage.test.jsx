@@ -111,6 +111,20 @@ describe("UserManagementPage", () => {
     expect(within(salesRow).getByText("Manager One")).toBeInTheDocument();
   });
 
+  // Owner, 15 Dec 2026: a support login is in no staff list, but an admin must
+  // still find it here to deactivate it.
+  it("asks for support logins as an admin and marks them", async () => {
+    userApi.listUsers.mockResolvedValue({
+      data: { data: [SAMPLE_USERS[0], { ...SAMPLE_USERS[0], _id: "user-9", name: "Support Login", email: "s@test.local", role: "admin", isInternal: true }] },
+    });
+    renderPage();
+
+    const row = (await screen.findByText("Support Login")).closest("tr");
+    expect(within(row).getByText("Not staff")).toBeInTheDocument();
+    expect(within(document.querySelector('tr[data-row-key="user-1"]')).queryByText("Not staff")).not.toBeInTheDocument();
+    expect(userApi.listUsers).toHaveBeenCalledWith(expect.objectContaining({ includeInternal: true }));
+  });
+
   it("navigates to the User Detail page when a row is clicked (§7.32)", async () => {
     render(
       <MemoryRouter initialEntries={["/settings/users"]}>
