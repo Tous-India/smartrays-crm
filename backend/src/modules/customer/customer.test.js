@@ -400,6 +400,51 @@ describe("Contract automation", () => {
     expect(project.name).toBe("Gupta Rooftop — One-time");
   });
 
+  // Owner, 15 Dec 2026 — Plant type replaces the old free-text label; the
+  // label stays as an optional note, and contracts saved before this keep it.
+  it("saves the plant type with a note, names the project after it, and lets both be edited", async () => {
+    const customer = await sales1Agent
+      .post("/api/v1/customers")
+      .send(buildCustomerPayload({ projectManagerId: manager1._id, companyName: "Gupta Rooftop" }));
+    const customerId = customer.body.data._id;
+
+    const created = await sales1Agent
+      .post(`/api/v1/customers/${customerId}/contracts`)
+      .send({ type: "onetime", amount: 5000, plantType: "commercial", label: "Pay 50% in advance" })
+      .expect(201);
+    expect(created.body.data).toMatchObject({ plantType: "commercial", label: "Pay 50% in advance" });
+
+    const project = await Project.findOne({ customerId, linkedContractId: created.body.data._id });
+    expect(project.name).toBe("Gupta Rooftop — Commercial plant");
+
+    const edited = await sales1Agent
+      .patch(`/api/v1/customers/${customerId}/contracts/${created.body.data._id}`)
+      .send({ type: "onetime", plantType: "industrial" })
+      .expect(200);
+    expect(edited.body.data).toMatchObject({ plantType: "industrial", label: "Pay 50% in advance" });
+  });
+
+  it("refuses an unknown plant type and leaves a contract without one as it was", async () => {
+    const customer = await sales1Agent
+      .post("/api/v1/customers")
+      .send(buildCustomerPayload({ projectManagerId: manager1._id }));
+    const customerId = customer.body.data._id;
+
+    await sales1Agent
+      .post(`/api/v1/customers/${customerId}/contracts`)
+      .send({ type: "onetime", plantType: "website" })
+      .expect(400);
+
+    await sales1Agent
+      .post(`/api/v1/customers/${customerId}/contracts`)
+      .send({ type: "yearly", label: "25 kW rooftop solar" })
+      .expect(201);
+
+    const listed = await sales1Agent.get(`/api/v1/customers/${customerId}/contracts`).expect(200);
+    expect(listed.body.data[0].label).toBe("25 kW rooftop solar");
+    expect(listed.body.data[0]).not.toHaveProperty("plantType");
+  });
+
   it("a yearly contract does not trigger project/invoice automation", async () => {
     const customer = await sales1Agent
       .post("/api/v1/customers")

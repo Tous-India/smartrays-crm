@@ -34,6 +34,17 @@ export const CONTRACT_TYPE_LABELS = {
   yearly: "Yearly",
 };
 
+// Mirrors backend/src/modules/customer/contract.model.js#PLANT_TYPES (owner,
+// 15 Dec 2026). Optional: contracts saved before it have none.
+export const PLANT_TYPE_LABELS = {
+  residential: "Residential",
+  commercial: "Commercial",
+  industrial: "Industrial",
+  other: "Other",
+};
+
+export const PLANT_TYPE_OPTIONS = Object.entries(PLANT_TYPE_LABELS).map(([value, label]) => ({ value, label }));
+
 // Ant Design Tag `color` prop values — used for the List View's "Type
 // badges" column (§ functional spec Customer List View).
 export const CONTRACT_TYPE_COLORS = statusTagColors("contractType");

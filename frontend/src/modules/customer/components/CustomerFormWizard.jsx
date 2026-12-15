@@ -4,7 +4,7 @@ import { Modal, Steps, Form, Input, Select, InputNumber, DatePicker, Checkbox, B
 import { PlusOutlined, MinusCircleOutlined } from "@ant-design/icons";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useSessionStore from "../../../store/sessionStore";
-import { BILLING_TYPE_LABELS, CONTRACT_TYPE_UI_OPTIONS } from "../constants/customer.constants";
+import { BILLING_TYPE_LABELS, CONTRACT_TYPE_UI_OPTIONS, PLANT_TYPE_OPTIONS } from "../constants/customer.constants";
 
 const BILLING_TYPE_OPTIONS = Object.entries(BILLING_TYPE_LABELS).map(([value, label]) => ({
   value,
@@ -211,8 +211,17 @@ function CustomerFormWizard({ open, onCancel, onSubmit, isSubmitting }) {
                     <Form.Item name={[field.name, "amount"]} className="!mb-0">
                       <InputNumber placeholder="Amount" min={0} />
                     </Form.Item>
+                    <Form.Item name={[field.name, "plantType"]} className="!mb-0">
+                      <Select
+                        allowClear
+                        aria-label="Plant type"
+                        placeholder="Plant type"
+                        options={PLANT_TYPE_OPTIONS}
+                        style={{ width: 140 }}
+                      />
+                    </Form.Item>
                     <Form.Item name={[field.name, "label"]} className="!mb-0">
-                      <Input placeholder="Label (e.g. Website)" />
+                      <Input placeholder="Note (optional)" />
                     </Form.Item>
                     <Form.Item name={[field.name, "renewalDate"]} className="!mb-0">
                       <DatePicker placeholder="Renewal date" />

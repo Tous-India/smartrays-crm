@@ -119,6 +119,9 @@ function resolveOwnerIdForCreate(requestedOwnerId, requestingUser) {
 // Plain words for the activity log (owner walk-through, 11 Dec 2026): the log
 // used to read "Contract added: onetime". Only the text of new entries changes.
 const CONTRACT_TYPE_WORDS = { monthly: "Monthly", onetime: "One-time", yearly: "Yearly" };
+// Names the auto-created project, e.g. "Gupta Rooftop — Commercial plant".
+// "Other" says nothing useful, so it falls back to the note or the type.
+const PLANT_TYPE_WORDS = { residential: "Residential plant", commercial: "Commercial plant", industrial: "Industrial plant" };
 
 async function recordActivity(customerId, action, description, performedBy) {
   await CustomerActivity.create({ customerId, action, description, performedBy });
@@ -572,6 +575,7 @@ export async function createContract(customerId, payload, requestingUser) {
     type: payload.type,
     amount: payload.amount ?? null,
     label: payload.label,
+    plantType: payload.plantType ?? undefined,
     renewalDate: payload.renewalDate || null,
     termYears: payload.termYears ?? null,
     startDate: payload.startDate || null,
@@ -593,7 +597,7 @@ async function applyContractCreatedAutomation(customer, contract) {
 
 async function createProjectAndInvoiceForContract(customer, contract, projectType) {
   await Project.create({
-    name: `${customer.companyName} — ${contract.label || CONTRACT_TYPE_WORDS[contract.type] || contract.type}`,
+    name: `${customer.companyName} — ${PLANT_TYPE_WORDS[contract.plantType] || contract.label || CONTRACT_TYPE_WORDS[contract.type] || contract.type}`,
     customerId: customer._id,
     projectManagerId: customer.projectManagerId,
     teamMemberIds: [],
@@ -630,7 +634,7 @@ export async function updateContract(customerId, contractId, payload, requesting
     throw new ApiError(404, "Contract not found");
   }
 
-  ["type", "amount", "label", "renewalDate", "termYears", "startDate"].forEach((field) => {
+  ["type", "amount", "label", "plantType", "renewalDate", "termYears", "startDate"].forEach((field) => {
     if (payload[field] !== undefined) {
       contract[field] = payload[field];
     }
