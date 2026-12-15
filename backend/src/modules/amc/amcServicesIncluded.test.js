@@ -75,7 +75,7 @@ beforeAll(async () => {
   cleanerA = await createUserDirectly({ name: "Cleaner Amit", email: "amit@amcs.local", password: "Password123", role: "employee" });
   cleanerB = await createUserDirectly({ name: "Cleaner Bablu", email: "bablu@amcs.local", password: "Password123", role: "employee" });
   engineer = await createUserDirectly({ name: "Engineer Esha", email: "esha@amcs.local", password: "Password123", role: "employee" });
-  salesOne = await createUserDirectly({ name: "Sales Sonu", email: "sonu@amcs.local", password: "Password123", role: "sales_associate" });
+  salesOne = await createUserDirectly({ name: "Sales Sonu", email: "sonu@amcs.local", password: "Password123", role: "sales_associate", permissions: { amc: { view: true } } });
   adminAgent = await loginAsAgent(app, "vinay@amcs.local", "AdminPass123!");
   salesAgent = await loginAsAgent(app, "sonu@amcs.local", "Password123");
 });
@@ -215,6 +215,19 @@ describe("AMC services included — automatic visits", () => {
     expect(again).toMatchObject({ cleaningVisits: 0, otherVisits: 1 });
     expect(await Service.countDocuments({ serviceType: "panel_cleaning" })).toBe(2);
     expect(await Service.countDocuments({ serviceType: "earthing_wiring_check" })).toBe(1);
+  });
+});
+
+describe("A soft-deleted AMC", () => {
+  it("makes no visits, sends no renewal reminder and shows no history", async () => {
+    await switchOn();
+    const id = (await createAmc([{ type: "inverter_check", visitsPerYear: 2, staffId: engineer._id }], { startDate: days(-346), renewalDate: days(19) })).body.data._id;
+    const cleaning = await oldShapeAmc();
+    await AMC.updateMany({ _id: { $in: [id, cleaning] } }, { $set: { isDeleted: true } });
+
+    expect(await runAmcDailyJobs(NOW)).toMatchObject({ amcReminders: 0, cleaningVisits: 0, otherVisits: 0 });
+    expect(await Service.countDocuments({})).toBe(0);
+    await adminAgent.get(`/api/v1/amc/${id}/visits`).expect(404);
   });
 });
 
