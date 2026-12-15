@@ -27,6 +27,7 @@ export const EXACT = {
   "You cannot decide your own leave request — the admin decides it":
     "आप अपनी छुट्टी की अर्ज़ी पर खुद फ़ैसला नहीं कर सकते — इसका फ़ैसला एडमिन करेंगे।",
   "A person cannot be their own reporting manager": "कोई व्यक्ति खुद अपना रिपोर्टिंग मैनेजर नहीं हो सकता।",
+  "This account cannot be a reporting manager": "यह खाता रिपोर्टिंग मैनेजर नहीं बन सकता।",
 
   // --- A payment's method, reference and proof (15 Dec 2026) ---------------
   "Project not found": "यह प्रोजेक्ट नहीं मिला।",
