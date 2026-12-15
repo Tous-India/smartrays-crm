@@ -27,6 +27,11 @@ export const EXACT = {
   "You cannot decide your own leave request — the admin decides it":
     "आप अपनी छुट्टी की अर्ज़ी पर खुद फ़ैसला नहीं कर सकते — इसका फ़ैसला एडमिन करेंगे।",
   "A person cannot be their own reporting manager": "कोई व्यक्ति खुद अपना रिपोर्टिंग मैनेजर नहीं हो सकता।",
+  "Please choose a password different from the one you were given": "जो पासवर्ड आपको मिला था, उससे अलग पासवर्ड चुनें।",
+  "Your password is already set. Change it from Settings.": "आपका पासवर्ड पहले से बना है। इसे सेटिंग्स से बदलें।",
+  "Your password was reset. Please sign in again.": "आपका पासवर्ड बदला गया है। फिर से लॉग इन करें।",
+  "Please set your own password to continue. Update the app or sign in on the website.": "आगे बढ़ने के लिए अपना पासवर्ड बनाएँ। ऐप अपडेट करें या वेबसाइट पर लॉग इन करें।",
+  "refreshToken must be text": APP_PROBLEM,
   "This account cannot be a reporting manager": "यह खाता रिपोर्टिंग मैनेजर नहीं बन सकता।",
 
   // --- A payment's method, reference and proof (15 Dec 2026) ---------------

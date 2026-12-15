@@ -31,6 +31,14 @@ export function fetchCurrentUser() {
   return apiClient.get(API_PATHS.CURRENT_USER);
 }
 
+/**
+ * The first sign-in's own password (2026-12-15). The refresh token goes along
+ * so the server keeps THIS session while it ends every other one.
+ */
+export function setOwnPassword({ newPassword, refreshToken }) {
+  return apiClient.post(API_PATHS.SET_OWN_PASSWORD, { newPassword, refreshToken });
+}
+
 /** Revokes THIS install's refresh token; the access token runs out on its own. */
 export function logoutMobile(refreshToken) {
   return apiClient.post(API_PATHS.MOBILE_LOGOUT, { refreshToken });

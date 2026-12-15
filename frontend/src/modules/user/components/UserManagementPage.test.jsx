@@ -54,6 +54,10 @@ const SAMPLE_TEAMS = [
   { _id: "team-2", name: "Install Crew", type: null, headManagerId: "user-3" },
 ];
 
+vi.mock("../../team/hooks/useTeamOptions", () => ({
+  default: () => ({ teams: SAMPLE_TEAMS, isLoading: false, error: null, refetch: vi.fn() }),
+}));
+
 vi.mock("../../team/hooks/useTeams", () => ({
   useTeams: () => ({ teams: SAMPLE_TEAMS, isLoading: false, refetch: vi.fn() }),
   default: () => ({ teams: SAMPLE_TEAMS, isLoading: false, refetch: vi.fn() }),

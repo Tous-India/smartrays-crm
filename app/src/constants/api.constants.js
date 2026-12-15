@@ -1,9 +1,13 @@
 /** Backend paths the app calls, relative to API_BASE_URL. */
+// The server's 403 code while an account still has to set its own password.
+export const PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED";
+
 export const API_PATHS = {
   MOBILE_LOGIN: "/auth/mobile/login",
   MOBILE_TWO_FACTOR_VERIFY: "/auth/mobile/2fa/verify",
   MOBILE_REFRESH: "/auth/mobile/refresh",
   MOBILE_LOGOUT: "/auth/mobile/logout",
+  SET_OWN_PASSWORD: "/auth/set-own-password",
   CURRENT_USER: "/auth/me",
   MY_ATTENDANCE: "/attendance/me",
   CHECK_IN: "/attendance/check-in",

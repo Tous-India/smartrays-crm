@@ -224,6 +224,15 @@ export async function listTeams(filters = {}, requestingUser) {
   );
 }
 
+/**
+ * Every active team, for the Team picker in New / Edit User (2026-12-15).
+ * Unlike `listTeams` it is never narrowed to the teams the caller heads:
+ * whoever creates users must be able to put one in any team.
+ */
+export async function listTeamOptions() {
+  return Team.find({ isActive: { $ne: false } }).select("_id name type headManagerId").sort({ name: 1 }).lean();
+}
+
 export async function getTeamById(teamId, requestingUser) {
   const team = await findTeamOrThrow(teamId);
   ensureCanReadTeam(team, requestingUser);

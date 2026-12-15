@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { registerUnauthorizedHandler } from "../services/apiClient";
-import { loginRequest, logoutRequest, fetchCurrentUser } from "../modules/auth/api";
+import { registerUnauthorizedHandler, registerPasswordChangeHandler } from "../services/apiClient";
+import { loginRequest, logoutRequest, fetchCurrentUser, setOwnPasswordRequest } from "../modules/auth/api";
 
 /**
  * The one piece of genuine cross-page state in this app (per §3/smartrays.md's
@@ -58,6 +58,12 @@ export const useSessionStore = create((set) => ({
     return response.data.data;
   },
 
+  /** First sign-in (2026-12-15): the server's answer carries the cleared flag, which opens the app. */
+  async setOwnPassword(newPassword) {
+    const response = await setOwnPasswordRequest({ newPassword });
+    set({ user: response.data.data });
+  },
+
   async logout() {
     try {
       await logoutRequest();
@@ -79,5 +85,11 @@ export const useSessionStore = create((set) => ({
 // Wired to apiClient's response interceptor so a 401 from ANY request (not
 // just /auth/me) clears session state before the redirect fires.
 registerUnauthorizedHandler(() => useSessionStore.getState().clearSession());
+
+// The server refused a request because this person must set their own password
+// first — an admin reset it while they were signed in. Show that screen.
+registerPasswordChangeHandler(() =>
+  useSessionStore.setState((state) => (state.user ? { user: { ...state.user, mustChangePassword: true } } : state))
+);
 
 export default useSessionStore;

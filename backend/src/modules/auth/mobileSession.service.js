@@ -185,6 +185,8 @@ export async function revokeDeviceRefreshTokens(userId, deviceId) {
  * admin password reset and deactivation — a no-op for a user who has never
  * signed in on the app, which is every web-only user today.
  */
-export async function revokeAllRefreshTokens(userId) {
-  await RefreshToken.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: new Date() } });
+export async function revokeAllRefreshTokens(userId, { except = null } = {}) {
+  const filter = { userId, revokedAt: null, ...(except ? { tokenHash: { $ne: hashRefreshToken(except) } } : {}) };
+
+  await RefreshToken.updateMany(filter, { $set: { revokedAt: new Date() } });
 }

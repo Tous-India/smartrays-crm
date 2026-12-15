@@ -18,6 +18,11 @@ export function fetchCurrentUser() {
   return apiClient.get("/auth/me");
 }
 
+/** First sign-in: replaces the password the office gave (2026-12-15). */
+export function setOwnPasswordRequest({ newPassword }) {
+  return apiClient.post("/auth/set-own-password", { newPassword });
+}
+
 export function forgotPasswordRequest({ email }) {
   return apiClient.post("/auth/forgot-password", { email });
 }

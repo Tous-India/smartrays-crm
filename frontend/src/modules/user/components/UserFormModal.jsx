@@ -4,7 +4,9 @@ import dayjs from "dayjs";
 import { Modal, Form, Input, Select, InputNumber, DatePicker, Row, Col, Divider, Button, Alert } from "antd";
 import { duplicateUserMessage } from "../utils/duplicateUser.utils";
 import useUserDirectory from "../../../hooks/useUserDirectory";
-import useTeams from "../../team/hooks/useTeams";
+import useTeamOptions from "../../team/hooks/useTeamOptions";
+import pickerStatus from "../../../components/pickerStatus";
+import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
 import useSessionStore from "../../../store/sessionStore";
 import useOrgOptions from "../hooks/useOrgOptions";
 import AddOrgOptionModal from "./AddOrgOptionModal";
@@ -38,7 +40,7 @@ const FRIENDLY_SERVER_MESSAGES = {
   "managerId must belong to a user with role manager or admin": "The reporting manager must be a Manager or an Admin.",
 };
 
-export const PASSWORD_RULE_TEXT = "At least 8 characters.";
+export const PASSWORD_RULE_TEXT = "At least 8 characters. They set their own at first sign-in.";
 
 /** The list, plus a stored value that is not in it (an old free-text title, say) so it still shows. */
 function withCurrentValue(options, value) {
@@ -63,7 +65,7 @@ function AddOptionLink({ children, onClick }) {
  * outside it is flagged), FIELD staff check in anywhere with a photo.
  * Departments are the shared list (2026-12-14) plus the admin's additions.
  */
-function WorkFields({ departmentOptions, onAddDepartment }) {
+function WorkFields({ departmentOptions, departmentStatus, onAddDepartment }) {
   return (
     <Row gutter={16}>
       <Col xs={24} sm={12}>
@@ -72,7 +74,7 @@ function WorkFields({ departmentOptions, onAddDepartment }) {
           name="department"
           extra={onAddDepartment ? <AddOptionLink onClick={onAddDepartment}>Add department</AddOptionLink> : null}
         >
-          <Select allowClear placeholder="No department yet" options={departmentOptions} />
+          <Select allowClear placeholder="No department yet" options={departmentOptions} {...departmentStatus} />
         </Form.Item>
       </Col>
       <Col xs={24} sm={12}>
@@ -241,12 +243,15 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
   // than the one already chosen — the admin decides.
   const [roleSuggestion, setRoleSuggestion] = useState(null);
   const [addingKind, setAddingKind] = useState(null); // "designation" | "department"
-  const { users } = useUserDirectory();
-  const { teams } = useTeams();
-  const { designations, departments, refetch: refetchOrgOptions } = useOrgOptions();
+  // Asked for each time the form opens, so a person or team added meanwhile is there.
+  const { users, isLoading: peopleLoading, error: peopleError, refetch: refetchPeople } = useUserDirectory({ enabled: open });
+  const { teams, isLoading: teamsLoading, error: teamsError, refetch: refetchTeams } = useTeamOptions({ enabled: open });
+  const { designations, departments, isLoading: orgLoading, error: orgError, refetch: refetchOrgOptions } = useOrgOptions({ enabled: open });
+  const [pickedTeamId, setPickedTeamId] = useState(null);
   const isAdmin = useSessionStore((state) => state.user?.role === "admin");
   const designationValue = Form.useWatch("designation", form);
   const departmentValue = Form.useWatch("department", form);
+  const managerValue = Form.useWatch("managerId", form);
   const designationOptions = withCurrentValue(
     designations.map((option) => ({ value: option.value, label: option.label })),
     designationValue
@@ -269,6 +274,12 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
     label: team.type ? `${team.name} (${team.type})` : team.name,
     headManagerId: team.headManagerId,
   }));
+  // A person's team IS their manager's team — nothing else is stored — so the
+  // picker follows the Reporting Manager: the team just picked while it still
+  // fits, else the first one that manager heads.
+  const teamsOfManager = teamOptions.filter((team) => managerValue && team.headManagerId === managerValue);
+  const teamValue = (teamsOfManager.find((team) => team.value === pickedTeamId) ?? teamsOfManager[0])?.value;
+  const orgStatus = (what, options) => pickerStatus({ what, options, isLoading: orgLoading, error: orgError, onRetry: refetchOrgOptions });
 
   useEffect(() => {
     if (open) {
@@ -290,8 +301,9 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
 
   // Picking a Team fills the Reporting Manager with that team's head; the
   // admin can still change the Reporting Manager afterwards.
-  function handleDepartmentChange(teamId) {
+  function handleTeamChange(teamId) {
     const team = teamOptions.find((option) => option.value === teamId);
+    setPickedTeamId(teamId ?? null);
     form.setFieldValue("managerId", team ? team.headManagerId : null);
   }
 
@@ -358,11 +370,8 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
       }
       return;
     }
-    // `departmentTeamId` only exists to drive `handleDepartmentChange`
-    // above — the real, submitted field is `managerId`.
-    const { departmentTeamId, ...payload } = values;
     setDuplicate(null);
-    const result = await onSubmit(payload);
+    const result = await onSubmit(values);
     if (result?.ok) {
       // Saved and closed — nothing of this attempt may show on the next open.
       setRoleSuggestion(null);
@@ -431,6 +440,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
           optionFilterProp="label"
           placeholder="No designation yet"
           options={designationOptions}
+          {...orgStatus("your added designations", designationOptions)}
           onChange={handleDesignationChange}
         />
       </Form.Item>
@@ -440,7 +450,55 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
   function reportingManagerField() {
     return (
       <Form.Item label="Reporting Manager" name="managerId">
-        <Select allowClear placeholder="No reporting manager" options={managerOptions} showSearch optionFilterProp="label" />
+        <Select
+          allowClear
+          placeholder="No reporting manager"
+          options={managerOptions}
+          showSearch
+          optionFilterProp="label"
+          {...pickerStatus({
+            what: "people",
+            options: managerOptions,
+            isLoading: peopleLoading,
+            error: peopleError,
+            onRetry: refetchPeople,
+            empty: "No managers yet",
+          })}
+        />
+      </Form.Item>
+    );
+  }
+
+  /** Picking a Team fills the Reporting Manager with its head. Not a stored field, so it has no `name`. */
+  function teamField() {
+    return (
+      <Form.Item label="Team" htmlFor="user-form-team">
+        <Select
+          id="user-form-team"
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          value={teamValue}
+          options={teamOptions}
+          placeholder="No team"
+          onChange={handleTeamChange}
+          {...pickerStatus({
+            what: "teams",
+            options: teamOptions,
+            isLoading: teamsLoading,
+            error: teamsError,
+            onRetry: refetchTeams,
+            empty: (
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
+                <span>No teams yet</span>
+                {/* A new tab, so what is typed here is not lost. */}
+                <a href={ROUTE_PATHS.SETTINGS_TEAMS} target="_blank" rel="noreferrer">
+                  Create team
+                </a>
+              </div>
+            ),
+          })}
+        />
       </Form.Item>
     );
   }
@@ -562,6 +620,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
               {/* "Reporting Manager" (2026-12-14) — the same field the New User
                   form now has. */}
               <Col {...NARROW}>{reportingManagerField()}</Col>
+              <Col {...NARROW}>{teamField()}</Col>
               {/* §7.4g — shown beside the name on the today's roster. Admin-only
                   (PRIVILEGED_FIELDS), so it appears here and not on EditProfile.
                   A dropdown since 2026-12-14; an older free-text title still
@@ -569,7 +628,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
               <Col {...NARROW}>{designationField()}</Col>
             </Row>
 
-            <WorkFields departmentOptions={departmentOptions} onAddDepartment={isAdmin ? () => setAddingKind("department") : null} />
+            <WorkFields departmentOptions={departmentOptions} departmentStatus={orgStatus("your added departments", departmentOptions)} onAddDepartment={isAdmin ? () => setAddingKind("department") : null} />
 
             <HrProfileSections />
           </Form>
@@ -625,23 +684,10 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
               {/* Owner, 2026-12-14: New User has a Reporting Manager, the same
                   field as Edit. Picking a Team still fills it with the head. */}
               <Col {...NARROW}>{reportingManagerField()}</Col>
-              <Col {...NARROW}>
-                {/* A Team sets the manager (its head). Renamed from "Department"
-                    on 2026-12-11, when the owner's real Department field arrived. */}
-                <Form.Item label="Team" name="departmentTeamId">
-                  <Select
-                    allowClear
-                    showSearch
-                    optionFilterProp="label"
-                    options={teamOptions}
-                    placeholder="No team"
-                    onChange={handleDepartmentChange}
-                  />
-                </Form.Item>
-              </Col>
+              <Col {...NARROW}>{teamField()}</Col>
             </Row>
 
-            <WorkFields departmentOptions={departmentOptions} onAddDepartment={isAdmin ? () => setAddingKind("department") : null} />
+            <WorkFields departmentOptions={departmentOptions} departmentStatus={orgStatus("your added departments", departmentOptions)} onAddDepartment={isAdmin ? () => setAddingKind("department") : null} />
 
             {/* Base Salary now lives in the shared Employment section, so the
                 two modes cannot drift apart again — it was "Salary" here and

@@ -1,7 +1,7 @@
 import apiClient, { refreshClient } from "../../api/apiClient";
 import { saveTokens, loadTokens, clearTokens, getTrustedDeviceToken, saveTrustedDeviceToken } from "../../store/tokenStorage";
 import useSessionStore, { SESSION_STATUS } from "../../store/sessionStore";
-import { restoreSession, signIn, completeTwoFactor, signOut } from "./session.service";
+import { restoreSession, signIn, completeTwoFactor, signOut, setOwnPassword } from "./session.service";
 
 /**
  * Launch restore and sign-out, against a fake adapter (see apiClient.test.js
@@ -298,4 +298,32 @@ describe("the consent cache follows the server (final-plan.md §7.73)", () => {
 
     expect(useSessionStore.getState().status).toBe(SESSION_STATUS.SIGNED_IN);
   });
+});
+
+// First sign-in (owner, 2026-12-15): while the person's own password is due,
+// the server refuses everything else, so the app asks for nothing else.
+test("an account that still has to set its password signs in without asking for push or consent; setting it opens the app", async () => {
+  await saveTokens({ accessToken: "access-1", refreshToken: "refresh-1" });
+  let sent = null;
+  apiClient.defaults.adapter = async (config) => {
+    calls.push(config.url);
+
+    if (config.url.includes("/auth/set-own-password")) {
+      sent = JSON.parse(config.data);
+      return respond(config, 200, { data: { name: "New", role: "employee", mustChangePassword: false } });
+    }
+
+    return respond(config, 200, { data: { name: "New", role: "employee", mustChangePassword: true } });
+  };
+
+  await restoreSession();
+
+  expect(useSessionStore.getState().user.mustChangePassword).toBe(true);
+  expect(calls).toEqual(["/auth/me"]);
+
+  await setOwnPassword("MyOwn#Pass9");
+
+  expect(sent).toEqual({ newPassword: "MyOwn#Pass9", refreshToken: "refresh-1" });
+  expect(useSessionStore.getState().status).toBe(SESSION_STATUS.SIGNED_IN);
+  expect(useSessionStore.getState().user.mustChangePassword).toBe(false);
 });

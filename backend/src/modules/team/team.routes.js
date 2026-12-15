@@ -1,8 +1,11 @@
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import { authorize, authorizeAny } from "../../middlewares/authorize.middleware.js";
+import ApiError from "../../utils/ApiError.js";
+import { can } from "../../helpers/permission.helper.js";
 import {
   list,
+  options,
   getOne,
   create,
   update,
@@ -45,6 +48,17 @@ const teamRouter = Router();
 // Authenticate-only: this returns the caller's OWN team, so it needs no
 // teams.* grant — an employee holds none. See team.service.js#getMyTeam.
 teamRouter.get("/mine", authenticate, myTeam);
+
+// The picker in New / Edit User (2026-12-15): whoever manages users or teams.
+// Before "/:id" so "options" is never read as a team id.
+function managesUsersOrTeams(req, res, next) {
+  if (!can(req.user, "users", "manage") && !can(req.user, "teams", "manage")) {
+    throw new ApiError(403, "You do not have permission to perform this action");
+  }
+
+  next();
+}
+teamRouter.get("/options", authenticate, managesUsersOrTeams, options);
 
 teamRouter.get("/", authenticate, read, list);
 teamRouter.post("/", authenticate, manage, validateCreateTeamInput, create);

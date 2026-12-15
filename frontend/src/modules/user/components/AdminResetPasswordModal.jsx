@@ -72,7 +72,7 @@ function AdminResetPasswordModal({ open, targetUser, onCancel }) {
             <div data-testid="admin-reset-result">
               <Paragraph className="!mb-1">
                 Share this temporary password with the user securely — it will not be shown
-                again:
+                again. They set their own password the next time they sign in:
               </Paragraph>
               <Text code copyable>
                 {tempPassword}

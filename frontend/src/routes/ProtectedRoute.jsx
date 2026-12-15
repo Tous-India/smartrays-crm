@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Spin } from "antd";
 import useSessionStore from "../store/sessionStore";
+import SetOwnPasswordPage from "../pages/SetOwnPasswordPage";
 import { ROUTE_PATHS } from "../constants/routePaths.constants";
 
 /**
@@ -12,6 +13,7 @@ import { ROUTE_PATHS } from "../constants/routePaths.constants";
 function ProtectedRoute() {
   const isAuthenticated = useSessionStore((state) => state.isAuthenticated);
   const isLoading = useSessionStore((state) => state.isLoading);
+  const mustChangePassword = useSessionStore((state) => state.user?.mustChangePassword === true);
   const location = useLocation();
 
   if (isLoading) {
@@ -24,6 +26,12 @@ function ProtectedRoute() {
 
   if (!isAuthenticated) {
     return <Navigate to={ROUTE_PATHS.LOGIN} state={{ from: location }} replace />;
+  }
+
+  // First sign-in (owner, 2026-12-15): no page opens before this. In place, not
+  // a redirect, so the page asked for opens as soon as the password is set.
+  if (mustChangePassword) {
+    return <SetOwnPasswordPage />;
   }
 
   return <Outlet />;

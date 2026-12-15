@@ -118,6 +118,21 @@ export function validateCustomerSignupInput(req, res, next) {
   next();
 }
 
+/** Validates POST /auth/set-own-password (2026-12-15). The app also sends its refresh token, to stay signed in. */
+export function validateSetOwnPasswordInput(req, res, next) {
+  const { newPassword, refreshToken } = req.body || {};
+
+  if (typeof newPassword !== "string" || newPassword.length < 8) {
+    throw new ApiError(400, "Password must be at least 8 characters long", [{ field: "newPassword" }]);
+  }
+
+  if (refreshToken !== undefined && typeof refreshToken !== "string") {
+    throw new ApiError(400, "refreshToken must be text");
+  }
+
+  next();
+}
+
 /**
  * A TOTP code or a recovery code — both arrive as `token`, and which one it
  * is is decided by `twoFactor.service.js`, not here. Deliberately loose on

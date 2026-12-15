@@ -50,6 +50,10 @@ export async function loginAsAgent(app, email, password) {
   // before the in-memory database is up.
   const { default: User } = await import("../../src/modules/user/user.model.js");
 
+  // A user the admin created must first set their own password (2026-12-15);
+  // firstPassword.test.js covers that. Every other suite starts past it.
+  await User.updateOne({ email }, { $set: { mustChangePassword: false, mustChangePasswordSince: null } });
+
   let response = await agent.post("/api/v1/auth/login").send({ email, password }).expect(200);
 
   // Login returns 200 for the 2FA challenge too, but WITHOUT a session cookie,

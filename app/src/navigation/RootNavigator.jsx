@@ -8,6 +8,7 @@ import AuthNavigator from "./AuthNavigator";
 import EmployeeNavigator from "./EmployeeNavigator";
 import ManagerNavigator from "./ManagerNavigator";
 import SplashScreen from "../modules/auth/screens/SplashScreen";
+import SetPasswordScreen from "../modules/auth/screens/SetPasswordScreen";
 import UnsupportedRoleScreen from "../modules/auth/screens/UnsupportedRoleScreen";
 import PushNotice from "../components/PushNotice";
 import UpdateNotice from "../components/UpdateNotice";
@@ -63,9 +64,16 @@ export function navigatorForRole(role) {
   return <UnsupportedRoleScreen />;
 }
 
+/** What a signed-in person sees: their own password first, when it is still due (2026-12-15). */
+export function screensForUser(user) {
+  return user?.mustChangePassword === true ? <SetPasswordScreen /> : navigatorForRole(user?.role);
+}
+
 function RootNavigator() {
   const status = useSessionStore((state) => state.status);
   const user = useSessionStore((state) => state.user);
+
+  const isReady = status === SESSION_STATUS.SIGNED_IN && user?.mustChangePassword !== true;
 
   const language = useLanguage();
   const [settingsLoaded, setSettingsLoaded] = useState(false);
@@ -79,7 +87,7 @@ function RootNavigator() {
   // The route kept for a language change belongs to one session's navigator.
   useEffect(() => {
     navigationState.current = undefined;
-  }, [status, user?.role]);
+  }, [status, user?.role, isReady]);
 
   // Once, on the first answer the restore gives — whatever that answer is.
   const splashHidden = useRef(false);
@@ -93,7 +101,7 @@ function RootNavigator() {
     BootSplash.hide({ fade: true }).catch(() => {});
   }, [status, settingsLoaded]);
 
-  usePushMessages(navigationRef, status === SESSION_STATUS.SIGNED_IN);
+  usePushMessages(navigationRef, isReady);
 
   if (status === SESSION_STATUS.RESTORING || !settingsLoaded) {
     return <SplashScreen />;
@@ -113,8 +121,8 @@ function RootNavigator() {
           navigationState.current = state;
         }}
       >
-        {status === SESSION_STATUS.SIGNED_IN ? navigatorForRole(user?.role) : <AuthNavigator />}
-        {status === SESSION_STATUS.SIGNED_IN ? <PushNotice onOpen={(data) => navigateForNotification(navigationRef, data)} /> : null}
+        {status === SESSION_STATUS.SIGNED_IN ? screensForUser(user) : <AuthNavigator />}
+        {isReady ? <PushNotice onOpen={(data) => navigateForNotification(navigationRef, data)} /> : null}
       </NavigationContainer>
       <UpdateNotice />
       <FeedbackHost />

@@ -26,12 +26,21 @@ export function registerUnauthorizedHandler(handler) {
   onUnauthorized = handler;
 }
 
+let onPasswordChangeRequired = null;
+
+export function registerPasswordChangeHandler(handler) {
+  onPasswordChangeRequired = handler;
+}
+
 /**
  * The backend's marker for "the credential identifying you is gone" — see
  * `backend/src/middlewares/authenticate.middleware.js`, which is the only
  * place that sets it.
  */
 const SESSION_EXPIRED = "SESSION_EXPIRED";
+
+/** The same file's marker for "set your own password first" (2026-12-15). */
+const PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED";
 
 // Pages anyone may open without a session (2026-10-22). The app asks
 // GET /auth/me on every load, and a signed-out visitor's 401 used to redirect
@@ -82,6 +91,13 @@ apiClient.interceptors.response.use(
       if (!isPublicPage(window.location.pathname)) {
         window.location.href = "/login";
       }
+    }
+
+    if (
+      error.response?.status === 403 &&
+      (error.response.data?.errors || []).some((entry) => entry?.code === PASSWORD_CHANGE_REQUIRED)
+    ) {
+      onPasswordChangeRequired?.();
     }
 
     // Everything else — including every credential rejection — reaches the

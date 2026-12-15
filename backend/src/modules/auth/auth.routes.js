@@ -14,6 +14,7 @@ import {
   adminResetTwoFactor,
   disableTwoFactor,
   changePassword,
+  setOwnPassword,
   getTrustedDevices,
   revokeOneTrustedDevice,
   revokeEveryTrustedDevice,
@@ -28,6 +29,7 @@ import {
   validateAdminResetInput,
   validateDisableTwoFactorInput,
   validateChangePasswordInput,
+  validateSetOwnPasswordInput,
 } from "./auth.validation.js";
 import authenticate, { authenticatePreAuth } from "../../middlewares/authenticate.middleware.js";
 import { requireAdmin } from "../../middlewares/authorize.middleware.js";
@@ -89,6 +91,8 @@ authRouter.post("/2fa/recovery-codes", authenticate, regenerateTwoFactorRecovery
 authRouter.post("/2fa/admin-reset", authenticate, requireAdmin, validateAdminResetInput, adminResetTwoFactor);
 
 authRouter.post("/change-password", authenticate, validateChangePasswordInput, changePassword);
+// Only while the account is waiting for its owner's own password (2026-12-15).
+authRouter.post("/set-own-password", authenticate, validateSetOwnPasswordInput, setOwnPassword);
 
 // --- Trusted devices (§7.40, 2026-08-05) ---
 //

@@ -2,6 +2,7 @@ import asyncWrapper from "../../utils/asyncWrapper.js";
 import ApiResponse from "../../utils/ApiResponse.js";
 import {
   listTeams,
+  listTeamOptions,
   getTeamById,
   createTeam,
   updateTeam,
@@ -20,6 +21,12 @@ export const list = asyncWrapper(async (req, res) => {
   const teams = await listTeams(req.query, req.user);
 
   res.status(200).json(new ApiResponse(200, teams, "Teams fetched successfully"));
+});
+
+export const options = asyncWrapper(async (req, res) => {
+  const teams = await listTeamOptions();
+
+  res.status(200).json(new ApiResponse(200, teams, "Team options fetched successfully"));
 });
 
 export const getOne = asyncWrapper(async (req, res) => {

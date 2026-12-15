@@ -159,3 +159,13 @@ test("with no refresh token stored, a 401 signs out without calling refresh", as
   expect(server.state.refreshCalls).toBe(0);
   expect(useSessionStore.getState().status).toBe(SESSION_STATUS.SIGNED_OUT);
 });
+
+test("a password reset by the office while the app is open switches to the set-password screen", async () => {
+  useSessionStore.getState().setSignedIn({ name: "Employee", role: "employee" });
+  apiClient.defaults.adapter = async (config) =>
+    jsonResponse(config, 403, { success: false, message: "Please set your own password to continue.", errors: [{ code: "PASSWORD_CHANGE_REQUIRED" }] });
+
+  await expect(apiClient.get("/leads")).rejects.toBeTruthy();
+
+  expect(useSessionStore.getState().user).toEqual({ name: "Employee", role: "employee", mustChangePassword: true });
+});

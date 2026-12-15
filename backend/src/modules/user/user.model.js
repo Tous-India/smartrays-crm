@@ -80,6 +80,21 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    // The password was typed or reset by an admin, so the person must set their
+    // own before anything else opens (owner, 2026-12-15: the office gives
+    // everyone the same first password). Checked on every request in
+    // authenticate.middleware.js. Accounts from before this have no such field
+    // and are never asked.
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
+    },
+    // When that began: a session from before it is over, so whoever was already
+    // signed in cannot be the one to choose the new password.
+    mustChangePasswordSince: {
+      type: Date,
+      default: null,
+    },
     role: {
       type: String,
       enum: USER_ROLES,

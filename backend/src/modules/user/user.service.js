@@ -135,6 +135,7 @@ export async function createUser({
   workType,
   designation,
   isInternal = false,
+  mustChangePassword = false,
 }) {
   await ensureEmailAndPhoneAreFree({ email, phone });
 
@@ -166,6 +167,8 @@ export async function createUser({
     // A support login, not staff (2026-12-15) — scripts only; the register
     // route never passes it.
     ...(isInternal === true ? { isInternal: true } : {}),
+    // An admin typed this password: the person sets their own at first sign-in.
+    ...(mustChangePassword === true ? { mustChangePassword: true, mustChangePasswordSince: new Date() } : {}),
   });
 
   return user;
@@ -820,6 +823,11 @@ export async function adminResetPassword(targetId, newPassword, actor = null) {
   user.passwordHash = await bcrypt.hash(tempPassword, SALT_ROUNDS);
   user.passwordResetToken = null;
   user.passwordResetExpiresAt = null;
+  // The next sign-in asks for a password of their own (2026-12-15) — except
+  // for an admin who reset their own, and chose it themselves.
+  const isOwn = Boolean(actor) && String(actor._id) === String(user._id);
+  user.mustChangePassword = !isOwn;
+  user.mustChangePasswordSince = isOwn ? null : new Date();
   await user.save();
 
   // Same rule as changeOwnPassword: mobile sessions issued against the old

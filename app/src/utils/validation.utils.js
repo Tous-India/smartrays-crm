@@ -24,6 +24,19 @@ export function validateLoginForm({ email, password }) {
   return errors;
 }
 
+/** The first sign-in's own password: long enough, and typed the same twice. */
+export function validateNewPasswordForm({ newPassword, repeatPassword }) {
+  const errors = {};
+
+  if (!newPassword || newPassword.length < 8) {
+    errors.newPassword = t("Password must be at least 8 characters");
+  } else if (newPassword !== repeatPassword) {
+    errors.repeatPassword = t("The two passwords are not the same");
+  }
+
+  return errors;
+}
+
 /** A TOTP code is six digits; a recovery code is longer. Either way, not empty. */
 export function validateTwoFactorForm({ token }) {
   const errors = {};

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import apiClient, { registerUnauthorizedHandler } from "./apiClient";
+import apiClient, { registerUnauthorizedHandler, registerPasswordChangeHandler } from "./apiClient";
 
 /**
  * The 401 interceptor (2026-08-08).
@@ -206,5 +206,22 @@ describe("public pages are never redirected to /login", () => {
 
     await expect(apiClient.get("/tickets")).rejects.toBeTruthy();
     expect(assignedHref).toBe("/login");
+  });
+});
+
+describe("the 403 that means 'set your own password first' (2026-12-15)", () => {
+  it("tells the session store, and still reaches the caller; another 403 does not", async () => {
+    const handler = vi.fn();
+    registerPasswordChangeHandler(handler);
+
+    respondWith(403, { message: "You do not have permission", errors: [] });
+    await expect(apiClient.get("/leads")).rejects.toBeTruthy();
+    expect(handler).not.toHaveBeenCalled();
+
+    respondWith(403, { message: "Please set your own password", errors: [{ code: "PASSWORD_CHANGE_REQUIRED" }] });
+    await expect(apiClient.get("/leads")).rejects.toBeTruthy();
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(assignedHref).toBeNull();
+    registerPasswordChangeHandler(null);
   });
 });

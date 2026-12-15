@@ -9,6 +9,11 @@ export function listTeams(filters) {
   return apiClient.get("/teams", { params: filters });
 }
 
+/** Every active team for a picker (2026-12-15) — never only the teams the caller heads. */
+export function listTeamOptions() {
+  return apiClient.get("/teams/options");
+}
+
 export function getTeam(teamId) {
   return apiClient.get(`/teams/${teamId}`);
 }

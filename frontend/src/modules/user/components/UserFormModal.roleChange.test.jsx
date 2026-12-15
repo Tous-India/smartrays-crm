@@ -6,6 +6,10 @@ vi.mock("../../../hooks/useUserDirectory", () => ({
   useUserDirectory: () => ({ users: [], isLoading: false }),
   default: () => ({ users: [], isLoading: false }),
 }));
+vi.mock("../../team/hooks/useTeamOptions", () => ({
+  default: () => ({ teams: [], isLoading: false, error: null, refetch: vi.fn() }),
+}));
+
 vi.mock("../../team/hooks/useTeams", () => ({
   useTeams: () => ({ teams: [], isLoading: false, refetch: vi.fn() }),
   default: () => ({ teams: [], isLoading: false, refetch: vi.fn() }),

@@ -1,4 +1,5 @@
-import { navigatorForRole } from "./RootNavigator";
+import SetPasswordScreen from "../modules/auth/screens/SetPasswordScreen";
+import { navigatorForRole, screensForUser } from "./RootNavigator";
 import ManagerNavigator from "./ManagerNavigator";
 import EmployeeNavigator from "./EmployeeNavigator";
 import UnsupportedRoleScreen from "../modules/auth/screens/UnsupportedRoleScreen";
@@ -26,4 +27,11 @@ test("the accountant gets the employee navigator; an unknown role still gets the
   expect(navigatorForRole("accountant").type).toBe(EmployeeNavigator);
   expect(navigatorForRole("someone_new").type).toBe(UnsupportedRoleScreen);
   expect(navigatorForRole(undefined).type).toBe(UnsupportedRoleScreen);
+});
+
+test("every role sets its own password first when the office gave it one", () => {
+  expect(screensForUser({ role: "employee", mustChangePassword: true }).type).toBe(SetPasswordScreen);
+  expect(screensForUser({ role: "admin", mustChangePassword: true }).type).toBe(SetPasswordScreen);
+  expect(screensForUser({ role: "employee", mustChangePassword: false }).type).toBe(EmployeeNavigator);
+  expect(screensForUser({ role: "manager" }).type).toBe(ManagerNavigator);
 });

@@ -1,4 +1,4 @@
-import { fetchCurrentUser, loginMobile, logoutMobile, verifyTwoFactorMobile } from "../../api/authApi";
+import { fetchCurrentUser, loginMobile, logoutMobile, setOwnPassword as sendOwnPassword, verifyTwoFactorMobile } from "../../api/authApi";
 import {
   loadTokens,
   saveTokens,
@@ -32,6 +32,22 @@ function registerPushInBackground() {
 }
 
 /**
+ * A signed-in session starts here. Someone who still has to choose their own
+ * password gets that screen and nothing else (2026-12-15): the server refuses
+ * every other call until then, so consent and push wait for it.
+ */
+function startSession(user) {
+  useSessionStore.getState().setSignedIn(user);
+
+  if (user?.mustChangePassword === true) {
+    return;
+  }
+
+  refreshConsentCache();
+  registerPushInBackground();
+}
+
+/**
  * Orchestration between the API, the keychain and the session store. Screens
  * call these; nothing else touches all three.
  */
@@ -44,7 +60,7 @@ function registerPushInBackground() {
  * the user can retry instead of being signed out by a dead Wi-Fi.
  */
 export async function restoreSession() {
-  const { setRestoring, setSignedIn, setSignedOut, setUnreachable } = useSessionStore.getState();
+  const { setRestoring, setSignedOut, setUnreachable } = useSessionStore.getState();
 
   setRestoring();
 
@@ -57,9 +73,7 @@ export async function restoreSession() {
 
   try {
     const response = await fetchCurrentUser();
-    setSignedIn(response.data.data);
-    refreshConsentCache();
-    registerPushInBackground();
+    startSession(response.data.data);
   } catch (error) {
     if (hasServerResponse(error)) {
       await clearTokens();
@@ -87,9 +101,7 @@ async function establishSession(payload) {
 
   try {
     const response = await fetchCurrentUser();
-    useSessionStore.getState().setSignedIn(response.data.data);
-    refreshConsentCache();
-    registerPushInBackground();
+    startSession(response.data.data);
   } catch (error) {
     await clearTokens();
     throw error;
@@ -140,6 +152,18 @@ export async function completeTwoFactor(preAuthToken, token, rememberDevice) {
   const response = await verifyTwoFactorMobile(preAuthToken, { token: token.trim(), rememberDevice, ...device });
 
   await establishSession(response.data.data);
+}
+
+/**
+ * The person's own password at first sign-in. The server answers with the
+ * account, no longer flagged, and the role's screens open. Errors (same
+ * password as before, network) are the screen's to show.
+ */
+export async function setOwnPassword(newPassword) {
+  const refreshToken = await getRefreshToken();
+  const response = await sendOwnPassword({ newPassword, refreshToken });
+
+  startSession(response.data.data);
 }
 
 /**

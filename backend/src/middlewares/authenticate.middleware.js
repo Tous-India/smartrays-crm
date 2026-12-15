@@ -44,6 +44,36 @@ function bearerSessionToken(req) {
 }
 
 /**
+ * Marks the 403 that means "set your own password first" (owner, 2026-12-15),
+ * so the web and the app open that one screen instead of showing an error.
+ */
+export const PASSWORD_CHANGE_REQUIRED_CODE = "PASSWORD_CHANGE_REQUIRED";
+
+// All that works until then: who am I, set the password, sign out.
+const OPEN_BEFORE_PASSWORD_CHANGE = /\/api\/v1\/auth\/(me|set-own-password|change-password|logout|mobile\/logout)\/?$/;
+
+function requireOwnPassword(user, decodedToken, req) {
+  if (!user.mustChangePassword) {
+    return;
+  }
+
+  // A session from before the admin's reset is over: whoever holds it must not
+  // be the one to choose the new password. `iat` is in whole seconds.
+  const since = user.mustChangePasswordSince?.getTime() ?? 0;
+  if (decodedToken.iat < Math.floor(since / 1000)) {
+    throw sessionExpired("Your password was reset. Please sign in again.");
+  }
+
+  if (!OPEN_BEFORE_PASSWORD_CHANGE.test(req.originalUrl.split("?")[0])) {
+    throw new ApiError(
+      403,
+      "Please set your own password to continue. Update the app or sign in on the website.",
+      [{ code: PASSWORD_CHANGE_REQUIRED_CODE }]
+    );
+  }
+}
+
+/**
  * Verifies the JWT stored in the httpOnly auth cookie and attaches the
  * matching user document to req.user. Must run before authorize() or any
  * route that reads req.user.
@@ -86,6 +116,7 @@ const authenticate = asyncWrapper(async (req, res, next) => {
   // 2026-08-08: 2FA is opt-in for every role now, so there is no enrolment to
   // enforce and nothing to exempt from it. Authentication is back to being
   // exactly one question — is this a valid session for a live, active user.
+  requireOwnPassword(user, decodedToken, req);
   req.user = user;
   next();
 });

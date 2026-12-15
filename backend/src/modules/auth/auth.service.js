@@ -196,9 +196,17 @@ export async function resetPassword(rawToken, newPassword) {
     throw new ApiError(400, "This password reset link is invalid or has expired");
   }
 
+  // The welcome link, for someone the admin also gave a password: theirs has
+  // to be their own here too.
+  if (user.mustChangePassword) {
+    await assertDifferentPassword(newPassword, user.passwordHash);
+  }
+
   user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
   user.passwordResetToken = null;
   user.passwordResetExpiresAt = null;
+  user.mustChangePassword = false;
+  user.mustChangePasswordSince = null;
   await user.save();
 }
 
@@ -223,6 +231,46 @@ function hashResetToken(rawToken) {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
 }
 
+async function assertDifferentPassword(newPassword, currentHash) {
+  if (await bcrypt.compare(newPassword, currentHash)) {
+    throw new ApiError(400, "Please choose a password different from the one you were given", [{ field: "newPassword" }]);
+  }
+}
+
+/**
+ * First sign-in (owner, 2026-12-15): replaces the password an admin typed or
+ * reset. The current password is not asked again — only a session started
+ * after the admin set it gets here (authenticate.middleware.js), so the person
+ * has just typed it. `keepRefreshToken` is the app's own session; every other
+ * one was opened with the shared password and ends.
+ */
+export async function setFirstPassword(userId, newPassword, keepRefreshToken) {
+  const user = await User.findById(userId).select("+passwordHash");
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  if (!user.mustChangePassword) {
+    throw new ApiError(400, "Your password is already set. Change it from Settings.");
+  }
+
+  await assertDifferentPassword(newPassword, user.passwordHash);
+
+  user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  user.mustChangePassword = false;
+  user.mustChangePasswordSince = null;
+  // The welcome email's link has done its job.
+  user.passwordResetToken = null;
+  user.passwordResetExpiresAt = null;
+  await user.save();
+
+  await revokeAllTrustedDevices(user._id);
+  await revokeAllRefreshTokens(user._id, { except: keepRefreshToken });
+
+  return User.findById(user._id);
+}
+
 /**
  * Password change for one's own account (§7.38). Requires the CURRENT
  * password — without it, anyone who walked up to an unlocked laptop could
@@ -241,7 +289,13 @@ export async function changeOwnPassword(userId, currentPassword, newPassword) {
     throw new ApiError(401, "Your current password is incorrect");
   }
 
+  if (user.mustChangePassword) {
+    await assertDifferentPassword(newPassword, user.passwordHash);
+  }
+
   user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  user.mustChangePassword = false;
+  user.mustChangePasswordSince = null;
   await user.save();
 
   // §7.40 — a password change invalidates every trusted device. The old

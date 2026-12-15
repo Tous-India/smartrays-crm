@@ -543,3 +543,40 @@ describe("Team types (§7.30, 2026-07-31 — admin-managed, structural mirror of
     expect((await adminAgent.get(`/api/v1/teams/${team.body.data._id}`)).body.data.type).toBe("Installation");
   });
 });
+
+/**
+ * The Team picker in New / Edit User (client, 15 Dec 2026: "the Team dropdown
+ * is empty"). It needs the whole active list, not the teams the caller heads.
+ */
+describe("GET /teams/options", () => {
+  beforeEach(async () => {
+    await adminAgent.post("/api/v1/teams").send({ name: "Sales North", headManagerId: String(manager1._id) });
+    const closed = await adminAgent.post("/api/v1/teams").send({ name: "Closed", headManagerId: String(manager2._id) });
+    const { default: Team } = await import("./team.model.js");
+    await Team.updateOne({ _id: closed.body.data._id }, { $set: { isActive: false } });
+    await adminAgent.post("/api/v1/teams").send({ name: "Accounts", headManagerId: String(manager2._id) });
+  });
+
+  it("gives an admin every active team, light and by name", async () => {
+    const response = await adminAgent.get("/api/v1/teams/options");
+    expect(response.status).toBe(200);
+    expect(response.body.data.map((team) => team.name)).toEqual(["Accounts", "Sales North"]);
+    expect(Object.keys(response.body.data[1]).sort()).toEqual(expect.arrayContaining(["_id", "headManagerId", "name"]));
+    expect(response.body.data[1].memberCount).toBeUndefined();
+    expect(response.body.data[1].showContactsToMembers).toBeUndefined();
+  });
+
+  it.each([["users", "manage"], ["teams", "manage"]])("gives the full list to a holder of %s.%s, not only teams they head", async (module, action) => {
+    const { default: User } = await import("../user/user.model.js");
+    await User.updateOne({ email: "nonadmin@test.local" }, { $set: { permissions: { [module]: { [action]: true } } } });
+    const response = await nonAdminAgent.get("/api/v1/teams/options");
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(2);
+  });
+
+  it("refuses anyone else, a team head included", async () => {
+    expect((await nonAdminAgent.get("/api/v1/teams/options")).status).toBe(403);
+    const managerAgent = await loginAsAgent(app, "manager1@test.local", "Password123");
+    expect((await managerAgent.get("/api/v1/teams/options")).status).toBe(403);
+  });
+});

@@ -18,6 +18,7 @@ import {
   getAuthCookieMaxAgeMs,
   requestPasswordReset,
   resetPassword,
+  setFirstPassword,
   issueSessionToken,
   changeOwnPassword,
   reauthenticateActingAdmin,
@@ -45,6 +46,7 @@ export const register = asyncWrapper(async (req, res) => {
     department,
     workType,
     designation,
+    mustChangePassword: true,
   });
   await recordAudit({ actor: req.user, action: "created", entityType: "user", entityId: user._id, entityLabel: userLabel(user) });
   // The welcome email (2026-12-10) never fails the creation: the admin is
@@ -298,6 +300,13 @@ export const changePassword = asyncWrapper(async (req, res) => {
   res
     .status(200)
     .json(new ApiResponse(200, null, "Password changed successfully. Trusted devices were signed out."));
+});
+
+/** First sign-in: the person replaces the password the office gave them (2026-12-15). */
+export const setOwnPassword = asyncWrapper(async (req, res) => {
+  const user = await setFirstPassword(req.user._id, req.body.newPassword, req.body.refreshToken);
+
+  res.status(200).json(new ApiResponse(200, user, "Your password is set"));
 });
 
 // --- Trusted devices (§7.40, 2026-08-05) ---

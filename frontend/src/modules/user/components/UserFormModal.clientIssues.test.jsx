@@ -54,6 +54,10 @@ vi.mock("../../../hooks/useUserDirectory", () => ({
   default: () => ({ users: DIRECTORY, isLoading: false }),
 }));
 
+vi.mock("../../team/hooks/useTeamOptions", () => ({
+  default: () => ({ teams: [], isLoading: false, error: null, refetch: vi.fn() }),
+}));
+
 vi.mock("../../team/hooks/useTeams", () => ({
   useTeams: () => ({ teams: [], isLoading: false, refetch: vi.fn() }),
   default: () => ({ teams: [], isLoading: false, refetch: vi.fn() }),
@@ -221,7 +225,7 @@ describe("New User — client issues A, B, C (owner, 2026-12-14)", () => {
     it("a weak password: the rule is shown up front, and the error under Password", async () => {
       renderPage();
       const dialog = await openNewUser();
-      expect(within(fieldItem(dialog, "Password")).getByText("At least 8 characters.")).toBeInTheDocument();
+      expect(within(fieldItem(dialog, "Password")).getByText(/^At least 8 characters\./)).toBeInTheDocument();
 
       await fillBasics(dialog, { password: "short" });
       await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));

@@ -1,6 +1,6 @@
 import axios from "axios";
 import Config from "react-native-config";
-import { API_PATHS } from "../constants/api.constants";
+import { API_PATHS, PASSWORD_CHANGE_REQUIRED } from "../constants/api.constants";
 import { getAccessToken, getRefreshToken, saveTokens, clearTokens } from "../store/tokenStorage";
 import useSessionStore from "../store/sessionStore";
 
@@ -95,10 +95,29 @@ async function handleSessionLost() {
   useSessionStore.getState().setSignedOut();
 }
 
+/**
+ * The office reset this person's password while the app was open: the server
+ * refuses everything until they choose their own, so the store is told and the
+ * navigator shows that screen (2026-12-15).
+ */
+function notePasswordChangeRequired(response) {
+  if (response?.status !== 403 || !response.data?.errors?.some?.((item) => item?.code === PASSWORD_CHANGE_REQUIRED)) {
+    return;
+  }
+
+  const { user, setSignedIn } = useSessionStore.getState();
+
+  if (user && user.mustChangePassword !== true) {
+    setSignedIn({ ...user, mustChangePassword: true });
+  }
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const { config, response } = error;
+
+    notePasswordChangeRequired(response);
 
     const shouldRefresh =
       response && response.status === 401 && config && !config._retriedAfterRefresh && !isAuthPath(config.url);
