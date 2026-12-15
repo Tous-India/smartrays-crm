@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import process from "node:process";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import L from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

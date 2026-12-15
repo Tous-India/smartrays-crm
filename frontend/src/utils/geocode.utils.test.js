@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import process from "node:process";
 import { describe, expect, it, vi } from "vitest";
 import { buildSearchLevels, createGeocoder, exactNotFoundMessage, nominatimUrl, parsePlaceInput, photonUrl, PLACE_MESSAGES, rankPlaces, samePlacesOnce } from "./geocode.utils";
 
