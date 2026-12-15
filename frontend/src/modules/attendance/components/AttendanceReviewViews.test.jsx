@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { mockModal } from "antd";
 import DailyAttendanceView, { REFRESH_MS } from "./DailyAttendanceView";
 import LateReviewView from "./LateReviewView";
 import MonthlySheetView from "./MonthlySheetView";
@@ -10,8 +11,9 @@ import { countRows, rowMatchesTab } from "../attendanceRules.constants";
 vi.mock("antd", async (importOriginal) => {
   const actual = await importOriginal();
   const mockMessage = { success: vi.fn(), error: vi.fn() };
-  actual.App.useApp = () => ({ message: mockMessage });
-  return { ...actual, message: mockMessage };
+  const mockModal = { confirm: vi.fn() };
+  actual.App.useApp = () => ({ message: mockMessage, modal: mockModal });
+  return { ...actual, message: mockMessage, mockModal };
 });
 
 vi.mock("../api/attendanceApi", () => ({
@@ -27,6 +29,7 @@ vi.mock("../api/attendanceApi", () => ({
   downloadAttendance: vi.fn(),
   approveSundayCompOff: vi.fn(),
   adjustAttendance: vi.fn(),
+  resetUserDevice: vi.fn(),
 }));
 
 // An instant as India wall-clock "YYYY-MM-DDTHH:MM".
@@ -73,6 +76,12 @@ const NOT_IN = {
   hours: null,
   suspicious: false,
 };
+
+/** Opens a row's Review or ⋯ menu and picks one entry. */
+async function pick(menu, entry, employeeId) {
+  await userEvent.click(await screen.findByTestId(`${menu}-${employeeId}`));
+  await userEvent.click(await screen.findByTestId(`${entry}-${employeeId}`));
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -209,19 +218,63 @@ describe("DailyAttendanceView", () => {
     render(<DailyAttendanceView />);
     await screen.findByTestId("day-row-emp-2");
 
-    expect(screen.queryByTestId("late-confirm-emp-1")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByTestId("late-confirm-emp-2"));
+    expect(screen.queryByTestId("review-emp-1")).not.toBeInTheDocument();
+    await pick("review", "late-confirm", "emp-2");
 
     await waitFor(() => expect(attendanceApi.decideLate).toHaveBeenCalledWith("rec-2", "confirmed"));
     // Reloads the day after a decision.
     expect(attendanceApi.getAttendanceDay).toHaveBeenCalledTimes(2);
   });
 
-  it("marks a suspicious check-in genuine in one tap", async () => {
+  // Owner, 15 Dec 2026: never more than three controls on a row.
+  it("keeps a busy row to Photo, Review and ⋯; a settled one to Photo and ⋯", async () => {
+    const withPhoto = (row, record) => ({ ...row, record: { ...row.record, ...record, checkIn: { ...row.record.checkIn, photoUrl: "https://signed.test/p.jpg" } } });
+    const busy = withPhoto(RED_LATE, { earlyCheckOut: { hours: 6 } });
+    attendanceApi.getAttendanceDay.mockResolvedValue({ data: { data: { date: "2026-11-10", rows: [withPhoto(ON_TIME), busy, NOT_IN] } } });
+    render(<DailyAttendanceView onViewMonth={vi.fn()} />);
+    const controls = (id) => [...screen.getByTestId(`day-row-${id}`).querySelectorAll("a, button")].map((control) => control.getAttribute("aria-label"));
+    await screen.findByTestId("day-row-emp-2");
+
+    expect(controls("emp-1")).toEqual(["Check-in photo of Ravi Field", "More for Ravi Field"]);
+    expect(controls("emp-2")).toEqual(["Check-in photo of Jyoti Office", "Review Jyoti Office: decision needed", "More for Jyoti Office"]);
+    expect(controls("emp-3")).toEqual(["More for Himanshu Rajput"]);
+
+    await userEvent.click(screen.getByTestId("review-emp-2"));
+    for (const entry of ["late-confirm", "late-ignore", "early-half", "early-ignore", "suspicion-genuine", "suspicion-fake"]) {
+      expect(await screen.findByTestId(`${entry}-emp-2`)).toBeInTheDocument();
+    }
+    // Close shift only for a shift still open.
+    await userEvent.click(screen.getByTestId("more-emp-1"));
+    expect(await screen.findByTestId("mark-emp-1")).toBeInTheDocument();
+    expect(screen.queryByTestId("close-shift-emp-1")).not.toBeInTheDocument();
+  });
+
+  it("⋯ opens the person's month, and resets a registered phone after asking", async () => {
+    const onViewMonth = vi.fn();
+    attendanceApi.resetUserDevice.mockResolvedValue({ data: { data: {} } });
+    const registered = { ...ON_TIME, employee: { ...ON_TIME.employee, hasPhone: true } };
+    attendanceApi.getAttendanceDay.mockResolvedValue({ data: { data: { date: "2026-11-10", rows: [registered, NOT_IN] } } });
+    render(<DailyAttendanceView onViewMonth={onViewMonth} />);
+
+    await pick("more", "view-month", "emp-1");
+    expect(onViewMonth).toHaveBeenCalledWith("emp-1", expect.anything());
+
+    await pick("more", "reset-phone", "emp-1");
+    expect(attendanceApi.resetUserDevice).not.toHaveBeenCalled();
+    const [question] = mockModal.confirm.mock.calls[0];
+    expect(question.title).toBe("Reset Ravi Field's phone?");
+    await act(async () => question.onOk());
+    expect(attendanceApi.resetUserDevice).toHaveBeenCalledWith("emp-1");
+
+    await userEvent.click(screen.getByTestId("more-emp-3"));
+    expect((await screen.findByTestId("reset-phone-emp-3")).closest("li")).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("marks a suspicious check-in genuine from Review", async () => {
     render(<DailyAttendanceView />);
     await screen.findByTestId("day-row-emp-2");
 
-    await userEvent.click(screen.getByTestId("suspicion-genuine-emp-2"));
+    await pick("review", "suspicion-genuine", "emp-2");
 
     await waitFor(() => expect(attendanceApi.reviewSuspicion).toHaveBeenCalledWith("rec-2", "genuine", ""));
   });
@@ -235,10 +288,7 @@ describe("DailyAttendanceView", () => {
     // Late evening on the day shown, so 18:45 is already past.
     vi.spyOn(Date, "now").mockReturnValue(new Date(`${new Date().toLocaleDateString("en-CA")}T23:59:00+05:30`).getTime());
     render(<DailyAttendanceView />);
-    const row = await screen.findByTestId("day-row-emp-2");
-
-    expect(within(screen.getByTestId("day-row-emp-1")).queryByRole("button", { name: /Close shift/ })).not.toBeInTheDocument();
-    await userEvent.click(within(row).getByRole("button", { name: /Close shift/ }));
+    await pick("more", "close-shift", "emp-2");
     const dialog = await screen.findByRole("dialog");
 
     await userEvent.click(within(dialog).getByRole("button", { name: /Close shift/ }));
@@ -260,9 +310,7 @@ describe("DailyAttendanceView", () => {
   it("will not close a shift at a time that has not come yet", async () => {
     vi.spyOn(Date, "now").mockReturnValue(new Date(`${new Date().toLocaleDateString("en-CA")}T00:01:00+05:30`).getTime());
     render(<DailyAttendanceView />);
-    const row = await screen.findByTestId("day-row-emp-2");
-
-    await userEvent.click(within(row).getByRole("button", { name: /Close shift/ }));
+    await pick("more", "close-shift", "emp-2");
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Left at"), "18:45");
     await userEvent.type(within(dialog).getByLabelText("Reason"), "Forgot");
@@ -276,7 +324,7 @@ describe("DailyAttendanceView", () => {
     render(<DailyAttendanceView />);
     await screen.findByTestId("day-row-emp-3");
 
-    await userEvent.click(screen.getByTestId("mark-emp-3"));
+    await pick("more", "mark", "emp-3");
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: /Save mark/ }));
 
@@ -318,8 +366,8 @@ describe("DailyAttendanceView", () => {
     render(<DailyAttendanceView isAdmin={false} />);
     await screen.findByTestId("day-row-emp-2");
 
-    expect(screen.queryByTestId("late-confirm-emp-2")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("mark-emp-2")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("review-emp-2")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("more-emp-2")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Office location/ })).not.toBeInTheDocument();
   });
 });
@@ -461,7 +509,7 @@ describe("Part 2 on the day view (owner, 2026-12-11)", () => {
     attendanceApi.approveSundayCompOff.mockResolvedValue({ data: { data: {} } });
     render(<DailyAttendanceView />);
 
-    await userEvent.click(await screen.findByTestId("sunday-approve-emp-4"));
+    await pick("review", "sunday-approve", "emp-4");
     await waitFor(() => expect(attendanceApi.approveSundayCompOff).toHaveBeenCalledWith("rec-4"));
 
     await userEvent.click(screen.getByTestId("day-tab-not_checked_in"));
@@ -475,6 +523,6 @@ describe("Part 2 on the day view (owner, 2026-12-11)", () => {
     render(<DailyAttendanceView />);
 
     expect(await screen.findByTestId("day-row-emp-4")).toHaveTextContent("Comp-off given");
-    expect(screen.queryByTestId("sunday-approve-emp-4")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("review-emp-4")).not.toBeInTheDocument();
   });
 });

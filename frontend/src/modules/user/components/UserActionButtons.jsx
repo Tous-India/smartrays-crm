@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { App, Button, Tooltip, Space } from "antd";
 import { EditOutlined, LockOutlined, StopOutlined, CheckCircleOutlined, DeleteOutlined, MobileOutlined } from "@ant-design/icons";
-import { resetUserDevice } from "../../attendance/api/attendanceApi";
+import confirmPhoneReset from "../../attendance/confirmPhoneReset";
 import UserMoreMenu from "./UserMoreMenu";
 
 /**
@@ -18,26 +18,9 @@ function ResetPhoneButton({ user }) {
     return null;
   }
 
-  function confirmReset() {
-    modal.confirm({
-      title: `Reset ${user.name}'s phone?`,
-      content: "Their next check-in will register the phone they use then, and their \"Different phone\" flags are cleared (for example after a reinstall).",
-      okText: "Reset phone",
-      onOk: async () => {
-        try {
-          await resetUserDevice(user._id);
-          setCleared(true);
-          message.success("Phone reset");
-        } catch {
-          message.error("Could not reset the phone — please try again.");
-        }
-      },
-    });
-  }
-
   return (
     <Tooltip title="Reset registered phone">
-      <Button type="text" size="small" icon={<MobileOutlined />} aria-label="Reset phone" onClick={confirmReset} />
+      <Button type="text" size="small" icon={<MobileOutlined />} aria-label="Reset phone" onClick={() => confirmPhoneReset({ modal, message, user, onDone: () => setCleared(true) })} />
     </Tooltip>
   );
 }

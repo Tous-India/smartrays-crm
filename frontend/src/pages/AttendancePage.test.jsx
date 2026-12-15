@@ -107,6 +107,20 @@ describe("AttendancePage — role-based tabs", () => {
     expect(screen.queryByRole("tab", { name: "My Attendance" })).not.toBeInTheDocument();
   });
 
+  it("View month on a Today row opens the Monthly sheet on that person", async () => {
+    setUser({ _id: "admin-1", role: "admin", permissions: {} });
+    attendanceApi.getAttendanceDay.mockResolvedValue({
+      data: { data: { date: "2026-12-11", rows: [{ employee: { _id: "emp-7", name: "Ravi" }, record: null, state: "not_checked_in", flags: [], hours: null }] } },
+    });
+    render(<AttendancePage />);
+
+    await userEvent.click(await screen.findByTestId("more-emp-7"));
+    await userEvent.click(await screen.findByTestId("view-month-emp-7"));
+
+    expect(await screen.findByTestId("monthly-sheet")).toBeInTheDocument();
+    expect(attendanceApi.getAttendanceMonthSheet).toHaveBeenCalledWith("emp-7", expect.stringMatching(/^\d{4}-\d{2}$/));
+  });
+
   it("opens on the tab named in ?tab= — the dashboard's 'Open live map' (2026-10-23)", () => {
     setUser({ _id: "admin-1", role: "admin", permissions: {} });
     window.history.pushState({}, "", "/attendance?tab=live-map");

@@ -19,13 +19,14 @@ const LEGEND = ["present", "orange", "late", "half_day", "absent", "on_leave", "
  * colour — present, orange, late, half day, absent, leave, not checked in —
  * with the times and reasons on hover/tap, and the month's confirmed lates
  * and late deduction. Downloads: this employee's month in Excel or PDF.
+ * `initial` ({ employeeId, month }): opened from "View month" on the Today view.
  */
-function MonthlySheetView() {
+function MonthlySheetView({ initial }) {
   const { message } = App.useApp();
   const { users } = useUserDirectory();
   const staff = useMemo(() => users.filter((user) => !["admin", "customer"].includes(user.role)), [users]);
-  const [employeeId, setEmployeeId] = useState(null);
-  const [month, setMonth] = useState(() => dayjs());
+  const [employeeId, setEmployeeId] = useState(initial?.employeeId || null);
+  const [month, setMonth] = useState(() => initial?.month || dayjs());
   const [sheet, setSheet] = useState(null);
   const [error, setError] = useState(null);
   const monthKey = month.format("YYYY-MM");

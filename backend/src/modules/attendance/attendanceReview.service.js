@@ -521,6 +521,8 @@ export async function getDayView({ date, department }, requestingUser) {
         department: person.department || null,
         workType: person.workType || "field",
         designation: person.designation || "",
+        // Whether there is a registered phone to reset (never the id itself).
+        hasPhone: Boolean(person.boundDeviceId),
       },
       state: dayState(record, leave),
       suspicious: isSuspicious(flags, record),

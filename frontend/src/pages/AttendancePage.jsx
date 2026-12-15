@@ -63,14 +63,31 @@ function AttendancePage() {
   // courtesy; the 403 on GET /payroll/monthly-report is the guarantee.
   const canViewMonthlyReport = can(user, "payroll", "run");
 
+  // ?tab=live-map (2026-10-23) — the dashboard's "Open live map" lands on that
+  // tab; an unknown or unavailable key falls back to the first tab.
+  const [chosenKey, setChosenKey] = useState(() => new URLSearchParams(window.location.search).get("tab"));
+  // "View month" on the Today view opens the Monthly sheet on that person.
+  const [sheetFor, setSheetFor] = useState(null);
+
   const items = useMemo(() => {
     if (isAdmin) {
       return [
         // Owner, 2026-12-11: one simple daily view, the month's lates to
         // confirm or ignore, and each person's month as a calendar.
-        { key: "attendance", label: "Today", children: <DailyAttendanceView /> },
+        {
+          key: "attendance",
+          label: "Today",
+          children: (
+            <DailyAttendanceView
+              onViewMonth={(employeeId, month) => {
+                setSheetFor({ employeeId, month });
+                setChosenKey("sheet");
+              }}
+            />
+          ),
+        },
         { key: "lates", label: "Lates & early", children: <LateReviewView /> },
-        { key: "sheet", label: "Monthly sheet", children: <MonthlySheetView /> },
+        { key: "sheet", label: "Monthly sheet", children: <MonthlySheetView initial={sheetFor} /> },
         // §B5 (2026-08-05) — the separate "Leave History" tab is gone. One
         // Leave Requests tab now covers the whole queue, with a Status filter
         // (Pending / Approved / Declined / Unapproved Absence / All) deciding
@@ -124,14 +141,9 @@ function AttendancePage() {
     // role has one tab and therefore no tab bar at all. Admin and manager
     // keep the combined tabbed page above, unchanged.
     return [{ key: "my-attendance", label: "My Attendance", children: <PersonalAttendanceView /> }];
-  }, [isAdmin, canViewTeamAttendance, canViewLiveMap, canViewMonthlyReport]);
+  }, [isAdmin, canViewTeamAttendance, canViewLiveMap, canViewMonthlyReport, sheetFor]);
 
-  // ?tab=live-map (2026-10-23) — the dashboard's "Open live map" lands on that
-  // tab; an unknown or unavailable key falls back to the first tab.
-  const [activeKey, setActiveKey] = useState(() => {
-    const requested = new URLSearchParams(window.location.search).get("tab");
-    return items.some((item) => item.key === requested) ? requested : items[0].key;
-  });
+  const activeKey = items.some((item) => item.key === chosenKey) ? chosenKey : items[0].key;
 
   // On a phone (2026-12-07) the tab bar hid Leave Requests, Live Map and
   // Location History behind a "…" menu, so they looked missing. There, every
@@ -142,7 +154,7 @@ function AttendancePage() {
       ? () => (
           <Radio.Group
             value={activeKey}
-            onChange={(event) => setActiveKey(event.target.value)}
+            onChange={(event) => setChosenKey(event.target.value)}
             optionType="button"
             buttonStyle="solid"
             className="app-tab-pills"
@@ -161,7 +173,7 @@ function AttendancePage() {
   return (
     <>
       <PageHeader title="Attendance" description={description} className="!mb-2" />
-      <Tabs activeKey={activeKey} onChange={setActiveKey} items={items} destroyOnHidden renderTabBar={renderTabBar} />
+      <Tabs activeKey={activeKey} onChange={setChosenKey} items={items} destroyOnHidden renderTabBar={renderTabBar} />
     </>
   );
 }
