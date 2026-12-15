@@ -188,7 +188,7 @@ function ProjectDetailView() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-lg border border-ink-200 bg-white p-4 text-sm" data-testid="project-money">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Tag color={PROJECT_STATUS_COLORS[project.status]}>{PROJECT_STATUS_LABELS[project.status] || project.status}</Tag>
@@ -216,7 +216,7 @@ function ProjectDetailView() {
           {project.notes && <p className="mb-0 mt-2 text-ink-600">{project.notes}</p>}
         </section>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <section className="rounded-lg border border-ink-200 bg-white p-4">
             <div className="mb-2 flex items-center justify-between">
               <h3 className="m-0 text-base font-semibold">Money received</h3>
