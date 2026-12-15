@@ -5,9 +5,10 @@ import { createUserDirectly, loginAsAgent } from "../../../tests/helpers/authHel
 import Payment from "./payment.model.js";
 import Customer from "../customer/customer.model.js";
 import Project from "../project/project.model.js";
+import User from "../user/user.model.js";
 
 // Owner, 15 Dec 2026: how a payment was made (required), its reference number
-// and an optional proof (photo or PDF, 5 MB), on POST /payments and on a
+// and an optional proof (photo or PDF, 4 MB), on POST /payments and on a
 // project's receipt; and a payment for a project recorded from Payments.
 const { uploadPaymentProof } = vi.hoisted(() => ({ uploadPaymentProof: vi.fn() }));
 vi.mock("../../services/cloudinary.service.js", async (importOriginal) => ({
@@ -18,9 +19,9 @@ vi.mock("../../services/cloudinary.service.js", async (importOriginal) => ({
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
 const PDF = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(64)]);
-const FIVE_MB = 5 * 1024 * 1024;
+const FOUR_MB = 4 * 1024 * 1024;
 
-let app, admin, adminAgent, accountantAgent, salesAgent, otherSalesAgent, field, customer, otherCustomer, project, otherProject;
+let app, admin, adminAgent, accountantAgent, manager, sales, salesAgent, otherSalesAgent, field, customer, otherCustomer, project, otherProject;
 
 beforeAll(async () => {
   await startTestDatabase();
@@ -32,7 +33,8 @@ beforeAll(async () => {
     return { user, agent: await loginAsAgent(app, email, "Password123") };
   };
   accountantAgent = (await person("Asha", "asha@pm.local", "accountant")).agent;
-  const sales = await person("Sunil", "sunil@pm.local", "sales_associate");
+  manager = await person("Manoj", "manoj@pm.local", "manager");
+  sales = await person("Sunil", "sunil@pm.local", "sales_associate");
   salesAgent = sales.agent;
   otherSalesAgent = (await person("Other", "other@pm.local", "sales_associate")).agent;
   field = await person("Eshan", "eshan@pm.local", "employee");
@@ -116,20 +118,37 @@ describe("proof of payment", () => {
     expect(await Payment.countDocuments()).toBe(0);
   });
 
-  it("refuses more than 5 MB", async () => {
-    const response = await multipart(adminAgent, "/api/v1/payments", body(), Buffer.concat([PDF, Buffer.alloc(FIVE_MB)]), { filename: "big.pdf" });
+  it("refuses more than 4 MB", async () => {
+    const response = await multipart(adminAgent, "/api/v1/payments", body(), Buffer.concat([PDF, Buffer.alloc(FOUR_MB)]), { filename: "big.pdf" });
     expect(response.status).toBe(400);
-    expect(response.body.message).toBe("The proof must be 5 MB or smaller.");
+    expect(response.body.message).toBe("The proof is too big. Choose a file under 4 MB.");
     expect(await Payment.countDocuments()).toBe(0);
   });
 
-  it("is readable only by people who may see the payment", async () => {
+  it("is opened only by the admin, the accountant, the project's manager and whoever recorded the payment", async () => {
     await multipart(adminAgent, "/api/v1/payments", body({ projectId: project._id }), PNG, { filename: "a.png" }).expect(201);
 
     expect((await salesAgent.get("/api/v1/payments")).status).toBe(403);
-    // The customer's own sales person sees that customer's payments, proof included.
-    const own = await salesAgent.get(`/api/v1/customers/${customer._id}/payments`);
-    expect(own.body.data.items[0].proofUrl).toMatch(/^https:\/\/signed\.test\//);
+    // The customer's own sales person sees that customer's payments, not the proofs.
+    const ofCustomer = async (agent) => (await agent.get(`/api/v1/customers/${customer._id}/payments`)).body.data.items[0];
+    expect(await ofCustomer(salesAgent)).toMatchObject({ amount: 5000, hasProof: true, proofUrl: null });
+    expect((await ofCustomer(accountantAgent)).proofUrl).toMatch(/^https:\/\/signed\.test\//);
+
+    // A manager only on the project they run.
+    const asManager = async () => (await manager.agent.get(`/api/v1/projects/${project._id}`)).body.data.receipts[0].proofUrl;
+    await Project.updateOne({ _id: project._id }, { $set: { teamMemberIds: [manager.user._id] } });
+    expect(await asManager()).toBeNull();
+    await Project.updateOne({ _id: project._id }, { $set: { projectManagerId: manager.user._id } });
+    expect(await asManager()).toMatch(/^https:\/\/signed\.test\//);
+
+    // Whoever recorded it, and anyone the admin grants it to in Permissions.
+    await Payment.updateMany({}, { $set: { recordedBy: sales.user._id } });
+    expect((await ofCustomer(salesAgent)).proofUrl).toMatch(/^https:\/\/signed\.test\//);
+    await Payment.updateMany({}, { $set: { recordedBy: admin._id } });
+    expect((await ofCustomer(salesAgent)).proofUrl).toBeNull();
+    await User.updateOne({ _id: sales.user._id }, { $set: { "permissions.payments": { view_proof: true } } });
+    expect((await ofCustomer(salesAgent)).proofUrl).toMatch(/^https:\/\/signed\.test\//);
+    await User.updateOne({ _id: sales.user._id }, { $unset: { "permissions.payments": "" } });
     expect((await otherSalesAgent.get(`/api/v1/customers/${customer._id}/payments`)).status).toBe(404);
 
     // On the project's team but not a money person: no receipts, so no proof.
@@ -171,6 +190,41 @@ describe("POST /payments for a project", () => {
     expect([first.status, second.status]).toEqual([201, 201]);
     expect(second.body.data._id).toBe(first.body.data._id);
     expect(await Payment.countDocuments()).toBe(1);
+  });
+});
+
+// Owner, 15 Dec 2026: a warning the admin can save through, never a block.
+describe("editing a payment above what is pending", () => {
+  const edit = (agent, id, fields) => agent.patch(`/api/v1/payments/${id}`).send({ reason: "Wrong amount", ...fields });
+  const record = async (fields) => (await adminAgent.post("/api/v1/payments").send(body(fields))).body.data._id;
+
+  it("warns the admin with what is pending, and saves once confirmed", async () => {
+    await record({ projectId: String(project._id), amount: 18000 });
+    const id = await record({ projectId: String(project._id) });
+    // 1,18,000 in all, 18,000 received besides this payment: 1,00,000 fits exactly.
+    expect((await edit(adminAgent, id, { amount: 100000 })).status).toBe(200);
+
+    const warned = await edit(adminAgent, id, { amount: 100001 });
+    expect(warned.status).toBe(409);
+    expect(warned.body.message).toBe("More than pending ₹1,00,000 — save anyway?");
+    expect(warned.body.errors).toEqual([{ code: "OVER_PENDING", canConfirm: true, pending: 100000 }]);
+    expect((await Payment.findById(id)).amount).toBe(100000);
+
+    const saved = await edit(adminAgent, id, { amount: 100001, confirmOverPending: true });
+    expect(saved.status).toBe(200);
+    expect((await Payment.findById(id)).amount).toBe(100001);
+    // Anything else about it, or a lower amount, saves without the question.
+    expect((await edit(adminAgent, id, { amount: 100001, notes: "ok" })).status).toBe(200);
+    expect((await edit(adminAgent, id, { amount: 100000.5 })).status).toBe(200);
+  });
+
+  it("only the admin can confirm; a payment without a project is never asked about", async () => {
+    const id = await record({ projectId: String(project._id) });
+    const refused = await edit(accountantAgent, id, { amount: 500000, confirmOverPending: true });
+    expect(refused.status).toBe(409);
+    expect(refused.body.message).toBe("More than pending ₹1,18,000. Ask an admin to save it.");
+    expect((await Payment.findById(id)).amount).toBe(5000);
+    expect((await edit(accountantAgent, await record({}), { amount: 500000 })).status).toBe(200);
   });
 });
 

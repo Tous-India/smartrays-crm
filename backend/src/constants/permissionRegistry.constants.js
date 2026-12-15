@@ -103,7 +103,10 @@ export const PERMISSION_REGISTRY = {
   // `edit`/`delete` added 2026-07-30 for the audit-trail extension — kept
   // as their own actions rather than folded into `create`, matching how
   // leads/customers keep edit/delete distinct from create.
-  payments: ["view", "create", "edit", "delete"],
+  // `view_proof` (owner, 15 Dec 2026): open the proof of a payment one may see.
+  // The admin, the accountant, the project's manager and whoever recorded it
+  // open it without this (paymentProof.js); it is in no role's defaults.
+  payments: ["view", "create", "edit", "delete", "view_proof"],
   // Expenses (2026-12-07): view/view_team/view_all = own claims / direct
   // reports' claims / everything plus Money In vs Out; create = submit my own
   // claim; approve = decide claims (a manager only for their own team);

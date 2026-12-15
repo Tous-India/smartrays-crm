@@ -91,6 +91,7 @@ export const CAPABILITY_LABELS = {
   "leave.approve": "Approve leave",
   "leave.decline": "Decline leave",
   "leave.mark_unapproved_absence": "Mark unapproved absence",
+  "payments.view_proof": "Open payment proofs",
   "payroll.run": "Run payroll (and see everyone's)",
   "tickets.create": "Raise tickets",
   "tickets.assign": "Assign tickets",

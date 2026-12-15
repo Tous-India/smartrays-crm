@@ -6,8 +6,8 @@ import Invoice from "../customer/invoice.model.js";
 import Contact from "../customer/contact.model.js";
 import Customer from "../customer/customer.model.js";
 import { ANY_DELETE_STATE } from "../../utils/softDelete.plugin.js";
-import { projectForPayment } from "../project/project.service.js";
-import { checkProof, cleanReference, storeProof, withProof } from "./paymentProof.js";
+import { checkEditWithinPending, projectForPayment } from "../project/project.service.js";
+import { checkProof, cleanReference, storeProof, withProofs } from "./paymentProof.js";
 import { recordAudit, diffFields } from "../audit/audit.service.js";
 
 /**
@@ -126,11 +126,11 @@ async function resolveContactForPayment(customerId, contactId) {
  * Returns the same `{ items, total, page, limit }` envelope as `listPayments`
  * so the frontend handles both responses identically.
  */
-export async function listPaymentsForCustomer(customerId) {
+export async function listPaymentsForCustomer(customerId, requestingUser) {
   const filter = { customerId, isDeleted: { $ne: true } };
   const items = await Payment.find(filter).select("+proofPublicId").sort({ date: -1 });
 
-  return { items: items.map(withProof), total: items.length, page: 1, limit: null };
+  return { items: await withProofs(items, requestingUser), total: items.length, page: 1, limit: null };
 }
 
 /**
@@ -286,6 +286,9 @@ export async function updatePayment(paymentId, payload, requestingUser) {
 
   const payment = await findActivePaymentOrThrow(paymentId);
   const previousValues = snapshotPayment(payment);
+  if (payload.amount > payment.amount) {
+    await checkEditWithinPending(payment, payload.amount, requestingUser, payload.confirmOverPending === true);
+  }
 
   EDITABLE_PAYMENT_FIELDS.forEach((field) => {
     if (payload[field] !== undefined) {

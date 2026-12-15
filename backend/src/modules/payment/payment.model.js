@@ -88,7 +88,7 @@ const paymentSchema = new mongoose.Schema(
     projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", index: true },
     paymentMode: { type: String, enum: ["cash", "upi", "bank_transfer", "card", "cheque", "other"] },
     // Owner, 15 Dec 2026: UTR / cheque no., and the proof's private storage id
-    // (never sent out: select false, see paymentProof.js#withProof).
+    // (never sent out: select false, see paymentProof.js#withProofs).
     referenceNo: { type: String, trim: true },
     proofPublicId: { type: String, select: false },
     proofType: { type: String, enum: ["image", "pdf"] },

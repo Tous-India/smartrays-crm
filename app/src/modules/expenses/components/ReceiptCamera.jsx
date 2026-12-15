@@ -12,7 +12,7 @@ import { t } from "../../../i18n";
 /**
  * The receipt, photographed in the app (2026-12-07): the back camera, no
  * gallery — the owner asked for receipts taken in-app. Opens inside the claim
- * form so nothing typed is lost; `onTaken({ uri })` hands back a compressed
+ * form so nothing typed is lost; `onTaken({ uri, sizeBytes })` hands back a compressed
  * JPEG, `onCancel` closes it.
  */
 function ReceiptCamera({ onTaken, onCancel }) {
@@ -34,7 +34,7 @@ function ReceiptCamera({ onTaken, onCancel }) {
     try {
       const file = await cameraRef.current.takePhoto({ flash: "off", enableShutterSound: false });
       const compressed = await compressPhoto(`file://${file.path}`);
-      onTaken({ uri: compressed.uri });
+      onTaken({ uri: compressed.uri, sizeBytes: compressed.sizeBytes });
     } catch {
       setError(t("Could not take the photo. Please try again."));
       setIsCapturing(false);

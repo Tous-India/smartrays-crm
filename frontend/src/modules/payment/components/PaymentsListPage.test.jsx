@@ -367,9 +367,9 @@ describe("PaymentsListPage", () => {
       await user.upload(input, new File(["x"], "notes.txt", { type: "text/plain" }));
       expect(await screen.findByText("Choose a photo (JPG, PNG or WebP) or a PDF.")).toBeInTheDocument();
       const big = new File(["x"], "big.pdf", { type: "application/pdf" });
-      Object.defineProperty(big, "size", { value: 5 * 1024 * 1024 + 1 });
+      Object.defineProperty(big, "size", { value: 4 * 1024 * 1024 + 1 });
       await user.upload(input, big);
-      expect(await screen.findByText("The proof must be 5 MB or smaller.")).toBeInTheDocument();
+      expect(await screen.findByText("The proof is too big. Choose a file under 4 MB.")).toBeInTheDocument();
       await user.upload(input, new File(["x"], "ok.pdf", { type: "application/pdf" }));
       expect(await screen.findByText("ok.pdf")).toBeInTheDocument();
     }, 60000);
@@ -488,6 +488,50 @@ describe("PaymentsListPage", () => {
       });
       expect(message.success).toHaveBeenCalledWith("Payment updated");
     });
+  });
+
+  // Owner, 15 Dec 2026: a warning, not a block.
+  describe("editing above what the project has pending", () => {
+    const refusal = (message, canConfirm) => ({ response: { status: 409, data: { message, errors: [{ code: "OVER_PENDING", canConfirm, pending: 5500 }] } } });
+
+    async function editTo(amount) {
+      renderPage();
+      await screen.findByText("Acme Corp");
+      await userEvent.click(screen.getAllByRole("button", { name: "Edit Payment" })[0]);
+      const dialog = await screen.findByRole("dialog", { name: "Edit Payment" });
+      await userEvent.clear(screen.getByLabelText("Amount"));
+      await userEvent.type(screen.getByLabelText("Amount"), amount);
+      await userEvent.type(screen.getByLabelText("Reason for edit"), "Wrong amount");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+      return dialog;
+    }
+
+    it("warns, keeps the form, and saves once the admin confirms", async () => {
+      paymentApi.updatePayment
+        .mockRejectedValueOnce(refusal("More than pending ₹5,500 — save anyway?", true))
+        .mockResolvedValueOnce({ data: { data: { _id: "pay-1" } } });
+      const dialog = await editTo("6000");
+
+      expect(await within(dialog).findByText("More than pending ₹5,500 — save anyway?")).toBeInTheDocument();
+      expect(screen.getByLabelText("Reason for edit")).toHaveValue("Wrong amount");
+      expect(paymentApi.updatePayment.mock.calls[0][1]).not.toHaveProperty("confirmOverPending");
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Save anyway" }));
+      await waitFor(() =>
+        expect(paymentApi.updatePayment).toHaveBeenLastCalledWith("pay-1", expect.objectContaining({ amount: 6000, confirmOverPending: true }))
+      );
+      expect(message.success).toHaveBeenCalledWith("Payment updated");
+    }, 60000);
+
+    it("a new amount clears the warning; someone who is not the admin gets no Save anyway", async () => {
+      paymentApi.updatePayment.mockRejectedValueOnce(refusal("More than pending ₹5,500. Ask an admin to save it.", false));
+      const dialog = await editTo("6000");
+
+      expect(await within(dialog).findByText("More than pending ₹5,500. Ask an admin to save it.")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: "Save anyway" })).not.toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText("Amount"), "0");
+      expect(within(dialog).queryByText(/More than pending/)).not.toBeInTheDocument();
+    }, 60000);
   });
 
   describe("Delete Payment modal", () => {

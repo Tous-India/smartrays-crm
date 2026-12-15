@@ -35,9 +35,10 @@ jest.mock("../expenses/api/expenseApi", () => ({ approveExpense: jest.fn(), reje
 jest.mock("../expenses/components/ReceiptCamera", () => {
   const { Text } = require("react-native");
   return ({ onTaken }) => (
-    <Text testID="fake-camera" onPress={() => onTaken({ uri: "file:///proof.jpg" })}>
-      camera
-    </Text>
+    <>
+      <Text testID="fake-camera" onPress={() => onTaken({ uri: "file:///proof.jpg", sizeBytes: 200000 })}>camera</Text>
+      <Text testID="fake-camera-big" onPress={() => onTaken({ uri: "file:///big.jpg", sizeBytes: 4 * 1024 * 1024 + 1 })}>big</Text>
+    </>
   );
 });
 jest.mock("../office/api/officeApi", () => ({ getPayrollPeriods: jest.fn() }));
@@ -186,6 +187,19 @@ describe("Record receipt / Add expense", () => {
     await fireEvent.press(screen.getByTestId("project-entry-confirm-yes"));
     await waitFor(() => expect(addProjectReceipt).toHaveBeenCalledTimes(1));
     expect(addProjectReceipt.mock.calls[0][1]).toEqual(expect.objectContaining({ amount: 900, referenceNo: "UTR900", proofUri: "file:///proof.jpg" }));
+  });
+
+  test("receipt: a proof over 4 MB is refused with the reason, never sent", async () => {
+    const screen = await render(<ProjectEntryScreen navigation={navigation} route={receiptRoute} />);
+    await fireEvent.press(screen.getByTestId("project-entry-proof"));
+    await fireEvent.press(screen.getByTestId("fake-camera-big"));
+    expect(screen.getByText("The photo is too big (4 MB at most). Take it again.")).toBeTruthy();
+    expect(screen.queryByTestId("project-entry-proof-image")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("project-entry-proof"));
+    await fireEvent.press(screen.getByTestId("fake-camera"));
+    expect(screen.getByTestId("project-entry-proof-image")).toBeTruthy();
+    expect(screen.queryByText("The photo is too big (4 MB at most). Take it again.")).toBeNull();
   });
 
   // Audit 15 Dec 2026: the first answer can be lost after the money was saved.
@@ -342,13 +356,13 @@ describe("Claims: the accountant decides, as on the web", () => {
     await waitFor(() => expect(rejectExpense).toHaveBeenCalledWith("c1", "Receipt not readable"));
   });
 
-  test("an admin does not decide their own claim either (owner, 15 Dec 2026)", async () => {
+  test("an admin may decide their own claim (the web's rule)", async () => {
     signedInAs("admin", {}, "me1");
     listExpenses.mockResolvedValue({ data: { data: { items: [claim("c1", "u2"), claim("c2", "me1")], totals: { pending: 1800 } } } });
     const screen = await render(<ExpensesOfficeScreen navigation={navigation} />);
 
     await waitFor(() => expect(screen.getByTestId("team-claim-c1-approve")).toBeTruthy());
-    expect(screen.queryByTestId("team-claim-c2-approve")).toBeNull();
+    expect(screen.getByTestId("team-claim-c2-approve")).toBeTruthy();
   });
 });
 

@@ -502,7 +502,7 @@ export async function bulkUpdateCustomers({ ids, action, confirmCount }, request
 export async function listCustomerPayments(customerId, requestingUser) {
   await getCustomerInScope(customerId, requestingUser);
 
-  return listPaymentsForCustomer(customerId);
+  return listPaymentsForCustomer(customerId, requestingUser);
 }
 
 // --- Contacts ---------------------------------------------------------

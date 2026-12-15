@@ -9,7 +9,7 @@ import Customer from "../customer/customer.model.js";
 import User from "../user/user.model.js";
 import { EXPENSE_CATEGORIES, PAYMENT_MODES } from "../expense/expense.constants.js";
 import { DEFAULT_GST, projectMoney } from "./projectMoney.js";
-import { checkProof, cleanReference, storeProof, withProof } from "../payment/paymentProof.js";
+import { checkProof, cleanReference, storeProof, withProofs } from "../payment/paymentProof.js";
 import { recordAudit, diffFields, snapshot } from "../audit/audit.service.js";
 import { ANY_DELETE_STATE } from "../../utils/softDelete.plugin.js";
 
@@ -65,7 +65,10 @@ const PEOPLE = "name";
 const isId = (value) => mongoose.Types.ObjectId.isValid(String(value || ""));
 const round2 = (value) => Math.round(value * 100) / 100;
 
-/** Receipts and expenses of many projects at once, grouped by project id. */
+/**
+ * Receipts and expenses of many projects at once, grouped by project id. The
+ * receipts still carry the proof's storage id: send them through withProofs.
+ */
 async function moneyRows(projectIds) {
   const [receipts, expenses] = await Promise.all([
     Payment.find({ projectId: { $in: projectIds }, isDeleted: { $ne: true } })
@@ -86,7 +89,7 @@ async function moneyRows(projectIds) {
     });
     return map;
   };
-  return { receipts: group(receipts.map(withProof)), expenses: group(expenses) };
+  return { receipts: group(receipts), expenses: group(expenses) };
 }
 
 function withMoney(project, rows, now = new Date()) {
@@ -157,7 +160,7 @@ export async function getProjectDetail(projectId, requestingUser) {
   const key = String(project._id);
   return {
     ...withMoney(project, rows),
-    receipts: rows.receipts.get(key) || [],
+    receipts: await withProofs(rows.receipts.get(key) || [], requestingUser),
     expenses: rows.expenses.get(key) || [],
   };
 }
@@ -356,6 +359,29 @@ async function checkWithinPending(project, amount) {
         : "Nothing is pending on this project. If the deal changed, edit the project amount first."
     );
   }
+}
+
+/**
+ * Raising a recorded payment above what its project still has pending (owner,
+ * 15 Dec 2026): a warning, not a block. The admin confirms and saves; anyone
+ * else is told to ask the admin. Pending here is without this payment itself.
+ */
+export async function checkEditWithinPending(payment, amount, requestingUser, confirmed) {
+  const isAdmin = requestingUser.role === "admin";
+  if (!payment.projectId || (isAdmin && confirmed)) return;
+  const project = await Project.findOne({ _id: payment.projectId });
+  if (!project || project.baseAmount == null) return;
+
+  const key = String(project._id);
+  const rows = await moneyRows([project._id]);
+  rows.receipts.set(key, (rows.receipts.get(key) || []).filter((row) => String(row._id) !== String(payment._id)));
+  const { pending } = withMoney(project.toObject(), rows).money;
+  if (amount <= pending + 0.005) return;
+  throw new ApiError(
+    409,
+    isAdmin ? `More than pending ${rupees(pending)} — save anyway?` : `More than pending ${rupees(pending)}. Ask an admin to save it.`,
+    [{ code: "OVER_PENDING", canConfirm: isAdmin, pending }]
+  );
 }
 
 /** Money received for a project: a NEW Payment linked to the project. */

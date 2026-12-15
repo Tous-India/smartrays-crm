@@ -9,25 +9,27 @@ import {
   restorePayment,
   listDeletedPayments,
 } from "./payment.service.js";
-import { withProof } from "./paymentProof.js";
+import { withProofs } from "./paymentProof.js";
 
 export const create = asyncWrapper(async (req, res) => {
   const payment = await createPayment(req.body, req.user, req.file);
 
-  res.status(201).json(new ApiResponse(201, withProof(payment), "Payment recorded successfully"));
+  const [sent] = await withProofs([payment], req.user);
+  res.status(201).json(new ApiResponse(201, sent, "Payment recorded successfully"));
 });
 
 export const list = asyncWrapper(async (req, res) => {
   const { from, to, page, limit } = req.query;
   const result = await listPayments({ from, to, page, limit });
 
-  res.status(200).json(new ApiResponse(200, { ...result, items: result.items.map(withProof) }, "Payments fetched successfully"));
+  res.status(200).json(new ApiResponse(200, { ...result, items: await withProofs(result.items, req.user) }, "Payments fetched successfully"));
 });
 
 export const update = asyncWrapper(async (req, res) => {
   const payment = await updatePayment(req.params.id, req.body, req.user);
 
-  res.status(200).json(new ApiResponse(200, withProof(payment), "Payment updated successfully"));
+  const [sent] = await withProofs([payment], req.user);
+  res.status(200).json(new ApiResponse(200, sent, "Payment updated successfully"));
 });
 
 export const remove = asyncWrapper(async (req, res) => {
@@ -45,11 +47,12 @@ export const getAuditLog = asyncWrapper(async (req, res) => {
 export const listDeleted = asyncWrapper(async (req, res) => {
   const payments = await listDeletedPayments();
 
-  res.status(200).json(new ApiResponse(200, payments.map(withProof), "Deleted payments fetched successfully"));
+  res.status(200).json(new ApiResponse(200, await withProofs(payments, req.user), "Deleted payments fetched successfully"));
 });
 
 export const restore = asyncWrapper(async (req, res) => {
   const payment = await restorePayment(req.params.id, req.body?.reason, req.user);
 
-  res.status(200).json(new ApiResponse(200, withProof(payment), "Payment restored successfully"));
+  const [sent] = await withProofs([payment], req.user);
+  res.status(200).json(new ApiResponse(200, sent, "Payment restored successfully"));
 });

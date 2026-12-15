@@ -34,7 +34,7 @@ const REGISTRY = {
   travelLogs: ["view", "view_team", "view_all"],
   payroll: ["view", "run"],
   tickets: ["create", "assign", "view_all", "view_assigned", "view_own"],
-  payments: ["view", "create", "edit", "delete"],
+  payments: ["view", "create", "edit", "delete", "view_proof"],
   amc: ["view", "edit"],
   teams: ["manage", "view_team"],
 };

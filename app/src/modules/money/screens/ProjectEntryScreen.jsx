@@ -24,6 +24,10 @@ import { confirmDone } from "../../../feedback/feedback";
 import { colors, radius, spacing, typography } from "../../../theme";
 import { t } from "../../../i18n";
 
+// The server's limit for a proof (paymentProof.js). The camera's photo is made
+// smaller first, so this is only a safety net.
+const PROOF_MAX_BYTES = 4 * 1024 * 1024;
+
 function today() {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -108,7 +112,9 @@ function ProjectEntryScreen({ route, navigation }) {
         <ScreenHeader title={t("Proof of payment")} subtitle={t("The cheque, slip or payment screen")} onBack={() => setIsCameraOpen(false)} />
         <ReceiptCamera
           onTaken={(photo) => {
-            setProof(photo);
+            const tooBig = photo.sizeBytes > PROOF_MAX_BYTES;
+            setProof(tooBig ? null : photo);
+            setErrors((current) => ({ ...current, proof: tooBig ? t("The photo is too big (4 MB at most). Take it again.") : undefined }));
             setIsCameraOpen(false);
           }}
           onCancel={() => setIsCameraOpen(false)}
@@ -220,6 +226,7 @@ function ProjectEntryScreen({ route, navigation }) {
             ) : (
               <Button title={t("Take a photo of the proof")} icon="camera-outline" variant="secondary" onPress={() => setIsCameraOpen(true)} disabled={isSaving} style={styles.proof} testID="project-entry-proof" />
             )}
+            {errors.proof ? <Text style={styles.error}>{errors.proof}</Text> : null}
           </>
         )}
 

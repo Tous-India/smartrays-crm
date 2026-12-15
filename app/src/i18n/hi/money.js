@@ -98,6 +98,7 @@ export default {
   "Proof of payment": "पेमेंट का सबूत",
   "The cheque, slip or payment screen": "चेक, पर्ची या पेमेंट की स्क्रीन",
   "Take a photo of the proof": "सबूत की फ़ोटो लें",
+  "The photo is too big (4 MB at most). Take it again.": "फ़ोटो बहुत बड़ी है (4 MB तक)। फिर से लें।",
   "View proof": "सबूत देखें",
   // 2026-12-12 (app redesign v2): the chosen claims filter's total.
   "Total: {amount}": "कुल: {amount}",

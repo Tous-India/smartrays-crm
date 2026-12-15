@@ -1,8 +1,9 @@
-import { useEffect } from "react";
-import { Modal, Form, InputNumber, Input, Select, Row, Col } from "antd";
+import { useEffect, useState } from "react";
+import { Alert, Button, Modal, Form, InputNumber, Input, Select, Row, Col } from "antd";
 import dayjs from "dayjs";
 import DateTimePicker from "../../../components/DateTimePicker";
 import { PAYMENT_MODES } from "../../expense/constants/expense.constants";
+import { overPendingFrom, paymentErrorMessage } from "../utils/paymentRequest";
 
 /**
  * Edit is scoped to amount/date/method/reference/notes/collectedBy only — customerId/
@@ -12,12 +13,18 @@ import { PAYMENT_MODES } from "../../expense/constants/expense.constants";
  * fields rather than allowing a payment to be re-pointed at a different
  * client/invoice after the fact. "Reason for edit" is required — enforced
  * both here (can't even submit without it) and again server-side.
+ *
+ * A refusal keeps the form and says why. An amount above what the project has
+ * pending is a warning the admin can save through (owner, 15 Dec 2026).
  */
 function EditPaymentModal({ open, payment, onCancel, onSubmit, isSubmitting, users }) {
   const [form] = Form.useForm();
+  // { message, canConfirm }: why the last Save was not saved.
+  const [problem, setProblem] = useState(null);
 
   useEffect(() => {
     if (open && payment) {
+      setProblem(null);
       form.setFieldsValue({
         amount: payment.amount,
         date: payment.date ? dayjs(payment.date) : null,
@@ -30,7 +37,7 @@ function EditPaymentModal({ open, payment, onCancel, onSubmit, isSubmitting, use
     }
   }, [open, payment, form]);
 
-  async function handleOk() {
+  async function save(confirmOverPending) {
     let values;
 
     try {
@@ -39,16 +46,23 @@ function EditPaymentModal({ open, payment, onCancel, onSubmit, isSubmitting, use
       return;
     }
 
-    await onSubmit({
-      amount: values.amount,
-      date: values.date.toISOString(),
-      // Left out while still unset (an older payment), so it stays as it is.
-      paymentMode: values.paymentMode,
-      referenceNo: values.referenceNo,
-      notes: values.notes,
-      collectedBy: values.collectedBy,
-      reason: values.reason,
-    });
+    setProblem(null);
+    try {
+      await onSubmit({
+        amount: values.amount,
+        date: values.date.toISOString(),
+        // Left out while still unset (an older payment), so it stays as it is.
+        paymentMode: values.paymentMode,
+        referenceNo: values.referenceNo,
+        notes: values.notes,
+        collectedBy: values.collectedBy,
+        reason: values.reason,
+        ...(confirmOverPending && { confirmOverPending: true }),
+      });
+    } catch (error) {
+      setProblem({ message: paymentErrorMessage(error), canConfirm: Boolean(overPendingFrom(error)?.canConfirm) });
+      return;
+    }
 
     form.resetFields();
   }
@@ -64,13 +78,19 @@ function EditPaymentModal({ open, payment, onCancel, onSubmit, isSubmitting, use
     <Modal
       title="Edit Payment"
       open={open}
-      onOk={handleOk}
+      onOk={() => save(false)}
       onCancel={handleCancel}
       confirmLoading={isSubmitting}
       okText="Save"
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" className="[&_.ant-form-item]:!mb-4">
+      <Form
+        form={form}
+        layout="vertical"
+        className="[&_.ant-form-item]:!mb-4"
+        // A different amount needs its own answer.
+        onValuesChange={(changed) => "amount" in changed && setProblem(null)}
+      >
         {/* Two columns from md up, one on phones (design system §6 Forms). */}
         <Row gutter={16}>
           <Col xs={24} md={12}>
@@ -120,6 +140,21 @@ function EditPaymentModal({ open, payment, onCancel, onSubmit, isSubmitting, use
           <Input.TextArea rows={2} placeholder="Why is this payment being edited?" />
         </Form.Item>
       </Form>
+
+      {problem && (
+        <Alert
+          showIcon
+          type={problem.canConfirm ? "warning" : "error"}
+          message={problem.message}
+          action={
+            problem.canConfirm && (
+              <Button size="small" onClick={() => save(true)} loading={isSubmitting}>
+                Save anyway
+              </Button>
+            )
+          }
+        />
+      )}
     </Modal>
   );
 }
