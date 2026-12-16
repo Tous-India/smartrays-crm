@@ -12,9 +12,10 @@ import { listAssignees } from "../api/serviceApi";
  * to — a manager sees their own team and themselves, an admin everyone. The
  * client never filters a wider list down; it renders what it is given.
  *
- * Options are loaded on open and the form's values are set only AFTER they
- * resolve, so an edit's pre-selected assignee always has a label to show (the
- * Select-value-without-option bug seen twice in this codebase, §7.70).
+ * Options are loaded on open and an EDIT's values are set only AFTER they
+ * resolve, so its pre-selected assignee always has a label to show (the
+ * Select-value-without-option bug seen twice in this codebase, §7.70). A new
+ * service starts empty at once, so nothing typed meanwhile is wiped.
  */
 function ServiceFormModal({ open, mode, initialService, onCancel, onSubmit, isSubmitting }) {
   const [form] = Form.useForm();
@@ -28,25 +29,25 @@ function ServiceFormModal({ open, mode, initialService, onCancel, onSubmit, isSu
 
     let isMounted = true;
     setIsLoadingAssignees(true);
+    // Nothing of the last service may show, not even while the people load.
+    form.resetFields();
 
     listAssignees()
-      .then((response) => {
+      .then((response) => response.data.data)
+      .catch(() => [])
+      .then((people) => {
         if (!isMounted) return;
-        setAssignees(response.data.data);
-        form.setFieldsValue(
-          mode === "edit" && initialService
-            ? {
-                title: initialService.title,
-                description: initialService.description,
-                assignedToId: initialService.assignedToId,
-                dueDate: initialService.dueDate ? dayjs(initialService.dueDate) : null,
-                subtasks: initialService.subtasks.map((subtask) => ({ title: subtask.title, isDone: subtask.isDone })),
-              }
-            : { title: "", description: "", assignedToId: undefined, dueDate: null, subtasks: [] }
-        );
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingAssignees(false);
+        setAssignees(people);
+        setIsLoadingAssignees(false);
+        if (mode === "edit" && initialService) {
+          form.setFieldsValue({
+            title: initialService.title,
+            description: initialService.description,
+            assignedToId: initialService.assignedToId,
+            dueDate: initialService.dueDate ? dayjs(initialService.dueDate) : null,
+            subtasks: initialService.subtasks.map((subtask) => ({ title: subtask.title, isDone: subtask.isDone })),
+          });
+        }
       });
 
     return () => {

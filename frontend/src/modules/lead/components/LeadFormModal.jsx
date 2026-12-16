@@ -63,6 +63,15 @@ function LeadFormModal({ open, mode, initialLead, onCancel, onSubmit, isSubmitti
   // rather than shown-then-silently-ignored.
   const canAssignOwner = currentUser?.role !== "sales_associate";
 
+  // Every opening starts clean: the values outlive the closed modal, and a save
+  // closes it from the page without Cancel's reset (client bug, 16 Dec 2026).
+  useEffect(() => {
+    if (open) {
+      form.resetFields();
+      setCurrentStep(0);
+    }
+  }, [open, form]);
+
   useEffect(() => {
     if (open) {
       form.setFieldsValue(

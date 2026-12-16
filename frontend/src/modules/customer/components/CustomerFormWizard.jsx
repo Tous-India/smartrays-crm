@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Steps, Form, Input, Select, InputNumber, DatePicker, Checkbox, Button, Space, Row, Col } from "antd";
 import { PlusOutlined, MinusCircleOutlined } from "@ant-design/icons";
@@ -48,6 +48,15 @@ function CustomerFormWizard({ open, onCancel, onSubmit, isSubmitting }) {
   const currentUser = useSessionStore((state) => state.user);
 
   const canAssignOwner = currentUser?.role !== "sales_associate";
+
+  // Every opening starts clean: the values outlive the closed modal, and a save
+  // closes it from the page without Cancel's reset (client bug, 16 Dec 2026).
+  useEffect(() => {
+    if (open) {
+      form.resetFields();
+      setCurrentStep(0);
+    }
+  }, [open, form]);
 
   async function handleNext() {
     try {

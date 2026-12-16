@@ -27,8 +27,11 @@ function ConvertToCustomerModal({ open, lead, onCancel, onConfirm, isSubmitting 
   const [form] = Form.useForm();
   const { users } = useUserDirectory();
 
+  // Every opening starts clean: the values outlive the closed modal, and a save
+  // closes it from the page without Cancel's reset (client bug, 16 Dec 2026).
   useEffect(() => {
     if (open && lead) {
+      form.resetFields();
       form.setFieldsValue({
         companyName: lead.companyName || lead.name,
         email: lead.email,

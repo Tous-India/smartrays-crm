@@ -20,8 +20,11 @@ import { Modal, Form, Input, Checkbox, Row, Col } from "antd";
 function ContactFormModal({ open, mode, initialContact, onCancel, onSubmit, isSubmitting }) {
   const [form] = Form.useForm();
 
+  // Every opening starts clean: the values outlive the closed modal, and a save
+  // closes it from the page without Cancel's reset (client bug, 16 Dec 2026).
   useEffect(() => {
     if (open) {
+      form.resetFields();
       form.setFieldsValue(mode === "edit" && initialContact ? initialContact : {});
     }
   }, [open, mode, initialContact, form]);

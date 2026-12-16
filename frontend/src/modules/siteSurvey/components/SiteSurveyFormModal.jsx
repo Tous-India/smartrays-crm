@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { App, Button, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Radio, Upload } from "antd";
 import { CameraOutlined, DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -75,9 +75,21 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
   const sameAsBilling = Form.useWatch("shippingSameAsBilling", form);
   const discom = Form.useWatch("discom", form);
 
-  // The modal destroys its body when hidden, so the form mounts fresh on
-  // every open and `initialValues` is always this survey's (or the defaults).
-  const initialValues = useMemo(() => toFormValues(survey, defaults), [survey, defaults]);
+  // Every opening starts clean, then shows this survey (or the defaults). Set
+  // here, not as the Form's `initialValues`: the values live in `form`, outlive
+  // the closed modal and win over `initialValues`, so a new survey showed the
+  // last one (client bug, 16 Dec 2026).
+  useEffect(() => {
+    if (open) {
+      form.resetFields();
+      form.setFieldsValue(toFormValues(survey, defaults));
+      setPhoto(null);
+      setPhotoError(null);
+      setRemovedPhoto(false);
+    }
+    // Only on opening: a page refresh behind the form must not wipe what was typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, form]);
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   const savedPhotoUrl = !removedPhoto ? survey?.roofPhoto?.url : null;
 
@@ -146,7 +158,7 @@ function SiteSurveyFormModal({ open, target, survey, defaults, readOnly = false,
             ]
       }
     >
-      <Form form={form} layout="vertical" size="large" onFinish={save} disabled={readOnly} initialValues={initialValues}>
+      <Form form={form} layout="vertical" size="large" onFinish={save} disabled={readOnly}>
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item name="surveyDate" label={<Label {...L.surveyDate} />} rules={required(L.surveyDate)}>
             <DatePicker className="w-full" format="DD MMM YYYY" allowClear={false} inputReadOnly />

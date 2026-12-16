@@ -281,6 +281,19 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
   const teamValue = (teamsOfManager.find((team) => team.value === pickedTeamId) ?? teamsOfManager[0])?.value;
   const orgStatus = (what, options) => pickerStatus({ what, options, isLoading: orgLoading, error: orgError, onRetry: refetchOrgOptions });
 
+  // Every opening starts clean: the values outlive the closed modal, and a save
+  // closes it from the page without Cancel's reset (client bug, 16 Dec 2026).
+  // Its own effect: an edit's record is fetched again while the form is open.
+  useEffect(() => {
+    if (open) {
+      form.resetFields();
+      setDuplicate(null);
+      setFormError(null);
+      setRoleSuggestion(null);
+      setPickedTeamId(null);
+    }
+  }, [open, form]);
+
   useEffect(() => {
     if (open) {
       // AntD DatePicker needs a dayjs value, not the ISO string the API

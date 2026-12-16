@@ -285,7 +285,11 @@ function ComplaintDetailPage() {
               Add photo
             </Button>
             {isMine && (
-              <Button size="large" danger icon={<RollbackOutlined />} onClick={() => setIsSendingBack(true)} disabled={isBusy} className="sm:flex-1">
+              <Button size="large" danger icon={<RollbackOutlined />} onClick={() => {
+                  setReason("");
+                  setReasonProblem("");
+                  setIsSendingBack(true);
+                }} disabled={isBusy} className="sm:flex-1">
                 Send back{assignerFirstName ? ` to ${assignerFirstName}` : ""}
               </Button>
             )}

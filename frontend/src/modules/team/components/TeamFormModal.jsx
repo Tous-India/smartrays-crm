@@ -38,8 +38,11 @@ function TeamFormModal({ open, mode, initialTeam, users, onCancel, onSubmit, isS
     typeOptions.push({ value: initialTeam.type, label: `${initialTeam.type} (inactive)` });
   }
 
+  // Every opening starts clean: the values outlive the closed modal, and a save
+  // closes it from the page without Cancel's reset (client bug, 16 Dec 2026).
   useEffect(() => {
     if (open) {
+      form.resetFields();
       form.setFieldsValue(
         mode === "edit" && initialTeam
           ? { name: initialTeam.name, type: initialTeam.type, headManagerId: initialTeam.headManagerId }

@@ -46,6 +46,7 @@ function ExpenseFormModal({ open, mode, onClose, onSaved }) {
   useEffect(() => {
     if (!open) return;
     form.resetFields();
+    form.setFieldValue("date", dayjs());
     setReceipt(null);
     setReceiptError(null);
     if (isForStaff) {

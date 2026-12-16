@@ -22,8 +22,10 @@ function LogCallModal({ open, onCancel, onSubmit, isSubmitting }) {
 
   // A call is nearly always logged just after it ended, so start at "now"
   // (owner walk-through, 11 Dec 2026). Still editable for an older call.
+  // Nothing of the last call may show (client bug, 16 Dec 2026).
   useEffect(() => {
-    if (open && !form.getFieldValue("calledAt")) {
+    if (open) {
+      form.resetFields();
       form.setFieldsValue({ calledAt: dayjs() });
     }
   }, [open, form]);

@@ -67,6 +67,17 @@ function RecordPaymentModal({ open, onCancel, onSubmit, isSubmitting, users, fix
   const isFixed = Boolean(fixedCustomer);
   const contactSource = isFixed ? fixedCustomerContacts || [] : contacts;
 
+  // Every opening starts clean: the values outlive the closed modal, and a save
+  // closes it from the page without Cancel's reset (client bug, 16 Dec 2026).
+  useEffect(() => {
+    if (open) {
+      resetAll();
+      // Now, not the moment the form was last on screen.
+      form.setFieldValue("date", dayjs());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   useEffect(() => {
     if (!open || users.length === 0 || form.getFieldValue("collectedBy")) {
       return;
