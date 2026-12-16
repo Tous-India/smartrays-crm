@@ -2,6 +2,47 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- FORMS-OPEN-EMPTY-16DEC-START -->
+## NEW LEAD SHOWED THE LAST LEAD (client bug), fixed and LIVE on the web 16 Dec 11:22 IST
+**Steps (local, 1440 and 390, real saves):** Leads > New Lead > fill > Next > Add Lead > New Lead again. It opened on step 2 (Site Details) with
+18 old values: name, phone, email, company, source, owner, budget, follow-up, notes and every site detail. Cancel then reopen was empty. Editing a
+lead on its own page, then New Lead, was empty. The "New lead" option in Assign a site visit was empty.
+
+**Cause:** the page keeps the form's component alive while it is closed, and the typed values live in that component (AntD `Form.useForm()`), not
+in the modal's body, so `destroyOnHidden` does not clear them. Only Cancel called `resetFields()`; after a save the page closes the modal
+itself, so nothing was cleared. No cached draft, store or server data was involved.
+
+**Fix:** every one of these forms now starts clean each time it opens, however it was closed. Edit forms still load their record.
+
+| Form | Had the bug? |
+|---|---|
+| New lead | Yes, after a save (also opened on step 2) |
+| Customer | Yes, after a save (also opened on its last step) |
+| User | Yes, after a save, and after editing someone: New User opened with that person's details |
+| Team | Yes, after a save and after editing a team |
+| Site survey | Yes, after a save, after Cancel and after editing a survey |
+| Payment | Partly: the fields were empty, but the date and time were those of the last opening, not now |
+| Service | Partly: the last service could show until the people list loaded, and typing before that was wiped |
+| Contact | Same fault in the form; hidden only because the customer page reloads after a save. Fixed |
+| Convert to customer | The last lead's contract amount could show for the next lead. Fixed |
+| Complaint "Send back" | Kept the reason after Cancel. Fixed |
+| Contract, project, claim, AMC, complaint, site visit (customer and new lead), leave, log call | No |
+
+**App:** Add lead and the other add screens are separate screens, closed after saving, so they start empty. Three carry-overs found and fixed
+for 2.7: the reason typed when declining one person's leave showed under the next person; the same when rejecting a claim; the Leave tab kept
+the last leave type after sending.
+
+**Tests:** new `frontend/src/modules/createForms.openEmpty.test.jsx` (31 tests, 15 forms). Web 1636/1636, app 641/641.
+
+**Web deploy:** `dpl_5MAfrWzozjnBvkTEyH625SoGzc86` (`smartrays-et11vd1jh-smartrays.vercel.app`), code b86c950. Backend unchanged, not deployed.
+**Rollback:** `npx vercel rollback smartrays-3kuyveb1p-smartrays.vercel.app --scope smartrays`
+**Live check, view only (11:30 IST): PASS.** New Lead opened twice without saving: empty at 1440 and 390. Also the save itself: the browser
+answered "saved" to the form without sending anything, and the next New Lead was empty. Customer, service, user, team, payment, project, AMC,
+complaint and claim opened twice: empty.
+**Live counts** before, after, and after the check: leads 2, customers 20, projects 17, payments 11, users 6, attendance 27, leave 13,
+complaints 0, AMC 5 (attendance was 25 last night; 2 more came in before the deploy).
+<!-- FORMS-OPEN-EMPTY-16DEC-END -->
+
 <!-- MORNING-SUMMARY-16DEC-START -->
 ## MORNING SUMMARY, overnight 15 to 16 Dec 2026 (READ THIS FIRST) — includes LIVE NOW — 15 DEC
 All six tasks are done and live. Nothing was rolled back. Live data was only read; the support account (16:46) is the one write.
