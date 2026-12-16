@@ -41,6 +41,18 @@ answered "saved" to the form without sending anything, and the next New Lead was
 complaint and claim opened twice: empty.
 **Live counts** before, after, and after the check: leads 2, customers 20, projects 17, payments 11, users 6, attendance 27, leave 13,
 complaints 0, AMC 5 (attendance was 25 last night; 2 more came in before the deploy).
+### SECOND DEPLOY: app 2.7 (build 18) on /app, LIVE 16 Dec 12:39 IST
+- **In it:** the three carry-over fixes above, and one crash. After Android closed the app in the background, the next open crashed once. Cause:
+  the release build renamed the screen classes that the app's restore code recognises by name; 2.6 is built the same way. One line in
+  `app/android/app/proguard-rules.pro` keeps the names.
+- **Emulator (x86 test build, local server):** Add lead is empty after a save, after Back without saving, and after editing a lead. The crash
+  happened when the app was killed in the background and reopened; with the fix, 2 of 2 reopens were clean. The carry-over fixes are covered by
+  automated tests only. 2.7 has not been on a real phone.
+- **APK:** 49,044,605 bytes (46.8 MB); older phones 38,132,009 bytes (36.4 MB). Same signing key as 2.6. Live downloads match the build.
+- **Web now live:** `dpl_F7kxYDaSjVUkJJot7CeGNvPNDJAo` (`smartrays-h1oc4mg8d-smartrays.vercel.app`), code f33973d. Backend unchanged.
+- **Rollback:** 2.6 back on /app, form fixes kept: `npx vercel rollback smartrays-et11vd1jh-smartrays.vercel.app --scope smartrays`. Undo both
+  of today's deploys: `npx vercel rollback smartrays-3kuyveb1p-smartrays.vercel.app --scope smartrays`.
+- **Live counts** before and after: unchanged (2 / 20 / 17 / 11 / 6 / 27 / 13 / 0 / 5). The view-only form check passed again.
 <!-- FORMS-OPEN-EMPTY-16DEC-END -->
 
 <!-- MORNING-SUMMARY-16DEC-START -->
