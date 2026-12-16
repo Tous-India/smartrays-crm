@@ -50,6 +50,12 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
     }
   }
 
+  // Empty for each request: a reason typed for another person never carries over.
+  function startDecline(id) {
+    setReason("");
+    setDeclining(id);
+  }
+
   return (
     <>
       <ListState
@@ -95,7 +101,7 @@ function TeamLeaveSection({ leaves, nameById, canApprove = false, canDecline = f
                       />
                     ) : null}
                     {canDecline ? (
-                      <Button title={t("Decline")} variant="secondary" onPress={() => setDeclining(leave._id)} style={styles.action} testID={`team-leave-decline-${leave._id}`} />
+                      <Button title={t("Decline")} variant="secondary" onPress={() => startDecline(leave._id)} style={styles.action} testID={`team-leave-decline-${leave._id}`} />
                     ) : null}
                   </View>
                 ) : null}

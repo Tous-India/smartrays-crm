@@ -168,6 +168,8 @@ function FieldLeaveScreen({ navigation, route }) {
       await requestLeave(payload, { requestKey: keyFor(payload) });
       forget();
       confirmDone(t("Leave request sent"), { spoken: t("Your leave request has been sent") });
+      // The tab stays open, so the next request starts over — type included.
+      setType("unpaid");
       setStart(null);
       setEnd(null);
       setDayType(null);

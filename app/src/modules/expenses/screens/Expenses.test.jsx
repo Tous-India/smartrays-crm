@@ -190,6 +190,15 @@ describe("TeamClaimsSection (manager)", () => {
     await waitFor(() => expect(rejectExpense).toHaveBeenCalledWith("x1", "Receipt unreadable"));
   });
 
+  // 16 Dec 2026: the reason typed for one claim showed under the next one.
+  test("a reason typed for one claim does not follow to another", async () => {
+    const screen = await render(<TeamClaimsSection claims={claims([CLAIM, { ...CLAIM, _id: "x2" }])} canApprove />);
+    await fireEvent.press(screen.getByTestId("team-claim-x1-reject"));
+    await fireEvent.changeText(screen.getByTestId("team-claim-x1-reason"), "Receipt unreadable");
+    await fireEvent.press(screen.getByTestId("team-claim-x2-reject"));
+    expect(screen.getByTestId("team-claim-x2-reason").props.value).toBe("");
+  });
+
   test("the server's refusal shows inside that claim", async () => {
     approveExpense.mockRejectedValue(serverError("You cannot approve your own claim."));
     const screen = await render(<TeamClaimsSection claims={claims([CLAIM])} canApprove />);

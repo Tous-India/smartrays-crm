@@ -54,6 +54,12 @@ function TeamClaimsSection({ claims, canApprove = false, canRecord = false, isOn
     }
   }
 
+  // Empty for each claim: a reason typed for another person never carries over.
+  function startReject(id) {
+    setReason("");
+    setRejecting(id);
+  }
+
   return (
     <>
       <ListState
@@ -83,7 +89,7 @@ function TeamClaimsSection({ claims, canApprove = false, canRecord = false, isOn
                 <Button
                   title={t("Reject")}
                   variant="secondary"
-                  onPress={() => setRejecting(expense._id)}
+                  onPress={() => startReject(expense._id)}
                   style={styles.approve}
                   testID={`team-claim-${expense._id}-reject`}
                 />

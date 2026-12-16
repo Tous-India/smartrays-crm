@@ -336,6 +336,9 @@ describe("Field leave — type, short leave, comp-off, long leave", () => {
 
     await waitFor(() => expect(requestLeave).toHaveBeenCalled());
     expect(requestLeave.mock.calls[0][0]).toEqual({ startDate: key, endDate: key, type: "paid", isHalfDay: true, reason: "Personal" });
+    // The Leave tab stays open: the next request starts over, type included (16 Dec 2026).
+    await waitFor(() => expect(screen.getByTestId("leave-type-unpaid").props.accessibilityState.selected).toBe(true));
+    expect(screen.queryByTestId("leave-send")).toBeNull();
   });
 
   test("Short leave: one day, a start time and the hours — no Full/Half", async () => {

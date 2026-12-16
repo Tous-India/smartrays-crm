@@ -47,6 +47,17 @@ test("decline with an optional reason", async () => {
   await waitFor(() => expect(declineLeave).toHaveBeenCalledWith("l1", "Team is short that day"));
 });
 
+// 16 Dec 2026: the reason typed for one person showed under the next one.
+test("a reason typed for one request does not follow to another", async () => {
+  const two = { ...leaves, data: [LEAVES[0], { ...LEAVES[0], _id: "l3", employeeId: "e2" }] };
+  const screen = await render(<TeamLeaveSection leaves={two} nameById={nameById} canApprove canDecline isOnline />);
+
+  await fireEvent.press(screen.getByTestId("team-leave-decline-l1"));
+  await fireEvent.changeText(screen.getByTestId("team-leave-decline-reason-l1"), "Team is short that day");
+  await fireEvent.press(screen.getByTestId("team-leave-decline-l3"));
+  expect(screen.getByTestId("team-leave-decline-reason-l3").props.value).toBe("");
+});
+
 test("without the permissions, the list stays view only", async () => {
   const screen = await render(<TeamLeaveSection leaves={leaves} nameById={nameById} isOnline />);
   expect(screen.queryByTestId("team-leave-approve-l1")).toBeNull();
