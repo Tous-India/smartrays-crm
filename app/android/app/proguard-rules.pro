@@ -21,3 +21,9 @@
 -keep class * extends androidx.room.RoomDatabase { *; }
 -keep class androidx.work.impl.WorkDatabase_Impl { *; }
 -keepnames class androidx.work.impl.WorkDatabase
+
+# react-native-screens (2026-12-16): after Android closes the app in the
+# background, RNScreensFragmentFactory (MainActivity) recognises the saved
+# screens by their class NAME. R8 renamed them, so reopening the app crashed
+# once: "Screen fragments should never be restored".
+-keepnames class com.swmansion.rnscreens.** extends androidx.fragment.app.Fragment
