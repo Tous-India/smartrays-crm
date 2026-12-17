@@ -2,6 +2,20 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- TEAM-PICK-17DEC-START -->
+## 17 Dec 2026 — picking a team no longer changes the Reporting Manager
+
+**Task 1: LIVE since 12:42 IST, web only, code bcfb242.** In New User and Edit User a manager already set is kept, with a "Team head: X" hint under Team; an empty manager is filled with the team's head (never with the person themselves). Clearing the team keeps the manager too.
+**Deploy:** web dpl_94J1irN9rkzV6WYBsKd7r5bN3r9A (smartrays-hsbqogls4). **Rollback:** dpl_AjmgEAgCkDhqzFA7aXfM5WikjjeY (smartrays-r798eaw9y). Backend unchanged.
+**Live counts before = after:** leads 2, customers 19, projects 17, payments 11, users 10, attendance 39, leave 14, complaints 0, AMC 5.
+**Tests:** both cases on both forms; user, team and create-form tests pass (full web suite not repeated). Live, picking only, nothing saved: New User filled Vinay Kumra for Testing Team; Edit Vishal kept Monu and showed the hint.
+**Not changed:** Add/Remove member on the Teams page still moves the manager when it is empty or the old team's head.
+
+**Task 2: prepared, nothing created. WAITING FOR OWNER: heads.** `backend/src/scripts/createTeams.mjs` creates Project Team, Finance Team and Service Team; dry run unless --write; tested on the local database. It refuses a head who is not an active Manager/Admin, a name that exists, or a team that would not start empty. If Monu heads one, Vishal Kumar (reports to Monu, no team saved) would join it, so save Vishal's team first. Vinay or Abhinandan: no such case.
+
+**Customer deleted 16 Dec 17:35 by the support account:** done by Sunny on purpose. Not to be restored.
+<!-- TEAM-PICK-17DEC-END -->
+
 <!-- USER-FIELDS-17DEC-START -->
 ## 17 Dec 2026 — user personal/salary fields and team not saved
 
