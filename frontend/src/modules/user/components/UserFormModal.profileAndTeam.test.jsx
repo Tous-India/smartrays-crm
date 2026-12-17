@@ -31,7 +31,7 @@ const form = (props = {}) => (
   </MemoryRouter>
 );
 const field = (label) => screen.getByLabelText(label);
-const shown = (label) => field(label).closest(".ant-select").textContent;
+const shown = (label) => field(label).closest(".ant-select").querySelector(".ant-select-selection-item, .ant-select-selection-placeholder")?.textContent;
 const pick = async (label, title) => {
   await userEvent.click(field(label));
   await userEvent.click(await screen.findByTitle(title));
@@ -83,6 +83,48 @@ describe("Edit shows every saved field", () => {
   });
 });
 
+// Owner, 17 Dec 2026: picking a team must never silently change the manager.
+describe("picking a team and the Reporting Manager", () => {
+  const modes = [
+    ["Edit", (managerId) => ({ mode: "edit", initialUser: { ...SAVED, managerId, teamId: null, teamName: null } })],
+    ["New User", () => ({ mode: "create", initialUser: null })],
+  ];
+
+  it.each(modes)("%s: a manager already set is kept, and the team's head is shown as a hint", async (name, props) => {
+    render(form(props("m2")));
+    await screen.findByRole("dialog");
+    if (name === "New User") await pick("Reporting Manager", "Amit Admin");
+    await waitFor(() => expect(shown("Reporting Manager")).toBe("Amit Admin"));
+    await pick("Team", "Testing Team");
+    expect(shown("Team")).toBe("Testing Team");
+    expect(shown("Reporting Manager")).toBe("Amit Admin");
+    expect(screen.getByText("Team head: Mona Manager")).toBeInTheDocument();
+  });
+
+  it.each(modes)("%s: an empty manager is filled with the team's head", async (name, props) => {
+    render(form(props(null)));
+    await screen.findByRole("dialog");
+    await pick("Team", "Testing Team");
+    expect(shown("Reporting Manager")).toBe("Mona Manager");
+    expect(screen.queryByText(/^Team head:/)).not.toBeInTheDocument();
+  });
+
+  it("the kept manager is what gets saved; clearing the team keeps it too", async () => {
+    const onSubmit = vi.fn();
+    render(form({ onSubmit, initialUser: { ...SAVED, managerId: "m1" } }));
+    await waitFor(() => expect(shown("Reporting Manager")).toBe("Mona Manager"));
+    clear("Team");
+    expect(shown("Reporting Manager")).toBe("Mona Manager");
+    expect(await save(onSubmit)).toMatchObject({ teamId: null, managerId: "m1" });
+  });
+
+  it("a head put in their own team is not made their own manager", async () => {
+    render(form({ initialUser: { ...SAVED, _id: "m1", managerId: null, teamId: null, teamName: null } }));
+    await pick("Team", "Testing Team");
+    expect(shown("Reporting Manager")).not.toContain("Mona Manager");
+  });
+});
+
 describe("changes are sent", () => {
   it("a cleared picker is sent as null, not left out", async () => {
     const onSubmit = vi.fn();
@@ -94,15 +136,13 @@ describe("changes are sent", () => {
     expect(await save(onSubmit)).toMatchObject({ managerId: null, department: null, teamId: null, baseSalary: 42000 });
   });
 
-  it("changing the manager keeps the team; picking a team fills the manager", async () => {
+  it("changing the manager keeps the team", async () => {
     const onSubmit = vi.fn();
     render(form({ onSubmit }));
     await waitFor(() => expect(shown("Reporting Manager")).toBe("Amit Admin"));
     await pick("Reporting Manager", "Mona Manager");
     expect(shown("Team")).toBe("Testing Team");
-    await pick("Team", "Sale Team");
-    expect(shown("Reporting Manager")).toBe("Amit Admin");
-    expect(await save(onSubmit)).toMatchObject({ teamId: "t2", managerId: "m2" });
+    expect(await save(onSubmit)).toMatchObject({ teamId: "t1", managerId: "m1" });
   });
 
   it("what was typed before the full record arrived is not replaced by it", async () => {

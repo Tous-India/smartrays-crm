@@ -77,7 +77,8 @@ describe("Team picker", () => {
     await waitFor(() => expect(shown("Team")).toBe("Accounts"));
     await openPicker("Team");
     await userEvent.click(await screen.findByTitle("Sales North (Sales)"));
-    expect(shown("Reporting Manager")).toBe("Mona Manager");
+    expect(shown("Team")).toContain("Sales North (Sales)");
+    expect(shown("Reporting Manager")).toBe("Amit Admin");
   });
 
   it("asks again each time the form opens, so a team made meanwhile is there", async () => {

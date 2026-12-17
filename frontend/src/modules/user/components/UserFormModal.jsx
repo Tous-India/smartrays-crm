@@ -126,8 +126,8 @@ const CREATE_ROLE_OPTIONS = [
  * Create mode was reworked 2026-07-30 into a compact 4-row layout with a
  * "Department" field (a Team picker) replacing the standalone "Manager"
  * dropdown. Since 17 Dec 2026 the team is saved in its own right
- * (`teamId`): picking one still fills the Reporting Manager with its head, but
- * choosing another manager afterwards no longer takes the person out of it.
+ * (`teamId`): the team and the Reporting Manager are separate choices. Picking
+ * a team only fills an EMPTY manager with its head, and never replaces one.
  *
  * 2026-12-14 (owner, "New User: OK does nothing"): create now ALSO shows the
  * Reporting Manager itself (the Team picker just fills it), and every reason
@@ -317,17 +317,13 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
     form.setFields([{ name, value, errors: [], touched: true }]);
   }
 
-  // Picking a Team fills the Reporting Manager with that team's head; the
-  // admin can still change the Reporting Manager afterwards. Clearing the Team
-  // clears the manager only when it is that team's head.
+  // Owner, 17 Dec 2026: a manager already set is never changed by the Team;
+  // an empty one is filled with the team's head (not with the person themselves).
   function handleTeamChange(teamId) {
-    const team = teamOptions.find((option) => option.value === teamId);
-    const previous = teamOptions.find((option) => option.value === teamValue);
+    const head = teamOptions.find((option) => option.value === teamId)?.headManagerId;
     setPickedTeamId(teamId ?? null);
-    if (team?.headManagerId) {
-      setAsChanged("managerId", team.headManagerId);
-    } else if (!team && managerValue && previous?.headManagerId === managerValue) {
-      setAsChanged("managerId", null);
+    if (head && !managerValue && !(mode === "edit" && head === initialUser?._id)) {
+      setAsChanged("managerId", head);
     }
   }
 
@@ -514,8 +510,11 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
 
   /** Saved as `teamId` (toPayload). No `name`: until it is picked it shows the saved or the manager's team. */
   function teamField() {
+    // Said only when it is not already the Reporting Manager beside it.
+    const headId = teamOptions.find((team) => team.value === teamValue)?.headManagerId;
+    const headName = headId && headId !== managerValue ? users.find((user) => user._id === headId)?.name : null;
     return (
-      <Form.Item label="Team" htmlFor="user-form-team">
+      <Form.Item label="Team" htmlFor="user-form-team" extra={headName ? `Team head: ${headName}` : null}>
         <Select
           id="user-form-team"
           allowClear
