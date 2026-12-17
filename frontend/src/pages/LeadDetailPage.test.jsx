@@ -167,7 +167,7 @@ describe("LeadDetailPage", () => {
     expect(screen.getByLabelText("Email")).toHaveValue("jane@example.com");
 
     await userEvent.click(screen.getByLabelText("Project Manager"));
-    await userEvent.click(await screen.findByTitle("Priya PM (manager)"));
+    await userEvent.click(await screen.findByTitle("Priya PM (Manager)"));
     await userEvent.type(screen.getByLabelText("Contract Amount"), "250000");
 
     await userEvent.click(screen.getByRole("button", { name: "Convert" }));

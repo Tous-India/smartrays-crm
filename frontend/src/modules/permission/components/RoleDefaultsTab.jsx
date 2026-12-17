@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { Select, Alert, Spin, App } from "antd";
 import dayjs from "dayjs";
 import useUserDirectory from "../../../hooks/useUserDirectory";
-import { USER_ROLES, ROLE_PICKER_LABELS } from "../../user/constants/user.constants";
+import { USER_ROLES, USER_ROLE_LABELS } from "../../user/constants/user.constants";
 import { getRoleTemplate, updateRoleTemplate } from "../api/permissionApi";
 import PermissionMatrix from "./PermissionMatrix";
 
 // "Admin" is excluded (2026-07-30 fix) — admin bypasses every permission
 // check in code (`can()`'s own admin-bypass, §4.1), so its template is never
 // actually consulted for anything; editing an "Admin template" here would
-// be meaningless. Labels come from the shared `ROLE_PICKER_LABELS`
+// be meaningless. Labels come from the shared `USER_ROLE_LABELS`
 // (user.constants.js, the same constant `UserFormModal.jsx`'s New User
 // form role picker already uses) so "Executive" isn't a second hardcoded
 // label for the `employee` value.
@@ -74,7 +74,7 @@ function RoleDefaultsTab({ registry }) {
           style={{ width: 240 }}
           value={selectedRole}
           onChange={setSelectedRole}
-          options={SELECTABLE_ROLES.map((role) => ({ value: role, label: ROLE_PICKER_LABELS[role] }))}
+          options={SELECTABLE_ROLES.map((role) => ({ value: role, label: USER_ROLE_LABELS[role] }))}
         />
 
         {template && (

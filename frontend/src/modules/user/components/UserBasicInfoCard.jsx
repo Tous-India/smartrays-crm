@@ -3,6 +3,8 @@ import SectionCard from "../../../components/ui/SectionCard";
 import useOrgOptions from "../hooks/useOrgOptions";
 import { departmentLabel } from "../constants/orgOptions.constants";
 
+const showDate = (value) => (value ? dayjs(value).format("DD MMM YYYY") : "—");
+
 /**
  * Plain fields straight off the already-fetched `user` record
  * (`UserDetailPage`'s own `useUserDetail`) — no separate fetch of its own,
@@ -10,15 +12,11 @@ import { departmentLabel } from "../constants/orgOptions.constants";
  * already-fetched user directory (shared with the Team card, one fetch for
  * both) rather than a second lookup.
  *
- * Base salary is deliberately NOT shown here — `User.baseSalary` is
- * `select: false` at the schema level and `GET /users/:id` never opts back
- * in with `.select("+baseSalary")`, so there is currently no endpoint
- * anywhere in the app that actually returns a user's real stored salary
- * (even the existing Edit User form's own "Salary" field is never
- * pre-filled, for the same reason) — showing it here would need a backend
- * change, out of scope for this frontend-only task.
+ * Date of birth, address, emergency contact and basic salary (client, 17 Dec
+ * 2026): what the admin typed on the user form shows here too. The salary only
+ * for an admin or an accountant — the server sends it to nobody else either.
  */
-function UserBasicInfoCard({ user, managerName }) {
+function UserBasicInfoCard({ user, managerName, canSeeSalary = false }) {
   // Department labels include the admin's additions (2026-12-14).
   const { departments } = useOrgOptions();
 
@@ -46,8 +44,24 @@ function UserBasicInfoCard({ user, managerName }) {
             was made (audit, 2026-12-14). */}
         <div data-testid="user-joined">
           <span className="text-ink-500">Joined:</span>{" "}
-          {user.joiningDate ? dayjs(user.joiningDate).format("DD MMM YYYY") : "—"}
+          {showDate(user.joiningDate)}
         </div>
+        <div data-testid="user-dob">
+          <span className="text-ink-500">Date of Birth:</span> {showDate(user.dateOfBirth)}
+        </div>
+        <div data-testid="user-address">
+          <span className="text-ink-500">Address:</span> {user.address || "—"}
+        </div>
+        <div data-testid="user-emergency-contact">
+          <span className="text-ink-500">Emergency Contact:</span>{" "}
+          {[user.emergencyContactName, user.emergencyContactPhone].filter(Boolean).join(" · ") || "—"}
+        </div>
+        {canSeeSalary && (
+          <div data-testid="user-salary">
+            <span className="text-ink-500">Base Salary (Monthly):</span>{" "}
+            {user.baseSalary === null || user.baseSalary === undefined ? "—" : `₹${user.baseSalary.toLocaleString("en-IN")}`}
+          </div>
+        )}
       </div>
     </SectionCard>
   );

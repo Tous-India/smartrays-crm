@@ -2,6 +2,7 @@ import asyncWrapper from "../../utils/asyncWrapper.js";
 import { getOwnPermissions, updateOwnProfile, setCanEditOwnProfile } from "./user.service.js";
 import ApiResponse from "../../utils/ApiResponse.js";
 import { resendWelcome } from "./welcomeEmail.service.js";
+import { teamsForMembership, withTeam } from "../team/membership.js";
 import { sendTestPush } from "../../services/push.service.js";
 import {
   listUsers,
@@ -18,7 +19,8 @@ import {
 } from "./user.service.js";
 
 export const list = asyncWrapper(async (req, res) => {
-  const users = await listUsers(req.query, req.user);
+  const teams = await teamsForMembership();
+  const users = (await listUsers(req.query, req.user)).map((user) => withTeam(user, teams));
 
   res.status(200).json(new ApiResponse(200, users, "Users fetched successfully"));
 });
@@ -30,13 +32,13 @@ export const dropdown = asyncWrapper(async (req, res) => {
 });
 
 export const getOne = asyncWrapper(async (req, res) => {
-  const user = await getUserById(req.params.id, req.user);
+  const user = withTeam(await getUserById(req.params.id, req.user), await teamsForMembership());
 
   res.status(200).json(new ApiResponse(200, user, "User fetched successfully"));
 });
 
 export const update = asyncWrapper(async (req, res) => {
-  const user = await updateUser(req.params.id, req.body, req.user);
+  const user = withTeam(await updateUser(req.params.id, req.body, req.user), await teamsForMembership());
 
   res.status(200).json(new ApiResponse(200, user, "User updated successfully"));
 });

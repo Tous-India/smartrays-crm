@@ -59,7 +59,7 @@ export async function sendPasswordResetEmail({ to, resetUrl }) {
 const ROLE_LABELS = {
   admin: "Admin",
   manager: "Manager",
-  employee: "Employee",
+  employee: "Executive",
   sales_associate: "Sales associate",
   accountant: "Accountant",
   customer: "Customer",

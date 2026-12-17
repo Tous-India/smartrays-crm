@@ -5,6 +5,7 @@ import SectionCard from "../components/ui/SectionCard";
 import { UserOutlined } from "@ant-design/icons";
 import useSessionStore from "../store/sessionStore";
 import { updateMyProfile } from "../modules/user/api/selfApi";
+import { USER_ROLE_LABELS } from "../modules/user/constants/user.constants";
 
 const { Text } = Typography;
 
@@ -75,7 +76,7 @@ function EmployeeProfilePage() {
         <div>
           <div className="font-medium text-ink-900">{user?.name}</div>
           <Text type="secondary" className="text-xs">
-            {user?.role}
+            {USER_ROLE_LABELS[user?.role] || user?.role}
           </Text>
         </div>
       </div>

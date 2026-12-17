@@ -23,6 +23,7 @@ import FilterBar from "../../../components/ui/FilterBar";
 import ReportDownloadButton from "../../../components/ReportDownloadButton";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useTeams from "../../team/hooks/useTeams";
+import teamOf from "../../team/utils/teamOf";
 import useSessionStore from "../../../store/sessionStore";
 import { usePermission } from "../../../hooks/usePermission";
 import { can } from "../../../utils/permission.utils";
@@ -181,20 +182,13 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
     };
   }, [isAdmin]);
 
-  const managerIdByEmployeeId = useMemo(
-    () => new Map(teamDirectory.map((directoryUser) => [String(directoryUser._id), directoryUser.managerId ? String(directoryUser.managerId) : null])),
-    [teamDirectory]
+  const teamIdByEmployeeId = useMemo(
+    () => new Map(teamDirectory.map((directoryUser) => [String(directoryUser._id), teamOf(directoryUser, teams)?._id ?? null])),
+    [teamDirectory, teams]
   );
 
   const teamNameByEmployeeId = useMemo(() => {
-    const teamNameByHeadId = new Map(teams.map((team) => [String(team.headManagerId), team.name]));
-
-    return new Map(
-      teamDirectory.map((directoryUser) => [
-        String(directoryUser._id),
-        teamNameByHeadId.get(String(directoryUser.managerId)) || null,
-      ])
-    );
+    return new Map(teamDirectory.map((directoryUser) => [String(directoryUser._id), teamOf(directoryUser, teams)?.name ?? null]));
   }, [teams, teamDirectory]);
 
   // Built against the real `Team` entity (`useTeams()`), not a manager-list
@@ -256,11 +250,8 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
         return false;
       }
 
-      if (adminFilters.teamId) {
-        const team = teams.find((candidate) => candidate._id === adminFilters.teamId);
-        if (!team || managerIdByEmployeeId.get(String(leave.employeeId)) !== String(team.headManagerId)) {
-          return false;
-        }
+      if (adminFilters.teamId && teamIdByEmployeeId.get(String(leave.employeeId)) !== adminFilters.teamId) {
+        return false;
       }
 
       const window = resolveDateRange(adminFilters.datePreset, adminFilters.dateRange);
@@ -278,7 +269,7 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
 
       return true;
     });
-  }, [leaveRequests, adminFilters, isAdmin, teams, managerIdByEmployeeId]);
+  }, [leaveRequests, adminFilters, isAdmin, teamIdByEmployeeId]);
 
   // Per-row "Paid Leave Balance" (team/all scope only) — batch-fetches the
   // balance of every distinct employee currently listed, reusing the exact

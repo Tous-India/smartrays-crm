@@ -18,7 +18,7 @@ export default {
   "admin": "एडमिन",
   "manager": "मैनेजर",
   "sales associate": "सेल्स",
-  "employee": "कर्मचारी",
+  "executive": "एग्ज़ीक्यूटिव",
   "customer": "ग्राहक",
   "accountant": "अकाउंटेंट",
   "Home": "होम",

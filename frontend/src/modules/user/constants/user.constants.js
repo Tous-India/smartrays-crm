@@ -7,18 +7,11 @@ export const USER_ROLE_LABELS = {
   admin: "Admin",
   manager: "Manager",
   sales_associate: "Sales Associate",
-  employee: "Employee",
+  // Only a label: the stored role stays `employee` (final-plan.md §11.1). The
+  // same word everywhere since 17 Dec 2026 — it was "Executive" in New User
+  // and "Employee" in Edit, so it looked as if the role had not been saved.
+  employee: "Executive",
   customer: "Customer",
   // Owner, Part 3 (2026-12-11): payments, project money, expenses, payroll.
   accountant: "Accountant",
 };
-
-// "Executive" is a DISPLAY LABEL ONLY for the existing `employee` role value
-// (no schema/enum change — mirrors the already-resolved Executive=Employee
-// decision, `user.model.js`'s own comment, `.context/final-plan.md` §11.1).
-// Scoped to admin-facing role-PICKER dropdowns only (the New User form's
-// Role select, the Permissions Role Defaults tab's role select) — NOT the
-// roster table's Role column or anywhere else, which still shows
-// `USER_ROLE_LABELS`'s plain "Employee". The one shared constant every such
-// picker imports, so this mapping is never duplicated ad hoc per picker.
-export const ROLE_PICKER_LABELS = { ...USER_ROLE_LABELS, employee: "Executive" };

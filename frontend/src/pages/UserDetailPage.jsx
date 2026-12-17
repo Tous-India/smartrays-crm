@@ -22,7 +22,8 @@ import UserPayrollHistoryCard from "../modules/user/components/UserPayrollHistor
 import UserExpenseClaimsCard from "../modules/user/components/UserExpenseClaimsCard";
 import { can } from "../utils/permission.utils";
 import { ROUTE_PATHS } from "../constants/routePaths.constants";
-import { USER_ROLE_LABELS, ROLE_PICKER_LABELS } from "../modules/user/constants/user.constants";
+import { USER_ROLE_LABELS } from "../modules/user/constants/user.constants";
+import teamOf from "../modules/team/utils/teamOf";
 
 const LEADS_OWNER_ROLES = ["sales_associate", "manager"];
 
@@ -102,8 +103,7 @@ function UserDetailPage() {
 
   const managerName = user.managerId ? userDirectory.find((candidate) => candidate._id === user.managerId)?.name : null;
   const ledTeam = teams.find((team) => team.headManagerId === user._id);
-  const memberOfTeam = !ledTeam && user.managerId ? teams.find((team) => team.headManagerId === user.managerId) : null;
-  const departmentName = ledTeam?.name || memberOfTeam?.name;
+  const teamName = teamOf(user, teams)?.name || ledTeam?.name;
   const showOwnedLeads = LEADS_OWNER_ROLES.includes(user.role);
 
   return (
@@ -116,8 +116,8 @@ function UserDetailPage() {
         title={user.name}
         description={
           <>
-            {ROLE_PICKER_LABELS[user.role] || USER_ROLE_LABELS[user.role] || user.role}
-            {departmentName && ` · ${departmentName}`}
+            {USER_ROLE_LABELS[user.role] || user.role}
+            {teamName && ` · ${teamName}`}
           </>
         }
         extra={
@@ -148,7 +148,11 @@ function UserDetailPage() {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} md={12} lg={8}>
-          <UserBasicInfoCard user={user} managerName={managerName} />
+          <UserBasicInfoCard
+            user={user}
+            managerName={managerName}
+            canSeeSalary={isAdmin || currentUser?.role === "accountant"}
+          />
         </Col>
         <Col xs={24} md={12} lg={8}>
           {canSeeTeams && <UserTeamCard user={user} teams={teams} isLoading={isTeamsLoading} />}

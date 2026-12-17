@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert, Form, Input, Modal, Select } from "antd";
 import { validatedValues } from "../../../utils/form.utils";
 import { addDepartment, addDesignation } from "../api/orgOptionsApi";
-import { ROLE_PICKER_LABELS } from "../constants/user.constants";
+import { USER_ROLE_LABELS } from "../constants/user.constants";
 
 const SUGGESTABLE_ROLES = ["admin", "manager", "employee", "sales_associate", "accountant"];
 
@@ -72,7 +72,7 @@ function AddOrgOptionModal({ open, kind, onCancel, onAdded }) {
             <Select
               allowClear
               placeholder="No suggestion"
-              options={SUGGESTABLE_ROLES.map((role) => ({ value: role, label: ROLE_PICKER_LABELS[role] }))}
+              options={SUGGESTABLE_ROLES.map((role) => ({ value: role, label: USER_ROLE_LABELS[role] }))}
             />
           </Form.Item>
         )}

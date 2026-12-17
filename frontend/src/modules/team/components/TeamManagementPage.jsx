@@ -30,7 +30,7 @@ import { can } from "../../../utils/permission.utils";
  * keeps one implementation of the table/filters.
  *
  * Membership editing is deliberately NOT extended to managers — adding a
- * member is "set that user's managerId to this team's head," so a manager
+ * member also makes this team's head their reporting manager, so a manager
  * with that power could pull any user in the org onto their own team and
  * inherit every view_team-scoped grant over that person's data. Org
  * structure stays admin-controlled; a manager reads it.

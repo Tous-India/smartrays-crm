@@ -64,6 +64,7 @@ export const EXACT = {
   "Reporting manager must be a user id or empty": "सही रिपोर्टिंग मैनेजर चुनें।",
   "Department must be text or empty": "सही विभाग चुनें।",
   "Designation must be text": "सही पद चुनें।",
+  "teamId must be a string id or null": "सही टीम चुनें।",
   "Name is required": "नाम डालें।",
   "New password must be at least 8 characters": "नया पासवर्ड कम से कम 8 अक्षर का हो।",
   "Password is required": "पासवर्ड डालें।",

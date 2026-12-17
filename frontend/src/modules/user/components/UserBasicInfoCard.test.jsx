@@ -47,3 +47,22 @@ describe("UserBasicInfoCard — joined", () => {
     expect(screen.getByTestId("user-joined")).toHaveTextContent("Joined: —");
   });
 });
+
+// Client, 17 Dec 2026: what was filled in on the user form shows on the user page.
+describe("UserBasicInfoCard — personal details and salary", () => {
+  const user = { email: "p@test.local", dateOfBirth: "1995-03-14T06:00:00.000Z", address: "12 MG Road", emergencyContactName: "Asha", emergencyContactPhone: "98100 11111", baseSalary: 142000 };
+
+  it("shows date of birth, address and emergency contact", () => {
+    render(<UserBasicInfoCard user={user} />);
+    expect(screen.getByTestId("user-dob")).toHaveTextContent("14 Mar 1995");
+    expect(screen.getByTestId("user-address")).toHaveTextContent("12 MG Road");
+    expect(screen.getByTestId("user-emergency-contact")).toHaveTextContent("Asha · 98100 11111");
+  });
+
+  it("shows the salary only to someone allowed to see it", () => {
+    const { rerender } = render(<UserBasicInfoCard user={user} />);
+    expect(screen.queryByTestId("user-salary")).not.toBeInTheDocument();
+    rerender(<UserBasicInfoCard user={user} canSeeSalary />);
+    expect(screen.getByTestId("user-salary")).toHaveTextContent("₹1,42,000");
+  });
+});

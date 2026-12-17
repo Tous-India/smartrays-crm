@@ -1,17 +1,11 @@
 import mongoose from "mongoose";
 
 /**
- * A Team is just a named grouping around a manager/admin — deliberately NO
- * stored `memberIds` array. Membership is derived live by querying
- * `User.find({ managerId: team.headManagerId })` (team.service.js#getTeamMembers),
- * the exact same managerId-based "own team" mechanism Leads/Customers/
- * Attendance/User already use (.context/final-plan.md §11.9). Storing a
- * second, separate membership list here would let it drift out of sync with
- * the real source of truth (`User.managerId`) — e.g. an admin reassigning a
- * user's manager directly via User Management would silently leave a stale
- * entry in this Team's own member list. Deriving it live means there is
- * exactly one place team membership can ever be wrong: `User.managerId`
- * itself, already covered by every existing "own team" scoping check.
+ * A Team is a named grouping with a head — deliberately NO stored
+ * `memberIds` array, which could drift. A person's team is `User.teamId`
+ * (17 Dec 2026), read only through ./membership.js; records without one are
+ * in their reporting manager's team. WHO MAY SEE whom is a separate matter and
+ * still follows `User.managerId` (.context/final-plan.md §11.9).
  */
 const teamSchema = new mongoose.Schema(
   {

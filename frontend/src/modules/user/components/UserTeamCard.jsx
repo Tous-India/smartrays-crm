@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Tag } from "antd";
 import WidgetCard from "../../dashboard/widgets/WidgetCard";
+import teamOf from "../../team/utils/teamOf";
 
 /**
  * Reuses the already-fetched `teams` list (`useTeams()`, called once at
@@ -9,13 +10,14 @@ import WidgetCard from "../../dashboard/widgets/WidgetCard";
  * own filter dropdown and reassignment modal, not a second copy of that
  * fetch here) rather than a dedicated endpoint: this card is just two
  * different derived views of the same list — "a team this person heads"
- * (`headManagerId === user._id`) or "a team this person belongs to"
- * (`headManagerId === user.managerId`, the same derived-membership
- * mechanism §11.9 establishes everywhere else in this app).
+ * (`headManagerId === user._id`) and "the team this person is in"
+ * (`teamOf`). A person can head one team and be in another; both show, so
+ * this card and the Edit form never disagree (17 Dec 2026).
  */
 function UserTeamCard({ user, teams, isLoading }) {
   const ledTeam = teams.find((team) => team.headManagerId === user._id);
-  const memberOfTeam = !ledTeam && user.managerId ? teams.find((team) => team.headManagerId === user.managerId) : null;
+  const ownTeam = teamOf(user, teams);
+  const memberOfTeam = ownTeam && ownTeam !== ledTeam ? ownTeam : null;
 
   return (
     <WidgetCard
@@ -39,7 +41,7 @@ function UserTeamCard({ user, teams, isLoading }) {
         </div>
       )}
       {memberOfTeam && (
-        <div>
+        <div className={ledTeam ? "mt-3 border-t border-ink-200 pt-3" : undefined}>
           <div className="text-sm">
             <strong>{memberOfTeam.name}</strong> {memberOfTeam.type && <Tag>{memberOfTeam.type}</Tag>}
           </div>

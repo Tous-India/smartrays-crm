@@ -8,6 +8,7 @@ import { resolveCustomerIdByEmailDomain } from "../customer/customer.service.js"
 import User from "./user.model.js";
 import { STAFF_ONLY } from "./staffOnly.js";
 import Team from "../team/team.model.js";
+import { ensureValidTeamId, membersFilter, teamOf, teamsForMembership } from "../team/membership.js";
 import Lead, { LEAD_NOT_DELETED } from "../lead/lead.model.js";
 import DeletedUserAuditLog from "./deletedUserAuditLog.model.js";
 import Attendance from "../attendance/attendance.model.js";
@@ -26,6 +27,20 @@ function auditUser(user, action, actor, changes) {
 const CLOSED_LEAD_STATUSES = ["won", "lost"];
 
 const SALT_ROUNDS = 10;
+
+/**
+ * The HR fields of the user form (§7.48). ONE list for create and edit: create
+ * used to name its fields by hand and left all of these out, so what the admin
+ * typed was lost without an error (client, 17 Dec 2026).
+ */
+export const HR_PROFILE_FIELDS = [
+  "dateOfBirth",
+  "joiningDate",
+  "address",
+  "emergencyContactName",
+  "emergencyContactPhone",
+  "baseSalary",
+];
 
 function normaliseEmail(email) {
   return typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -130,10 +145,12 @@ export async function createUser({
   password,
   role,
   managerId,
+  teamId,
   customerId,
   department,
   workType,
   designation,
+  profile = {},
   isInternal = false,
   mustChangePassword = false,
 }) {
@@ -145,6 +162,7 @@ export async function createUser({
     await ensureValidManagerId(managerId);
   }
 
+  await ensureValidTeamId(teamId);
   await ensureValidDepartment(department);
 
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
@@ -157,8 +175,11 @@ export async function createUser({
     passwordHash,
     role,
     managerId: managerId || null,
+    // Left out → the manager's team (membership.js); null → no team.
+    ...(teamId !== undefined ? { teamId: teamId || null } : {}),
     customerId: customerId || null,
     permissions,
+    ...Object.fromEntries(HR_PROFILE_FIELDS.filter((field) => profile[field] !== undefined).map((field) => [field, profile[field]])),
     // Optional (2026-12-11): omitted → no department yet, FIELD work.
     ...(department !== undefined ? { department: department || null } : {}),
     ...(workType ? { workType } : {}),
@@ -301,16 +322,15 @@ export async function listUsers(filters, requestingUser) {
   // match, so a value nobody has simply matches no one.
   const departmentFilter = typeof filters.department === "string" && filters.department ? { department: filters.department } : {};
 
-  // `teamId` (§7.28) resolves to that Team's `headManagerId` and filters by
-  // `managerId` matching it — the same derived-membership mechanism every
-  // other "own team" query already uses (§11.9), not a second concept. A
+  // `teamId` (§7.28): the same members the Teams page shows. A
   // nonexistent teamId matches nothing rather than throwing, the same
   // forgiving-filter convention `status`/`role` filters elsewhere already
   // follow.
   let teamFilter = {};
   if (filters.teamId) {
-    const team = await Team.findById(filters.teamId);
-    teamFilter = team ? { managerId: team.headManagerId } : { _id: null };
+    const teams = await teamsForMembership();
+    const team = teams.find((candidate) => String(candidate._id) === String(filters.teamId));
+    teamFilter = team ? membersFilter(team, teams) : { _id: null };
   }
 
   // Support logins are left out (2026-12-15) unless an admin asks, as the
@@ -340,17 +360,18 @@ export async function getUserById(targetId, requestingUser) {
   // guarantee: anything that later submits full form state would zero a real
   // salary with no error.
   //
-  // Selected HERE and only here, and only for an admin. `select: false` stays
+  // Selected HERE and only here, and only for an admin or an accountant (who
+  // runs payroll). `select: false` stays
   // on the model: removing it would leak salary into every list, every
   // dropdown and every user payload in the app, which is the whole reason it
   // is there. This is the single-user fetch the edit form uses, nothing else.
-  const isAdmin = requestingUser.role === "admin";
+  const seesSalary = requestingUser.role === "admin" || requestingUser.role === "accountant";
 
   if (String(targetId) === String(requestingUser._id)) {
     // The self branch normally short-circuits to the already-loaded document,
     // which also lacks baseSalary — an admin editing their OWN record would
     // hit the same blank box, so re-read it for them.
-    return isAdmin ? User.findById(targetId).select("+baseSalary") : requestingUser;
+    return seesSalary ? User.findById(targetId).select("+baseSalary") : requestingUser;
   }
 
   const scopeFilter = await resolveVisibleUserFilter(requestingUser);
@@ -362,7 +383,7 @@ export async function getUserById(targetId, requestingUser) {
   // field and never collides with `_id` this way.
   const query = User.findOne({ $and: [{ _id: targetId }, scopeFilter] });
 
-  if (isAdmin) {
+  if (seesSalary) {
     query.select("+baseSalary");
   }
 
@@ -405,19 +426,15 @@ export async function listUsersForDropdown() {
 export const PRIVILEGED_FIELDS = [
   "role",
   "managerId",
+  "teamId",
   "isActive",
-  "baseSalary",
   "customerId",
   "designation",
   // §7.48 — HR profile fields. Admin-only for the same reason as baseSalary:
   // a joining date and an emergency contact are HR records about a person, not
   // preferences that person sets. Being in this list is what makes
   // `PATCH /users/me` reject them (403) rather than silently accepting.
-  "dateOfBirth",
-  "joiningDate",
-  "address",
-  "emergencyContactName",
-  "emergencyContactPhone",
+  ...HR_PROFILE_FIELDS,
   // Owner, 2026-12-11 — set by the admin on the user form; they decide the
   // attendance rules applied to this person (office fence, field photo).
   "department",
@@ -455,6 +472,10 @@ export async function updateUser(targetId, payload, requestingUser) {
 
   if (isAdmin && payload.managerId) {
     await ensureValidManagerId(payload.managerId, { forUserId: targetId });
+  }
+
+  if (isAdmin && payload.teamId) {
+    await ensureValidTeamId(payload.teamId);
   }
 
   // A built-in or an admin-added department (2026-12-14). Only a CHANGED one
@@ -518,12 +539,13 @@ export async function getDeactivationImpact(targetId) {
     throw new ApiError(404, "User not found");
   }
 
-  const ledTeams = await Team.find({ headManagerId: targetId, isActive: true }).select("name headManagerId");
+  const teams = await teamsForMembership();
+  const ledTeams = teams.filter((team) => team.isActive && String(team.headManagerId) === String(targetId));
   const teamsLed = await Promise.all(
     ledTeams.map(async (team) => ({
       _id: team._id,
       name: team.name,
-      memberCount: await User.countDocuments({ managerId: team.headManagerId }),
+      memberCount: await User.countDocuments({ ...membersFilter(team, teams), ...STAFF_ONLY }),
     }))
   );
 
@@ -631,6 +653,7 @@ export async function setUserActiveStatus(targetId, isActive, reassignments = {}
 
     // Validated — now apply, in the order described above.
     for (const team of ledTeams) {
+      await keepMembersOnHeadChange(team._id);
       await Team.updateOne({ _id: team._id }, { headManagerId: reassignTeamsTo[String(team._id)] });
     }
 
@@ -840,6 +863,47 @@ export async function adminResetPassword(targetId, newPassword, actor = null) {
   }
 
   return { user, tempPassword: newPassword ? null : tempPassword };
+}
+
+/**
+ * Records the team on members who are only in it through its head (older
+ * records), so they stay in it when the head changes.
+ */
+export async function keepMembersOnHeadChange(teamId) {
+  const teams = await teamsForMembership();
+  const team = teams.find((candidate) => String(candidate._id) === String(teamId));
+  await User.updateMany({ $and: [membersFilter(team, teams), { teamId: { $exists: false } }] }, { teamId: team._id });
+}
+
+/**
+ * Puts a user in a team, or in none (`team` = null) — the Teams page's add
+ * and remove. Their reporting manager follows only when it came with the team:
+ * none set, or the old team's head. Someone else as manager is kept.
+ */
+export async function setUserTeam(targetId, team, actor = null) {
+  const user = await User.findById(targetId);
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  const before = snapshot(user);
+  const previous = teamOf(user, await teamsForMembership());
+
+  if (!user.managerId || String(user.managerId) === String(previous?.headManagerId)) {
+    if (team) {
+      await ensureValidManagerId(team.headManagerId, { forUserId: targetId });
+    }
+    user.managerId = team ? team.headManagerId : null;
+  }
+  user.teamId = team ? team._id : null;
+  await user.save();
+
+  if (actor) {
+    await auditUser(user, "updated", actor, diffFields(before, snapshot(user), ["teamId", "managerId"]));
+  }
+
+  return user;
 }
 
 /**

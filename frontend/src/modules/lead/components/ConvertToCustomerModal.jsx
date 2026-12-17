@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Form, Input, InputNumber, Select, Row, Col } from "antd";
 import useUserDirectory from "../../../hooks/useUserDirectory";
+import { USER_ROLE_LABELS } from "../../user/constants/user.constants";
 
 const BILLING_TYPE_OPTIONS = [
   { value: "registered", label: "Registered (GST)" },
@@ -111,7 +112,7 @@ function ConvertToCustomerModal({ open, lead, onCancel, onConfirm, isSubmitting 
             >
               <Select
                 placeholder="Select a project manager"
-                options={users.map((user) => ({ value: user._id, label: `${user.name} (${user.role})` }))}
+                options={users.map((user) => ({ value: user._id, label: `${user.name} (${USER_ROLE_LABELS[user.role] || user.role})` }))}
                 showSearch
                 optionFilterProp="label"
               />

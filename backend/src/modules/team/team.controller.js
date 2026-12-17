@@ -60,13 +60,13 @@ export const getMembers = asyncWrapper(async (req, res) => {
 });
 
 export const addMember = asyncWrapper(async (req, res) => {
-  const user = await addMemberToTeam(req.params.id, req.body.userId);
+  const user = await addMemberToTeam(req.params.id, req.body.userId, req.user);
 
   res.status(200).json(new ApiResponse(200, user, "Member added to team"));
 });
 
 export const removeMember = asyncWrapper(async (req, res) => {
-  const user = await removeMemberFromTeam(req.params.id, req.params.userId);
+  const user = await removeMemberFromTeam(req.params.id, req.params.userId, req.user);
 
   res.status(200).json(new ApiResponse(200, user, "Member removed from team"));
 });

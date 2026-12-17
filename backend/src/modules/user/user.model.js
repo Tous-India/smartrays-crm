@@ -113,6 +113,13 @@ const userSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    // The person's team (client, 17 Dec 2026). No default on purpose: a record
+    // without this key predates it and is in its manager's team — see
+    // team/membership.js, the one place that decides who is in which team.
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+    },
     // Self-service profile photo (§7.39, 2026-08-05) — a Cloudinary URL,
     // same storage approach as attendance photos. Always self-editable via
     // `PATCH /users/me`: a photo carries no authorisation meaning, unlike

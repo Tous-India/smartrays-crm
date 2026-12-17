@@ -10,6 +10,7 @@ import ReportDownloadButton from "../../../components/ReportDownloadButton";
 import { getTeamAttendance, markAttendanceStatus, correctRosterStatus } from "../api/attendanceApi";
 import { listUsers } from "../../user/api/userApi";
 import useTeams from "../../team/hooks/useTeams";
+import teamOf from "../../team/utils/teamOf";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import { ATTENDANCE_LIFECYCLE_FILTER_OPTIONS, deriveAttendanceLifecycleState } from "../constants/attendance.constants";
 import findMissingAttendanceDays from "../utils/missingAttendanceDays";
@@ -90,9 +91,9 @@ function AdminAttendanceView() {
     };
   }, []);
 
-  const managerIdByEmployeeId = useMemo(
-    () => new Map(fullDirectory.map((directoryUser) => [String(directoryUser._id), directoryUser.managerId ? String(directoryUser.managerId) : null])),
-    [fullDirectory]
+  const teamIdByEmployeeId = useMemo(
+    () => new Map(fullDirectory.map((directoryUser) => [String(directoryUser._id), teamOf(directoryUser, teams)?._id ?? null])),
+    [fullDirectory, teams]
   );
 
   const range = useMemo(() => resolveDateRange(datePreset, customRange), [datePreset, customRange]);
@@ -154,14 +155,7 @@ function AdminAttendanceView() {
   // `managerId`), so the column and the filter can never disagree about which
   // team someone is in. No extra fetch.
   const teamNameByEmployeeId = useMemo(() => {
-    const teamNameByHeadId = new Map(teams.map((team) => [String(team.headManagerId), team.name]));
-
-    return new Map(
-      fullDirectory.map((directoryUser) => [
-        String(directoryUser._id),
-        teamNameByHeadId.get(String(directoryUser.managerId)) || null,
-      ])
-    );
+    return new Map(fullDirectory.map((directoryUser) => [String(directoryUser._id), teamOf(directoryUser, teams)?.name ?? null]));
   }, [teams, fullDirectory]);
 
   const employeeOptions = useMemo(() => {
@@ -189,8 +183,7 @@ function AdminAttendanceView() {
         return true;
       }
 
-      const team = teams.find((candidate) => candidate._id === selectedTeamId);
-      return team && managerIdByEmployeeId.get(String(record.employeeId)) === String(team.headManagerId);
+      return teamIdByEmployeeId.get(String(record.employeeId)) === selectedTeamId;
     });
 
   const rangeStart = range?.from ?? dayjs().startOf("day");
@@ -254,8 +247,7 @@ function AdminAttendanceView() {
   // employee, or the roster (active, non-admin) narrowed by the team filter.
   const peopleInView = useMemo(() => {
     if (selectedEmployeeId) return 1;
-    const team = selectedTeamId ? teams.find((candidate) => candidate._id === selectedTeamId) : null;
-    return rosterEmployees.filter((employee) => !team || String(employee.managerId) === String(team.headManagerId)).length;
+    return rosterEmployees.filter((employee) => !selectedTeamId || teamOf(employee, teams)?._id === selectedTeamId).length;
   }, [selectedEmployeeId, selectedTeamId, teams, rosterEmployees]);
 
   const todayRecordsByEmployeeId = useMemo(

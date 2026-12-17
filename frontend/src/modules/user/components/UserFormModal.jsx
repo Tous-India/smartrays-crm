@@ -10,7 +10,7 @@ import { ROUTE_PATHS } from "../../../constants/routePaths.constants";
 import useSessionStore from "../../../store/sessionStore";
 import useOrgOptions from "../hooks/useOrgOptions";
 import AddOrgOptionModal from "./AddOrgOptionModal";
-import { USER_ROLES, USER_ROLE_LABELS, ROLE_PICKER_LABELS } from "../constants/user.constants";
+import { USER_ROLES, USER_ROLE_LABELS } from "../constants/user.constants";
 import { suggestedRoleFor } from "../constants/orgOptions.constants";
 import { WORK_TYPE_OPTIONS } from "../../attendance/attendanceRules.constants";
 
@@ -96,24 +96,22 @@ function WorkFields({ departmentOptions, departmentStatus, onAddDepartment }) {
 // list, so an admin can still view/edit one without being blocked by this
 // narrower create-only list.
 //
-// Labels come from the shared `ROLE_PICKER_LABELS` (user.constants.js) —
-// the one place "Executive" is mapped onto the `employee` value — reused
-// as-is here (and by the Permissions Role Defaults tab's own role picker)
-// rather than a second hardcoded "Executive" string.
+// Labels come from the shared `USER_ROLE_LABELS` (user.constants.js) — the one
+// place "Executive" is mapped onto the `employee` value.
 //
 // Designations (owner, 2026-12-14) suggest a role, and two of them suggest
 // roles this list did not offer: "CEO / MD" → Admin and "Executive - Sales"
 // → Sales Associate. Both are offered again so the suggestion can be used on
 // create; an admin could already give either role through Edit.
 const CREATE_ROLE_OPTIONS = [
-  { value: "manager", label: ROLE_PICKER_LABELS.manager },
-  { value: "employee", label: ROLE_PICKER_LABELS.employee },
-  { value: "sales_associate", label: ROLE_PICKER_LABELS.sales_associate },
+  { value: "manager", label: USER_ROLE_LABELS.manager },
+  { value: "employee", label: USER_ROLE_LABELS.employee },
+  { value: "sales_associate", label: USER_ROLE_LABELS.sales_associate },
   // Accountant (owner, Part 3, 2026-12-11) — creatable directly, so the new
   // user starts with the accountant template rather than a manager's or
   // executive's (owner walk-through, 11 Dec 2026).
-  { value: "accountant", label: ROLE_PICKER_LABELS.accountant },
-  { value: "admin", label: ROLE_PICKER_LABELS.admin },
+  { value: "accountant", label: USER_ROLE_LABELS.accountant },
+  { value: "admin", label: USER_ROLE_LABELS.admin },
 ];
 
 /**
@@ -127,13 +125,9 @@ const CREATE_ROLE_OPTIONS = [
  *
  * Create mode was reworked 2026-07-30 into a compact 4-row layout with a
  * "Department" field (a Team picker) replacing the standalone "Manager"
- * dropdown — DESIGN DECISION: selecting a Department automatically sets
- * this new user's `managerId` to that Team's `headManagerId`
- * (`team.model.js`'s existing relationship, no new field), rather than
- * offering Department and Manager as two independent fields that could
- * conflict with each other. If a fully independent Manager field alongside
- * Department was actually wanted, this resolves it differently — flag if
- * so. Edit mode's layout/fields are unchanged from before this rework.
+ * dropdown. Since 17 Dec 2026 the team is saved in its own right
+ * (`teamId`): picking one still fills the Reporting Manager with its head, but
+ * choosing another manager afterwards no longer takes the person out of it.
  *
  * 2026-12-14 (owner, "New User: OK does nothing"): create now ALSO shows the
  * Reporting Manager itself (the Team picker just fills it), and every reason
@@ -247,7 +241,8 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
   const { users, isLoading: peopleLoading, error: peopleError, refetch: refetchPeople } = useUserDirectory({ enabled: open });
   const { teams, isLoading: teamsLoading, error: teamsError, refetch: refetchTeams } = useTeamOptions({ enabled: open });
   const { designations, departments, isLoading: orgLoading, error: orgError, refetch: refetchOrgOptions } = useOrgOptions({ enabled: open });
-  const [pickedTeamId, setPickedTeamId] = useState(null);
+  // undefined: the admin has not touched the Team; null: they cleared it.
+  const [pickedTeamId, setPickedTeamId] = useState(undefined);
   const isAdmin = useSessionStore((state) => state.user?.role === "admin");
   const designationValue = Form.useWatch("designation", form);
   const departmentValue = Form.useWatch("department", form);
@@ -260,7 +255,6 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
     departments.map((option) => ({ value: option.value, label: option.label })),
     departmentValue
   );
-  const roleLabels = mode === "edit" ? USER_ROLE_LABELS : ROLE_PICKER_LABELS;
 
   // A manager must be role "manager" or "admin" (enforced server-side too,
   // user.service.js#ensureValidManagerId) — narrow the picker to match so an
@@ -274,11 +268,15 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
     label: team.type ? `${team.name} (${team.type})` : team.name,
     headManagerId: team.headManagerId,
   }));
-  // A person's team IS their manager's team — nothing else is stored — so the
-  // picker follows the Reporting Manager: the team just picked while it still
-  // fits, else the first one that manager heads.
-  const teamsOfManager = teamOptions.filter((team) => managerValue && team.headManagerId === managerValue);
-  const teamValue = (teamsOfManager.find((team) => team.value === pickedTeamId) ?? teamsOfManager[0])?.value;
+  const savedTeamId = mode === "edit" ? initialUser?.teamId : undefined;
+  if (savedTeamId && !teamOptions.some((team) => team.value === savedTeamId)) {
+    // Not in the list (still loading, or no longer active): show its name.
+    teamOptions.push({ value: savedTeamId, label: initialUser.teamName || "Current team", headManagerId: null });
+  }
+  // What the admin picked, else the saved team, else — nobody has said yet —
+  // the team the Reporting Manager heads.
+  const managersTeamId = teamOptions.find((team) => managerValue && team.headManagerId === managerValue)?.value;
+  const teamValue = pickedTeamId !== undefined ? pickedTeamId : savedTeamId !== undefined ? savedTeamId : managersTeamId;
   const orgStatus = (what, options) => pickerStatus({ what, options, isLoading: orgLoading, error: orgError, onRetry: refetchOrgOptions });
 
   // Every opening starts clean: the values outlive the closed modal, and a save
@@ -290,7 +288,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
       setDuplicate(null);
       setFormError(null);
       setRoleSuggestion(null);
-      setPickedTeamId(null);
+      setPickedTeamId(undefined);
     }
   }, [open, form]);
 
@@ -300,24 +298,56 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
       // returns — without this the pickers render empty when editing a user
       // who HAS a date, which reads as "not set" and would silently clear it
       // on save.
-      form.setFieldsValue(
+      const saved =
         mode === "edit" && initialUser
           ? {
               ...initialUser,
               dateOfBirth: initialUser.dateOfBirth ? dayjs(initialUser.dateOfBirth) : null,
               joiningDate: initialUser.joiningDate ? dayjs(initialUser.joiningDate) : null,
             }
-          : {}
-      );
+          : {};
+      // The full record lands a moment after the form opens: it must not
+      // replace what the admin has already changed.
+      form.setFieldsValue(Object.fromEntries(Object.entries(saved).filter(([name]) => !form.isFieldTouched(name))));
     }
   }, [open, mode, initialUser, form]);
 
+  /** Sets a field on the admin's behalf; counts as their change, like typing in it. */
+  function setAsChanged(name, value) {
+    form.setFields([{ name, value, errors: [], touched: true }]);
+  }
+
   // Picking a Team fills the Reporting Manager with that team's head; the
-  // admin can still change the Reporting Manager afterwards.
+  // admin can still change the Reporting Manager afterwards. Clearing the Team
+  // clears the manager only when it is that team's head.
   function handleTeamChange(teamId) {
     const team = teamOptions.find((option) => option.value === teamId);
+    const previous = teamOptions.find((option) => option.value === teamValue);
     setPickedTeamId(teamId ?? null);
-    form.setFieldValue("managerId", team ? team.headManagerId : null);
+    if (team?.headManagerId) {
+      setAsChanged("managerId", team.headManagerId);
+    } else if (!team && managerValue && previous?.headManagerId === managerValue) {
+      setAsChanged("managerId", null);
+    }
+  }
+
+  /**
+   * The form as the server needs it: a cleared picker is `undefined` in AntD
+   * and would be left out of the request, so the old value would stay; and the
+   * team, which has no field of its own. A team nobody could know yet (the
+   * list did not load) is left out rather than saved as "no team".
+   */
+  function toPayload(values) {
+    const payload = { ...values };
+    Object.keys(payload).forEach((name) => {
+      if (payload[name] === undefined && form.isFieldTouched(name)) {
+        payload[name] = null;
+      }
+    });
+    if (teamValue || pickedTeamId === null || savedTeamId === null || (!teamsLoading && !teamsError)) {
+      payload.teamId = teamValue ?? null;
+    }
+    return payload;
   }
 
   /**
@@ -333,7 +363,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
       return;
     }
     if (!current) {
-      form.setFields([{ name: "role", value: suggested, errors: [] }]);
+      setAsChanged("role", suggested);
       setRoleSuggestion(null);
       return;
     }
@@ -341,7 +371,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
   }
 
   function acceptRoleSuggestion() {
-    form.setFields([{ name: "role", value: roleSuggestion.role, errors: [] }]);
+    setAsChanged("role", roleSuggestion.role);
     setRoleSuggestion(null);
   }
 
@@ -384,7 +414,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
       return;
     }
     setDuplicate(null);
-    const result = await onSubmit(values);
+    const result = await onSubmit(toPayload(values));
     if (result?.ok) {
       // Saved and closed — nothing of this attempt may show on the next open.
       setRoleSuggestion(null);
@@ -415,12 +445,12 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
     setAddingKind(null);
     refetchOrgOptions();
     if (option?.value) {
-      form.setFieldValue(kind, option.value);
+      setAsChanged(kind, option.value);
       if (kind === "designation" && option.suggestedRole) {
         // The new designation is not in `designations` until the refetch lands.
         const current = form.getFieldValue("role");
         if (!current) {
-          form.setFields([{ name: "role", value: option.suggestedRole, errors: [] }]);
+          setAsChanged("role", option.suggestedRole);
         } else if (current !== option.suggestedRole) {
           setRoleSuggestion({ designation: option.value, role: option.suggestedRole });
         }
@@ -437,9 +467,9 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
         extra={
           roleSuggestion ? (
             <span data-testid="role-suggestion">
-              {roleSuggestion.designation} usually has the role {roleLabels[roleSuggestion.role] || roleSuggestion.role}.{" "}
+              {roleSuggestion.designation} usually has the role {USER_ROLE_LABELS[roleSuggestion.role] || roleSuggestion.role}.{" "}
               <Button type="link" size="small" className="p-0" onClick={acceptRoleSuggestion}>
-                Use {roleLabels[roleSuggestion.role] || roleSuggestion.role}
+                Use {USER_ROLE_LABELS[roleSuggestion.role] || roleSuggestion.role}
               </Button>
             </span>
           ) : isAdmin ? (
@@ -482,7 +512,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
     );
   }
 
-  /** Picking a Team fills the Reporting Manager with its head. Not a stored field, so it has no `name`. */
+  /** Saved as `teamId` (toPayload). No `name`: until it is picked it shows the saved or the manager's team. */
   function teamField() {
     return (
       <Form.Item label="Team" htmlFor="user-form-team">
@@ -491,7 +521,7 @@ function UserFormModal({ open, mode, initialUser, onCancel, onSubmit, onOpenUser
           allowClear
           showSearch
           optionFilterProp="label"
-          value={teamValue}
+          value={teamValue ?? undefined}
           options={teamOptions}
           placeholder="No team"
           onChange={handleTeamChange}

@@ -46,7 +46,7 @@ const ROLE_LABELS = {
   admin: "Admin",
   manager: "Manager",
   sales_associate: "Sales",
-  employee: "Employee",
+  employee: "Executive",
   accountant: "Accountant",
   customer: "Customer",
 };

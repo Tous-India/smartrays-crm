@@ -1,6 +1,6 @@
 import ApiError from "../../utils/ApiError.js";
 import { USER_ROLES } from "../user/user.model.js";
-import { assertDepartmentAndWorkType } from "../user/user.validation.js";
+import { assertDepartmentAndWorkType, assertProfileFields } from "../user/user.validation.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -40,6 +40,7 @@ export function validateRegisterInput(req, res, next) {
 
   // Optional (2026-12-11 / 2026-12-14) — same rules as PATCH /users/:id.
   assertDepartmentAndWorkType(req.body);
+  assertProfileFields(req.body);
 
   next();
 }

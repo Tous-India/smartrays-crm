@@ -58,7 +58,8 @@ function UserManagementPage() {
   const actions = useUserLifecycleActions({ refetch });
   const { departments } = useOrgOptions();
 
-  const managerNameById = new Map(users.map((user) => [user._id, user.name]));
+  // The whole directory, not only the rows shown: a filter must not blank a manager's name.
+  const managerNameById = new Map([...userDirectory, ...users].map((user) => [user._id, user.name]));
 
   const columns = [
     {
@@ -88,6 +89,7 @@ function UserManagementPage() {
       dataIndex: "department",
       render: (department) => departmentLabel(department, departments) || "—",
     },
+    { title: "Team", dataIndex: "teamName", render: (teamName) => teamName || "—" },
     {
       title: "Status",
       dataIndex: "isActive",

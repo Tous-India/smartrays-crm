@@ -3,7 +3,8 @@ import Team from "./team.model.js";
 import TeamType from "./teamType.model.js";
 import User from "../user/user.model.js";
 import { STAFF_ONLY } from "../user/staffOnly.js";
-import { ensureValidManagerId, assignManager } from "../user/user.service.js";
+import { ensureValidManagerId, keepMembersOnHeadChange, setUserTeam } from "../user/user.service.js";
+import { membersFilter, teamOf, teamsForMembership } from "./membership.js";
 import { can } from "../../helpers/permission.helper.js";
 
 const DEFAULT_TEAM_TYPES = ["Sales", "Installation", "Technical"];
@@ -96,31 +97,27 @@ export async function getTeamMembers(teamId, requestingUser) {
   // later serializer change, a debug log, or a client that ignores the flag.
   const contactFields = team.showContactsToMembers ? " email phone" : "";
 
-  return User.find({ managerId: team.headManagerId, ...STAFF_ONLY })
+  return User.find({ ...membersFilter(team, await teamsForMembership()), ...STAFF_ONLY })
     .select(`_id name role photo${contactFields}`)
     .sort({ name: 1 });
 }
 
 /**
- * The caller's OWN team (§7.39, 2026-08-05) — resolved through their
- * `managerId`, the same managerId-derived membership the Team model already
- * uses, so nothing new is stored.
+ * The caller's OWN team (§7.39, 2026-08-05), by the same rule as everywhere
+ * else (./membership.js).
  *
  * A self endpoint is REQUIRED here rather than reusing `GET /teams`: that is
  * gated on `teams.manage`/`teams.view_team`, and an employee holds neither —
  * `view_team` is scoped to teams you HEAD, which an employee never does. So
  * the employee Team page would 403 without this.
  *
- * Returns the head as a named person alongside the members. `getTeamMembers`
- * lists users whose `managerId` IS the head, so the head is by construction
- * not in that list and has to be resolved separately.
+ * Returns the head as a named person alongside the members — the head is not a
+ * member, so they are looked up separately.
  */
 export async function getMyTeam(requestingUser) {
-  if (!requestingUser.managerId) {
-    return null;
-  }
-
-  const team = await Team.findOne({ headManagerId: requestingUser.managerId, isActive: true });
+  const teams = await teamsForMembership();
+  const own = teamOf(requestingUser, teams);
+  const team = own && (await Team.findOne({ _id: own._id, isActive: true }));
 
   if (!team) {
     return null;
@@ -130,7 +127,7 @@ export async function getMyTeam(requestingUser) {
 
   const [head, members] = await Promise.all([
     User.findById(team.headManagerId).select(`_id name role photo${contactFields}`),
-    User.find({ managerId: team.headManagerId, ...STAFF_ONLY }).select(`_id name role photo${contactFields}`).sort({ name: 1 }),
+    User.find({ ...membersFilter(team, teams), ...STAFF_ONLY }).select(`_id name role photo${contactFields}`).sort({ name: 1 }),
   ]);
 
   return {
@@ -212,13 +209,15 @@ export async function listTeams(filters = {}, requestingUser) {
 
   const teams = await Team.find({ ...typeFilter, ...isActiveFilter, ...scopeFilter }).sort({ name: 1 });
 
+  const allTeams = await teamsForMembership();
+
   // One extra query per team for its member count — teams are an
   // infrequently-listed, small admin-facing collection (org structure, not
   // a high-volume list like Leads/Payments), so N+1 here isn't the same
   // concern it would be for a customer-facing table.
   return Promise.all(
     teams.map(async (team) => {
-      const memberCount = await User.countDocuments({ managerId: team.headManagerId, ...STAFF_ONLY });
+      const memberCount = await User.countDocuments({ ...membersFilter(team, allTeams), ...STAFF_ONLY });
       return { ...team.toObject(), memberCount };
     })
   );
@@ -253,11 +252,15 @@ export async function updateTeam(teamId, payload) {
 
   if (payload.headManagerId !== undefined) {
     await ensureValidManagerId(payload.headManagerId);
-    team.headManagerId = payload.headManagerId;
   }
 
   if (payload.type !== undefined && payload.type !== team.type) {
     await ensureValidTeamType(payload.type);
+  }
+
+  if (payload.headManagerId !== undefined && String(payload.headManagerId) !== String(team.headManagerId)) {
+    await keepMembersOnHeadChange(team._id);
+    team.headManagerId = payload.headManagerId;
   }
 
   ["name", "type", "isActive"].forEach((field) => {
@@ -272,12 +275,9 @@ export async function updateTeam(teamId, payload) {
 }
 
 /**
- * Deleting a Team never touches its members' own `User.managerId` — that
- * relationship lives on the User, not on this Team doc (see team.model.js),
- * so removing the Team simply stops it being listed; its former members'
- * `managerId` still points at the same manager/admin until an admin
- * explicitly reassigns them via `removeMemberFromTeam` or User Management
- * directly.
+ * Deleting a Team never touches its members: they keep their reporting
+ * manager, and a `teamId` of a team that is gone reads as "no team"
+ * (./membership.js).
  */
 export async function deleteTeam(teamId) {
   const team = await findTeamOrThrow(teamId);
@@ -286,26 +286,26 @@ export async function deleteTeam(teamId) {
 }
 
 /**
- * A user can only ever be a "member" of one team at a time — a natural
- * consequence of `managerId` being a single field, not a rule enforced with
- * extra bookkeeping here: adding someone to Team B by setting their
- * managerId to Team B's headManagerId automatically stops them counting as
- * a member of whichever team Team A's headManagerId used to resolve them
- * under, with no explicit "remove from Team A" step needed.
+ * A user is in one team at a time — `User.teamId` is a single field — so
+ * adding them to Team B takes them out of Team A with no extra step.
  */
-export async function addMemberToTeam(teamId, userId) {
+export async function addMemberToTeam(teamId, userId, actor = null) {
   const team = await findTeamOrThrow(teamId);
 
-  return assignManager(userId, team.headManagerId);
+  return setUserTeam(userId, team, actor);
 }
 
 /**
- * Clears the member's managerId entirely (keep-simple, per this task's own
- * instruction) rather than prompting for reassignment — an admin can always
- * set a new manager afterward via this same flow or User Management.
+ * Leaves the member with no team, and with no reporting manager if that was
+ * this team's head. Someone who is not in this team is left as they are.
  */
-export async function removeMemberFromTeam(teamId, userId) {
+export async function removeMemberFromTeam(teamId, userId, actor = null) {
   await findTeamOrThrow(teamId);
+  const user = await User.findById(userId);
 
-  return assignManager(userId, null);
+  if (user && String(teamOf(user, await teamsForMembership())?._id) !== String(teamId)) {
+    return user;
+  }
+
+  return setUserTeam(userId, null, actor);
 }

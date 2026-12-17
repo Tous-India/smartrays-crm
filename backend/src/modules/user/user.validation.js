@@ -37,6 +37,37 @@ export function assertDepartmentAndWorkType({ department, workType, designation 
 }
 import { PRIVILEGED_FIELDS } from "./user.service.js";
 
+const isEmpty = (value) => value === undefined || value === null || value === "";
+
+/**
+ * Dates, address, emergency contact, basic salary and team — all optional,
+ * all clearable with null. Shared by POST /auth/register and PATCH /users/:id;
+ * every 400 names its field.
+ */
+export function assertProfileFields(body) {
+  for (const [field, label] of [["dateOfBirth", "Date of birth"], ["joiningDate", "Joining date"]]) {
+    if (!isEmpty(body[field]) && (typeof body[field] !== "string" || Number.isNaN(Date.parse(body[field])))) {
+      throw new ApiError(400, `${label} must be a valid date`, [{ field }]);
+    }
+  }
+
+  for (const [field, label] of [["address", "Address"], ["emergencyContactName", "Emergency contact name"], ["emergencyContactPhone", "Emergency contact phone"]]) {
+    if (!isEmpty(body[field]) && typeof body[field] !== "string") {
+      throw new ApiError(400, `${label} must be text`, [{ field }]);
+    }
+  }
+
+  const { baseSalary, teamId } = body;
+
+  if (baseSalary !== undefined && baseSalary !== null && (typeof baseSalary !== "number" || baseSalary < 0)) {
+    throw new ApiError(400, "baseSalary must be a non-negative number or null", [{ field: "baseSalary" }]);
+  }
+
+  if (teamId !== undefined && teamId !== null && typeof teamId !== "string") {
+    throw new ApiError(400, "teamId must be a string id or null", [{ field: "teamId" }]);
+  }
+}
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -48,7 +79,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * the service-layer check, which remains the source of truth.
  */
 export function validateUpdateUserInput(req, res, next) {
-  const { name, email, role, isActive, managerId, baseSalary, customerId } = req.body;
+  const { name, email, role, isActive, managerId, customerId } = req.body;
 
   if (name !== undefined && !name.trim()) {
     throw new ApiError(400, "Name cannot be empty", [{ field: "name" }]);
@@ -70,15 +101,12 @@ export function validateUpdateUserInput(req, res, next) {
     throw new ApiError(400, "managerId must be a string id or null", [{ field: "managerId" }]);
   }
 
-  if (baseSalary !== undefined && baseSalary !== null && (typeof baseSalary !== "number" || baseSalary < 0)) {
-    throw new ApiError(400, "baseSalary must be a non-negative number or null");
-  }
-
   if (customerId !== undefined && customerId !== null && typeof customerId !== "string") {
     throw new ApiError(400, "customerId must be a string id or null");
   }
 
   assertDepartmentAndWorkType(req.body);
+  assertProfileFields(req.body);
 
   const isSelf = String(req.params.id) === String(req.user._id);
   const isAdmin = req.user.role === "admin";

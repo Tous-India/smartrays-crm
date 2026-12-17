@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { Modal, List, Select, Button, Popconfirm, App, Space, Tag } from "antd";
 import { DeleteOutlined } from "@ant-design/icons";
 import { getTeamMembers, addTeamMember, removeTeamMember } from "../api/teamApi";
+import { USER_ROLE_LABELS } from "../../user/constants/user.constants";
 
 /**
  * Member add/remove for one Team. The member list itself is always
  * re-fetched fresh from `GET /teams/:id/members` (never cached/derived
- * client-side) since it's a live reflection of `User.managerId` — see
- * team.model.js's own docblock for why there's no stored member array to
- * keep in sync in the first place.
+ * client-side) since it's a live reflection of each person's `teamId` — see
+ * backend team/membership.js, the one rule every screen follows.
  *
  * The "add" picker is filtered to employee/sales_associate roles (the
  * job-doing roles a team's rank-and-file would actually be), but does NOT
@@ -88,12 +88,12 @@ function TeamMembersModal({ open, team, users, onCancel, onChanged, readOnly = f
           options={memberOptions}
           value={selectedUserId}
           onChange={setSelectedUserId}
-          placeholder="Select an employee or sales associate to add"
+          placeholder="Select an executive or sales associate to add"
           style={{ width: "100%" }}
         />
         <Popconfirm
           title="Add this member?"
-          description="If they're already reporting to a different manager/team, this moves them here — it doesn't add them to both."
+          description="If they're already in another team, this moves them here — it doesn't add them to both."
           okText="Add"
           onConfirm={handleAddMember}
           disabled={!selectedUserId}
@@ -136,7 +136,7 @@ function TeamMembersModal({ open, team, users, onCancel, onChanged, readOnly = f
           >
             <Space>
               <span>{member.name}</span>
-              <Tag>{member.role}</Tag>
+              <Tag>{USER_ROLE_LABELS[member.role] || member.role}</Tag>
             </Space>
           </List.Item>
         )}

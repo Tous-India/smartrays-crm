@@ -247,7 +247,7 @@ describe("TeamManagementPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Manage members" }));
 
     const dialog = await screen.findByRole("dialog", { name: "North Sales Team — Members" });
-    fireEvent.mouseDown(within(dialog).getByText("Select an employee or sales associate to add"));
+    fireEvent.mouseDown(within(dialog).getByText("Select an executive or sales associate to add"));
     await userEvent.click(await screen.findByText("Employee One"));
     await userEvent.click(within(dialog).getByRole("button", { name: "Add" }));
 
@@ -304,7 +304,7 @@ describe("TeamManagementPage — read-only for the teams.view_team tier", () => 
 
     const dialog = await screen.findByRole("dialog", { name: "North Sales Team — Members" });
     expect(within(dialog).getByText("Employee One")).toBeInTheDocument();
-    expect(within(dialog).queryByText("Select an employee or sales associate to add")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("Select an executive or sales associate to add")).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Remove member" })).not.toBeInTheDocument();
   });
 });

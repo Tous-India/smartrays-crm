@@ -9,7 +9,7 @@ import {
 } from "./twoFactor.service.js";
 import ApiResponse from "../../utils/ApiResponse.js";
 import { env } from "../../config/env.js";
-import { createUser, createCustomerSelfSignupUser } from "../user/user.service.js";
+import { createUser, createCustomerSelfSignupUser, HR_PROFILE_FIELDS } from "../user/user.service.js";
 import { sendWelcomeToUser } from "../user/welcomeEmail.service.js";
 import { recordAudit, userLabel } from "../audit/audit.service.js";
 import {
@@ -33,7 +33,10 @@ import {
 } from "./trustedDevice.service.js";
 
 export const register = asyncWrapper(async (req, res) => {
-  const { name, email, phone, password, role, managerId, customerId, department, workType, designation } = req.body;
+  const { name, email, phone, password, role, managerId, teamId, customerId, department, workType, designation } = req.body;
+  // Every HR field the form has (client, 17 Dec 2026: these were typed and
+  // silently dropped here). The list is shared with the edit path.
+  const profile = Object.fromEntries(HR_PROFILE_FIELDS.map((field) => [field, req.body[field]]));
 
   const user = await createUser({
     name,
@@ -42,10 +45,12 @@ export const register = asyncWrapper(async (req, res) => {
     password,
     role,
     managerId,
+    teamId,
     customerId,
     department,
     workType,
     designation,
+    profile,
     mustChangePassword: true,
   });
   await recordAudit({ actor: req.user, action: "created", entityType: "user", entityId: user._id, entityLabel: userLabel(user) });

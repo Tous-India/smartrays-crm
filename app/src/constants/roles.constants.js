@@ -20,7 +20,7 @@ export const ROLE_LABELS = {
   [ROLES.ADMIN]: markT("admin"),
   [ROLES.MANAGER]: markT("manager"),
   [ROLES.SALES_ASSOCIATE]: markT("sales associate"),
-  [ROLES.EMPLOYEE]: markT("employee"),
+  [ROLES.EMPLOYEE]: markT("executive"),
   [ROLES.CUSTOMER]: markT("customer"),
   [ROLES.ACCOUNTANT]: markT("accountant"),
 };
@@ -29,7 +29,7 @@ export function roleLabel(role) {
   return ROLE_LABELS[role] ? t(ROLE_LABELS[role]) : role ?? "";
 }
 
-/** The role where it starts a line or stands alone (a chip, a subtitle): "Employee". */
+/** The role where it starts a line or stands alone (a chip, a subtitle): "Executive". The role `employee` reads "Executive" everywhere, as on the web (17 Dec 2026). */
 export function roleTitle(role) {
   const label = roleLabel(role);
   return label ? label.charAt(0).toUpperCase() + label.slice(1) : "";
