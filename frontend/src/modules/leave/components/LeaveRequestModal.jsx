@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Modal, Form, DatePicker, Select, Input, Checkbox, Button, Row, Col } from "antd";
 import { REQUESTABLE_LEAVE_TYPES, LEAVE_TYPE_LABELS } from "../constants/leave.constants";
 
@@ -18,6 +19,15 @@ const TYPE_OPTIONS = REQUESTABLE_LEAVE_TYPES.map((type) => ({ value: type, label
 function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
   const [form] = Form.useForm();
   const isHalfDay = Form.useWatch("isHalfDay", form);
+
+  // Every opening starts from a blank form. Cancel already reset it, but a
+  // successful submit closes from the parent, and the next request then
+  // opened with the previous dates and Half Day still filled in (2026-12-03).
+  useEffect(() => {
+    if (open) {
+      form.resetFields();
+    }
+  }, [open, form]);
 
   function handleCancel() {
     form.resetFields();
@@ -101,7 +111,19 @@ function LeaveRequestModal({ open, onCancel, onSubmit, isSubmitting }) {
               <Form.Item
                 label="End Date"
                 name="endDate"
-                rules={[{ required: true, message: "End date is required" }]}
+                dependencies={["startDate"]}
+                rules={[
+                  { required: true, message: "End date is required" },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      const start = getFieldValue("startDate");
+                      if (!value || !start || !value.isBefore(start, "day")) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error("End date can't be before the start date"));
+                    },
+                  }),
+                ]}
               >
                 <DatePicker className="w-full" />
               </Form.Item>

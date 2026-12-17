@@ -1,4 +1,5 @@
 import { Modal, Form, Input } from "antd";
+import { validatedValues } from "../../../utils/form.utils";
 
 /**
  * Backend requires `lostReason` whenever `status` is set to `lost`
@@ -11,7 +12,10 @@ function LostReasonModal({ open, leadName, onCancel, onConfirm, isSubmitting }) 
   const [form] = Form.useForm();
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     await onConfirm(values.lostReason);
     form.resetFields();
   }

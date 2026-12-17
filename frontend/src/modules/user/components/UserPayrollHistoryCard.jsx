@@ -16,6 +16,9 @@ import WidgetCard from "../../dashboard/widgets/WidgetCard";
  * employee client-side — the same "fetch broader, filter client-side"
  * approach this page's Team/Attendance cards already use.
  */
+const FINAL_STATUSES = ["approved", "paid"];
+const monthLabel = (record) => dayjs(`${record.year}-${String(record.month).padStart(2, "0")}-01`).format("MMMM YYYY");
+
 function UserPayrollHistoryCard({ userId }) {
   const [records, setRecords] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -65,9 +68,16 @@ function UserPayrollHistoryCard({ userId }) {
         dataSource={records.slice(0, 6)}
         renderItem={(record) => (
           <List.Item>
-            <Link to={`/payroll/${record._id}/payslip`}>
-              {dayjs(`${record.year}-${String(record.month).padStart(2, "0")}-01`).format("MMMM YYYY")}
-            </Link>
+            {/* A payslip exists only once the month is final (approved or
+                paid); the server refuses one for a draft or a month under
+                review, so those are not offered as links. */}
+            {FINAL_STATUSES.includes(record.status) ? (
+              <Link to={`/payroll/${record._id}/payslip`}>{monthLabel(record)}</Link>
+            ) : (
+              <span>
+                {monthLabel(record)} <span className="text-xs text-gray-500">Not final yet</span>
+              </span>
+            )}
             <span className="text-sm text-gray-500">₹{record.netAmount?.toLocaleString()}</span>
           </List.Item>
         )}

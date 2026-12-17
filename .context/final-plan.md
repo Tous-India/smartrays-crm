@@ -121,8 +121,9 @@ Source of Truth rule made concrete, and to mark what's real vs. planned in the d
 | `leave` | ✅ Built (§7.5, Phase 3, 2026-07-13) | Leave requests/approval, one-paid-leave-per-month quota (§11.7), the 2x unapproved-absence rule |
 | `payroll` | ✅ Built (§7.7, Phase 4, 2026-07-13) | Monthly gross/net computation from Attendance + Leave + approved TravelLog data, mileage reimbursement, PDF payslips, monthly `node-cron` job |
 | `ticket` | ✅ Built (§7.8, Phase 5) | Internal + Customer Portal support ticket lifecycle — raise/list/assign/status/comments/attachments. Customer Portal self-signup (§7.0) is a companion piece, built the same task |
-| `payment` | ✅ Built (§7.9, Phase 7) | Admin-only manual payment log, with optional partial reconciliation against an existing `Invoice` (§11.3, resolved) |
+| `payment` | ✅ Built (§7.9, Phase 7; contact link + customer-page entry point §7.70) | Admin-only **cash log** (§11.3, decided 2026-09-18). Optionally names the contact it was collected from, with the name snapshotted at write time. The backend's `invoiceId` reconciliation branch exists but is unreachable from any UI — see §11.3 |
 | `amc` | ✅ Built (§7.10, Phase 7) | Annual maintenance contract tracking per customer, "own team"/"own" scoped via the underlying Customer's ownership |
+| `service` | ✅ Built (§7.72, 2026-09-19) | Internal work items assigned to one employee — To Do / Completed. Scoped by assignee (admin: all; manager: own team + self; others: own). **Supersedes the Task sub-feature removed 2026-07-29** |
 | `report` | ✅ Built (§7.11, Phase 8; analytics endpoints added §7.23) | Unified `POST /reports/generate` dispatcher (attendance/leave/payroll/**payrollRun**/transport/leads/customers) — **streams the file directly**; the Cloudinary upload/download-URL shape was removed 2026-08-04, see the Cloudinary row below. `GET /attendance/report`/`GET /travel-logs/report` now internally reuse it (breaking response-shape change). §7.23 adds 11 `GET /reports/analytics/*` MongoDB-aggregation endpoints (the first aggregation pipelines in this backend) in a new sibling `analytics.service.js`/`analytics.controller.js`, reusing each target module's own scoping logic |
 | `notification` | ✅ **Built (§6.7/§7.11-Platform, Phase 9, 2026-07-16)** | `Notification`/`PushSubscription` models, Web Push (VAPID) delivery via `web-push`, self-scoped subscribe/list/mark-read endpoints. Wired into Leads (assignment + a 24h/15m follow-up-reminder cron) and Ticket assignment (a deliberate small addition beyond the Leads-only spec) — see §7.16 |
 | `transport` | ✅ Built (§7.6, Phase 6, 2026-07-13) | Distance-per-shift (auto from Attendance checkout, or manual entry) via Google Maps, separate from `location`'s raw GPS stream. Approval workflow (`pending`/`approved`/`rejected`) added 2026-07-13; only `approved` entries feed Payroll mileage reimbursement (§11.4, resolved) |
@@ -346,8 +347,9 @@ reworked to guided reassignment" section for the UI side (`DeactivationReassignM
 - **API surface:** `/permissions/registry`, `/permissions/templates(/:role)`,
   `/users/:id/permissions(/reset)` — full list at §7.12.
 - **Permission requirements:** every endpoint gated by `permissions.manage`.
-- **Key invariants:** editing a template is **never retroactive**; a per-user override is fully
-  independent of the template after creation; `PATCH` is a full replace, not a deep merge, on
+- **Key invariants:** editing a template is **never retroactive for a present key** (since
+  §7.12c, a module a user has NO key for is backfilled from the template at boot); a per-user
+  override is fully independent of the template after creation; `PATCH` is a full replace, not a deep merge, on
   both templates and per-user overrides; template seed values are generated from §5's matrix
   (a deliberate broadening for Manager/Sales Associate's Leads defaults, not a silent one).
 - **Known deviations:** this module's own existence *is* the resolution of a deviation —
@@ -588,7 +590,9 @@ reworked to guided reassignment" section for the UI side (`DeactivationReassignM
   list exactly (`invoiceId` added to the create body, per the resolved reconciliation design).
 - **Permission requirements:** `payments.view`/`create` (admin only — §5's matrix marks every
   other role "–", so unlike every other feature module there's no ownership scoping at all).
-- **Key invariants:** **§11.3 resolved — partial reconciliation, not a standalone log and not
+- **Key invariants:** *(the reconciliation invariant below is SUPERSEDED — §11.3 was corrected
+  on 2026-09-18 to a plain cash log, see §7.70; the `invoiceId` code it describes still exists but
+  is unreachable)* **§11.3 resolved — partial reconciliation, not a standalone log and not
   full invoicing.** A `Payment` linked to both a `customerId` and an `invoiceId` reduces that
   `Invoice`'s `balance` and updates its `status` (`"paid"` at 0, `"partially_paid"` otherwise,
   clamped rather than going negative on an overpayment); a manual-only or
@@ -1107,6 +1111,12 @@ Distance Matrix, §7.6); `LocationPing` is the raw ~2-minute GPS stream during a
 powers a live "who's where right now" view and a day's map trail. `TravelLog` could later be
 computed *from* `LocationPing` data (Phase 6+ enhancement), but the two collections aren't
 merged and serve different purposes today.
+**`LocationConsent`** — added 2026-09-21 (§7.73). userId (ref `User`), decision
+(`granted`/`declined`), disclosureVersion (the version of the disclosure text answered),
+appVersion, deviceId, createdAt. **Append-only** — a change of mind is a new document; the
+history of what each person was shown and what they answered is never edited. Index
+`{ userId: 1, createdAt: -1 }` ("latest per person" is the only query). No TTL: consent is kept
+for as long as the account is.
 
 ### 6.6 Support, Payments, AMC
 
@@ -2478,6 +2488,9 @@ Both admin-only (`payments.view`/`create`) — §5's matrix marks every other ro
 module, so there's no ownership scoping at all, unlike every other feature module in this
 codebase; a plain route-level `authorize()` gate is sufficient.
 
+*(SUPERSEDED 2026-09-18 — see §11.3 and §7.70. Kept as the record of what was built in Phase 7;
+the reconciliation path below was never wired to any UI and payments are a cash log.)*
+
 **§11.3 resolved (Payments use PARTIAL RECONCILIATION, not a fully standalone log and not full
 invoicing):**
 - When a `Payment` has a real `customerId` **and** an `invoiceId`, the linked `Invoice`
@@ -2708,7 +2721,8 @@ no token reissue required.
   typo or a stale permission for a since-removed action can't silently do nothing) and so a
   future frontend can render toggles without hardcoding the list twice.
 - **`RolePermissionTemplate`** (§6.1, DB, admin-editable) — what's **granted by default** to a
-  role. Editing a template **only affects users created after the edit** — never retroactive.
+  role. Editing a template **only affects users created after the edit** — never retroactive for
+  a key the user already holds (§7.12c backfills a module the user has no key for at all).
   This mirrors how the original `getDefaultPermissionsForRole()` worked, just moved from a code
   constant into the database so an admin can change it without a deploy.
 - **`User.permissions`** (§6.1, DB, per-user) — what's **actually granted** to one specific
@@ -2875,6 +2889,43 @@ server boot against the shared database (same `MONGODB_URI` as production — al
 too).
 
 9 new tests. Full backend suite: 667/667 passing, no regressions.
+
+### 7.12c User.permissions backfill — non-retroactivity resolved for NEW modules (2026-09-19)
+
+§7.12b brought the *templates* up to date at boot and stopped there. A module added to the code
+defaults therefore reached every template on the next boot and reached **no existing user**:
+every account created before the module existed held nothing for it and saw neither its nav item
+nor its dashboard widget until an admin granted it by hand (§7.72 found both existing non-admin
+accounts in that state for `services`, and the same phase later found the manager missing
+`teams`, which the manager template had gained on 2026-08-05).
+
+**Phase 2 — `reconcileUserPermissions`**, run by `reconcileRoleTemplatesOnBoot` after the template
+phase. The rule, exactly: *for each user, for each module key ABSENT on `User.permissions` but
+PRESENT on their role's stored template, copy the template's value. NEVER modify a key that is
+present, whatever its value.* `{}`, all-false, and grants wider than the template all survive
+untouched; the write is a `$set` on the added dotted paths only, so nothing present is even
+re-sent. Additive, idempotent, and follows `RECONCILABLE_ROLES` exactly — admin is excluded
+(its template is `{}` and it bypasses `can()`); **customer is not**, so a portal account created
+before the customer template gained its ticket grants receives them, as the template phase already
+treats that role. Every boot logs what changed: user count and, per user, the module keys added —
+or a single line saying nothing needed changing.
+
+**Why absence is a safe signal.** The Permissions UI (`permissionModel.js#selectionsToPermissions`)
+writes every registry module with an explicit boolean per action on every save, so a module an
+admin set to "none" is stored as `{ view: false, … }` and is never absent. Absent means "nobody
+has ever decided about this module for this user"; present means "someone did". That invariant is
+asserted in `permissionModel.test.js`, and enforced server-side by
+**`validateCompletePermissionsBody`** on `PATCH /users/:id/permissions`: a body that omits any
+registry module is rejected with a 400 naming the missing modules — the one way a present key
+could have become absent (a raw partial PATCH) is closed. The template PATCH keeps accepting
+partial bodies: templates are partial by construction and are what the backfill copies *from*.
+The test suite's existing partial-body PATCHes were moved onto a `completePermissions()` helper
+that builds the UI's shape.
+
+**What is and is not retroactive now.** A NEW module reaches existing users at the next boot.
+A deliberate per-user setting — anything present, including "none" — remains non-retroactive by
+design: neither a template edit nor this phase ever overwrites it. §7.12's "editing a template is
+never retroactive" should be read as "never overwrites a present key".
 
 ### 7.13 Dashboards
 One dashboard shell (`/dashboard`) that composes widgets by role + permissions, rather than
@@ -4429,15 +4480,21 @@ a checkmark still block on client input and remain flagged as open — do not si
    exact category enum needs to grow beyond those three values — confirm with client if/when
    a new category is needed; the shape decision itself is no longer in question.
 3. **Payments tab vs. Customer Invoice History** — same ledger or a separate manual cash log?
-   ✅ **Resolved (§7.9, Phase 7, built): neither extreme — PARTIAL RECONCILIATION.** `Payment`
-   is not a fully standalone cash log (it can optionally attach to a real `Invoice` and update
-   its balance/status), but it's also not full invoicing/ledger duplication (no auto-numbering,
-   no recurring generation, no ledger views — `Invoice` stays the same Phase 2 placeholder
-   model). When a `Payment` has both a `customerId` and an `invoiceId`, applying it reduces that
-   `Invoice.balance` by the payment amount and updates `Invoice.status` — `"paid"` if the
-   balance reaches 0, otherwise the newly-added `"partially_paid"` value (§6.6). A manual-only
-   payment, or a `customerId` with no `invoiceId`, is just logged — expected, not a gap, since
-   not every payment is tied to a specific invoice.
+   ✅ **Decided 2026-09-18 (§7.70): a CASH LOG.** Payments record money received and do not
+   touch invoices.
+
+   This CORRECTS an earlier entry here that recorded "partial reconciliation" as resolved
+   (§7.9, Phase 7). That design was only ever half-built and the half that existed was
+   invisible: the backend could reduce an `Invoice.balance` when given an `invoiceId`, but no UI
+   ever sent one, no endpoint ever returned an invoice, and the customer page's Invoice History
+   was removed on 2026-08-05 as a placeholder that could never show data. From any user's seat
+   the Payments tab has always been a cash log — the doc said otherwise, the product did not.
+
+   What that means in code now: `Payment.invoiceId` and `payment.service.js`'s reconciliation
+   branch are **left in place, untouched and unreachable** — deliberately not extended and not
+   removed (out of scope). `Invoice` remains the Phase 2 placeholder model. No invoice screen
+   exists and none is planned under this decision. A payment names a **customer** (or a
+   free-text client) and, optionally, the **contact** it was collected from.
 4. **Transport/Travel distance** — ✅ **Resolved 2026-07-13** (as a Payroll prerequisite,
    §7.7 STEP 0b): it feeds payroll. `TravelLog` was retrofitted with a `status`
    (`pending`/`approved`/`rejected`) approval workflow — see §6.5/§7.6 — and
@@ -5771,6 +5828,654 @@ shell's nav and not an auth surface. A test now pins that nothing auth-scoped ma
 
 Auth tests 30 passed. Full suite 9 failed / 871 passed of 880 — four files, all documented load
 flakes, seven literal 5000ms timeouts.
+
+## §7.69 — Attendance photos: authenticated delivery (2026-08-26)
+
+Attendance check-in/check-out photos were uploaded to Cloudinary with default **public** delivery.
+A production photo was fetched with no cookies, no auth and no referrer: **200, image/jpeg, 35,084
+bytes**. The in-app permission layer (`applyVisibilityRules`, `SELF_VIEW_VISIBILITY`) correctly
+decided *who was handed the link* — the link then worked for anyone who ever saw it, forever.
+
+The fix sits **underneath** that permission layer. `applyVisibilityRules` and
+`SELF_VIEW_VISIBILITY` are unchanged in what they decide; what changed is that the URL they release
+is now worthless to anyone else.
+
+### `type: authenticated`, because `access_mode` is not available on this account
+
+`access_mode: "authenticated"` was the intended mechanism and would have been the smaller change —
+delivery stays on `/image/upload/`, there is a bulk prefix API, and no stored URL needs rewriting.
+The account rejects it outright:
+
+> Cannot update access_mode because this feature is not enabled.
+
+So delivery **type** changes instead, via an in-place rename (`to_type: "authenticated"`), which
+preserves `public_id` exactly — asserted in the migration before anything is written to the
+database, because every future read signs from that id.
+
+### What is stored, and what is served
+
+- **Stored**: `photoPublicId` (the durable reference, already existed) and `photoUrl` rewritten to
+  the asset's **unsigned** authenticated address. That address returns **401** on its own.
+- **Served**: a signed URL minted per read by `signedAttendancePhotoUrl`, only for a viewer who has
+  already passed the existing permission checks.
+- A signed URL is **never** persisted — it expires, so a stored one becomes a dead link within
+  minutes.
+
+**Expiry: 300 seconds.** Long enough to render a page and open a modal or map popup off the back of
+it; short enough that a URL lifted from a network log or a screenshot is dead on arrival. Signing is
+`private_download_url` — a local HMAC, no network call — so it is safe to run once per record in a
+list response, and the API secret never leaves the server.
+
+Token-based delivery (`auth_token`) was the other route to a real expiry and is **not available**:
+it needs a separate auth-token key this account does not have. `sign_url: true` was the alternative
+but carries **no expiry at all**, which the brief required.
+
+### Two read paths, both signed
+
+`getTeamAttendance` and `location.service.js#findEndpoints` are the only paths that release someone
+else's photo. Both now sign from the publicId, and both had to start selecting `photoPublicId`
+(`select: false` on the schema). Two consequences worth recording:
+
+- `applyVisibilityRules` now **deletes `photoPublicId`** from every response. Loading it put an
+  internal reference one careless spread away from every team payload.
+- `findEndpoints` lists sub-paths individually. MongoDB refuses a projection naming both a field and
+  its own subfield — *"Path collision at checkIn.photoPublicId"* — which the location tests caught as
+  five 500s.
+
+A missing publicId yields **null**, never the stored URL. Failing closed is right, and it is also
+the honest signal that a query forgot the select.
+
+### The retention cron would have silently stopped deleting
+
+`cloudinary.uploader.destroy` defaults to `type: "upload"` and scopes strictly by type. Against a
+migrated asset it returns `{ result: "not found" }` — success-shaped, nothing deleted. The cron would
+have reported clean runs forever while every photo stayed in Cloudinary. `deleteCloudinaryAsset` now
+tries `authenticated` first and falls back to `upload`.
+
+**That cron does not run in production regardless.** `node-cron` needs a long-lived process; this
+backend runs as a Vercel serverless function. It is the third scheduled job that silently never
+fires — a pre-existing limitation already recorded against `attendancePhotoCleanupCron.js`, not
+introduced here.
+
+### Migration — `backend/src/scripts/migrateAttendancePhotosToAuthenticated.js`
+
+`npm run migrate:attendance-photos` (dry run) / `-- --apply`. **Dry run by default**, since it
+touches production assets. Re-runnable: each phase is keyed on the state it fixes.
+
+| | |
+|---|---|
+| Cloudinary assets migrated | **19** (16 referenced + 3 orphans with no attendance record) |
+| publicIds backfilled | **1** (pre-dated the field) |
+| URLs rewritten | **16** across **8** documents |
+| Failures | 0 |
+| Re-run | 0 assets, 0 URLs, 0 documents — idempotent |
+
+`invalidate: true` matters: Cloudinary's CDN keeps serving a previously-delivered public URL from
+the edge after the asset moves. Without it the old link stays 200 for the life of the cached copy.
+Propagation is not instant — during this work an old URL still returned 200 for several minutes
+after the rename, then 404. A verification run immediately after a migration can see the cache, not
+a failure.
+
+### Verified
+
+`curl`-equivalent fetches, no cookies, no auth, no referrer:
+
+| | |
+|---|---|
+| Migrated photo, original public URL | **404** (also 404 cache-busted) |
+| Migrated photo, stored authenticated URL unsigned | **401** |
+| **New** upload, stored URL unsigned | **401** |
+| **New** upload, guessed `/image/upload/` path | **404** |
+| Server-signed URL | **200 image/jpeg** |
+| Signature past its expiry | **401** |
+
+Real browser at **1280** and **390** — `naturalWidth > 0`, so the pixels actually decoded, not just
+an `<img>` with a `src`:
+
+- **Admin** — attendance modal, both photos 480×640. 14 records, 8 with photos.
+- **Manager with `view_photos`** — own team only (10 records vs the admin's 14), 6 with photos,
+  rendered at both widths.
+- **Manager without `view_photos`** — **0 photo URLs, 0 images**. Nothing released, signed or
+  otherwise.
+- **History map popup** — signed photo rendered, 480px, at both widths. All 16 endpoints carried a
+  signed URL.
+- `photoPublicId` absent from every response body checked.
+
+No new environment variable. `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET`
+already exist and are set in Vercel production.
+
+Backend 1008 passed of 1008 (was 999) — 9 new, including a `cloudinary.service.test.js` pinning the
+fail-closed null and the two-type delete fallback.
+
+## §7.70 — Payments: contact link, and two entry points to one record (2026-09-18)
+
+**Decided, not re-opened: payments are a CASH LOG.** They do not touch invoices. §11.3 is
+corrected accordingly — it had recorded "partial reconciliation" as resolved when nothing user-
+facing ever implemented it. The backend's `invoiceId` branch is left exactly as it was:
+unreachable, out of scope.
+
+### The contact link
+
+A payment can now name the person it was collected **from** — `Payment.contactId` (ref
+`Contact`, optional) — alongside the customer it was collected **for**.
+
+- **Validated to belong to the customer** — `resolveContactForPayment` is the same shape as the
+  existing `invoiceId` ownership check: 400 if the contact is at a different customer.
+- **Forbidden with `manualClientName`** — a contact is strictly a child of a Customer, so a
+  manual-only entry has nothing it could point at.
+- **Optional.** A customer with zero contacts is still payable; the picker shows "No contacts for
+  this customer (optional)" and the record carries `contactId: null`.
+- **`contactName` is snapshotted at write time.** Contact deletion is a hard `deleteOne()`
+  (customer.service.js#deleteContact), so without a snapshot the payment would lose who it was
+  collected from the day that person left the roster. Both are stored; the customer page shows
+  the live name while the contact exists and the snapshot once it is gone, the global table
+  shows the snapshot (it has no contact directory to look one up in).
+- Both fields ride along in the `PaymentAuditLog.previousValues` snapshot. `contactId` is not
+  editable through `PATCH /payments/:id` — same rule as `customerId`, it is the record's
+  identity, not a correctable field.
+
+### Two entry points, one record
+
+`GET /customers/:id/payments` — a customer's own payments, gated on **`customers.view`** and the
+ordinary ownership scope, deliberately *not* on `payments.view`. `payments.*` is admin-tier by
+template; the customer page must not require it. Seeing the money a customer you can see has
+paid is part of seeing that customer. A sales associate reading their own customer's list is
+tested; an out-of-scope customer 404s, not 403s, as everywhere else. `GET /payments` is untouched.
+
+Recording from either place is the same `POST /payments`, which stays behind `payments.create` —
+so on the customer page the list is visible to anyone who can open the page and the **Record
+Payment** button only to someone who can record money.
+
+### `RecordPaymentModal` — fixed-customer mode, and the Select-value bug, twice
+
+The modal is the one form behind both doors. From the Payments page the customer is the debounced
+search `Select` as before, and picking one now loads that customer's contacts into a Contact
+picker. From the customer page the customer is rendered as a **label** — never the search
+`Select` with a pre-set value. That picker's options are empty until a search is typed, so a
+pre-set `customerId` can never match an option: the guaranteed form of the blank-value bug seen
+once already.
+
+That earlier bug was **Collected By** in a reverted first attempt: the id was set from
+`sessionStore` before the users list had resolved, giving a `Select` with a value and no label
+to show. Now the default is applied in an effect that runs only once `users` is non-empty and
+only if the current user is in it, and the customer page — which fetched no users before — now
+fetches them via `useUserDirectory`. Both entry points render the collector's **name**.
+
+### Verified
+
+Real browser, admin, **1280 and 390**, each case checked by reading the rendered table rows:
+
+| case | result |
+|---|---|
+| Record from customer page → Payments page | same row on both: customer, contact, ₹, Collected By "Vinay" |
+| Record from Payments page → customer page | same row on both |
+| Customer with zero contacts | picker empty, saved, Contact shows "—" on both pages |
+| Delete a contact that has a payment (through the UI) | contact gone from the Contacts list; the payment still names "Temp Deletable" on both pages after reload |
+| Collected By | shows "Vinay", not blank, in both modals at both widths |
+| Fixed-customer mode | label rendered, no search input in the modal |
+
+Six verification payments and one fixture contact were created against the shared production
+database and removed afterwards; the payment count is back to what it was.
+
+Backend 1008/1008 → **1019/1019** (payment tests 39 → 50). Frontend 899 → **907** tests
+(Payments page +4, Customer Detail +4): 902 passed / 5 failed, the failures all in three of the
+documented load-flake files (CustomersListPage, UserManagementPage, LeadDetailPage), 5000ms
+timeouts, none in anything this task touched.
+
+## §7.71 — Live Map zero markers: the ping loop now survives navigation (2026-09-19)
+
+An employee checked in and the Live Map showed nothing but a "silent" warning for the entire
+shift. The record told the whole story before any code was read: `lastHeartbeatAt` **equal to
+`checkIn.time` to the millisecond**, and **0** `LocationPing` documents. The loop had not run a
+single tick after check-in. That is not a map failure — the map was correctly reporting that no
+position had ever arrived.
+
+Whether the session stayed on `/attendance` is **not determinable** from the server: nothing logs
+page views. What can be said is that not even one 3-minute heartbeat landed, so within three
+minutes of checking in the loop had already been unmounted, paused, or the tab closed.
+
+### The two known bugs, as found
+
+- **(a) loop mounted in `CheckInOutWidget` — PRESENT.** The only mount was
+  `CheckInOutWidget.jsx:55`; that component exists on `/attendance` only, so the effect cleanup
+  ran on every navigation away and tracking stopped. Fixed here.
+- **(b) `useLiveTrails` reading the history response as a flat array — ALREADY FIXED** on
+  2026-08-26 (§7.68), uncommitted in the working tree. Re-demonstrated rather than assumed: with
+  `useLiveTrails.js` swapped for `HEAD`'s version, 2 of its 4 tests fail with
+  `TypeError: trails[index].map is not a function`; with the fix, 4/4. The fix reads `.pings`
+  through `historyPayload.js` and still accepts the legacy array. It was required before (a):
+  fixing the loop alone would have turned an empty map into "Could not load live locations".
+
+### Fix — the loop lives in `HeaderAttendanceControl`
+
+`useCheckedInHeartbeatLoop` is now called from `layouts/HeaderAttendanceControl.jsx`, which the
+shell renders on **every** in-app page for every non-admin, and whose hooks run even while it
+renders `null` during its initial load. It is the right host for a reason beyond "it is on every
+page": it is the component that displays **"Tracking active"**, so the loop and that label now
+read the same `openRecord` and cannot disagree. Admin never mounts the control, so admin never
+runs the loop; an admin has no open shift to track anyway (`checkIn` rejects the role).
+
+Three more changes in the hook itself:
+
+- **One tick immediately** on start and on resume from a hidden tab, then the intervals. A
+  freshly checked-in employee appears on the map at once — previously the first ping came a full
+  `LOCATION_PING_INTERVAL` later.
+- **Stops itself on 401 or 409.** The app's 401 interceptor only redirects on a `SESSION_EXPIRED`
+  body; any other 401 (cookie cleared, account disabled) would have left the loop firing dead
+  requests until the next navigation. A 409 is the server saying there is no open shift (checked
+  out from another device or by an admin) — the server is authoritative. A 500 or a network blip is
+  NOT terminal and is retried next interval.
+- `visibilitychange` pause/resume is unchanged.
+
+**Logout:** `logout()` clears the session → `ProtectedRoute` redirects → `MainLayout` unmounts →
+the effect cleanup clears both intervals. **Session expiry:** the interceptor does
+`window.location.href = "/login"` — a full page load that terminates the JS engine, intervals
+included. **Check-out:** `openRecord` becomes null via the existing `attendanceEvents` bus →
+`isActive` false → cleanup. All three stop the loop; the 401/409 guard covers whatever falls
+between them.
+
+### Verified — real browser, emulated geolocation, fake camera
+
+- **Before:** admin Live Map → `entries: 0`, warning **"Testing User 2 — silent 19h 41m"**. That is
+  also the KNOWN LIMIT case: a closed mobile browser stops tracking, no web API prevents it, and
+  the warning is the correct representation of it.
+- **Employee session** (the same open shift), landing on `/dashboard`, never visiting
+  `/attendance`, moving by real SPA route changes: ping at **5.3s** (immediate), then from
+  `/leads` at **125s**, `/customers` at **245s**, `/dashboard` at **365s** — one every 120s, all
+  `201`; heartbeats every 180s. The employee role has no Leads/Customers nav, so those routes were
+  driven through the router directly; they render inside the shell regardless.
+- **After:** admin Live Map → `entries: 1`, no warning, **no error alert**, Leaflet with the live
+  marker, check-in flag and ping trail, at 1280 and 390. This is the first time the
+  employee-with-pings path has rendered.
+- **Fresh check-in** (a manager, via the header's Play → capture → Confirm): first ping POSTed at
+  **22.4s, before the modal had closed** at 23.1s; the header timer started the same instant;
+  admin Live Map at 390 → `entries: 2`, "testing manager — last updated just now".
+
+Everything created was removed: the manager's check-in record, its Cloudinary photo, its ping and
+two notifications; and the 14 emulated pings plus the geofence violation they put on Testing
+User 2's shift — which stays open, with its real 19-hour connectivity gap intact.
+
+Two things seen and NOT touched: the CARTO basemap tiles now render an **"API KEY REQUIRED"**
+watermark (a provider policy change since August; tiles still draw); and the August closed
+shifts that show heartbeats advancing for hours with zero pings are a *different* signature from
+this one — most plausibly geolocation denied on the device, which the loop swallows and logs — and
+were not diagnosed here.
+
+One harness fault worth recording because it nearly became a false finding: the first capture
+filtered on `location/ping` when the endpoint is `location/pings`, so a run showed heartbeats and
+"zero pings" and I briefly suspected a second root cause. The database, which does not care about
+my regex, showed the pings had been arriving all along.
+
+Frontend hook tests 10 → 17; `HeaderAttendanceControl` +1. See suite totals in the report.
+
+## §7.72 — Services: internal work assignment (2026-09-19)
+
+Admin and manager create work items — "services" — and assign each to **one** employee. Two
+states, To Do and Completed, nothing in between. Purely internal: no customer, no project, no AMC,
+no ticket.
+
+**This supersedes the Task sub-feature removed on 2026-07-29 (§6.4/§7.3).** Nothing of it remained
+in code to reuse — the removal was total, and the record gives "at the user's request" as the whole
+reason. What the old model assumed is deliberately absent here: a required `projectId` that drove
+both assignment and visibility, an `in_progress` state with a start/stop timer, and a
+one-in-progress-per-employee constraint. What carried over is one idea: the assignee may change
+their own item's status without a separate grant.
+
+### Model
+
+`Service` — `title` (required), `description`, `status: todo | completed`, `assignedToId` (ref
+User, required — one assignee), `createdById`, `dueDate`, `subtasks: [{ title, isDone }]`,
+`completedAt`, `completedById`, timestamps. Index on `{ assignedToId, status }`, which is every
+list query. `completedAt`/`completedById` are set and cleared in exactly one place.
+
+### Permissions and scope
+
+`services: ["view", "create", "edit", "delete"]` in the registry — the same ladder as Leads and
+Customers, and like them the SCOPE is who you are, not a tier key: `view` alone is the grant.
+Templates: manager gets all four; employee and sales associate get `view` (an admin may assign a
+service to anyone, so every role that can be an assignee must be able to see its own). The
+Permissions UI lists it under the ownership-scoped modules with the standard inert scope control.
+
+The scope is resolved once, in `service.service.js#resolveVisibleAssigneeIds`, and applied to
+**every** query in the file — MongoDB has no row-level security, so it is either in every filter or
+it is not enforced:
+
+| role | sees / may assign to |
+|---|---|
+| admin | everyone |
+| manager | their direct reports **and themselves** — an admin can assign a service to a manager, who must then be able to see it |
+| anyone else | only what is assigned to them |
+
+The manager's team comes from the existing `resolveDirectReportIds` (attendance.service.js), not
+a ninth copy of `User.find({ managerId })`. Out-of-scope fetch, edit, status change or delete is a
+**404**, never a 403 — the convention every scoped module follows. `?assignedTo` can narrow the
+scope, never widen it.
+
+### Endpoints
+
+`GET /services?status=&assignedTo=` · `GET /services/assignees` (the scoped picker source, gated
+on `create`) · `POST /services` · `GET /services/:id` · `PATCH /services/:id` (fields and
+reassignment; status is refused here) · `PATCH /services/:id/status` (gated on `view`, then the
+assignee-or-`edit` rule in the service) · `DELETE /services/:id`. Assigning or reassigning
+notifies the new assignee through the existing `createNotification` fan-out (new type
+`service_assigned`); assigning to yourself notifies nobody.
+
+### Frontend
+
+`/services` — one page for every role. Two columns, To Do and Completed, each with a count; the
+columns are a CSS grid that is two-up from `lg` and stacks below. What differs per role is what
+the server returns and which controls render (`PermissionGate` on New / Edit / Delete; Mark
+complete on the assignee's own items or for anyone holding `edit`). The page never filters for
+visibility. Cards show the assignee, the creator, due date (red when overdue), subtask progress,
+and who completed it. Create/edit modal: title, description, **assignee picker fed only by
+`GET /services/assignees`** — a manager's list is their team and themselves, an admin's everyone —
+due date, and subtasks. The picker's options load before the form's values are set, so an edit's
+pre-selected assignee always has a label (the §7.70 rule).
+
+No table on the page, so no `scroll.x` to forget. Measured with the audit method
+(`documentElement.scrollWidth === clientWidth`) at **1280, 1024, 768 and 390**: no overflow at any
+width; two columns at 1280/1024, one at 768/390; the modal fits the viewport at 1280 and 390.
+
+### Verified — real browser, three roles
+
+- **Admin** (1280 and 390): created three services (to an employee, to a manager, to themselves);
+  all three visible; picker offers everyone.
+- **Manager** (1280 and 390): sees the two assigned to their team member and themselves, **not**
+  the admin's own; picker — via API and in the rendered dropdown — is exactly `[Testing User 2,
+  testing manager]`; created for a team member → 201.
+- **Employee** (1280 and 390): sees only their own two; `POST /services` → **403**;
+  `GET /services/assignees` → **403**; `GET /services/<the manager's>` → **404**;
+  `PATCH /services/<the manager's>/status` → **404**; no New / Edit / Delete controls; Mark
+  complete on their own item moves it to Completed.
+
+Everything created was removed afterwards (5 services, 4 notifications; the collection is back to
+empty), and the two accounts' `permissions` objects restored to exactly what they were.
+
+### Dashboard widgets (2026-09-19, same day)
+
+Two widgets, slotted into the existing catalog (`dashboardConfig.js` — role → candidate list,
+each widget self-gating on `usePermission("services", "view")`; no grant → `null`, not an error):
+
+- **My Services** — `employee` and `sales_associate`. `GET /services?status=todo` (the server
+  scopes it to "assigned to me"), ordered overdue → due soonest → undated by one shared
+  `sortByUrgency`; title, due date (red when overdue), subtask progress; count in the header;
+  **inline Mark complete** through `PATCH /services/:id/status`, which already lets the assignee
+  complete without an edit grant; click-through to `/services`; empty state. It is the employee
+  dashboard's first widget — until now that role rendered "No dashboard widgets are available".
+- **Team Services** — `manager`, and **the same component for `admin`**: the server returns a
+  manager's team + own items and an admin's everyone, and the widget only groups what it is given
+  by assignee (most urgent group first, the viewer's own labelled "You", overdue flagged and
+  counted). A third bespoke admin widget would have added nothing; only the title changes ("All
+  Services").
+
+No new endpoint; no new scoping; no table.
+
+Verified in a real browser as **admin, manager, employee and a sales associate**, at 1280 and 390,
+`scrollWidth === clientWidth` on every dashboard (Vite restarted first — its dev scan had missed a
+new file's utility once already). The manager's widget showed **Testing User 2 · 4** and **You · 1**
+and not the admin's own item nor the sales associate's; the employee's showed four items in
+urgency order and a Mark complete with only `services.view` — `completedById` was the employee;
+the sales associate, a **new** account, held `services.view` straight from the template with no
+admin action; and the existing employee, checked **before** any grant, got a dashboard with no
+widget, no error — and, worth knowing, no "no widgets" message either, since the role's candidate
+list is no longer empty. Fixtures (6 services, 5 notifications, the sales-associate account via
+the product's deactivate → delete path) were removed; a service someone else had created that
+morning was left alone.
+
+Frontend +9 tests (`MyServicesWidget` 4, `TeamServicesWidget` 4, `DashboardPage` +1 for the
+employee-with/without-grant case); the page test's "empty candidate list" example moved from
+`employee` to `customer`.
+
+**Follow-up, same day — the blank page is gone.** `DashboardPage` now also notices when every
+candidate self-gated to `null`: a `useLayoutEffect` counts the grid's `Col`s that actually painted
+anything, and if none did, the existing "No dashboard widgets are available for your role yet."
+message renders — before paint, so there is no blank frame first. The catalog mechanism is
+untouched and widgets keep self-gating; the page measures the DOM rather than duplicating any
+widget's permission logic, and it is not a Services special case — a manager with every grant
+overridden away gets the same message (tested). Verified in a real browser at 1280 and 390: the
+ungranted employee sees the message; the granted employee sees the widget and no message; admin
+and manager unchanged. `DashboardPage` +2 tests.
+
+### Subtasks the assignee can work through (2026-09-19, same day)
+
+A card said "0/2 subtasks" and gave the assignee no way to see or tick them. The count is now a
+button: click it and the checklist unfolds **inline** — no modal, it is a quick working action —
+with a checkbox per subtask; a service with no subtasks renders no affordance and no empty panel.
+The checkboxes are live for the **assignee** and for anyone holding `services.edit`, the same rule
+as Mark complete. It works on `/services` and inside the **My Services** widget, which already
+showed the count; both update the row in place from the server's response (a refetch would show
+the grid's loading spinner, unmounting every card and collapsing the list on each tick — found
+in verification and fixed before it shipped).
+
+**Endpoint** — `PATCH /services/:id/subtasks/:subtaskId` `{ isDone }`, gated exactly like the
+status endpoint: `services.view` at the route, then service scope (an employee gets **404**, not
+403, for a subtask on someone else's service), then assignee-or-edit inside (`ensureAssigneeOrEditor`,
+now shared by both). Unknown subtask → 404; non-boolean → 400.
+
+**Ticking every subtask does NOT complete the service.** Subtasks are the assignee's working
+notes; completing is the deliberate, separate act that stamps `completedAt`/`completedById`, and
+a checklist finishing a job nobody has signed off would conflate the two. Tested. (I agree with
+the brief on this and did not decide otherwise.)
+
+Verified in a real browser at 1280 and 390: an employee holding only `services.view` expands,
+ticks, sees 0/2 → 1/2 live, and the tick survives a reload; the same employee gets 404 on a
+direct call against the admin's own service; manager and admin toggle on services they can see;
+the widget goes 1/2 → 2/2 in place; no horizontal overflow with a long subtask title wrapped
+inside the card at 390. Backend +8 tests (6 fail on pre-change code; the two 404 cases pass
+vacuously without the route, which is why their siblings assert the 200s); frontend +5.
+
+### Existing accounts — backfilled (2026-09-19); the manual deployment step is withdrawn
+
+Adding `services` to the role templates reached only accounts created afterwards — §7.12's
+documented rule ("editing a template is never retroactive"), which is why the manager account
+answered 403 on the first verification run and both existing non-admin accounts saw neither the
+nav item nor the widget. That is the wrong outcome for this module: Services is core work
+assignment and every role needs it without administrative action.
+
+**Backfill, done.** Both affected accounts (2 of 2 non-admin users) now hold exactly what their
+role template specifies — employee `{ view }`, manager `{ view, create, edit, delete }` — applied
+through the product's own per-user grant (`PATCH /users/:id/permissions`, as the admin, via the
+API; no raw database write). Per-user grant rather than reset-to-template on purpose: the employee
+account holds a `leads` override the template does not grant, and a reset would have silently
+discarded it. Only the `services` key was added; every other module was asserted byte-identical
+before and after, and `services` asserted equal to the template. A second run changes nothing.
+Verified live afterwards: the employee sees Services in the nav and "My Services" on the dashboard
+and completes inline with no admin action; the manager's "Team Services" shows their team member's
+item and not an open item assigned to the admin.
+
+**Stored templates, confirmed:** employee and sales associate `{ view }`; manager all four; admin
+`null` — deliberately, because admin bypasses `can()` entirely and `RECONCILABLE_ROLES` excludes
+it; customer `null`. Nothing to fix.
+
+**Now structural — §7.12c (same day).** The recommendation above was implemented as a second
+boot phase, `reconcileUserPermissions`: absent module keys are copied from the role's stored
+template, present keys are never touched, and `PATCH /users/:id/permissions` now rejects partial
+bodies so a present key cannot quietly become absent. On its first run against production it also
+added `teams: { view_team: true }` to the manager — a second, older gap the same mechanism had
+left behind on 2026-08-05. Full write-up in §7.12c.
+
+### Tests
+
+Backend `service.test.js`: **31 tests** — creation rules for every role (including 400 for an
+out-of-team assignee and a deactivated one), list scoping for admin / manager / manager-with-no-
+team / employee, `?assignedTo` narrowing, the 404s, the scoped picker, edit and reassign with the
+notification, status by assignee and reopen, delete, and self-assignment not notifying. Run
+before the router was registered: **30 of 31 fail** (every route 404s; the one that "passes" is an
+out-of-scope-is-404 assertion, which is why its sibling asserts the in-scope 200). The manager
+template snapshot in `permission.test.js` gained the new module. Frontend `ServicesPage.test.jsx`:
+**9 tests** — columns and counts, assignee and creator on the card, the employee's missing
+controls and own-only completion, the manager's picker rendering exactly what the server sent,
+create with subtasks, edit with the assignee pre-selected by name, the server's refusal message
+surfaced, and the 403 result.
+
+## §7.73 — Location-tracking consent: recorded, versioned, visible (2026-09-21)
+
+Closes the gap `app-plan.md` §4.4 named a launch blocker: the app's prominent disclosure (its
+§4.1) was a screen with nothing behind it — the answer lived in the phone's SharedPreferences and
+nowhere else. Now each answer is a **server record**, the phone only caches it, and the admin can
+see who has agreed. Also in this section, because it is the other half of "tracking runs only
+while a shift is open": the reboot receiver, and the rule that the engine re-checks the server
+whenever it runs without the app.
+
+### The record
+
+`LocationConsent` — §6.5. **Append-only**: a change of mind is a new document, never an edit, so
+the history of what each person was shown and what they said is kept intact. Fields: `userId`
+(from the session, never the body), `decision` (`granted` | `declined`), `disclosureVersion`,
+`appVersion`, `deviceId`, `createdAt`. Index `{ userId, createdAt: -1 }` — "latest per person" is
+the only query.
+
+**The disclosure text is versioned** (`DISCLOSURE_VERSION` in the app, `"2026-09-21.1"` today).
+A decision is a decision on particular words: when the wording changes the constant is bumped,
+every stored decision carries the old version, and the app asks everyone again. Until they answer
+the current version, tracking stays off — a *paused* shift card, "please review the tracking
+notice" — exactly as if they had never been asked. There is no "grandfathering" of an older yes.
+
+### Endpoints — additive, `location.routes.js`
+
+- `POST /location/consent` `{ decision, disclosureVersion, appVersion?, deviceId? }` → 201 with
+  the record. Any authenticated user, about themselves only. Validation: decision in the enum,
+  version a non-empty string, the optional two strings when present.
+- `GET /location/consent/me` → the caller's latest record, or `null` when there is none.
+- `GET /location/consent` → one row per **active field employee** the caller may see (the
+  `location` `view` / `view_team` / `view_all` ladder, resolved by the same
+  `resolveVisibleEmployeeIds` the Live Map uses — now exported rather than copied), each with
+  their latest decision **or `decision: null`** when they have never answered. The people who
+  have not answered are the reason the list exists.
+
+### The app's side
+
+- **Continue** on the disclosure → `POST /location/consent` with `granted` → then, and only then,
+  the permission sequence. **Not now** → `declined`. Either way the app caches
+  `decision|disclosureVersion|recordedAt` in the tracking flags. If the POST fails (offline, the
+  server down) the answer is **not** kept locally as if it counted — the screen says so and offers
+  to try again. The disclosure only appears before a check-in, which needs the server anyway.
+- **On sign-in and on every launch** the app reads `GET /location/consent/me` and replaces the
+  cache with the server's answer. A reinstall, a new phone, a cleared app — none of them re-ask
+  someone who already answered the current version; and a decision recorded on the server with an
+  older version *does* re-ask. No record on the server clears a stale cache (another account on
+  the same phone).
+- The cache is the fallback only when the sync fails; `getTrackingReadiness()` reads it and
+  reports `unanswered` (never asked, or older version) separately from `declined`.
+
+### The web
+
+The Live Map tab (admin and manager) gained a panel beneath the map: **Location tracking
+consent** — Employee · Tracking consent (Granted / Declined / **Not answered**) · Recorded ·
+Disclosure version · App. Same scope as the map, read-only, `scroll.x` on the table so the tab
+stays inside the viewport at 390.
+
+### The reboot receiver, and re-checking the server
+
+A reboot ends the foreground service and Android will not restart it by itself. `BootReceiver`
+(`BOOT_COMPLETED`, plus the `QUICKBOOT_POWERON` a few OEMs send instead) reads one flag —
+TrackingState's "running", set by the service and cleared at check-out — and, only when it is
+set, starts `TrackingService` again with the saved interval. Whether the shift is *still* open is
+not the phone's to decide: the restarted service kicks the headless flush on its first fix (with a
+network), and the flush now **asks the server first** — `GET /attendance/me` → the open record, or
+none → `syncTrackingWithShift`, which stops the engine when the shift was closed from the web or
+auto-closed while the phone was off — and only then uploads the queue. The same re-check runs on
+every headless flush, so a shift closed elsewhere stops tracking within one flush interval even
+when nobody opens the app.
+
+Android 12+ refuses most foreground-service starts from the background; `BOOT_COMPLETED` is an
+exemption, and Android 14/15's stricter boot rules name dataSync, camera, media and microphone
+types — not `location`. Should the OS refuse anyway (an OEM, a later release), the receiver
+catches it and posts a notification, *Open Smartrays to resume tracking*; opening the app runs the
+ordinary shift sync. `RECEIVE_BOOT_COMPLETED` is declared; the receiver is `exported` because the
+broadcast is a protected system one.
+
+### Tests
+
+Backend `locationConsent.test.js`: **8** — record and read back, the two decisions, validation
+400s, `null` before any answer, latest-wins across two records, the list's scope for admin and
+manager (with the never-answered row), and the employee's 403 on the list. Run before the routes
+existed: **8 of 8 fail** (404). Suite **1115 → 1123**. Frontend `LocationConsentPanel.test.jsx`:
+**2** — the three states rendered, the error state. App: **13 fail before / pass after** across
+`tracking.service.test.js` (the POST body, a failed POST kept nowhere, the reinstall restore, the
+older-version re-ask, the cleared cache, reconcile open/closed), `session.service.test.js` (sync
+on restore and on sign-in, a failed sync changing nothing) and the new `flushTask.test.js`
+(nobody signed in → no server call; closed on the server → stopped before the flush; open →
+running and flushed). App suite **68 → 81**.
+
+### Verified on the emulator (Pixel 8, Android 17) and the real browser
+
+Headless emulator (`-no-window`; the windowed one would not stay up in this session), Android 17
+(API 37), local backend against the shared database, test employee only:
+
+- **Consent recorded.** First check-in → the disclosure → Continue → one `LocationConsent`
+  (`granted`, `2026-09-21.1`, app `0.0.1`, the install's device id) and the same three fields in
+  the phone's flag; permissions already held, so straight to the camera. Checked in 10:18.
+- **Reboot.** `adb reboot` at 10:22 with the shift open, the app never opened afterwards:
+  `ActivityManager: Background started FGS: Allowed … code:BOOT_COMPLETED`, then
+  `SmartraysTracking: Boot: tracking service restarted (interval 120000ms)`; the service's own
+  notification back up; the next fix recorded at 10:26 and uploaded by the headless task with
+  `headless reconcile: shift open` → `uploaded: 1 … heartbeat: true`. The server's pings for the
+  shift: one before the reboot (10:21), one after (10:26). Zero `MainActivity` records the whole
+  time. One warning worth knowing: `Foreground service started from background can not have
+  location/camera/microphone access` is logged at the restart and is **not** what happens — the
+  ACCESS_BACKGROUND_LOCATION grant is the exemption, and the fixes prove it.
+- **Reinstall.** Checked out 10:27; `adb uninstall` (prefs and keychain gone) → install → sign in:
+  the prefs file is recreated holding only `granted|2026-09-21.1|…` from
+  `GET /location/consent/me`; "Check in again" opens the camera directly — no second
+  disclosure.
+- **Version bump.** `DISCLOSURE_VERSION` → `2026-09-22.1` (Metro reload, no rebuild): "Check in
+  again" shows the disclosure once more; Not now → a second record (`declined`, `2026-09-22.1`)
+  and the cache follows; check-in still offered. Constant restored.
+- **Web** (real Chrome, admin and manager, 1280 and 390): the panel under the Live Map lists
+  Testing User 2 · **Declined** · 22 Sep 2026, 10:39 · 2026-09-22.1 · 0.0.1 and, for the admin
+  only, testing manager · **Not answered**; the manager's list is their team alone.
+  `documentElement.scrollWidth === clientWidth` at both widths.
+
+Everything the run created was deleted by id afterwards: 2 `LocationConsent`, 1 `Attendance`
+with its 2 check-in/out photos on Cloudinary, 2 `LocationPing`, 6 notifications (3 check-in, 3
+check-out fan-out), 3 `RefreshToken` (sign-in, the rotation during the post-reboot flush, the
+sign-in after reinstall). The employee is back to 11 attendance records and 5 pings.
+
+Two things the run surfaced that are not this section's: the debug manifest of
+`react-android:0.87.1` adds `ACCESS_LOCAL_NETWORK`, which Android 17 prompts for at first launch
+("find, connect to … nearby devices") — a dev-server permission absent from release builds; and
+react-native-screens transitions never complete on a windowless emulator until the three
+animation scales are set to 0.
+
+## §7.74 — The forgotten check-out: a reminder, then tracking stops; the shift is never touched (2026-09-22)
+
+A shift left open overnight (§7.73's verification found one open 22 hours) means tracking ran
+all night, against the disclosure's own words — "only during a checked-in shift". The rule that
+closes that gap, in two halves, neither of which writes to an attendance record:
+
+1. **Reminder.** A shift open longer than `SHIFT_REMINDER_AFTER_HOURS` (env, default **10**) gets
+   **one** notification to the employee — type `shift_open_reminder`, "Your shift has been open
+   for N hours. Forgot to check out?" — through `createNotification`, so it reaches the web bell,
+   Web Push and FCM alike. "Once" is held by `ShiftReminder` (its own collection: `attendanceId`
+   unique, `employeeId`, `openForHours`, `sentAt`), never by a field on Attendance.
+2. **Tracking stops.** A shift open longer than `TRACKING_STOP_AFTER_HOURS` (env, default
+   **12**) is no longer tracked by the app: the engine stops on the next reconcile (the headless
+   flush runs one every ping interval, so this happens with the app closed too), and the shift
+   card says *Tracking stopped — this shift has been open more than 12 hours. Please check out.*
+   Both figures reach the app through `GET /location/config`; nothing is hardcoded on the device.
+
+**What does not happen:** the shift is not auto-closed, `checkOut` is not stamped, `workingHours`
+is not recomputed. Attendance feeds payroll (§7.53); closing a shift stays the employee's or an
+admin's act, exactly as before. The connectivity-gap rule (§6.5) already keeps the hours honest
+— the 22-hour shift above computed to 0.76 h — so the record needs no help from this section.
+
+**How the reminder fires in production.** Vercel runs no node-cron; two triggers, both serverless:
+- the **heartbeat** (`POST /attendance/heartbeat`, which the app sends after every flush and the
+  web every three minutes) — the moment the server knows a shift is still running is the moment
+  it checks the age, so a phone that is tracking all night reminds itself within one interval;
+- a **backstop** for a phone gone quiet: `GET/POST /attendance/open-shift-reminders`, on the same
+  machine-only credential as the cleanup (`CRON_SECRET` bearer or `ATTENDANCE_CLEANUP_TOKEN`),
+  scheduled hourly in `vercel.json`. Vercel's Hobby plan limits crons to once a day — on Hobby
+  the schedule must be daily, and the heartbeat carries the rest.
+
+Built 2026-09-22 (backend `6c64573`; app tracking stop in the same step). Tests: 8 backend
+(reminder once, not for a fresh or closed shift, the record untouched byte for byte, both
+triggers), 3 app (stops past the limit, the limit is the server's, within the limit tracks).
+
+*Mobile (React Native Android) backend preparation — bearer auth, FCM, batched pings + accuracy — is planned separately in `.context/mobile-backend-plan.md` (2026-09-19; all three items built and verified 2026-09-21/22).*
+
+*The React Native Android app (employee + manager only; screens and app-specific concerns) is planned in `.context/app-plan.md` (2026-09-19; phases 1–5 built and verified on the emulator 2026-09-21/23, store phase not started — status at the top of that file).*
 
 *Supersedes the raw module list in `.context/smartrays.md` for scope/data-model/API detail.
 `.context/smartrays.md` remains authoritative for tech stack, coding standards, and folder

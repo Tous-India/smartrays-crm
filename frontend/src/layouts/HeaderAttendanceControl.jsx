@@ -9,6 +9,7 @@ import {
   CoffeeOutlined,
 } from "@ant-design/icons";
 import useMyAttendance from "../modules/attendance/hooks/useMyAttendance";
+import useCheckedInHeartbeatLoop from "../modules/attendance/hooks/useCheckedInHeartbeatLoop";
 import { requestGeolocationOnce } from "../modules/attendance/hooks/useGeolocation";
 import AttendanceCaptureFlow from "../modules/attendance/components/AttendanceCaptureFlow";
 import { breakIn, breakOut } from "../modules/attendance/api/attendanceApi";
@@ -58,6 +59,12 @@ function HeaderAttendanceControl() {
   const [now, setNow] = useState(() => dayjs());
 
   const isCheckedIn = Boolean(openRecord);
+
+  // The heartbeat + location-ping loop runs from HERE (§7.71): this control
+  // is on every in-app page for every non-admin, and it is the thing that
+  // says "Tracking active" — so the loop and the label read one `openRecord`.
+  // Admin never mounts this component, so admin never runs the loop.
+  useCheckedInHeartbeatLoop(isCheckedIn);
   const isOnBreak = Boolean(openRecord?.breakIn?.time) && !openRecord?.breakOut?.time;
   const hasUsedBreak = Boolean(openRecord?.breakIn?.time) && Boolean(openRecord?.breakOut?.time);
 
@@ -123,7 +130,11 @@ function HeaderAttendanceControl() {
               onClick={() =>
                 isOnBreak ? runBreakAction(breakOut, "Break ended") : setCaptureMode("check-in")
               }
-            />
+            >
+              {/* The word beside the icon from tablet width up (2026-10-22) —
+                  an unlabeled play button did not read as "Check in". */}
+              <span className="hidden sm:inline">{isOnBreak ? "Resume" : "Check in"}</span>
+            </Button>
           </Tooltip>
         )}
 
@@ -141,7 +152,9 @@ function HeaderAttendanceControl() {
                 loading={isSubmittingBreak}
                 aria-label="Pause"
                 onClick={() => runBreakAction(breakIn, "Break started")}
-              />
+              >
+                <span className="hidden sm:inline">Break</span>
+              </Button>
             </span>
           </Tooltip>
         )}
@@ -159,7 +172,9 @@ function HeaderAttendanceControl() {
                 disabled={isOnBreak}
                 aria-label="Check out"
                 onClick={() => setCaptureMode("check-out")}
-              />
+              >
+                <span className="hidden sm:inline">Check out</span>
+              </Button>
             </span>
           </Tooltip>
         )}

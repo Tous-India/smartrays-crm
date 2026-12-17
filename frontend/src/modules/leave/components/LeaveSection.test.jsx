@@ -199,6 +199,42 @@ describe("LeaveSection — role-based tabs (§7.5e, 2026-07-31 — no All tab, n
     expect(screen.queryByText("All")).not.toBeInTheDocument();
   });
 
+  // 2026-12-07: the row said "Rejected" while the status filter and the app
+  // say "Declined" — one word for one thing.
+  it("labels a declined request 'Declined', not 'Rejected'", async () => {
+    useSessionStore.setState({
+      user: { _id: "emp-1", role: "employee", permissions: { leave: { view: true } } },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+    leaveApi.listLeave.mockResolvedValue({ data: { data: [{ ...APPROVED_LEAVE, status: "rejected" }] } });
+
+    render(<LeaveSection />);
+
+    expect(await screen.findByText("Declined")).toBeInTheDocument();
+    expect(screen.queryByText("Rejected")).not.toBeInTheDocument();
+  });
+
+  // Owner's decision, 2026-12-07: a manager comes here mostly to act on the
+  // team's requests, so the page opens on Team, not on their own.
+  it("opens on Team for a manager", async () => {
+    useSessionStore.setState({
+      user: {
+        _id: "mgr-1",
+        role: "manager",
+        permissions: { leave: { view: true, view_team: true, approve: true, decline: true } },
+      },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    render(<LeaveSection />);
+
+    await waitFor(() => expect(leaveApi.listLeave).toHaveBeenCalled());
+    expect(leaveApi.listLeave.mock.calls[0][0]).toBe("team");
+    expect(leaveApi.listLeave).not.toHaveBeenCalledWith("own");
+  });
+
   it("shows no tabs for admin — a single unified view, with the Admin filter bar always present", async () => {
     useSessionStore.setState({
       user: { _id: "admin-1", role: "admin", permissions: {} },
@@ -290,6 +326,8 @@ describe("LeaveSection — approve/decline/mark-unapproved-absence/delete, permi
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mark Unapproved Absence" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    // 2026-10-22: the two everyday actions carry their word, not only an icon.
+    expect(screen.getByRole("button", { name: "Approve" })).toHaveTextContent("Approve");
   });
 
   it("shows the 2x-deduction consequence directly in the confirm prompt, not a tooltip, before an admin confirms", async () => {

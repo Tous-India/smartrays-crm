@@ -125,7 +125,11 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
     [user]
   );
 
-  const [scope, setScope] = useState(scopeOptions[0]?.value || "own");
+  // A manager opens on Team (owner's decision, 2026-12-07): they come here
+  // mostly to act on their team's requests. Everyone else has only Own.
+  const [scope, setScope] = useState(
+    scopeOptions.some((option) => option.value === "team") ? "team" : scopeOptions[0]?.value || "own"
+  );
   const effectiveScope = isAdmin ? "all" : scope;
   const showScopeTabs = !isAdmin && scopeOptions.length > 1;
 
@@ -312,6 +316,10 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
       message.success("Leave requested");
       setIsRequestOpen(false);
       refetch();
+    } catch (error) {
+      // E.g. days already covered by another request (2026-12-07): without
+      // this the modal just stayed open and said nothing.
+      message.error(error.response?.data?.message || "Could not submit your leave request.");
     } finally {
       setIsSubmittingRequest(false);
     }
@@ -606,10 +614,17 @@ function LeaveSection({ view = "all", pendingOnly = false, hidePendingCards = fa
           into the filter row instead, so filters and actions share one row. */}
       {!isAdmin && (
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Plain flex, not `Space`: a Space item is content-sized, which would
+            stop the Segmented's scroll wrapper shrinking at narrow widths. */}
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {showScopeTabs && (
+            <div className="app-segmented-scroll">
+              <Segmented options={scopeOptions} value={scope} onChange={setScope} />
+            </div>
+          )}
+        </div>
+        {/* `wrap`: at 390 this pair pushed the page +99px sideways. */}
         <Space wrap>
-          {showScopeTabs && <Segmented options={scopeOptions} value={scope} onChange={setScope} />}
-        </Space>
-        <Space>
           <ReportDownloadButton module="leave" filters={{ scope: effectiveScope }} filenamePrefix="leave" />
           {/* Admin exemption (§7.5c, 2026-07-31): admin accounts don't
               request leave for themselves — the backend rejects it outright,

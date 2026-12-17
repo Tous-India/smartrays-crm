@@ -81,7 +81,7 @@ export function computeTimelineSegments(record, now = Date.now()) {
     }
   }
 
-  (record.connectivityGaps || []).forEach((gap) => {
+  deductedGaps(record).forEach((gap) => {
     const gapStartMs = clampToDay(new Date(gap.start).getTime(), shiftStartMs, shiftEndMs);
     const gapEndMs = clampToDay(new Date(gap.end).getTime(), shiftStartMs, shiftEndMs);
 
@@ -96,6 +96,18 @@ export function computeTimelineSegments(record, now = Date.now()) {
   });
 
   return segments;
+}
+
+/**
+ * Payroll gap rule (2026-12-03): the server deducts only `untrackedGaps` —
+ * the parts of a silent window with no captured location (fixes uploaded
+ * later from the phone's offline queue cover the rest). Red bands and "Not
+ * Tracked" read the same list, so the web shows the hours the server, the
+ * app and payroll use. Records without the field (open shifts, or settled
+ * before the rule) deducted every connectivity gap.
+ */
+function deductedGaps(record) {
+  return Array.isArray(record.untrackedGaps) ? record.untrackedGaps : record.connectivityGaps || [];
 }
 
 function sumGapMs(gaps, shiftStartMs, shiftEndMs) {
@@ -134,7 +146,7 @@ export function computeAttendanceDurations(record, now = Date.now()) {
   const { shiftStartMs, shiftEndMs, isOpen, isClamped } = shift;
 
   const shiftMs = Math.max(0, shiftEndMs - shiftStartMs);
-  const issueMs = sumGapMs(record.connectivityGaps, shiftStartMs, shiftEndMs);
+  const issueMs = sumGapMs(deductedGaps(record), shiftStartMs, shiftEndMs);
 
   const breakInMs = record.breakIn?.time ? new Date(record.breakIn.time).getTime() : null;
   const breakOutMs = record.breakOut?.time ? new Date(record.breakOut.time).getTime() : null;

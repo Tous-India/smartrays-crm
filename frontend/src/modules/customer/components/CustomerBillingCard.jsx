@@ -22,14 +22,17 @@ function CustomerBillingCard({ customer, onEdit }) {
         </PermissionGate>
       }
     >
-      <Descriptions bordered column={2} size="small">
+      {/* Same responsive grid as the Site & Installation card (2026-09-19). */}
+      <Descriptions bordered column={{ xs: 1, sm: 2 }} size="small">
         <Descriptions.Item label="Billing Type">
           {customer.billingType ? BILLING_TYPE_LABELS[customer.billingType] : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Billing Name">{customer.billingName || "—"}</Descriptions.Item>
         <Descriptions.Item label="GSTIN">{customer.gstin || "—"}</Descriptions.Item>
         <Descriptions.Item label="Billing State">{customer.billingState || "—"}</Descriptions.Item>
-        <Descriptions.Item label="Billing Address" span={2}>
+        {/* "filled", not 2 (2026-12-07): a fixed 2 overran the one-column
+            phone layout and printed an AntD warning. */}
+        <Descriptions.Item label="Billing Address" span="filled">
           {customer.billingAddress || "—"}
         </Descriptions.Item>
       </Descriptions>

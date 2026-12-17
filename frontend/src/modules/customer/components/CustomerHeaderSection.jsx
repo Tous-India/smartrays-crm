@@ -3,7 +3,9 @@ import { EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import CustomerStatusToggleButton from "./CustomerStatusToggleButton";
+import ShareComplaintLinkButton from "../../complaint/components/ShareComplaintLinkButton";
 import { CUSTOMER_STATUS_COLORS, CUSTOMER_STATUS_LABELS } from "../constants/customer.constants";
+import { formatDate } from "../../../utils/date.utils";
 
 const { Title, Text } = Typography;
 
@@ -27,9 +29,12 @@ function CustomerHeaderSection({ customer, onEdit, onDelete, onChanged }) {
   const ownerName = users.find((user) => user._id === customer.ownerId)?.name;
 
   return (
-    <div className="mb-6 flex items-start justify-between">
-      <div>
-        <div className="flex items-center gap-3">
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      {/* Wraps below `sm` so the name and subtitle sit above the actions, full
+          width — beside three buttons in a non-wrapping row the heading
+          squeezed to a few characters a line at 390 (2026-09-19). */}
+      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+        <div className="flex flex-wrap items-center gap-3">
           <Title level={3} className="!mb-0">
             {customer.companyName}
           </Title>
@@ -39,7 +44,7 @@ function CustomerHeaderSection({ customer, onEdit, onDelete, onChanged }) {
         </div>
         <Text type="secondary">
           Source: {customer.source || "—"} · Owner: {ownerName || "—"} · Signed up:{" "}
-          {customer.signedUpAt ? new Date(customer.signedUpAt).toLocaleDateString() : "—"}
+          {customer.signedUpAt ? formatDate(customer.signedUpAt) : "—"}
         </Text>
         {(customer.email || customer.phone) && (
           <div>
@@ -50,7 +55,10 @@ function CustomerHeaderSection({ customer, onEdit, onDelete, onChanged }) {
         )}
       </div>
 
-      <Space>
+      {/* `wrap`: Edit / Deactivate / Delete pushed the page +48px at 390. */}
+      <Space wrap>
+        {/* This customer's own complaint link — the form opens prefilled (2026-10-23). */}
+        <ShareComplaintLinkButton customerId={customer._id} phone={customer.phone} customerName={customer.companyName} />
         <PermissionGate module="customers" action="edit">
           <Button icon={<EditOutlined />} onClick={onEdit}>
             Edit

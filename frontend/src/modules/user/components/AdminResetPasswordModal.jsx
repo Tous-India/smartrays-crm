@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Form, Input, Typography, Alert } from "antd";
 import { adminResetPassword } from "../api/userApi";
 
@@ -30,7 +31,10 @@ function AdminResetPasswordModal({ open, targetUser, onCancel }) {
       return;
     }
 
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     setIsSubmitting(true);
 
     try {

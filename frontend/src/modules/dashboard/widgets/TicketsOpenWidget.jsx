@@ -1,20 +1,22 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Row, Col, Statistic } from "antd";
+import { isVisitOverdue } from "../../complaint/utils/complaintTime";
 import { usePermission } from "../../../hooks/usePermission";
-import { listTickets } from "../../ticket/api/ticketApi";
+import { listComplaints } from "../../complaint/api/complaintApi";
 import WidgetCard from "./WidgetCard";
 
 /**
- * Total open tickets + open-but-unassigned tickets, admin/manager per
- * `tickets.view_all` (§5's matrix). Reuses `listTickets("all")` — the same
- * scoped fetch a future Tickets list page would call for that scope — and
- * derives both counts client-side, since `GET /tickets` has no
- * status/assignment aggregation of its own.
+ * Customer complaints (2026-10-23) — for whoever sees them all (admin, or
+ * complaints.view_all / complaints.assign): how many are not assigned yet,
+ * and how many are past their visit date and still not resolved. Derived
+ * client-side from the complaints list.
  */
 function TicketsOpenWidget() {
-  const canView = usePermission("tickets", "view_all");
-  const [openCount, setOpenCount] = useState(0);
-  const [unassignedCount, setUnassignedCount] = useState(0);
+  const canAssign = usePermission("complaints", "assign");
+  const canView = usePermission("complaints", "view_all") || canAssign;
+  const [notAssignedCount, setNotAssignedCount] = useState(0);
+  const [overdueCount, setOverdueCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -27,14 +29,14 @@ function TicketsOpenWidget() {
     setIsLoading(true);
     setError(null);
 
-    listTickets("all")
+    listComplaints()
       .then((response) => {
         if (cancelled) {
           return;
         }
-        const openTickets = response.data.data.filter((ticket) => ticket.status === "open");
-        setOpenCount(openTickets.length);
-        setUnassignedCount(openTickets.filter((ticket) => !ticket.assignedToId).length);
+        const complaints = response.data.data;
+        setNotAssignedCount(complaints.filter((complaint) => complaint.status === "open").length);
+        setOverdueCount(complaints.filter((complaint) => isVisitOverdue(complaint)).length);
       })
       .catch((fetchError) => {
         if (!cancelled) {
@@ -57,29 +59,24 @@ function TicketsOpenWidget() {
   }
 
   return (
-    <WidgetCard title="Open Tickets" isLoading={isLoading} error={error} isEmpty={false}>
+    <WidgetCard title="Customer complaints" isLoading={isLoading} error={error} isEmpty={false}>
       <Row gutter={16}>
         <Col span={12}>
           <Statistic
-            title={<span className="text-xs text-gray-500">Open</span>}
-            value={openCount}
-            valueStyle={{ fontSize: 20 }}
+            title={<span className="text-xs text-gray-500">Not assigned</span>}
+            value={notAssignedCount}
+            valueStyle={{ fontSize: 20, color: notAssignedCount > 0 ? "#cf1322" : undefined }}
           />
         </Col>
         <Col span={12}>
           <Statistic
-            title={<span className="text-xs text-gray-500">Unassigned</span>}
-            value={unassignedCount}
-            valueStyle={{ fontSize: 20 }}
+            title={<span className="text-xs text-gray-500">Visit date passed</span>}
+            value={overdueCount}
+            valueStyle={{ fontSize: 20, color: overdueCount > 0 ? "#cf1322" : undefined }}
           />
         </Col>
       </Row>
-      {/* The "View all tickets →" link was removed 2026-08-07 when Tickets
-          was deferred from the UI: /tickets no longer resolves, and a link to
-          a dead route is exactly the state AmcRenewalsDueWidget has been sat
-          in for weeks. The counts themselves still come from a live backend
-          that was never touched, so the widget keeps earning its place — it
-          just no longer offers a destination that does not exist. */}
+      <Link to="/complaints" className="mt-3 inline-block">View complaints →</Link>
     </WidgetCard>
   );
 }

@@ -118,4 +118,40 @@ describe("ExportForm", () => {
       expect(reportApi.generateReport).toHaveBeenCalledWith({ module: "leads", filters: {}, format: "pdf" });
     });
   });
+  // Expenses (2026-12-07): the owner looks for them on the Reports page too.
+  it("the admin can export Expenses (every expense) and Money In vs Out", async () => {
+    setUser({ _id: "admin-1", role: "admin", permissions: {} });
+
+    render(<ExportForm />);
+
+    await userEvent.click(screen.getAllByRole("combobox")[0]);
+    await userEvent.click(await screen.findByTitle("Expenses"));
+    await userEvent.click(screen.getByRole("button", { name: /Download Report/ }));
+    await waitFor(() => {
+      expect(reportApi.generateReport).toHaveBeenCalledWith({ module: "expenses", filters: { scope: "all" }, format: "xlsx" });
+    });
+
+    await userEvent.click(screen.getAllByRole("combobox")[0]);
+    await userEvent.click(await screen.findByTitle("Money In vs Out"));
+    await userEvent.click(screen.getByRole("button", { name: /Download Report/ }));
+    await waitFor(() => {
+      expect(reportApi.generateReport).toHaveBeenCalledWith({ module: "moneyInOut", filters: {}, format: "xlsx" });
+    });
+    expect(reportApi.triggerBlobDownload).toHaveBeenLastCalledWith(FAKE_BLOB, "money-in-vs-out-report.xlsx");
+  });
+
+  it("a manager exports the team's claims; no Money In vs Out", async () => {
+    setUser({ _id: "manager-1", role: "manager", permissions: { expenses: { view: true, view_team: true } } });
+
+    render(<ExportForm />);
+
+    await userEvent.click(screen.getAllByRole("combobox")[0]);
+    expect(screen.queryByTitle("Money In vs Out")).not.toBeInTheDocument();
+    // Their only report, so "Expenses" is both the picked value and the option.
+    await userEvent.click((await screen.findAllByTitle("Expenses")).at(-1));
+    await userEvent.click(screen.getByRole("button", { name: /Download Report/ }));
+    await waitFor(() => {
+      expect(reportApi.generateReport).toHaveBeenCalledWith({ module: "expenses", filters: { scope: "team" }, format: "xlsx" });
+    });
+  });
 });

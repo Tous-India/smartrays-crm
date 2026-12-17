@@ -1,0 +1,23 @@
+{
+  "counts": {
+    "setup": 16,
+    "check-in": 2,
+    "job-complaint": 5,
+    "job-visit": 3,
+    "leave": 5,
+    "expense": 9,
+    "me-screens": 0,
+    "check-out": 2
+  },
+  "keyboard": {
+    "setup": false,
+    "check-in": false,
+    "job-complaint": false,
+    "job-visit": false,
+    "leave": false,
+    "expense": false,
+    "me-screens": false,
+    "check-out": false
+  },
+  "amountDigits": 3
+}

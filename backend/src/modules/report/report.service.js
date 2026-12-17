@@ -11,6 +11,8 @@ import Leave from "../leave/leave.model.js";
 import Payroll from "../payroll/payroll.model.js";
 import Lead from "../lead/lead.model.js";
 import Customer from "../customer/customer.model.js";
+import { findExpenses, moneySummary } from "../expense/expense.service.js";
+import { STATUS_LABELS as EXPENSE_STATUS_LABELS, EXPENSE_CATEGORY_LABELS, PAYMENT_MODE_LABELS } from "../expense/expense.constants.js";
 
 /**
  * §7.11 — one dispatcher, six supported `module` values (the exact list
@@ -167,6 +169,36 @@ const MODULE_HANDLERS = {
             rows,
           })
         : generateExcelReport({ sheetName: "Customers", columns: CUSTOMERS_XLSX_COLUMNS, rows });
+    },
+  },
+  /**
+   * Expenses (2026-12-07): the same list and scope as GET /expenses, so an
+   * export never shows more than the screen does.
+   */
+  expenses: {
+    canAccess: (user) =>
+      can(user, "expenses", "view") || can(user, "expenses", "view_team") || can(user, "expenses", "view_all"),
+    generateBuffer: async (filters, format, user) => {
+      const records = await findExpenses(filters, user);
+      const rows = buildExpenseRows(records);
+      const subtitle = [filters.from && `From ${filters.from}`, filters.to && `to ${filters.to}`].filter(Boolean).join(" ") || undefined;
+
+      return format === "pdf"
+        ? generatePdfReport({ title: "Expenses", subtitle, columns: EXPENSES_PDF_COLUMNS, rows })
+        : generateExcelReport({ sheetName: "Expenses", columns: EXPENSES_XLSX_COLUMNS, rows });
+    },
+  },
+  /** The owner's Money In vs Out (2026-12-07): by month, category, customer, project. */
+  moneyInOut: {
+    canAccess: (user) => can(user, "expenses", "view_all") && can(user, "payments", "view"),
+    generateBuffer: async (filters, format, user) => {
+      const summary = await moneySummary(filters, user);
+      const rows = buildMoneyRows(summary);
+      const subtitle = [filters.from && `From ${filters.from}`, filters.to && `to ${filters.to}`].filter(Boolean).join(" ") || "All dates";
+
+      return format === "pdf"
+        ? generatePdfReport({ title: "Money In vs Out", subtitle, columns: MONEY_PDF_COLUMNS, rows })
+        : generateExcelReport({ sheetName: "Money In vs Out", columns: MONEY_XLSX_COLUMNS, rows });
     },
   },
 };
@@ -389,4 +421,82 @@ const CUSTOMERS_PDF_COLUMNS = [
   { header: "Status", key: "customerStatus", width: 1.2 },
   { header: "Email", key: "email", width: 2 },
   { header: "Phone", key: "phone", width: 1.3 },
+];
+
+// --- Expenses rendering (2026-12-07) ---------------------------------------
+// Dates are written as India-day text: the PDF/Excel writers format a Date in
+// the server's own zone (UTC on Vercel), which would show the day before.
+
+function indiaDay(date) {
+  return date ? new Date(date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : null;
+}
+
+function buildExpenseRows(records) {
+  return records.map((record) => ({
+    date: indiaDay(record.date),
+    amount: record.amount,
+    category: EXPENSE_CATEGORY_LABELS[record.category] || record.category,
+    paidTo: record.paidTo,
+    paymentMode: PAYMENT_MODE_LABELS[record.paymentMode] || record.paymentMode,
+    claimedBy: record.kind === "claim" ? record.employeeId?.name || DELETED_USER_LABEL : "Company",
+    status: EXPENSE_STATUS_LABELS[record.status] || record.status,
+    paidBack: record.kind === "claim" && record.status === "approved" ? (record.paidBackAt ? indiaDay(record.paidBackAt) : "Not yet") : null,
+    customer: record.customerId?.companyName || null,
+    project: record.projectId?.name || null,
+    notes: record.notes || record.rejectionReason,
+  }));
+}
+
+const EXPENSES_XLSX_COLUMNS = [
+  { header: "Date", key: "date", width: 14 },
+  { header: "Amount (₹)", key: "amount", width: 14 },
+  { header: "Category", key: "category", width: 16 },
+  { header: "Paid to", key: "paidTo", width: 22 },
+  { header: "Mode", key: "paymentMode", width: 14 },
+  { header: "Claimed by", key: "claimedBy", width: 20 },
+  { header: "Status", key: "status", width: 20 },
+  { header: "Paid back", key: "paidBack", width: 14 },
+  { header: "Customer", key: "customer", width: 22 },
+  { header: "Project", key: "project", width: 22 },
+  { header: "Notes", key: "notes", width: 30 },
+];
+
+const EXPENSES_PDF_COLUMNS = [
+  { header: "Date", key: "date", width: 1.1 },
+  { header: "Amount", key: "amount", width: 1 },
+  { header: "Category", key: "category", width: 1.1 },
+  { header: "Paid to", key: "paidTo", width: 1.4 },
+  { header: "Mode", key: "paymentMode", width: 0.9 },
+  { header: "Claimed by", key: "claimedBy", width: 1.3 },
+  { header: "Status", key: "status", width: 1.2 },
+  { header: "Customer", key: "customer", width: 1.4 },
+];
+
+function buildMoneyRows(summary) {
+  const rows = [{ section: "Total", item: "All", moneyIn: summary.totals.moneyIn, moneyOut: summary.totals.moneyOut, net: summary.totals.net }];
+  summary.byMonth.forEach((row) => rows.push({ section: "Month", item: row.month, moneyIn: row.moneyIn, moneyOut: row.moneyOut, net: row.net }));
+  summary.byCategory
+    .filter((row) => row.total > 0)
+    .forEach((row) => rows.push({ section: "Money Out by category", item: row.label, moneyIn: null, moneyOut: row.total, net: null }));
+  summary.byCustomer.forEach((row) => rows.push({ section: "Customer", item: row.name, moneyIn: row.moneyIn, moneyOut: row.moneyOut, net: row.net }));
+  summary.byProject.forEach((row) =>
+    rows.push({ section: "Project", item: row.customerName ? `${row.name} (${row.customerName})` : row.name, moneyIn: null, moneyOut: row.moneyOut, net: null })
+  );
+  return rows;
+}
+
+const MONEY_XLSX_COLUMNS = [
+  { header: "Section", key: "section", width: 22 },
+  { header: "Item", key: "item", width: 34 },
+  { header: "Money In (₹)", key: "moneyIn", width: 16 },
+  { header: "Money Out (₹)", key: "moneyOut", width: 16 },
+  { header: "Net (₹)", key: "net", width: 16 },
+];
+
+const MONEY_PDF_COLUMNS = [
+  { header: "Section", key: "section", width: 1.5 },
+  { header: "Item", key: "item", width: 2.4 },
+  { header: "Money In", key: "moneyIn", width: 1.1 },
+  { header: "Money Out", key: "moneyOut", width: 1.1 },
+  { header: "Net", key: "net", width: 1.1 },
 ];

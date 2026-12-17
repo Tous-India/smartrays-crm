@@ -9,6 +9,7 @@ import {
   remove,
   bulkUpdate,
   getContacts,
+  getPayments,
   addContact,
   editContact,
   removeContact,
@@ -23,6 +24,7 @@ import {
   reveal,
   getActivity,
 } from "./customer.controller.js";
+import { getLink as getComplaintLinkHandler, resetLink as resetComplaintLinkHandler } from "../ticket/publicComplaint.controller.js";
 import {
   validateCreateCustomerInput,
   validateUpdateCustomerInput,
@@ -54,6 +56,10 @@ customerRouter.post("/bulk", authenticate, validateBulkActionInput, bulkUpdate);
 customerRouter.get("/:id", authenticate, requireCustomersView, getOne);
 customerRouter.patch("/:id", authenticate, requireCustomersEdit, validateUpdateCustomerInput, update);
 customerRouter.delete("/:id", authenticate, authorize("customers", "delete"), remove);
+
+// A customer's own payments (§7.70) — customers.view, deliberately not
+// payments.view; see customer.service.js#listCustomerPayments.
+customerRouter.get("/:id/payments", authenticate, requireCustomersView, getPayments);
 
 customerRouter.get("/:id/contacts", authenticate, requireCustomersView, getContacts);
 customerRouter.post("/:id/contacts", authenticate, requireCustomersEdit, validateContactInput, addContact);
@@ -115,5 +121,11 @@ customerRouter.post(
 );
 
 customerRouter.get("/:id/activity", authenticate, requireCustomersView, getActivity);
+
+// The customer's own complaint link with a code (2026-10-22, back 2026-10-23).
+// No route-level permission: the customer's owner and project manager may
+// share it even without customers.view — complaintLink.service.js checks who may.
+customerRouter.get("/:id/complaint-link", authenticate, getComplaintLinkHandler);
+customerRouter.post("/:id/complaint-link/reset", authenticate, resetComplaintLinkHandler);
 
 export default customerRouter;

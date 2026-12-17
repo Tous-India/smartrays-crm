@@ -68,3 +68,46 @@ describe("LeaveRequestModal — half day", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });
+
+// Overnight 2026-12-03: after a request was sent, the next one opened with the
+// previous dates and Half Day still filled in — an End Date from the old
+// request could sit before the new Start Date, and the server's 400 only
+// flashed by as a toast.
+describe("LeaveRequestModal — a second request starts clean", () => {
+  it("opens empty again after a request was submitted", async () => {
+    const onSubmit = vi.fn();
+    const props = { onCancel: vi.fn(), onSubmit, isSubmitting: false };
+    const { rerender } = render(<LeaveRequestModal open {...props} />);
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Half Day" }));
+    await userEvent.type(screen.getByLabelText("Start Date"), "2026-08-10");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.type(screen.getByLabelText("Reason"), "Doctor appointment");
+    await userEvent.click(screen.getByRole("button", { name: "Submit Request" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    // The parent closes the modal on success, then the user opens it again.
+    rerender(<LeaveRequestModal open={false} {...props} />);
+    rerender(<LeaveRequestModal open {...props} />);
+
+    expect(await screen.findByLabelText("End Date")).toHaveValue("");
+    expect(screen.getByLabelText("Start Date")).toHaveValue("");
+    expect(screen.getByRole("checkbox", { name: "Half Day" })).not.toBeChecked();
+    expect(screen.getByLabelText("Reason")).toHaveValue("");
+  });
+
+  it("says so in place when the End Date is before the Start Date", async () => {
+    const onSubmit = vi.fn();
+    render(<LeaveRequestModal open onCancel={vi.fn()} onSubmit={onSubmit} isSubmitting={false} />);
+
+    await userEvent.type(screen.getByLabelText("Start Date"), "2026-08-12");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.type(screen.getByLabelText("End Date"), "2026-08-10");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.type(screen.getByLabelText("Reason"), "Family event");
+    await userEvent.click(screen.getByRole("button", { name: "Submit Request" }));
+
+    expect(await screen.findByText("End date can't be before the start date")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});

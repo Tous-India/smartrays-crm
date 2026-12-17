@@ -30,7 +30,8 @@ const PAYROLL_SCOPE_OPTIONS = [
  *
  * Each module's `filters` shape mirrors `report.validation.js`'s own
  * per-module validator exactly (attendance/transport: from/to;
- * leave/payroll: scope; leads/customers: status) — no filter fields this
+ * leave/payroll: scope; leads/customers: status; expenses: scope + from/to;
+ * moneyInOut: from/to) — no filter fields this
  * form offers that the backend wouldn't accept.
  */
 function ExportForm() {
@@ -48,6 +49,12 @@ function ExportForm() {
   const canLeaveTeam = usePermission("leave", "view_team");
   const canLeaveAll = usePermission("leave", "view_all");
   const canPayroll = usePermission("payroll", "view");
+  const canExpensesOwn = usePermission("expenses", "view");
+  const canExpensesTeam = usePermission("expenses", "view_team");
+  const canExpensesAll = usePermission("expenses", "view_all");
+  const canPayments = usePermission("payments", "view");
+  // The widest list this person may see: every expense, their team's claims, or their own.
+  const expenseScope = canExpensesAll ? "all" : canExpensesTeam ? "team" : "own";
 
   const moduleOptions = useMemo(
     () =>
@@ -58,6 +65,8 @@ function ExportForm() {
         (canLeaveOwn || canLeaveTeam || canLeaveAll) && { value: "leave", label: "Leave" },
         (canTransportTeam || canTransportAll) && { value: "transport", label: "Travel Logs" },
         canPayroll && { value: "payroll", label: "Payroll" },
+        (canExpensesOwn || canExpensesTeam || canExpensesAll) && { value: "expenses", label: "Expenses" },
+        canExpensesAll && canPayments && { value: "moneyInOut", label: "Money In vs Out" },
       ].filter(Boolean),
     [
       canLeads,
@@ -70,6 +79,10 @@ function ExportForm() {
       canTransportTeam,
       canTransportAll,
       canPayroll,
+      canExpensesOwn,
+      canExpensesTeam,
+      canExpensesAll,
+      canPayments,
     ]
   );
 
@@ -78,8 +91,14 @@ function ExportForm() {
   const [scope, setScope] = useState("own");
   const [status, setStatus] = useState(undefined);
 
+  const range = () => (dateRange ? { from: dateRange[0].format(DATE_FORMAT), to: dateRange[1].format(DATE_FORMAT) } : {});
+
   function buildFilters() {
     switch (selectedModule) {
+      case "expenses":
+        return { scope: expenseScope, ...range() };
+      case "moneyInOut":
+        return range();
       case "attendance":
       case "transport":
         return dateRange
@@ -124,7 +143,7 @@ function ExportForm() {
             style={{ width: 180 }}
           />
 
-          {(selectedModule === "attendance" || selectedModule === "transport") && (
+          {["attendance", "transport", "expenses", "moneyInOut"].includes(selectedModule) && (
             <RangePicker
               value={dateRange}
               onChange={setDateRange}
@@ -163,7 +182,11 @@ function ExportForm() {
           )}
         </Space>
 
-        <ReportDownloadButton module={selectedModule} filters={buildFilters()} filenamePrefix={selectedModule} />
+        <ReportDownloadButton
+          module={selectedModule}
+          filters={buildFilters()}
+          filenamePrefix={selectedModule === "moneyInOut" ? "money-in-vs-out" : selectedModule}
+        />
       </Space>
     </Card>
   );

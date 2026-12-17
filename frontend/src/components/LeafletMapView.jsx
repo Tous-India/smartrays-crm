@@ -2,6 +2,9 @@ import { useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Polyline, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import MarkerClusterLayer from "./MarkerClusterLayer";
+import { MAP_TILES } from "../constants/mapTiles.constants";
+import KeepMapSized from "./KeepMapSized";
 
 // India centroid — a reasonable default center when there's nothing to plot
 // yet (no live employees checked in, or no history for the selected day).
@@ -40,7 +43,12 @@ const iconCache = new Map();
  * separate "default icon" workaround needed.
  */
 function buildPinIcon(color, shape = "pin") {
-  const hex = MARKER_COLORS[color] || MARKER_COLORS.default;
+  // A named palette entry ("red") OR a raw hex. Employee colours (§7.67) are
+  // derived from an id and therefore cannot be names.
+  const hex =
+    typeof color === "string" && color.startsWith("#")
+      ? color
+      : MARKER_COLORS[color] || MARKER_COLORS.default;
   const key = `${shape}:${hex}`;
 
   if (!iconCache.has(key)) {
@@ -98,6 +106,42 @@ const SHAPES = {
     iconSize: [22, 22],
     iconAnchor: [11, 11],
   }),
+  // The two shift endpoints (§7.66). Both are FLAGS, so they read as a pair —
+  // "this shift started here, ended there" — while every ping shape stays a
+  // dot/teardrop/diamond. They differ from each other by which way the pennant
+  // points: in-flag points right (arriving), out-flag points left (leaving), so
+  // they are still distinguishable in greyscale or to anyone who cannot
+  // separate the two hues.
+  // A ping: the smallest possible mark. Deliberately not a pin - a ping is a
+  // breadcrumb, not a place someone chose to be.
+  dot: (hex) => ({
+    className: "smartrays-leaflet-dot",
+    html: `<svg width="10" height="10" viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="5" cy="5" r="3.5" fill="${hex}" stroke="#fff" stroke-width="1.5"/>
+    </svg>`,
+    iconSize: [10, 10],
+    iconAnchor: [5, 5],
+  }),
+  checkin: (hex) => ({
+    className: "smartrays-leaflet-checkin",
+    html: `<svg width="26" height="32" viewBox="0 0 26 32" xmlns="http://www.w3.org/2000/svg">
+      <path d="M5 31V1" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <path d="M5 31V1" stroke="${hex}" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M6.5 3h15l-4 5 4 5h-15z" fill="${hex}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+    </svg>`,
+    iconSize: [26, 32],
+    iconAnchor: [5, 31],
+  }),
+  checkout: (hex) => ({
+    className: "smartrays-leaflet-checkout",
+    html: `<svg width="26" height="32" viewBox="0 0 26 32" xmlns="http://www.w3.org/2000/svg">
+      <path d="M21 31V1" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <path d="M21 31V1" stroke="${hex}" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M19.5 3h-15l4 5-4 5h15z" fill="${hex}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+    </svg>`,
+    iconSize: [26, 32],
+    iconAnchor: [21, 31],
+  }),
 };
 
 /** Hands the coordinates to Google when someone wants to inspect the real place. */
@@ -149,12 +193,10 @@ function FitBounds({ points }) {
  * else. Markers stay legible against it because they carry their own shape
  * vocabulary now (see `buildPinIcon`), not colour alone.
  *
- * Still exactly ONE TileLayer, and still zero requests to OSM's own tile
- * servers — CARTO serves the raster, OSM only supplies the underlying data
- * and is credited for it. Attribution credits
- * both OpenStreetMap (the underlying data) and CARTO (the tile styling), as
- * CARTO's basemap terms require; `{r}` resolves to "@2x" on retina displays
- * and `subdomains` covers CARTO's a–d hosts.
+ * Still exactly ONE TileLayer. 2026-10-23: CARTO began drawing "API KEY
+ * REQUIRED" over the tiles, so the source moved to OpenStreetMap's standard
+ * tiles, set in ONE place — constants/mapTiles.constants.js — with
+ * OpenStreetMap's attribution.
  *
  * Deliberately basic per this module's own stated scope: no
  * clustering, no custom controls — just plot what's given and fit the
@@ -172,18 +214,29 @@ function FitBounds({ points }) {
  * component was preferred over building a second map, which would have meant
  * a second `TileLayer` and a second place for the tile source to drift.
  */
-function LeafletMapView({ markers = [], path = [], paths = [], height = 480 }) {
-  const allPoints = [...markers, ...path, ...paths.flatMap((entry) => entry.points || [])];
+export { buildPinIcon };
+
+function LeafletMapView({
+  markers = [],
+  path = [],
+  paths = [],
+  height = 480,
+  clusteredMarkers = null,
+  renderClusterPopup,
+  onClusterMarkerClick,
+}) {
+  const allPoints = [
+    ...markers,
+    ...path,
+    ...paths.flatMap((entry) => entry.points || []),
+    ...(clusteredMarkers || []),
+  ];
 
   return (
     <div data-testid="leaflet-map-container" style={{ height, width: "100%" }}>
       <MapContainer center={DEFAULT_CENTER} zoom={5} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          subdomains="abcd"
-          maxZoom={20}
-        />
+        {/* Tile source: constants/mapTiles.constants.js (OpenStreetMap, 2026-10-23). */}
+        <TileLayer attribution={MAP_TILES.attribution} url={MAP_TILES.url} maxZoom={MAP_TILES.maxZoom} />
         {markers.map((marker, index) => (
           <Marker
             key={`${marker.lat}-${marker.lng}-${index}`}
@@ -197,6 +250,11 @@ function LeafletMapView({ markers = [], path = [], paths = [], height = 480 }) {
             <Popup>
               <div className="text-xs">
                 {marker.label && <div className="mb-1 font-medium">{marker.label}</div>}
+                {/* Optional second line — used by the shift endpoints to carry
+                    the timestamp, and any geofence note, without stuffing it
+                    into the label. */}
+                {marker.detail && <div className="mb-1 text-gray-600">{marker.detail}</div>}
+                {marker.note && <div className="mb-1 font-medium text-amber-600">{marker.note}</div>}
                 <div className="mb-1 text-gray-500">
                   {Number(marker.lat).toFixed(5)}, {Number(marker.lng).toFixed(5)}
                 </div>
@@ -222,6 +280,20 @@ function LeafletMapView({ markers = [], path = [], paths = [], height = 480 }) {
             pathOptions={{ color: entry.color || "#163b78", weight: 3 }}
           />
         ))}
+        {/* Before FitBounds: fitting to bounds against a stale container size
+            would compute the wrong zoom as well as the wrong tile grid. */}
+        {/* Clustered markers bypass react-leaflet's <Marker> entirely — at
+            ~1,800 endpoints, individual components stutter on pan/zoom and
+            overlapping pins hide one another (§7.67). */}
+        {clusteredMarkers && clusteredMarkers.length > 0 && (
+          <MarkerClusterLayer
+            markers={clusteredMarkers}
+            buildIcon={(marker) => buildPinIcon(marker.color, marker.shape)}
+            renderPopup={renderClusterPopup}
+            onMarkerClick={onClusterMarkerClick}
+          />
+        )}
+        <KeepMapSized />
         <FitBounds points={allPoints} />
       </MapContainer>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import dayjs from "dayjs";
 import { Modal, Form, InputNumber, DatePicker, Alert } from "antd";
 
@@ -33,7 +34,10 @@ function AmcRenewModal({ open, amc, onCancel, onSubmit, isSubmitting }) {
   }, [open, amc, form]);
 
   async function handleOk() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
 
     onSubmit({
       // `YYYY-MM-DD` from dayjs's own local-date formatter — never

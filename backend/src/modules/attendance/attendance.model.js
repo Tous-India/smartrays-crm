@@ -51,6 +51,10 @@ const attendanceSchema = new mongoose.Schema(
       coords: {
         lat: Number,
         lng: Number,
+        // Metres, when the client reported one (mobile-backend-plan.md §3.6,
+        // 2026-09-21). Optional; the web sends none and existing records
+        // have none. Read alongside lat/lng, never required.
+        accuracy: { type: Number, min: 0 },
       },
       photoUrl: String,
       // Cloudinary's own asset identifier (2026-07-31, §7.4c) — needed by
@@ -69,6 +73,7 @@ const attendanceSchema = new mongoose.Schema(
       coords: {
         lat: Number,
         lng: Number,
+        accuracy: { type: Number, min: 0 },
       },
       photoUrl: String,
       photoPublicId: { type: String, select: false },
@@ -111,6 +116,42 @@ const attendanceSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    // Payroll gap rule (2026-12-03): the parts of connectivityGaps that were
+    // actually DEDUCTED from workingHours — the stretches in which the phone
+    // captured no location at all (see untrackedTime.js). Set whenever
+    // workingHours is computed at checkout, and refreshed when queued fixes
+    // arrive after it. `default: undefined` on purpose: records settled
+    // before this rule have no value here, and readers fall back to
+    // connectivityGaps — which is exactly what those records deducted.
+    untrackedGaps: {
+      type: [
+        {
+          _id: false,
+          start: { type: Date, required: true },
+          end: { type: Date, required: true },
+        },
+      ],
+      default: undefined,
+    },
+    // Owner's decision 2026-12-03: once the month's payroll is APPROVED (or
+    // paid), late fixes no longer change workingHours — the payslip showed
+    // them. Each time late fixes WOULD have changed them, the difference is
+    // recorded here (and the admin notified) so it can be raised as a payroll
+    // adjustment. Latest last; `trackedHours` is what the hours would now be.
+    lateHoursCorrections: {
+      type: [
+        {
+          _id: false,
+          recordedAt: { type: Date, required: true },
+          payslipHours: { type: Number, required: true },
+          trackedHours: { type: Number, required: true },
+          differenceHours: { type: Number, required: true },
+          payrollMonth: { type: Number, required: true },
+          payrollYear: { type: Number, required: true },
+        },
+      ],
+      default: undefined,
+    },
     // Geofencing (added later) — periods during the shift where a location
     // ping landed more than GEOFENCE_RADIUS_METERS from checkIn.coords (this
     // shift's geofence center, reused as-is — no separate storage needed);
@@ -131,8 +172,9 @@ const attendanceSchema = new mongoose.Schema(
       ],
       default: [],
     },
-    // §6.5 — computed once at checkout: (checkOut.time - checkIn.time) minus
-    // total connectivityGaps duration, in hours. Null until checkout.
+    // §6.5 — computed at checkout: (checkOut.time - checkIn.time) minus the
+    // untracked parts of connectivityGaps (untrackedGaps) minus the break, in
+    // hours. Null until checkout. Recomputed if queued fixes arrive later.
     workingHours: {
       type: Number,
       default: null,

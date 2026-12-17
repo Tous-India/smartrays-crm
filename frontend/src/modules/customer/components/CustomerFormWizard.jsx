@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validatedValues } from "../../../utils/form.utils";
 import { Modal, Steps, Form, Input, Select, InputNumber, DatePicker, Checkbox, Button, Space, Row, Col } from "antd";
 import { PlusOutlined, MinusCircleOutlined } from "@ant-design/icons";
 import useUserDirectory from "../../../hooks/useUserDirectory";
@@ -64,7 +65,10 @@ function CustomerFormWizard({ open, onCancel, onSubmit, isSubmitting }) {
   }
 
   async function handleFinish() {
-    const values = await form.validateFields();
+    const values = await validatedValues(form);
+    if (!values) {
+      return;
+    }
     onSubmit(values);
   }
 

@@ -1,0 +1,19 @@
+import { t } from "../../i18n";
+
+/**
+ * The setup items as pictures and one-line reasons (2026-12-08). Shared by
+ * the first-time setup (one page each) and the Setup check (one row each).
+ * Functions, so the words are read in the current language.
+ */
+export const SETUP_LOOK = {
+  camera: { icon: "camera", color: "#1565c0", title: () => t("Camera"), why: () => t("For your photo at Check In and at the site") },
+  location: {
+    icon: "location",
+    color: "#1d8343",
+    title: () => t("Location"),
+    why: () => t("So the office knows you are on duty — only while checked in"),
+  },
+  notifications: { icon: "notifications", color: "#e8710a", title: () => t("Notifications"), why: () => t("So you hear about leave and new work") },
+  battery: { icon: "battery-charging", color: "#6a1b9a", title: () => t("Battery"), why: () => t("So the phone does not stop the app during duty") },
+  brand: { icon: "phone-portrait", color: "#00796b", title: () => t("Phone settings"), why: () => t("Your phone brand also stops apps. Change these once.") },
+};

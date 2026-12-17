@@ -3343,9 +3343,11 @@ headless.
 
 ```
 VITE_API_BASE_URL=http://localhost:5000/api/v1
-VITE_GOOGLE_MAPS_API_KEY=
 VITE_VAPID_PUBLIC_KEY=
 ```
+
+Maps need no key: Leaflet + OpenStreetMap tiles (`src/constants/mapTiles.constants.js`). Google Maps was
+tried on 2026-10-23 and removed again on 2026-12-03 (owner's decision: free map, no keys, no billing).
 
 `.env`/`.env.local` are gitignored (see `.gitignore`) — only `.env.example` is committed.
 

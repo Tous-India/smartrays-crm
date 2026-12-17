@@ -57,13 +57,13 @@ function LeadFiltersBar({
   ];
 
   return (
-    // Below `lg` (~1024px): wrap/stack freely, no attempt at one row — fine
-    // for mobile/tablet per this task's own scope. At `lg`+: force a single
-    // row (`flex-nowrap`) with tightened control widths so the whole
-    // toolbar actually fits at 1024/1280/1440 desktop widths, plus
-    // `overflow-x-auto` as a safety net rather than letting a genuinely
-    // too-narrow desktop width silently clip a control.
-    <div className="mb-4 flex flex-wrap items-center gap-2 lg:flex-nowrap lg:gap-2 lg:overflow-x-auto">
+    // Wraps at every width (2026-12-07). It used to be forced onto one row at
+    // `lg`+ with its own sideways scroll, but the filters grew: at 1024 and
+    // 1280 the row is ~1035 px in ~965 px, so New Lead and Import/Export sat
+    // past the right edge until you scrolled the toolbar. Now they drop to a
+    // second line, still right-aligned (`ml-auto`), and only at 1440 does it
+    // all fit on one.
+    <div className="mb-4 flex flex-wrap items-center gap-2">
       <Input.Search
         allowClear
         placeholder="Search name, company, email, phone"
@@ -107,7 +107,7 @@ function LeadFiltersBar({
         ]}
       />
 
-      <div className="shrink-0 lg:ml-auto">
+      <div className="ml-auto shrink-0">
         <Space size="small">
           {importExportItems.length > 0 && (
             <Dropdown menu={{ items: importExportItems, onClick: handleImportExportClick }} trigger={["click"]}>

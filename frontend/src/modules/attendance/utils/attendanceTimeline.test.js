@@ -154,3 +154,43 @@ describe("formatDuration", () => {
     expect(formatDuration(NaN)).toBe("-");
   });
 });
+
+// Payroll gap rule (2026-12-03): the server deducts only `untrackedGaps` —
+// the parts of a silent window in which the phone captured no location. The
+// web must show the same numbers the server (and the app) use.
+describe("untrackedGaps — the web matches the server's deduction", () => {
+  const record = {
+    date: localDate(0),
+    checkIn: { time: localDate(18, 23) },
+    checkOut: { time: localDate(20, 48) }, // 2h 25m
+    connectivityGaps: [{ start: localDate(18, 44), end: localDate(20, 47) }], // 2h 3m silent
+  };
+
+  it("offline queue covered the whole silence: nothing is Not Tracked, no red band", () => {
+    const covered = { ...record, untrackedGaps: [] };
+
+    const { connectedMs, issueMs, shiftMs } = computeAttendanceDurations(covered);
+
+    expect(issueMs).toBe(0);
+    expect(connectedMs).toBe(shiftMs);
+    expect(computeTimelineSegments(covered).filter((one) => one.color === "red")).toHaveLength(0);
+  });
+
+  it("only the uncovered part counts and is drawn red", () => {
+    const partly = { ...record, untrackedGaps: [{ start: localDate(19, 50), end: localDate(20, 47) }] }; // 57m
+
+    const { connectedMs, issueMs } = computeAttendanceDurations(partly);
+
+    expect(issueMs).toBe(57 * 60 * 1000);
+    expect(connectedMs).toBe((145 - 57) * 60 * 1000);
+    const red = computeTimelineSegments(partly).filter((one) => one.color === "red");
+    expect(red).toHaveLength(1);
+    expect(red[0].startMs).toBe(localDate(19, 50).getTime());
+  });
+
+  it("a record settled before the rule (no untrackedGaps) still uses every gap", () => {
+    const { issueMs } = computeAttendanceDurations(record);
+
+    expect(issueMs).toBe(123 * 60 * 1000);
+  });
+});

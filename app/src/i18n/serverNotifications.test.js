@@ -1,0 +1,55 @@
+/**
+ * Notification texts in Hindi (2026-12-08): the in-app list's `message` and
+ * the banner's `title` + `body`, with the names, amounts and dates kept.
+ */
+const { localizeNotification } = require("./serverNotifications");
+const { setLanguageNow } = require("./index");
+
+describe("notifications in Hindi", () => {
+  beforeEach(() => setLanguageNow("hi"));
+  afterEach(() => setLanguageNow("en"));
+
+  const message = (text) => localizeNotification({ message: text }).message;
+
+  it("translates the push titles", () => {
+    expect(localizeNotification({ title: "Leave approved", body: "x" }).title).toBe("छुट्टी मंज़ूर");
+    expect(localizeNotification({ title: "Still checked in?" }).title).toBe("अभी भी चेक इन हैं?");
+  });
+
+  it("keeps names, dates and amounts", () => {
+    expect(message("Your paid leave request (10 Dec 2026 to 10 Dec 2026) has been approved")).toBe(
+      "आपकी पेड छुट्टी (10 दिसंबर 2026 से 10 दिसंबर 2026) मंज़ूर हो गई"
+    );
+    expect(message("Your unpaid leave request (3 Nov 2026 to 4 Nov 2026) has been declined — Too many on leave")).toBe(
+      "आपकी बिना वेतन छुट्टी (3 नवंबर 2026 से 4 नवंबर 2026) नामंज़ूर हो गई — Too many on leave"
+    );
+    expect(message("Ravi Kumar requested paid leave (half day) from 9 Dec 2026 to 9 Dec 2026")).toBe(
+      "Ravi Kumar ने 9 दिसंबर 2026 से 9 दिसंबर 2026 तक पेड छुट्टी माँगी (आधा दिन)"
+    );
+    expect(message("Your Fuel / Travel claim of ₹1,250 was approved")).toBe("आपका पेट्रोल / किराया का ₹1,250 खर्चा मंज़ूर हुआ");
+    expect(message("Your Material claim of ₹480 was paid back")).toBe("आपके सामान के ₹480 खर्चे का पैसा वापस मिल गया");
+    expect(message("Neha Arora assigned you: Site visit — Verma Villa (Site survey)")).toBe(
+      "Neha Arora ने आपको काम दिया: Site visit — Verma Villa (Site survey)"
+    );
+    expect(
+      message("Neha Arora assigned you a complaint — High priority, visit 25 Oct — Verma Villa, Sector 12, Noida")
+    ).toBe("Neha Arora ने आपको शिकायत दी — ज़्यादा ज़रूरी, जाना है 25 अक्टूबर — Verma Villa, Sector 12, Noida");
+    expect(message("Your shift has been open for 12 hours. Forgot to check out?")).toBe(
+      "आपकी ड्यूटी 12 घंटे से चालू है। चेक आउट करना भूल गए?"
+    );
+    expect(message("Customer complaints: 2 new yesterday, 1 not assigned, 3 in progress, 0 past their visit date.")).toBe(
+      "शिकायतें: कल 2 नई, 1 किसी को नहीं दी गईं, 3 पर काम चल रहा है, 0 का दिन निकल गया।"
+    );
+    expect(message("Amit Singh: complaint C-0042 is now Working")).toBe('Amit Singh: शिकायत C-0042 अब "काम चालू" है');
+  });
+
+  it("leaves an unknown text as the server wrote it", () => {
+    expect(message("Something new the server says")).toBe("Something new the server says");
+  });
+
+  it("changes nothing in English", () => {
+    setLanguageNow("en");
+    const notification = { title: "Leave approved", message: "Your paid leave request (10 Dec 2026 to 10 Dec 2026) has been approved" };
+    expect(localizeNotification(notification)).toBe(notification);
+  });
+});

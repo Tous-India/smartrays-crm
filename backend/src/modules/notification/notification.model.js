@@ -28,6 +28,33 @@ const NOTIFICATION_TYPES = [
   "attendance_break_in",
   "attendance_break_out",
   "attendance_check_out",
+  // 2026-12-03 — late location fixes would change a shift's hours, but that
+  // month's payroll is already approved: to admins, with the difference.
+  "attendance_late_hours",
+  // §7.72 — a service (internal work item) was assigned or reassigned to you.
+  "service_assigned",
+  // §7.74 — a shift still open well past a normal length: "did you forget
+  // to check out?" Sent once per shift, to the employee.
+  "shift_open_reminder",
+  // Customer complaints (2026-10-23) — ticket/publicComplaint.service.js,
+  // ticket/complaint.service.js and ticket/ticketEscalation.service.js.
+  // New complaint (to assigners); assigned to you (technician); a status
+  // change or a send-back (to assigners); a reminder; the daily summary.
+  // Expenses (2026-12-07): a claim waiting (to the manager and admins); the
+  // decision and the pay-back (to the claimant).
+  "expense_claimed",
+  "expense_approved",
+  "expense_rejected",
+  "expense_paid_back",
+  "complaint_new",
+  "complaint_assigned",
+  "complaint_status",
+  "complaint_sent_back",
+  "complaint_reminder",
+  "complaint_daily_summary",
+  // Live status (2026-10-23): someone on the team has been Location off or
+  // Disconnected too long during a shift — to their manager.
+  "staff_location_alert",
 ];
 
 const notificationSchema = new mongoose.Schema(

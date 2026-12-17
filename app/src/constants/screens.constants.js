@@ -1,0 +1,62 @@
+/** Screen names — the one place a navigate() target is spelled out. */
+export const SCREENS = {
+  LOGIN: "Login",
+  TWO_FACTOR: "TwoFactor",
+  // The signed-in root: the tab bar, and the full-screen flows above it.
+  MAIN_TABS: "MainTabs",
+  CAPTURE: "Capture",
+  // Site photo for a verified visit (2026-10-22) — full screen, like Capture.
+  VISIT_PHOTO: "VisitPhoto",
+  // A live-camera photo for a complaint (2026-10-23) — full screen too.
+  COMPLAINT_PHOTO: "ComplaintPhoto",
+  TRACKING_DISCLOSURE: "TrackingDisclosure",
+  BATTERY_GUIDANCE: "BatteryGuidance",
+  UNSUPPORTED_ROLE: "UnsupportedRole",
+  // The tabs, and the screens inside each tab's own stack.
+  HOME: "Home",
+  SERVICES_TAB: "ServicesTab",
+  SERVICES: "Services",
+  SERVICE_DETAIL: "ServiceDetail",
+  // Customer complaints (2026-10-22) — inside the Services (work) tab.
+  COMPLAINTS: "Complaints",
+  COMPLAINT_DETAIL: "ComplaintDetail",
+  ASSIGN_COMPLAINT: "AssignComplaint",
+  LEAVE_TAB: "LeaveTab",
+  LEAVE: "Leave",
+  APPLY_LEAVE: "ApplyLeave",
+  ME_TAB: "MeTab",
+  ME: "Me",
+  ATTENDANCE_HISTORY: "AttendanceHistory",
+  PAYSLIPS: "Payslips",
+  // The manager's Team tab (app-plan.md §2) and the screens inside it.
+  TEAM_TAB: "TeamTab",
+  TEAM: "Team",
+  TEAM_MEMBER_DAY: "TeamMemberDay",
+  // A person's live status and their day as a timeline (2026-10-23).
+  PERSON_DAY: "PersonDay",
+  // The in-app notifications list (2026-10-23), above the tabs.
+  NOTIFICATIONS: "Notifications",
+  TEAM_SERVICE_DETAIL: "TeamServiceDetail",
+  SERVICE_FORM: "ServiceForm",
+  // Expenses (2026-12-07), inside the Me tab: my claims, and a new claim.
+  MY_EXPENSES: "MyExpenses",
+  CLAIM_EXPENSE: "ClaimExpense",
+  // The tap-only employee app (2026-12-08): four tiles and big-picture flows.
+  FIELD_HOME: "FieldHome",
+  FIELD_CAPTURE: "FieldCapture",
+  MY_WORK: "MyWork",
+  JOB_PHOTO: "JobPhoto",
+  FIELD_LEAVE: "FieldLeave",
+  QUICK_CLAIM: "QuickClaim",
+  FIELD_ME: "FieldMe",
+  // First-time setup, the setup check and the language, for every role.
+  SETUP_WIZARD: "SetupWizard",
+  SETUP_CHECK: "SetupCheck",
+  LANGUAGE: "Language",
+};
+
+/** What the capture screen is for — its `mode` route param. */
+export const CAPTURE_MODES = {
+  CHECK_IN: "check-in",
+  CHECK_OUT: "check-out",
+};

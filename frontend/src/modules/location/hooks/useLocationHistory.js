@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchLocationHistory } from "../api/locationApi";
+import { pingsFromHistoryPayload } from "../historyPayload";
 
 /**
  * `GET /location/history?employeeId=&date=` (§7.4b) — fetched on demand
@@ -17,7 +18,7 @@ export function useLocationHistory({ employeeId, date }) {
 
     try {
       const response = await fetchLocationHistory({ employeeId, date });
-      setPings(response.data.data);
+      setPings(pingsFromHistoryPayload(response.data.data));
     } catch (fetchError) {
       setError(fetchError);
     } finally {

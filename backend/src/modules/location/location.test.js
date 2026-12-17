@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from "vitest
 import { startTestDatabase, stopTestDatabase } from "../../../tests/helpers/testDb.js";
 import { getTestApp } from "../../../tests/helpers/testApp.js";
 import { createUserDirectly, loginAsAgent } from "../../../tests/helpers/authHelpers.js";
+import { completePermissions } from "../../../tests/helpers/permissionBody.js";
 import LocationPing, { LOCATION_PING_TTL_SECONDS } from "./location.model.js";
 import Attendance from "../attendance/attendance.model.js";
 
@@ -10,6 +11,10 @@ import Attendance from "../attendance/attendance.model.js";
 // below) needs to supply one — mocked the same way attendance.test.js does,
 // so this file never makes a real Cloudinary network call either.
 vi.mock("../../services/cloudinary.service.js", () => ({
+  // §7.69 — a permitted viewer now receives a URL SIGNED from the publicId at
+  // read time, never the stored one. Deriving the stub from the publicId is
+  // what lets a test assert that the signing actually happened.
+  signedAttendancePhotoUrl: vi.fn((publicId) => (publicId ? "https://signed.test/" + publicId : null)),
   uploadAttendancePhoto: vi.fn(async () => ({ secureUrl: "https://fake.cloudinary.test/photo.jpg", publicId: "fake-public-id" })),
 }));
 
@@ -139,7 +144,8 @@ beforeAll(async () => {
   });
   await adminAgent
     .patch(`/api/v1/users/${noPermResponse.body.data._id}/permissions`)
-    .send({ permissions: { location: {} } });
+    // Complete body (§7.12c): every module explicit, location all-false.
+    .send({ permissions: completePermissions() });
   noPermAgent = await loginAsAgent(app, "noperm@test.local", "Password123");
 });
 
@@ -171,7 +177,9 @@ describe("Role-based permission defaults (createUser, §7.4b)", () => {
   it("respects an explicit permissions override instead of applying the default", async () => {
     const response = await noPermAgent.get("/api/v1/auth/me");
 
-    expect(response.body.data.permissions.location).toEqual({});
+    // The override was sent in the UI's complete shape (§7.12c), so "no
+    // location grants" is stored as explicit falses, not an empty object.
+    expect(response.body.data.permissions.location).toEqual({ view: false, view_team: false, view_all: false });
   });
 });
 
@@ -333,7 +341,7 @@ describe("GET /location/live", () => {
     const response = await adminAgent.get("/api/v1/location/live");
 
     expect(response.status).toBe(200);
-    const employeeIds = response.body.data.map((entry) => entry.employeeId).sort();
+    const employeeIds = response.body.data.entries.map((entry) => entry.employeeId).sort();
     expect(employeeIds).toEqual([String(sales1._id), String(sales2._id), String(sales3._id)].sort());
   });
 
@@ -345,7 +353,7 @@ describe("GET /location/live", () => {
     const response = await managerAgent.get("/api/v1/location/live");
 
     expect(response.status).toBe(200);
-    const employeeIds = response.body.data.map((entry) => entry.employeeId).sort();
+    const employeeIds = response.body.data.entries.map((entry) => entry.employeeId).sort();
     expect(employeeIds).toEqual([String(sales1._id), String(sales2._id)].sort());
   });
 
@@ -356,7 +364,7 @@ describe("GET /location/live", () => {
     const response = await sales1Agent.get("/api/v1/location/live");
 
     expect(response.status).toBe(200);
-    expect(response.body.data.map((entry) => entry.employeeId)).toEqual([String(sales1._id)]);
+    expect(response.body.data.entries.map((entry) => entry.employeeId)).toEqual([String(sales1._id)]);
   });
 
   it("excludes an employee who has already checked out", async () => {
@@ -365,7 +373,76 @@ describe("GET /location/live", () => {
 
     const response = await adminAgent.get("/api/v1/location/live");
 
-    expect(response.body.data.map((entry) => entry.employeeId)).toEqual([String(sales1._id)]);
+    expect(response.body.data.entries.map((entry) => entry.employeeId)).toEqual([String(sales1._id)]);
+  });
+
+  it("NAMES the employees who are checked in but reporting no location (§7.69)", async () => {
+    // Silent: an open shift with no ping at all. Previously indistinguishable
+    // from nobody being checked in — both produced an empty response.
+    await createOpenAttendance(sales1._id);
+    await checkInAndPing(sales2Agent, sales2._id);
+
+    const response = await adminAgent.get("/api/v1/location/live");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.entries.map((entry) => entry.employeeId)).toEqual([String(sales2._id)]);
+    expect(response.body.data.unlocatable).toHaveLength(1);
+    expect(response.body.data.unlocatable[0]).toMatchObject({
+      employeeId: String(sales1._id),
+      name: sales1.name,
+    });
+    expect(response.body.data.unlocatable[0].silentForMinutes).toBeGreaterThanOrEqual(0);
+    expect(response.body.data.openShiftCount).toBe(2);
+  });
+
+  it("distinguishes 'nobody checked in' from 'checked in but silent'", async () => {
+    const quiet = await adminAgent.get("/api/v1/location/live");
+    expect(quiet.body.data.entries).toHaveLength(0);
+    expect(quiet.body.data.unlocatable).toHaveLength(0);
+    expect(quiet.body.data.openShiftCount).toBe(0);
+
+    await createOpenAttendance(sales1._id);
+
+    const silent = await adminAgent.get("/api/v1/location/live");
+    expect(silent.body.data.entries).toHaveLength(0);
+    // Same empty `entries`, entirely different meaning.
+    expect(silent.body.data.unlocatable).toHaveLength(1);
+    expect(silent.body.data.openShiftCount).toBe(1);
+  });
+
+  it("names ONLY the manager's own team — the warning list obeys the same scoping", async () => {
+    await createOpenAttendance(sales1._id); // direct report, silent
+    await createOpenAttendance(sales3._id); // NOT their report, also silent
+
+    const response = await managerAgent.get("/api/v1/location/live");
+
+    expect(response.status).toBe(200);
+    const named = response.body.data.unlocatable.map((one) => one.employeeId);
+    expect(named).toEqual([String(sales1._id)]);
+    expect(response.body.data.openShiftCount).toBe(1);
+  });
+
+  it("carries NO coordinates for a silent employee — that needs its own grant", async () => {
+    await createOpenAttendance(sales1._id);
+
+    const response = await adminAgent.get("/api/v1/location/live");
+
+    const [silent] = response.body.data.unlocatable;
+    expect(silent.coords).toBeUndefined();
+    expect(silent.photoUrl).toBeUndefined();
+  });
+
+  it("orders the silent list longest-silent first — that is the one to chase", async () => {
+    const older = await createOpenAttendance(sales1._id);
+    older.checkIn.time = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    await older.save();
+    await createOpenAttendance(sales2._id);
+
+    const response = await adminAgent.get("/api/v1/location/live");
+
+    const names = response.body.data.unlocatable.map((one) => one.employeeId);
+    expect(names[0]).toBe(String(sales1._id));
+    expect(response.body.data.unlocatable[0].silentForMinutes).toBeGreaterThanOrEqual(179);
   });
 
   it("denies a user with no location permission granted at all", async () => {
@@ -414,12 +491,58 @@ describe("GET /location/history", () => {
       capturedAt: noon,
     });
 
+    // Explicit `date` — this test is about DAY scoping. With no parameters the
+    // endpoint now defaults to the whole 45-day window (§7.67), which would
+    // legitimately include yesterday's ping.
+    const today = new Date().toISOString().slice(0, 10);
+    const response = await sales1Agent.get(`/api/v1/location/history?date=${today}`);
+
+    expect(response.status).toBe(200);
+    // §7.67 — the response carries both halves now; the trail is `.pings`.
+    expect(response.body.data.pings).toHaveLength(2);
+    expect(response.body.data.pings[0].coords.lat).toBe(2); // morning, sorted first
+    expect(response.body.data.pings[1].coords.lat).toBe(1); // noon, sorted second
+  });
+
+  it("caps the window at 45 days however far back the client asks (§7.67)", async () => {
+    const response = await sales1Agent.get("/api/v1/location/history?from=2020-01-01");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.cappedToMaxDays).toBe(true);
+    expect(response.body.data.maxDays).toBe(45);
+
+    const from = new Date(response.body.data.from);
+    const ageInDays = (Date.now() - from.getTime()) / 86400000;
+    expect(ageInDays).toBeLessThanOrEqual(45.1);
+  });
+
+  it("REFUSES trails for a multi-employee request, and says so", async () => {
+    // Everyone x 45 days is ~216,000 pings at the observed cadence. The server
+    // decides this, not the client.
+    const response = await managerAgent.get("/api/v1/location/history?employeeIds=all");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.trailsIncluded).toBe(false);
+    expect(response.body.data.pings).toHaveLength(0);
+  });
+
+  it("returns check-in/check-out endpoints alongside the trail", async () => {
+    const withCoords = await Attendance.create({
+      employeeId: sales1._id,
+      date: new Date(),
+      // The model enforces check-out AFTER check-in, so these cannot share an
+      // instant.
+      checkIn: { time: new Date(Date.now() - 3600000), coords: { lat: 11, lng: 22 } },
+      checkOut: { time: new Date(), coords: { lat: 33, lng: 44 } },
+    });
+
     const response = await sales1Agent.get("/api/v1/location/history");
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toHaveLength(2);
-    expect(response.body.data[0].coords.lat).toBe(2); // morning, sorted first
-    expect(response.body.data[1].coords.lat).toBe(1); // noon, sorted second
+    const kinds = response.body.data.endpoints
+      .filter((point) => String(point.attendanceId) === String(withCoords._id))
+      .map((point) => point.kind);
+    expect(kinds).toEqual(["checkIn", "checkOut"]);
   });
 
   it("lets a manager fetch a team member's history by employeeId", async () => {
@@ -434,7 +557,7 @@ describe("GET /location/history", () => {
     const response = await managerAgent.get(`/api/v1/location/history?employeeId=${sales1._id}`);
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data.pings).toHaveLength(1);
   });
 
   it("returns 404 when a sales_associate requests another sales_associate's history", async () => {
@@ -472,6 +595,13 @@ describe("GET /location/config", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.pingIntervalMinutes).toBe(2);
+  });
+
+  it("returns the stale threshold, which is the connectivity-gap threshold", async () => {
+    const response = await sales1Agent.get("/api/v1/location/config");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.staleAfterMinutes).toBe(10);
   });
 });
 

@@ -16,6 +16,8 @@ import UserSelfEditCard from "../modules/user/components/UserSelfEditCard";
 import UserOwnedLeadsCard from "../modules/user/components/UserOwnedLeadsCard";
 import UserPermissionsCard from "../modules/user/components/UserPermissionsCard";
 import UserPayrollHistoryCard from "../modules/user/components/UserPayrollHistoryCard";
+import UserExpenseClaimsCard from "../modules/user/components/UserExpenseClaimsCard";
+import { can } from "../utils/permission.utils";
 import { ROUTE_PATHS } from "../constants/routePaths.constants";
 import { USER_ROLE_LABELS, ROLE_PICKER_LABELS } from "../modules/user/constants/user.constants";
 
@@ -48,11 +50,20 @@ function UserDetailPage() {
 
   const { user, isLoading, error, refetch } = useUserDetail(id);
   const { teams, isLoading: isTeamsLoading } = useTeams();
+  // Expense claims (2026-12-07): everyone's for view_all, a direct report's
+  // for their manager.
+  const isDirectReport = (person) => person && String(person.managerId?._id || person.managerId) === String(currentUser?._id);
   const { users: userDirectory } = useUserDirectory();
   const actions = useUserLifecycleActions({
     refetch,
     onDeleted: () => navigate(ROUTE_PATHS.SETTINGS_USERS),
   });
+
+  const expenseScope = can(currentUser, "expenses", "view_all")
+    ? "all"
+    : can(currentUser, "expenses", "view_team") && isDirectReport(user)
+      ? "team"
+      : null;
 
   if (isLoading) {
     return (
@@ -145,6 +156,11 @@ function UserDetailPage() {
         {isAdmin && (
           <Col xs={24} md={12} lg={8}>
             <UserPayrollHistoryCard userId={user._id} />
+          </Col>
+        )}
+        {expenseScope && (
+          <Col xs={24} md={12} lg={8}>
+            <UserExpenseClaimsCard userId={user._id} scope={expenseScope} />
           </Col>
         )}
       </Row>
