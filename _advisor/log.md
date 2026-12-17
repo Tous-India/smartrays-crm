@@ -5,7 +5,7 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 <!-- USER-FIELDS-17DEC-START -->
 ## 17 Dec 2026 — user personal/salary fields and team not saved
 
-**Status: fixed and tested, code d9a6bd0 pushed. NOT DEPLOYED yet.**
+**Status: LIVE (web + backend) since 17 Dec 12:08 IST, code d9a6bd0.**
 
 **Root cause.** `POST /auth/register` (auth.controller.js) and `createUser` (user.service.js) name their fields by hand, and dateOfBirth, joiningDate, address, emergencyContactName, emergencyContactPhone and baseSalary were never on the list, so they were dropped with no error. The gap dates from 6dde4c2 (11 Aug), which added the fields to the form and the model but not to create; 763564a (14 Dec) extended the list for designation and missed them again. It is not a regression of the 15 Dec work.
 **Edit was not dropping them.** The audit log has only "created" for Monu and no "updated"; the 10:43 UTC change was most likely the first sign-in setting a password (inferred). Himanshu's salary was saved by an edit on 15 Dec. Two smaller edit faults were found and fixed: a cleared dropdown was not sent, and a date typed before the full record arrived was overwritten.
@@ -17,17 +17,19 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 
 **Tests.** Backend full run 1843/1844; the one failure was a test fixture, corrected, that file then 30/30. Web full run 1644/1645; the one failure expected the old role text, corrected, that file re-run and passing (full runs not repeated). App 641/641. Local browser: user created with every field, shown on the user page and in Edit, edited, team moved; 1440 and 390.
 
-**Deploy ids:** none yet. **Rollback targets:** web dpl_F7kxYDaSjVUkJJot7CeGNvPNDJAo (smartrays-h1oc4mg8d), backend dpl_CPezme9WoHrDyX23g5uJVku1twou (smartrays-crm-backend-5wwlcs3p7).
+**Deploy ids:** backend dpl_FetizGkmzHycLnkLu8QFBHo6PBt3 (smartrays-crm-backend-graifkdto), web dpl_AjmgEAgCkDhqzFA7aXfM5WikjjeY (smartrays-r798eaw9y). **Rollback targets:** web dpl_F7kxYDaSjVUkJJot7CeGNvPNDJAo (smartrays-h1oc4mg8d), backend dpl_CPezme9WoHrDyX23g5uJVku1twou (smartrays-crm-backend-5wwlcs3p7).
 **Live counts before (17 Dec):** leads 2, customers 19, projects 17, payments 11, users 9, attendance 38, leave 14, complaints 0, AMC 5.
+**After both deploys:** the same, except users 10 (Sagar Saini, added by Vinay at 11:26 IST, before the deploy) and attendance 39. No drop.
+**Live check (GETs only): PASS.** Abhinandan Jain's fields still come back, on the user page and in Edit; team agrees on list, page, Edit and Teams page; dashboard, leads, payments, attendance, leave and teams open with no errors; APK 2.7 still served. Saving a new user was tested locally only, not on live.
 **Customers 20 → 19 since 16 Dec, before any deploy:** customer 6b20d39aeeec0fd22cdcf078 was deleted in the app on 16 Dec 17:35 IST by the support account, from a Chrome 159 browser (the view-only window here is Chrome 158). It is a soft delete and can be restored from Deleted items. Not touched.
 
 **Task 3 — team dry run (GETs only, nothing written).** No user has a stored team, so there is no stored value to disagree. Where the screens disagreed or showed none:
 - Abhinandan Jain: listed in Testing Team (reports to Vinay) but the user page showed only Sale Team, which they head. The new page shows both.
 - Vishal Kumar: no team; reports to Monu, who heads none. The manager was changed on 16 Dec 12:18 UTC. Needs a team picked by an admin.
 - Prashant Kumar: no team and no manager. Needs a team picked by an admin.
-- Jyoti (Sale Team), Himanshu, Monu, Sumit (Testing Team): agree.
+- Jyoti (Sale Team), Himanshu, Monu, Sumit, Sagar (Testing Team): agree.
 
-**Lost fields, to be typed again by the client:** Jyoti Gautam, Prashant Kumar, Monu Upadhyay, Sumit Singh, Vishal Kumar (all six fields).
+**Lost fields, to be typed again by the client:** Jyoti Gautam, Prashant Kumar, Monu Upadhyay, Sumit Singh, Vishal Kumar, Sagar Saini (all six fields).
 
 **Task 4 — Project, Finance and Service Team: NOT created.** A head is required (model, server check and form). WAITING FOR OWNER: who heads each one (a Manager or Admin).
 <!-- USER-FIELDS-17DEC-END -->
