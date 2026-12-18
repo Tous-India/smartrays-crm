@@ -10,6 +10,7 @@ import {
   syncSubscription,
   urlBase64ToUint8Array,
 } from "./pushSubscription";
+import { __resetForTests as resetWorker } from "../pwa/serviceWorker";
 
 /**
  * §6.7 (2026-08-07) — the client half of Web Push.
@@ -56,6 +57,7 @@ function stubPushSupport({ permission = "default", existing = null } = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetWorker();
   window.localStorage.clear();
   // A fixed, test-only public key (the same one the backend fixtures use), so
   // these tests never depend on what a developer's .env happens to hold —
@@ -232,6 +234,14 @@ describe("registerServiceWorker", () => {
     navigator.serviceWorker.register.mockRejectedValue(new Error("no https"));
 
     await expect(registerServiceWorker()).resolves.toBeNull();
+  });
+
+  it("registers on iPhone Safari before Add to Home Screen, where PushManager is missing (offline screen, update bar)", async () => {
+    vi.stubGlobal("navigator", { ...navigator, serviceWorker: { register: vi.fn().mockResolvedValue({ scope: "/" }) } });
+    vi.stubGlobal("PushManager", undefined);
+
+    await expect(registerServiceWorker()).resolves.toEqual({ scope: "/" });
+    expect(navigator.serviceWorker.register).toHaveBeenCalledWith("/sw.js");
   });
 
   it("does nothing on an unsupported browser", async () => {

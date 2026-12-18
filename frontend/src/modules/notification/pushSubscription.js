@@ -1,4 +1,5 @@
 import { subscribeToPush, unsubscribeFromPush } from "./api/notificationApi";
+import { registerAppWorker } from "../pwa/serviceWorker";
 
 /**
  * Browser Web Push, client half (§6.7, 2026-08-07). The backend half —
@@ -68,16 +69,11 @@ export function urlBase64ToUint8Array(base64String) {
  * reflexively deny a prompt they did not invite.
  */
 export async function registerServiceWorker() {
-  if (!isPushSupported()) {
-    return null;
-  }
-
-  try {
-    return await navigator.serviceWorker.register(SW_PATH);
-  } catch {
-    // A failed registration must never break app startup.
-    return null;
-  }
+  // Since 18 Dec 2026 the worker also serves the offline screen and the
+  // "Update available" bar, so it registers wherever service workers exist —
+  // including iPhone Safari before the CRM is on the Home Screen, where
+  // PushManager is missing. Never throws.
+  return registerAppWorker();
 }
 
 export async function getExistingSubscription() {

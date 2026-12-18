@@ -1,12 +1,24 @@
 /* eslint-env serviceworker */
 
 /**
- * Smartrays service worker (§6.7, 2026-08-07) — Web Push only.
+ * Smartrays service worker.
  *
- * Deliberately does NOT cache anything. This app is not offline-capable and
- * pretending otherwise would serve stale HTML after a deploy, which is a far
- * worse bug than the one push solves. The only jobs here are showing a push
- * and routing the click.
+ * 2026-08-07 (§6.7): Web Push — show a push, route its click.
+ * 2026-12-18 (iPhone PWA, Step 1): app shell only.
+ *   - Pages (navigations) always come from the network. When there is no
+ *     network, the cached /offline.html "You are offline" screen is shown.
+ *     HTML is never cached, so a deploy can never be hidden behind a stale
+ *     page.
+ *   - Built files under /assets/ have a content hash in their name, so they
+ *     never change: cache-first, kept per build and dropped with the build.
+ *   - NEVER cached: API calls (/api/ and any other origin, e.g. the backend
+ *     domain), the APK files and /app/version.json, this file, anything that
+ *     is not a GET.
+ *   - A new build waits instead of taking over mid-task. The page shows
+ *     "Update available — Reload"; Reload posts SKIP_WAITING.
+ *
+ * BUILD_ID is replaced at build time (vite.config.js swBuildId), so every
+ * deploy is a byte-different sw.js and the browser sees the update.
  *
  * ROUTE TABLE — must stay identical to
  * `src/modules/notification/notificationRoutes.js`. A service worker is a
@@ -49,11 +61,84 @@ function routeForNotification(payload) {
   return path.endsWith("/undefined") || path.endsWith("/null") ? null : path;
 }
 
-// Take over as soon as installed rather than waiting for every tab to close —
-// otherwise a user who enables push keeps an old (or no) worker until they
-// close the app entirely, and their first pushes go nowhere.
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+const BUILD_ID = "__BUILD_ID__";
+const CACHE_PREFIX = "smartrays-";
+const SHELL_CACHE = `${CACHE_PREFIX}shell-${BUILD_ID}`;
+const ASSET_CACHE = `${CACHE_PREFIX}assets-${BUILD_ID}`;
+const OFFLINE_URL = "/offline.html";
+// The offline screen and the icons it shows. Nothing else is pre-cached.
+const SHELL_FILES = [OFFLINE_URL, "/app/icon.png"];
+// Hashed build files are small, but a long-lived tab can pull many chunks.
+const MAX_ASSETS = 150;
+
+/** Which requests this worker may answer from a cache: "page" | "asset" | null. */
+function cacheRole(request) {
+  if (request.method !== "GET") return null;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return null; // backend domain, fonts, maps…
+  const p = url.pathname;
+  if (p.startsWith("/api/") || p === "/api") return null;
+  if (p === "/sw.js" || p.endsWith(".apk") || p === "/app/version.json") return null;
+  if (request.mode === "navigate") return "page";
+  if (p.startsWith("/assets/")) return "asset";
+  if (SHELL_FILES.includes(p)) return "shell"; // the offline screen's icon
+  return null;
+}
+
+async function trimAssets(cache) {
+  const keys = await cache.keys();
+  for (const key of keys.slice(0, Math.max(0, keys.length - MAX_ASSETS))) await cache.delete(key);
+}
+
+async function assetResponse(request) {
+  const cache = await caches.open(ASSET_CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  if (response && response.ok && response.type === "basic") {
+    await cache.put(request, response.clone());
+    await trimAssets(cache);
+  }
+  return response;
+}
+
+async function pageResponse(request) {
+  try {
+    return await fetch(request);
+  } catch {
+    const offline = await caches.match(OFFLINE_URL);
+    return offline || new Response("You are offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
+}
+
+// Install: pre-cache the offline screen. No skipWaiting here — a new build
+// waits until the person taps "Reload" (or every tab is closed). The first
+// install has nothing to wait for and activates at once.
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_FILES)));
+});
+
+// Activate: drop every older build's caches, then control open pages.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((n) => n.startsWith(CACHE_PREFIX) && n !== SHELL_CACHE && n !== ASSET_CACHE).map((n) => caches.delete(n))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
+self.addEventListener("fetch", (event) => {
+  const role = cacheRole(event.request);
+  if (role === "page") event.respondWith(pageResponse(event.request));
+  else if (role === "asset") event.respondWith(assetResponse(event.request));
+  else if (role === "shell") event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request)));
+  // Everything else is not touched: the browser fetches it as if there were no worker.
+});
 
 /**
  * `notification.service.js#createNotification` sends

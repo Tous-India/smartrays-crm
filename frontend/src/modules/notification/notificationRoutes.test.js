@@ -122,10 +122,14 @@ describe("public/sw.js", () => {
     expect(source.indexOf("focus")).toBeLessThan(source.indexOf("openWindow"));
   });
 
-  it("caches nothing — this app is not offline-capable", () => {
-    // A cache here would serve stale HTML after a deploy, which is worse than
-    // the problem push solves.
-    expect(source).not.toMatch(/caches\.(open|match)/);
-    expect(source).not.toMatch(/addEventListener\("fetch"/);
+  it("caches the app shell only — never pages' HTML, API calls or the APK (18 Dec 2026)", () => {
+    // Pages are network-first with an offline fallback; HTML is never put in
+    // a cache, which would hide a deploy. Behaviour is tested in
+    // src/modules/pwa/sw.test.js.
+    expect(source).toMatch(/startsWith\("\/api\/"\)/);
+    expect(source).toMatch(/origin !== self\.location\.origin/);
+    expect(source).toMatch(/\.apk/);
+    expect(source).toMatch(/__BUILD_ID__/);
+    expect(source).not.toMatch(/addEventListener\("install", \(\) => self\.skipWaiting\(\)\)/);
   });
 });

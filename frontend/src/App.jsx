@@ -5,6 +5,7 @@ import router from "./routes/router";
 import antdTheme from "./theme/antdTheme";
 import useSessionStore from "./store/sessionStore";
 import { registerServiceWorker, syncSubscription } from "./modules/notification/pushSubscription";
+import UpdateAvailableBar from "./modules/pwa/UpdateAvailableBar";
 
 // The whole look comes from one place: theme/tokens.js → theme/antdTheme.js
 // (Ant components) and styles/index.css @theme (Tailwind). See
@@ -37,6 +38,7 @@ function App() {
           fired and got the right text, but zero toast ever reached the DOM. */}
       <AntApp>
         <RouterProvider router={router} />
+        <UpdateAvailableBar />
       </AntApp>
     </ConfigProvider>
   );
