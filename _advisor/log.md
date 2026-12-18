@@ -7,6 +7,11 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 
 **Status: Step 4 (/app page) LIVE since 18 Dec 11:59 IST, web only, code 61aa60a.** Deploy: web dpl_AS3yT2JCf2Ek8tB4SqgEBhDG9dbu (smartrays-kc7rba3p1). Rollback: dpl_6UTU8e3DqYzFKVapHGUuiXz3EeBE (smartrays-dg403eqpa). Live counts before = after (baseline): leads 2, customers 3, projects 17, payments 11, users 10, attendance 44, leave 14, complaints 0, AMC 5. Live view-only check: the link under the QR on /app reads https://crm.smartrayssolutions.com/app (the QR is drawn from the same value); Download for Android → /app/Smartrays.apk (200, 49,049,857 bytes), Older phone → /app/Smartrays-armeabi-v7a.apk (200, 38,137,261 bytes); no errors, no write requests.
 
+**/app button fix (web only, ce8727b) — LIVE.** "Download for Android" and "Install on iPhone": 40px tall, 15px text, 10px 20px padding, auto width and left-aligned from 640px up, full width on phones. Button sits 20px under the title block; 12px to the version line, 12px to "Older phone?". Card content aligned to the top, both cards the same height (live desktop: 291/291). Screens: _advisor/screens/pwa/app-buttons-{desktop-1440,android-390,iphone-safari-390}.png.
+- Deploy dpl_GXw9jwpapcu7pNnXHVqcrLbR9Syj (smartrays-c8skcxyge). Rollback target: smartrays-kc7rba3p1 (dpl_AS3yT2JCf2Ek8tB4SqgEBhDG9dbu).
+- Live counts before/after: leads 2, customers 3, projects 17, payments 11, users 10, attendance 44, leave 14, complaints 0, AMC 5 — PASS both.
+- View-only check: /app 200, QR → https://crm.smartrayssolutions.com/app, APK 200 (49,049,857), older-phone link present, no errors, no blocked writes.
+
 **Steps 1, 2, 3, 5: in progress, not deployed (owner: ask before deploying).**
 
 **Step 0 — feature table.** The iPhone "app" is the web CRM added to the Home Screen from Safari. Apple lets a Home Screen web app do less than an Android app; the right-hand column says how each feature works there.
