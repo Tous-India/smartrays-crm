@@ -1,4 +1,5 @@
 import apiClient from "../../../services/apiClient";
+import { attendanceDeviceId } from "../webDeviceId";
 
 /**
  * Thin wrappers over the shared apiClient for every backend Attendance
@@ -14,12 +15,16 @@ import apiClient from "../../../services/apiClient";
  */
 
 // lateReason / earlyReason / deviceTime are optional (owner, 2026-12-11).
-export function checkIn({ coords, photo, lateReason, deviceTime }) {
-  return apiClient.post("/attendance/check-in", { coords, photo, lateReason, deviceTime });
+// deviceId (18 Dec 2026): only an iPhone / iPad sends one (webDeviceId.js),
+// so the phone binding works like the Android app's; computers send none.
+export async function checkIn({ coords, photo, lateReason, deviceTime }) {
+  const deviceId = await attendanceDeviceId();
+  return apiClient.post("/attendance/check-in", { coords, photo, lateReason, deviceTime, ...(deviceId ? { deviceId } : {}) });
 }
 
-export function checkOut({ coords, photo, earlyReason, deviceTime }) {
-  return apiClient.post("/attendance/check-out", { coords, photo, earlyReason, deviceTime });
+export async function checkOut({ coords, photo, earlyReason, deviceTime }) {
+  const deviceId = await attendanceDeviceId();
+  return apiClient.post("/attendance/check-out", { coords, photo, earlyReason, deviceTime, ...(deviceId ? { deviceId } : {}) });
 }
 
 // Break In/Out (§7.4c) — no photo, unlike check-in/check-out.

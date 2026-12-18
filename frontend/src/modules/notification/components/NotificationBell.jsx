@@ -8,7 +8,7 @@ import { routeForNotification } from "../notificationRoutes";
 // notification.service.js#createNotification callers) to the route that
 // entity's detail page lives at.
 
-function timeAgo(dateString) {
+export function timeAgo(dateString) {
   const seconds = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
 
   if (seconds < 60) return "just now";

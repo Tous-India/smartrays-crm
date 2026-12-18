@@ -9,6 +9,10 @@ export const ROUTE_PATHS = {
   FORGOT_PASSWORD: "/forgot-password",
   // Public app download page (2026-12-10): no login, noindex.
   APP_DOWNLOAD: "/app",
+  // Phone / installed-app tabs (iPhone PWA, 18 Dec 2026): Work hub, Messages, Me.
+  WORK: "/work",
+  MESSAGES: "/messages",
+  ME: "/me",
   RESET_PASSWORD: "/reset-password",
   DASHBOARD: "/dashboard",
   LEADS: "/leads",

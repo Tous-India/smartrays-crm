@@ -36,6 +36,9 @@ import { layout } from "../theme/tokens";
 import LiveClock from "./LiveClock";
 import HeaderAttendanceControl from "./HeaderAttendanceControl";
 import HeaderUserControls from "./HeaderUserControls";
+import PhoneTabBar from "./PhoneTabBar";
+import { NavItemsContext } from "./NavItemsContext";
+import { leaveTabTarget, TAB_BAR_HEIGHT, usePhoneShell } from "./phoneShell";
 
 const { Header, Sider, Content } = Layout;
 
@@ -100,6 +103,14 @@ function MainLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(readCollapsedPreference);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  // iPhone PWA, Step 2 (18 Dec 2026): phone size or installed app → bottom
+  // tabs instead of the sidebar, like the Android app.
+  const isPhoneShell = usePhoneShell();
+
+  useEffect(() => {
+    // The "Update available" bar sits above the tab bar.
+    document.documentElement.style.setProperty("--app-bottom-nav", isPhoneShell ? `${TAB_BAR_HEIGHT}px` : "0px");
+  }, [isPhoneShell]);
 
   useEffect(() => {
     if (isMobileViewport) {
@@ -279,12 +290,17 @@ function MainLayout() {
     navigate(ROUTE_PATHS.LOGIN);
   }
 
-  const contentOffset = isMobileViewport ? 0 : isIconsOnly ? SIDER_COLLAPSED_WIDTH : SIDER_WIDTH;
+  const contentOffset = isPhoneShell || isMobileViewport ? 0 : isIconsOnly ? SIDER_COLLAPSED_WIDTH : SIDER_WIDTH;
+  const leaveTo = leaveTabTarget(user, needsOwnLeaveLink);
   const isDashboard = location.pathname === ROUTE_PATHS.DASHBOARD;
   const isDrawerOpen = isMobileViewport && !collapsed;
+  // The phone hubs are lists of cards straight on the canvas, like the dashboard.
+  const isPhoneHub = [ROUTE_PATHS.WORK, ROUTE_PATHS.MESSAGES, ROUTE_PATHS.ME].includes(location.pathname);
+  const navContext = useMemo(() => ({ flatItems, leaveTo, isPhoneShell, onSignOut: handleLogout, onEditProfile: () => setIsEditProfileOpen(true) }), [flatItems, leaveTo, isPhoneShell]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Layout className="min-h-screen !bg-canvas">
+      {!isPhoneShell && (
       <Sider
         width={SIDER_WIDTH}
         breakpoint="lg"
@@ -325,17 +341,22 @@ function MainLayout() {
           <Menu mode="inline" theme="dark" className="app-sidebar-menu !border-e-0 !bg-transparent" items={menuItems} selectedKeys={selectedKeys} />
         </div>
       </Sider>
+      )}
 
       {/* Mobile: tapping outside the open drawer closes it. */}
-      {isDrawerOpen && <div className="fixed inset-0 z-30 bg-navy-950/40 backdrop-blur-[1px] lg:hidden" onClick={() => setCollapsed(true)} aria-hidden />}
+      {isDrawerOpen && !isPhoneShell && <div className="fixed inset-0 z-30 bg-navy-950/40 backdrop-blur-[1px] lg:hidden" onClick={() => setCollapsed(true)} aria-hidden />}
 
       <Layout className="!bg-canvas" style={{ marginInlineStart: contentOffset }}>
         <Header
           className="app-topbar-height app-topbar !flex items-center justify-between gap-3 border-b border-ink-200 !bg-white/95 px-4 !leading-none backdrop-blur sm:px-6"
-          style={{ position: "fixed", top: 0, insetInlineEnd: 0, insetInlineStart: contentOffset, width: "auto", zIndex: 20 }}
+          style={{ position: "fixed", top: 0, insetInlineEnd: 0, insetInlineStart: contentOffset, width: "auto", zIndex: 20, paddingTop: isPhoneShell ? "env(safe-area-inset-top, 0px)" : undefined }}
         >
           <div className="flex min-w-0 items-center gap-3">
-            {isMobileViewport ? (
+            {isPhoneShell ? (
+              <Link to={ROUTE_PATHS.DASHBOARD} aria-label="Home" data-testid="phone-logo" className="flex items-center">
+                <BrandLogo className="!h-7 !w-auto" layout="horizontal" />
+              </Link>
+            ) : isMobileViewport ? (
               // Room for Ant's own drawer trigger, styled as this bar's menu
               // button in styles/index.css (.ant-layout-sider-zero-width-trigger).
               <span className="w-9 shrink-0" aria-hidden />
@@ -351,7 +372,7 @@ function MainLayout() {
               </Tooltip>
             )}
             {/* Not on phones (owner, 2026-12-10): a truncated "D…" helps nobody, and the page header just below repeats the title. */}
-            <div className="hidden min-w-0 flex-col sm:flex justify-center leading-tight" data-testid="topbar-title">
+            <div className={`hidden min-w-0 flex-col justify-center leading-tight ${isPhoneShell ? "" : "sm:flex"}`} data-testid="topbar-title">
               {current?.group && <span className="hidden text-[11px] font-semibold uppercase tracking-wider text-ink-500 sm:block">{current.group}</span>}
               <span className="truncate text-[15px] font-semibold text-ink-900">{current?.label || "Smartrays"}</span>
             </div>
@@ -371,12 +392,19 @@ function MainLayout() {
           </div>
         </Header>
 
-        <Content className="px-3 pb-6 pt-[80px] sm:px-6">
-          <div className={`mx-auto w-full max-w-[1600px] ${isDashboard ? "" : "app-page-surface min-h-[calc(100vh-7rem)] rounded-xl border border-ink-200 bg-white p-4 shadow-card sm:p-6"}`}>
-            <Outlet />
+        <Content
+          className="px-3 pb-6 pt-[80px] sm:px-6"
+          style={isPhoneShell ? { paddingTop: "calc(80px + env(safe-area-inset-top, 0px))", paddingBottom: `calc(${TAB_BAR_HEIGHT + 16}px + env(safe-area-inset-bottom, 0px))` } : undefined}
+        >
+          <div className={`mx-auto w-full max-w-[1600px] ${isDashboard || isPhoneHub ? "" : "app-page-surface min-h-[calc(100vh-7rem)] rounded-xl border border-ink-200 bg-white p-4 shadow-card sm:p-6"}`}>
+            <NavItemsContext.Provider value={navContext}>
+              <Outlet />
+            </NavItemsContext.Provider>
           </div>
         </Content>
       </Layout>
+
+      {isPhoneShell && <PhoneTabBar leaveTo={leaveTo} badges={{ leave: pendingLeaveCount }} />}
 
       <EditProfileModal open={isEditProfileOpen} onClose={() => setIsEditProfileOpen(false)} />
     </Layout>

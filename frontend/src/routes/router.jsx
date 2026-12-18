@@ -2,6 +2,9 @@ import { createBrowserRouter, createRoutesFromElements, Route, Navigate } from "
 import ProtectedRoute from "./ProtectedRoute";
 import RootRedirect from "./RootRedirect";
 import MainLayout from "../layouts/MainLayout";
+import WorkHubPage from "../modules/pwa/pages/WorkHubPage";
+import MessagesPage from "../modules/pwa/pages/MessagesPage";
+import MePage from "../modules/pwa/pages/MePage";
 import PortalLayout from "../layouts/PortalLayout";
 import LoginPage from "../pages/LoginPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
@@ -75,6 +78,10 @@ export const appRoutes = createRoutesFromElements(
 
         <Route element={<MainLayout />}>
           <Route path="dashboard" element={<DashboardPage />} />
+          {/* Phone tabs (iPhone PWA, 18 Dec 2026); they work on a computer too. */}
+          <Route path="work" element={<WorkHubPage />} />
+          <Route path="messages" element={<MessagesPage />} />
+          <Route path="me" element={<MePage />} />
           <Route path="leads" element={<LeadsPage />} />
           <Route path="leads/board" element={<LeadsBoardPage />} />
           {/* Admin only (14 Dec 2026). Deleted leads now live on the Deleted
