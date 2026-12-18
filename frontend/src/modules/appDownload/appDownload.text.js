@@ -66,7 +66,7 @@ export const TEXT = {
 export const STEPS = [
   {
     image: "1-download.png",
-    en: { title: "Download", text: "Tap “Download Smartrays app” above. If Chrome asks, tap Download (or “Download anyway”)." },
+    en: { title: "Download", text: "Tap “Download for Android” above. If Chrome asks, tap Download (or “Download anyway”)." },
     hi: { title: "डाउनलोड", text: "ऊपर “Smartrays ऐप डाउनलोड करें” दबाएँ। Chrome पूछे तो Download (या “Download anyway”) दबाएँ।" },
   },
   {

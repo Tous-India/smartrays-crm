@@ -7,8 +7,9 @@ import ShareAppLinkButton from "./ShareAppLinkButton";
 import InstallAppBanner from "./InstallAppBanner";
 import { shareMessage, whatsappUrl } from "./appDownload.utils";
 
+// Only the phone-width query answers yes; "display-mode: standalone" (installed) answers no.
 function setPhone(isPhone) {
-  window.matchMedia = vi.fn().mockReturnValue({ matches: isPhone, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  window.matchMedia = vi.fn((query) => ({ matches: isPhone && !query.includes("standalone"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 }
 
 beforeEach(() => localStorage.clear());
@@ -27,7 +28,7 @@ describe("Share app link", () => {
     expect(screen.getByTestId("share-app-qr")).toBeInTheDocument();
     expect(screen.getByTestId("share-app-whatsapp")).toHaveAttribute("href", whatsappUrl(shareMessage(url)));
     expect(shareMessage(url)).not.toMatch(/[\u0900-\u097F]/);
-    expect(shareMessage(url)).toMatch(/Download the Smartrays app/);
+    expect(shareMessage(url)).toMatch(/Android: tap “Download for Android”\. iPhone: open it in Safari/);
   });
 });
 
@@ -51,6 +52,14 @@ describe("Install the app banner", () => {
 
     renderBanner();
     expect(screen.queryByTestId("install-app-banner")).not.toBeInTheDocument();
+  });
+
+  it("shows on an iPhone too, but not once the app is opened from the Home Screen", () => {
+    setPhone(true);
+    window.navigator.standalone = true;
+    renderBanner();
+    expect(screen.queryByTestId("install-app-banner")).not.toBeInTheDocument();
+    delete window.navigator.standalone;
   });
 
   it("does not show on a computer", () => {

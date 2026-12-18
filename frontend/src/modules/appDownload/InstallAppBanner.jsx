@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Button } from "antd";
 import { CloseOutlined, MobileOutlined } from "@ant-design/icons";
 import useIsPhone from "../../hooks/useIsPhone";
-import { isAppleMobile } from "./appDownload.utils";
+import { isStandalone } from "./appDownload.utils";
 
 const DISMISS_KEY = "smartrays.installAppBanner.dismissed";
 
@@ -17,14 +17,15 @@ function wasDismissed() {
 
 /**
  * "Install the Smartrays app" (2026-12-10) — on the employee dashboard in a
- * phone browser only (not on an iPhone, where there is no app yet). The cross
- * hides it for good on this browser.
+ * phone browser only; iPhones too since 18 Dec 2026 (installed from Safari),
+ * never once the app is open from the Home Screen. The cross hides it for
+ * good on this browser.
  */
 function InstallAppBanner() {
   const isPhone = useIsPhone();
   const [dismissed, setDismissed] = useState(wasDismissed);
 
-  if (!isPhone || dismissed || isAppleMobile()) return null;
+  if (!isPhone || dismissed || isStandalone()) return null;
 
   function dismiss() {
     setDismissed(true);

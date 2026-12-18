@@ -21,6 +21,32 @@ export function isAndroid(userAgent = navigator.userAgent) {
   return /Android/i.test(userAgent);
 }
 
+// Browsers and in-app browsers on an iPhone that are not Safari: none of
+// them offer "Add to Home Screen" for every iOS version the staff use.
+const NOT_SAFARI = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|YaBrowser|DuckDuckGo|FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|Twitter|LinkedInApp|MicroMessenger/i;
+
+/**
+ * Safari itself on an iPhone/iPad (18 Dec 2026): it alone shows "Add to Home
+ * Screen" in its Share menu. In-app browsers (WhatsApp, Instagram…) lack
+ * Safari's "Version/… Safari/" tokens or carry their own name.
+ */
+export function isIosSafari(userAgent = navigator.userAgent, maxTouchPoints = navigator.maxTouchPoints || 0) {
+  return isAppleMobile(userAgent, maxTouchPoints) && /Version\/[\d.]+.*Safari\//.test(userAgent) && !NOT_SAFARI.test(userAgent);
+}
+
+/** Opened from the Home Screen (installed), not in a browser tab. */
+export function isStandalone() {
+  if (typeof window === "undefined") return false;
+  return window.navigator.standalone === true || Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches);
+}
+
+/** "iphone" | "android" | "desktop" — which card the /app page puts first. */
+export function visitorPlatform(userAgent = navigator.userAgent, maxTouchPoints = navigator.maxTouchPoints || 0) {
+  if (isAppleMobile(userAgent, maxTouchPoints)) return "iphone";
+  if (isAndroid(userAgent)) return "android";
+  return "desktop";
+}
+
 /** 36123456 → "34.5 MB" (binary megabytes, as phones show them). */
 export function formatSize(bytes) {
   const size = Number(bytes);
@@ -50,7 +76,7 @@ export function useAppVersion() {
 /** The prefilled WhatsApp / copy message — English only (owner, 12 Dec 2026). */
 export function shareMessage(url = appPageUrl()) {
   return [
-    "Download the Smartrays app (Android only): open the link, tap “Download Smartrays app” and follow the steps.",
+    "Get the Smartrays app on your phone: open this link. Android: tap “Download for Android”. iPhone: open it in Safari and tap “Install on iPhone”.",
     url,
   ].join("\n\n");
 }

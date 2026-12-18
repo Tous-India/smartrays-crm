@@ -5,7 +5,7 @@ import { appPageUrl, shareMessage, whatsappUrl } from "./appDownload.utils";
 
 /**
  * "Share app link" (2026-12-10), for the admin on the Users page: the /app
- * link with a prefilled Hindi + English message, sent through WhatsApp,
+ * link (Android and iPhone, 18 Dec 2026) with a prefilled message, sent through WhatsApp,
  * copied, or shown as a QR code to scan.
  */
 function ShareAppLinkButton() {
@@ -29,7 +29,7 @@ function ShareAppLinkButton() {
         Share app link
       </Button>
       <Modal open={open} onCancel={() => setOpen(false)} footer={null} title="Share the Smartrays app" width={440} destroyOnHidden>
-        <p className="mb-3 mt-0 text-sm text-ink-600">Staff open this link on their Android phone to download and install the app.</p>
+        <p className="mb-3 mt-0 text-sm text-ink-600">One link for everyone: on Android it downloads the app, on an iPhone it shows how to install from Safari.</p>
         <div className="flex justify-center">
           <QRCode type="svg" value={url} size={180} data-testid="share-app-qr" />
         </div>

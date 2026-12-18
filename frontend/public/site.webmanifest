@@ -1,7 +1,16 @@
 {
   "name": "Smartrays Solutions CRM",
   "short_name": "Smartrays CRM",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
+    {
+      "src": "/app/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/smart-favicon.webp",
       "sizes": "any",
