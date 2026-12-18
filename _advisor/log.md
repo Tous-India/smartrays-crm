@@ -2,6 +2,26 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- ASSIGNED-WORK-18DEC-START -->
+## 18 Dec 2026 — work assigned to the accountant: not visible, no notification
+
+**Status: code done and tested, commit 9113d14. NOT DEPLOYED — stopped by the live count check (customers 19 → 3 before any deploy, see below). WAITING FOR OWNER.**
+
+**Root cause (Task 1), per place an admin picks a person:**
+- Services and site visits: the accountant can be picked and the bell notification was created and push attempted, but every read route needed services.view, so he got 403. The app's My Work did not even ask for services or visits without services.view. The web menu hid both.
+- AMC (cleaning or service staff): he can be picked; no notification was created; the list needed amc.view.
+- Projects (manager, sales person, team member): no notification for anyone. The accountant sees all projects (payments.view); other roles without projects.view got 403.
+- Leads (owner): notified, but list and detail needed leads.view.
+- Complaints: already worked (assignee can list and open, notified).
+- Push: the phone app registers through DeviceToken (FCM), not pushSubscriptions (browser only), so "pushSubscriptions 0" does not show whether his phone can get a push. The app sent its token only at sign-in and on launch restore.
+
+**What changed (Task 2).** Backend: services, visits, projects, AMC and leads give a person the records assigned to them even without the module's permission (their own only; no permission widened; export and edits keep their gates; AMC staff without money rights do not see the AMC price; project money stays hidden). New notifications project_assigned (on create, PM/sales change, team add) and amc_assigned (newly added staff only); never to the person making the change. GET /users/me/assigned counts the work per kind. Admin-only appNotificationsOff on GET /users and /users/:id (no phone that allows notifications and no browser subscription). Web: menu and page guards also open Services, Site visits, AMC, Projects and Leads when something there is assigned to the person; "App notifications off" tag on Users list and user page. App 2.8 (build 19): My Work always asks for services and visits; the token and notification state are sent again whenever the app comes back to the front; Home shows "Turn on notifications to get new tasks" with a Turn on button (asks, else opens the app's settings); project/AMC notifications open the project/AMC; Hindi texts.
+
+**Tests.** New backend assignedWork.test.js 20/20 (each kind assigned to an accountant: he opens it, it is in his list, notification created, push attempted; someone else's is 404 and not listed; reassignment; counts; the flag). Backend full run 1856/1864; the 8 failures were old tests expecting the removed 403s (updated) and one file edited mid-run; those files re-run 108/108 plus the touched modules 590+ passing. Web full run 1653/1655; the 2 failures read the page before the count arrived (updated); re-run 165/165. App 648/648.
+
+**Live counts before (18 Dec 11:12 IST): customers 3** (17 Dec: 19); leads 2, projects 17, payments 11, users 10, attendance 44, leave 14, complaints 0, AMC 5. Re-checked: still 3. The count excludes soft-deleted records, so 16 customers were either soft-deleted (then in Deleted items, restorable) or removed. This happened before any deploy from here (live is still backend graifkdto / web hsbqogls4 from 17 Dec). Nothing deployed, nothing rolled back.
+<!-- ASSIGNED-WORK-18DEC-END -->
+
 <!-- TEAM-PICK-17DEC-START -->
 ## 17 Dec 2026 — picking a team no longer changes the Reporting Manager
 
