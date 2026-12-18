@@ -56,6 +56,10 @@ const IOS_STEPS = [
   { icon: <CheckOutlined />, title: "Tap “Add”", text: "Top right corner." },
 ];
 
+/** One size for both card buttons: 40px tall, 15px text, 10px 20px padding;
+ *  full width on a phone, auto width (left-aligned) from sm up. */
+const CARD_BUTTON = "!h-10 !px-5 !py-2.5 !text-[15px] !font-semibold w-full sm:w-auto";
+
 /** A platform card: icon in a pastel circle, title, one line, then its action. */
 function PlatformCard({ icon, tone, title, subtitle, children, testId }) {
   return (
@@ -67,7 +71,9 @@ function PlatformCard({ icon, tone, title, subtitle, children, testId }) {
           <p className="m-0 mt-0.5 text-sm leading-5 text-ink-600">{subtitle}</p>
         </div>
       </div>
-      <div className="mt-4 flex flex-1 flex-col justify-end">{children}</div>
+      {/* Content sits ~20px under the title; the grid keeps both cards the
+          same height, so any spare room is left at the bottom. */}
+      <div className="mt-5 flex flex-col items-stretch sm:items-start">{children}</div>
     </section>
   );
 }
@@ -83,32 +89,30 @@ function AndroidCard({ info, isLoading, text }) {
       testId="app-card-android"
     >
       {isLoading ? (
-        <Skeleton.Button active block size="large" className="!h-11" />
+        <Skeleton.Button active className="!h-10 !w-full sm:!w-52" />
       ) : info ? (
-        <>
+        <div className="flex flex-col items-stretch gap-3 self-stretch sm:items-start">
           <Button
             type="primary"
-            size="large"
-            block
             icon={<DownloadOutlined />}
             href={info.url || DEFAULT_APK}
             download="Smartrays.apk"
-            className="!h-11 !font-semibold"
+            className={CARD_BUTTON}
             data-testid="app-page-download"
           >
             Download for Android
           </Button>
-          <p className="m-0 mt-2 text-center text-xs text-ink-600" data-testid="app-page-meta">
+          <p className="!m-0 text-xs text-ink-600" data-testid="app-page-meta">
             {text.version} {info.version} ({info.build}) · {formatSize(info.size)} · {text.downloadNote}
           </p>
           {oldPhone && (
-            <a href={oldPhone.url || OLD_PHONE_APK} download="Smartrays.apk" className="mt-2 block text-center text-sm" data-testid="app-page-old-phone">
+            <a href={oldPhone.url || OLD_PHONE_APK} download="Smartrays.apk" className="!m-0 block text-sm" data-testid="app-page-old-phone">
               Older phone? Download this version ({formatSize(oldPhone.size)})
             </a>
           )}
-        </>
+        </div>
       ) : (
-        <Alert type="warning" showIcon message={text.missing} />
+        <Alert type="warning" showIcon message={text.missing} className="self-stretch" />
       )}
     </PlatformCard>
   );
@@ -136,19 +140,19 @@ function IphoneCard({ platform, pageUrl }) {
   let body;
   if (installed) {
     body = (
-      <div className="flex items-center justify-center gap-2 rounded-lg border border-success-border bg-success-bg px-3 py-2.5 text-sm font-semibold text-success-fg" data-testid="app-iphone-installed">
+      <div className="flex items-center justify-center gap-2 self-stretch rounded-lg border border-success-border bg-success-bg px-3 py-2.5 text-sm font-semibold text-success-fg" data-testid="app-iphone-installed">
         <CheckOutlined /> Installed ✓
       </div>
     );
   } else if (platform === "iphone" && inSafari) {
     body = (
-      <Button type="primary" size="large" block icon={<AppleFilled />} onClick={() => setSheetOpen(true)} className="!h-11 !font-semibold" data-testid="app-iphone-install">
+      <Button type="primary" icon={<AppleFilled />} onClick={() => setSheetOpen(true)} className={CARD_BUTTON} data-testid="app-iphone-install">
         Install on iPhone
       </Button>
     );
   } else if (platform === "iphone") {
     body = (
-      <div data-testid="app-iphone-open-safari">
+      <div className="self-stretch" data-testid="app-iphone-open-safari">
         <p className="m-0 text-sm font-medium text-ink-900">Open this page in Safari to install</p>
         <p className="m-0 mt-1 text-xs text-ink-600">This browser can't add apps to the Home Screen. Copy the link, open Safari and paste it.</p>
         <div className="mt-3 flex gap-2">
@@ -161,7 +165,7 @@ function IphoneCard({ platform, pageUrl }) {
     );
   } else {
     body = (
-      <div className="flex items-center gap-4" data-testid="app-iphone-qr">
+      <div className="flex items-center gap-4 self-stretch" data-testid="app-iphone-qr">
         <QRCode type="svg" value={pageUrl} size={120} bordered={false} className="shrink-0 !p-0" data-testid="app-page-qr" />
         <div className="min-w-0">
           <p className="m-0 text-sm font-medium text-ink-900">Scan with your iPhone camera</p>
