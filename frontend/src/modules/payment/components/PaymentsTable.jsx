@@ -40,7 +40,7 @@ function PaymentsTable({
       key: "customer",
       render: (_, payment) => (
         <span className="font-medium text-ink-900">
-          {payment.customerId ? customerNameById.get(payment.customerId) || "—" : payment.manualClientName || "—"}
+          {payment.customerId ? customerNameById.get(payment.customerId) || payment.customerName || "—" : payment.manualClientName || "—"}
         </span>
       ),
     },

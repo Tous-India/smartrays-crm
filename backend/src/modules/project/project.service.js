@@ -12,6 +12,7 @@ import { DEFAULT_GST, projectMoney } from "./projectMoney.js";
 import { checkProof, cleanReference, storeProof, withProofs } from "../payment/paymentProof.js";
 import { recordAudit, diffFields, snapshot } from "../audit/audit.service.js";
 import { ANY_DELETE_STATE } from "../../utils/softDelete.plugin.js";
+import { INCLUDE_DELETED_CUSTOMER, labelPopulatedCustomer } from "../customer/deletedCustomerLabel.js";
 
 /**
  * Projects have no org-hierarchy "own team" concept the way Leads/Customers
@@ -110,12 +111,14 @@ export async function listProjects(requestingUser, query = {}) {
     if (query[field] && isId(query[field])) filter[field] = query[field];
   }
 
-  const projects = await Project.find(filter)
-    .populate("customerId", "companyName")
+  const found = await Project.find(filter)
+    .populate(INCLUDE_DELETED_CUSTOMER)
     .populate("projectManagerId", PEOPLE)
     .populate("salesPersonId", PEOPLE)
     .sort({ createdAt: -1 })
     .lean();
+  // A deleted customer's projects still list, named "… (Customer deleted)" (18 Dec 2026).
+  const projects = found.map(labelPopulatedCustomer);
   const rows = await moneyRows(projects.map((project) => project._id));
 
   // The same two filters the table applies as you type, so its download matches.
@@ -148,13 +151,14 @@ export async function getProjectById(projectId, requestingUser) {
 /** One project with its receipts, expenses and money (the Projects tab). */
 export async function getProjectDetail(projectId, requestingUser) {
   if (!isId(projectId)) throw new ApiError(404, "Project not found");
-  const project = await Project.findOne({ _id: projectId, ...resolveProjectVisibilityFilter(requestingUser) })
-    .populate("customerId", "companyName")
+  const found = await Project.findOne({ _id: projectId, ...resolveProjectVisibilityFilter(requestingUser) })
+    .populate(INCLUDE_DELETED_CUSTOMER)
     .populate("projectManagerId", PEOPLE)
     .populate("salesPersonId", PEOPLE)
     .populate("teamMemberIds", PEOPLE)
     .lean();
-  if (!project) throw new ApiError(404, "Project not found");
+  if (!found) throw new ApiError(404, "Project not found");
+  const project = labelPopulatedCustomer(found);
 
   const rows = await moneyRows([project._id]);
   const key = String(project._id);

@@ -7,6 +7,8 @@ import { createService, getService, changeServiceStatus, resolveServiceScopeFilt
 import { detectImageType } from "../ticket/publicComplaint.service.js";
 import Service from "../service/service.model.js";
 import Customer from "../customer/customer.model.js";
+import { ANY_DELETE_STATE } from "../../utils/softDelete.plugin.js";
+import { deletedCustomerName } from "../customer/deletedCustomerLabel.js";
 import Lead from "../lead/lead.model.js";
 import { resolveOwnershipFilter as resolveLeadOwnershipFilter } from "../lead/lead.service.js";
 import { can } from "../../helpers/permission.helper.js";
@@ -115,12 +117,14 @@ async function pingsFor(visit, service, now) {
 }
 
 async function present(visit, service, { now = new Date(), withPhotos = true } = {}) {
-  const [customer, lead, assignee, pings] = await Promise.all([
-    visit.customerId ? Customer.findById(visit.customerId).select("companyName siteAddress phone").lean() : null,
+  const [found, lead, assignee, pings] = await Promise.all([
+    // A deleted customer's visit still opens, named "… (Customer deleted)" (18 Dec 2026).
+    visit.customerId ? Customer.findOne({ _id: visit.customerId, isDeleted: ANY_DELETE_STATE }).select("companyName siteAddress phone isDeleted").lean() : null,
     visit.leadId ? Lead.findById(visit.leadId).select("name companyName phone").lean() : null,
     User.findById(service.assignedToId).select("name").lean(),
     pingsFor(visit, service, now),
   ]);
+  const customer = visit.customerId && (!found || found.isDeleted) ? { ...found, companyName: deletedCustomerName(found) } : found;
   const { status, leftAt } = computeVisitStatus({ visit, dueDate: service.dueDate, pings, now, maxAccuracyMeters: maxAccuracy() });
   const leadName = lead ? lead.companyName || lead.name : null;
 
