@@ -12,7 +12,33 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 - Live counts before/after: leads 2, customers 3, projects 17, payments 11, users 10, attendance 44, leave 14, complaints 0, AMC 5 — PASS both.
 - View-only check: /app 200, QR → https://crm.smartrayssolutions.com/app, APK 200 (49,049,857), older-phone link present, no errors, no blocked writes.
 
-**Steps 1, 2, 3, 5: in progress, not deployed (owner: ask before deploying).**
+**Steps 1, 2, 3, 5: DONE on branch ui-redesign-2026-12 — NOT deployed (waiting for the owner's go).** Commits 85ec3a5 (Step 1), 2342c32 (Step 2), 9506b1b (Step 3). Web only; no backend code change (one backend test added).
+
+Step 1 — service worker (public/sw.js), app shell only:
+- Pages always from the network; with no network the cached "You are offline" screen (public/offline.html, Try again, comes back by itself when online). HTML is never cached.
+- Hashed /assets/ files cache-first, one cache per build; old builds' caches deleted when the new one takes over.
+- NEVER cached or touched: /api/, any other origin (the backend domain), the APKs, /app/version.json, sw.js, anything not a GET. 17 behaviour tests run the real sw.js in a fake worker (src/modules/pwa/sw.test.js).
+- New build = "Update available — Reload" bar (bottom, above the tabs). Nothing reloads by itself. sw.js is stamped with a build id at build time (swBuildId.js), so every deploy is seen as an update. Checked in headless Chrome: rebuild → bar → Reload → new build in control, old caches gone.
+- The worker now registers in every browser with service workers (iPhone Safari too), not only where push exists.
+- First visit after the deploy: phones running the old push-only worker get the bar once.
+
+Step 2 — phone layout:
+- Phone size (≤767px), or the installed app up to 1023px: the Android 2.8 bottom tabs Home · Work · Leave · Messages · Me instead of the sidebar. Computers unchanged (sidebar).
+- New pages: /work (assigned to me with counts, then every screen I may open — same permission checks as the sidebar), /messages (notifications; tap opens the same page as the bell/push), /me (profile, attendance, leave, payslips, claims, edit profile, password, notifications setting, the app, Sign out). Leave tab: own /leave, or Attendance → Leave for admin/managers.
+- Safe areas for the iPhone notch/home bar (viewport-fit=cover).
+- Attendance: same selfie + GPS flow; camera now asks for the front camera. Checked locally (iPhone profile, LOCAL backend + LOCAL database): selfie + GPS + device id all sent with check-in. (The local server then refused the photo upload because the local Cloudinary key is fake; live is unaffected.)
+- Device binding: iPhone/iPad keeps an id in IndexedDB (localStorage fallback) and sends it with check-in/out, so the existing rules apply (first check-in binds, another phone → "New device" flag, Reset phone on the user). Computers send nothing, so an office browser never binds. Caveat: deleting the Home Screen app or clearing Safari data makes a new id → one "New device" flag; Safari tab and Home Screen app have separate ids (staff should use the Home Screen app).
+
+Step 3 — web push on iPhone (iOS 16.4+):
+- Phone Home shows "Turn on notifications to get new tasks" when push is possible and not on; permission is asked ONLY from the Turn on tap; Not now hides it 3 days; blocked → not shown (Me explains).
+- iPhone in a Safari tab: the notifications setting says to add the CRM to the Home Screen first (link to /app). Safari tabs on iPhone cannot get push.
+- Same PushSubscription store and VAPID keys as before. New backend test: an active web push subscription clears "App notifications off"; unsubscribed → off again (assignedWork.test.js, 21/21).
+- To confirm by the owner: VAPID_SUBJECT on the live backend must be a real mailto: or https: address (Apple's push service rejects others). Only the name was checked.
+
+Step 5 — tests and screenshots:
+- New tests: sw.test.js (17), serviceWorker.test.jsx (5), phoneShell.test.jsx (8), webDeviceId.test.js (3), PushPromptBanner.test.jsx (7), push toggle iPhone case; updated notificationRoutes.test.js ("caches nothing" → "app shell only"), pushSubscription.test.js.
+- Screens (iPhone profile 390px, installed app): _advisor/screens/pwa/pwa-iphone-{home,work,leave,messages,me,check-in}-390.png, pwa-iphone-safari-me-390.png (Safari tab: Home Screen note), pwa-offline-iphone-390.png, pwa-update-bar-iphone-390.png, pwa-desktop-dashboard-1440.png (computer: unchanged).
+- Local run note: backend/.env.local overrides shell settings, so a plain local start used .env.local's local database (smartrays_dev) and real SMTP for ~1 minute (12:41–12:42 IST, no job ran, nothing sent); restarted with VITEST=1 so only local-only settings apply (local database smartrays_night15, email to a dead local port). Its 5-minute follow-up reminder job ran once there, on demo data only (@demo.smartrays.test). No live data touched.
 
 **Step 0 — feature table.** The iPhone "app" is the web CRM added to the Home Screen from Safari. Apple lets a Home Screen web app do less than an Android app; the right-hand column says how each feature works there.
 
