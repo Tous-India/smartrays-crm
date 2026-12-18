@@ -132,10 +132,16 @@ describe("GET /projects", () => {
     expect(response.body.data).toHaveLength(1);
   });
 
-  it("returns 403 for a role with no projects.* grant at all", async () => {
+  // 18 Dec 2026: no projects.* grant now means "only the projects I am on",
+  // not a refusal — whoever is put on a project must be able to open it.
+  it("gives a role with no projects.* grant only the projects they are on", async () => {
     const response = await sales1Agent.get("/api/v1/projects");
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(200);
+    for (const project of response.body.data) {
+      const people = [project.projectManagerId, project.salesPersonId, ...(project.teamMemberIds || [])].map((person) => String(person?._id ?? person));
+      expect(people).toContain(String(sales1._id));
+    }
   });
 });
 

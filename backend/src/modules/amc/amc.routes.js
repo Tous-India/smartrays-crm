@@ -10,7 +10,9 @@ const amcRouter = Router();
 // No separate "create" action — §5's matrix lists only "amc.view/edit" as one
 // combined row, so creating/managing an AMC record is gated by `edit`, the
 // same "manage" reasoning `customers.edit` already uses for its sub-resources.
-amcRouter.get("/", authenticate, authorize("amc", "view"), list);
+// Sign-in only (18 Dec 2026): without amc.view a person sees just the AMCs
+// they are staff on (amc.service.js#resolveAMCReadFilter).
+amcRouter.get("/", authenticate, list);
 
 // AMC tab (2026-12-11). Registered before any "/:id" route.
 // - Machine-only daily run (Vercel Cron GET, manual POST): renewal and
@@ -29,7 +31,7 @@ amcRouter.get("/cleaning-staff", authenticate, authorize("amc", "edit"), cleanin
 amcRouter.get("/settings", authenticate, authorize("amc", "view"), getSettings);
 amcRouter.put("/settings", authenticate, requireAdmin, putSettings);
 // - One AMC's visit history, grouped by service (2026-12-15).
-amcRouter.get("/:id/visits", authenticate, authorize("amc", "view"), visits);
+amcRouter.get("/:id/visits", authenticate, visits);
 amcRouter.post("/", authenticate, authorize("amc", "edit"), validateCreateAMCInput, create);
 amcRouter.patch("/:id", authenticate, authorize("amc", "edit"), validateUpdateAMCInput, update);
 

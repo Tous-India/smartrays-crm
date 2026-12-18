@@ -66,7 +66,10 @@ function verifyWebsiteIntakeToken(req, res, next) {
   next();
 }
 
-leadRouter.get("/", authenticate, authorize("leads", "view"), list);
+// Reading needs only a sign-in (18 Dec 2026): resolveOwnershipFilter keeps a
+// person without leads.view to the leads they own, so whoever is made a
+// lead's owner can find and open it. Export keeps its permission.
+leadRouter.get("/", authenticate, list);
 // Idempotency (audit 15 Dec 2026): the app sends a key with a new lead and a
 // logged call, and retries a logged call on a weak connection. The repeat gets
 // the first answer instead of a second record. The website sends no key.
@@ -74,7 +77,7 @@ leadRouter.post("/", authenticate, authorize("leads", "create"), idempotency, va
 
 // "/count", "/export" and "/import" are registered before "/:id" so Express
 // never matches any of them as a lead id.
-leadRouter.get("/count", authenticate, authorize("leads", "view"), count);
+leadRouter.get("/count", authenticate, count);
 leadRouter.get("/export", authenticate, authorize("leads", "view"), exportLeads);
 leadRouter.post(
   "/import",
@@ -99,7 +102,7 @@ leadRouter.get("/deleted", authenticate, requireAdmin, listDeleted);
 leadRouter.post("/bulk-delete", authenticate, requireAdmin, bulkRemove);
 leadRouter.post("/:id/restore", authenticate, requireAdmin, restore);
 
-leadRouter.get("/:id", authenticate, authorize("leads", "view"), getOne);
+leadRouter.get("/:id", authenticate, getOne);
 leadRouter.patch("/:id", authenticate, authorize("leads", "edit"), validateUpdateLeadInput, update);
 leadRouter.delete("/:id", authenticate, authorize("leads", "delete"), remove);
 
@@ -120,7 +123,7 @@ leadRouter.post(
   validateLogCallInput,
   logCall
 );
-leadRouter.get("/:id/calls", authenticate, authorize("leads", "view"), getCallHistory);
+leadRouter.get("/:id/calls", authenticate, getCallHistory);
 
 leadRouter.post(
   "/:id/convert",

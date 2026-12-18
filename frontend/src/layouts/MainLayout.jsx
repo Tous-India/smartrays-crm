@@ -28,6 +28,7 @@ import {
 import useSessionStore from "../store/sessionStore";
 import { can, canViewOwnPayslips } from "../utils/permission.utils";
 import useSidebarBadgeCounts from "../hooks/useSidebarBadgeCounts";
+import { useAssignedWork } from "../hooks/useAssignedWork";
 import { ROUTE_PATHS } from "../constants/routePaths.constants";
 import BrandLogo from "../components/BrandLogo";
 import EditProfileModal from "../modules/user/components/EditProfileModal";
@@ -123,7 +124,10 @@ function MainLayout() {
   // password). Which TABS appear inside is still permission-gated.
   const canViewSettings = true;
 
-  const canViewLeads = can(user, "leads", "view");
+  // Work assigned to me, per kind (18 Dec 2026): a module I may not browse
+  // still appears when something in it is mine.
+  const { counts: assigned } = useAssignedWork();
+  const canViewLeads = can(user, "leads", "view") || assigned.leads > 0;
   // Employees get a narrower, self-service nav (§7.39).
   const isEmployee = user?.role === "employee";
   // Leave link (app parity B0, 2026-12-11): every role whose Attendance page
@@ -163,10 +167,11 @@ function MainLayout() {
         items: [
           { key: ROUTE_PATHS.CUSTOMERS, label: "Customers", icon: <ShopOutlined />, show: can(user, "customers", "view") },
           // Services (§7.72) and verified site visits share the services.view grant.
-          { key: ROUTE_PATHS.SERVICES, label: "Services", icon: <CheckSquareOutlined />, show: can(user, "services", "view") },
-          { key: ROUTE_PATHS.VISITS, label: "Site visits", icon: <EnvironmentOutlined />, show: can(user, "services", "view") },
+          // 18 Dec 2026: also shown to anyone with work assigned there, without the grant.
+          { key: ROUTE_PATHS.SERVICES, label: "Services", icon: <CheckSquareOutlined />, show: can(user, "services", "view") || assigned.services + assigned.visits > 0 },
+          { key: ROUTE_PATHS.VISITS, label: "Site visits", icon: <EnvironmentOutlined />, show: can(user, "services", "view") || assigned.visits > 0 },
           // AMC contracts (owner, 2026-12-11).
-          { key: ROUTE_PATHS.AMC, label: "AMC", icon: <SafetyCertificateOutlined />, show: can(user, "amc", "view") },
+          { key: ROUTE_PATHS.AMC, label: "AMC", icon: <SafetyCertificateOutlined />, show: can(user, "amc", "view") || assigned.amc > 0 },
           {
             key: ROUTE_PATHS.COMPLAINTS,
             label: isComplaintAssigner ? "Complaints" : "My complaints",
@@ -181,7 +186,7 @@ function MainLayout() {
         label: "Money",
         items: [
           // Projects tab (owner, Part 3, 2026-12-11).
-          { key: ROUTE_PATHS.PROJECTS, label: "Projects", icon: <ProjectOutlined />, show: can(user, "projects", "view") && (can(user, "projects", "create") || can(user, "payments", "view")) },
+          { key: ROUTE_PATHS.PROJECTS, label: "Projects", icon: <ProjectOutlined />, show: (can(user, "projects", "view") && (can(user, "projects", "create") || can(user, "payments", "view"))) || assigned.projects > 0 },
           { key: ROUTE_PATHS.PAYMENTS, label: "Payments", icon: <CreditCardOutlined />, show: can(user, "payments", "view") },
           {
             // The general Expenses tab is gone (owner, Part 3): spending is
@@ -260,7 +265,7 @@ function MainLayout() {
         );
 
     return { menuItems: items, flatItems: flat };
-  }, [user, canViewLeads, canViewComplaints, canViewSettings, isComplaintAssigner, isEmployee, needsOwnLeaveLink, newLeadsCount, pendingLeaveCount, newComplaintsCount, isIconsOnly]);
+  }, [user, canViewLeads, canViewComplaints, canViewSettings, isComplaintAssigner, isEmployee, needsOwnLeaveLink, newLeadsCount, pendingLeaveCount, newComplaintsCount, isIconsOnly, assigned]);
 
   const selectedKey = resolveSelectedKey(
     location.pathname,

@@ -16,16 +16,16 @@ vi.mock("../modules/lead/components/LeadsListPage", () => ({ default: ({ view })
 describe("LeadsPage and LeadsBoardPage", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("show Not authorized, and no list, to someone without leads.view", () => {
+  it("show Not authorized, and no list, to someone without leads.view who owns no lead", async () => {
     useSessionStore.setState({ user: { _id: "e1", role: "employee", permissions: { services: { view: true } } } });
 
     const { unmount } = render(<MemoryRouter><LeadsPage /></MemoryRouter>);
-    expect(screen.getByText("Not authorized")).toBeInTheDocument();
+    expect(await screen.findByText("Not authorized")).toBeInTheDocument();
     expect(screen.queryByTestId("leads-table")).not.toBeInTheDocument();
     unmount();
 
     render(<MemoryRouter><LeadsBoardPage /></MemoryRouter>);
-    expect(screen.getByText("Not authorized")).toBeInTheDocument();
+    expect(await screen.findByText("Not authorized")).toBeInTheDocument();
     expect(screen.queryByTestId("leads-board")).not.toBeInTheDocument();
   });
 

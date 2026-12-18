@@ -5,6 +5,7 @@ import { PlusOutlined } from "@ant-design/icons";
 import PageHeader from "../../../components/ui/PageHeader";
 import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { usePermission } from "../../../hooks/usePermission";
+import { useAssignedWork } from "../../../hooks/useAssignedWork";
 import { setFiltersOnly, useProjectList } from "../useProjectList";
 import { ProjectFilters } from "./ProjectParts";
 import ProjectsTable from "./ProjectsTable";
@@ -22,12 +23,15 @@ function ProjectsPage() {
   const canCreate = usePermission("projects", "create");
   const canSeeProjects = usePermission("projects", "view");
   const canSeeMoney = usePermission("payments", "view");
-  const canView = canSeeProjects && (canCreate || canSeeMoney);
+  // Anyone put on a project (manager, sales person, team) sees theirs (18 Dec 2026).
+  const assigned = useAssignedWork();
+  const canView = (canSeeProjects && (canCreate || canSeeMoney)) || assigned.counts.projects > 0;
   const [filters, setFilters] = useState({ status: "ongoing" });
   const [formOpen, setFormOpen] = useState(false);
   const { projects, isLoading, error, reload } = useProjectList(filters, canView);
 
   if (!canView) {
+    if (assigned.isLoading) return null;
     return <Result status="403" title="Not authorized" subTitle="You do not have permission to see projects." />;
   }
 

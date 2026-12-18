@@ -1,4 +1,4 @@
-import { PermissionsAndroid } from "react-native";
+import { AppState, PermissionsAndroid } from "react-native";
 import apiClient, { refreshClient } from "../../api/apiClient";
 import { saveTokens, clearTokens } from "../../store/tokenStorage";
 import { registerForPush, unregisterForPush, getCurrentPushToken } from "./push.service";
@@ -197,4 +197,24 @@ describe("complaint, service and AMC notifications (app B3)", () => {
     navigateForNotification(ref, { type: "amc_renewal_due", id: "a2" }, "admin");
     expect(ref.navigate).toHaveBeenCalledWith("AmcDetail", { amcId: "a2" });
   });
+});
+
+test("coming back to the app sends the token again with the phone's notification state, without asking (18 Dec)", async () => {
+  const handlers = [];
+  jest.spyOn(AppState, "addEventListener").mockImplementation((event, handler) => {
+    handlers.push(handler);
+    return { remove: jest.fn() };
+  });
+  await registerForPush();
+  calls.length = 0;
+  PermissionsAndroid.check.mockResolvedValue(false);
+  const request = jest.spyOn(PermissionsAndroid, "request");
+
+  handlers.forEach((handler) => handler("background"));
+  handlers.forEach((handler) => handler("active"));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(handlers).toHaveLength(1);
+  expect(request).not.toHaveBeenCalled();
+  expect(calls).toEqual([expect.objectContaining({ method: "post", url: "/notifications/devices", body: expect.objectContaining({ token: "fcm-token-1", notificationsAllowed: false }) })]);
 });

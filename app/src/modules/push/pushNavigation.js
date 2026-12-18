@@ -36,7 +36,7 @@ export function routeForNotification(data = {}) {
 
   // AMC and system warranty reminders (2026-12-11, app B3): that contract /
   // that customer, on the role stack.
-  if (kind === "amc_renewal_due") {
+  if (kind === "amc_renewal_due" || kind === "amc_assigned") {
     return id ? { name: SCREENS.AMC_DETAIL, params: { amcId: id }, root: true } : { name: SCREENS.AMC_LIST, root: true };
   }
 
@@ -74,7 +74,7 @@ export function routeForNotification(data = {}) {
   }
 
   // Project money due (2026-12-11) → that project, read only.
-  if (kind === "project_payment_due") {
+  if (kind === "project_payment_due" || kind === "project_assigned") {
     return id ? { name: SCREENS.PROJECT_DETAIL, params: { projectId: id }, root: true } : { name: SCREENS.PROJECTS, root: true };
   }
 
@@ -114,7 +114,7 @@ export function fieldRouteForNotification(data = {}) {
     return { name: SCREENS.MY_WORK };
   }
 
-  if (kind === "amc_renewal_due") {
+  if (kind === "amc_renewal_due" || kind === "amc_assigned") {
     return id ? { name: SCREENS.AMC_DETAIL, params: { amcId: id } } : { name: SCREENS.AMC_LIST };
   }
 
@@ -145,7 +145,7 @@ export function fieldRouteForNotification(data = {}) {
   }
 
   // The accountant (2026-12-11): project money due → that project.
-  if (kind === "project_payment_due") {
+  if (kind === "project_payment_due" || kind === "project_assigned") {
     return id ? { name: SCREENS.PROJECT_DETAIL, params: { projectId: id } } : { name: SCREENS.PROJECTS };
   }
 

@@ -151,7 +151,10 @@ describe("Projects tab API", () => {
   it("lets the sales person see their project but not add money; keeps others out", async () => {
     const id = (await newProject(adminAgent)).body.data._id;
     const seen = await salesAgent.get(`/api/v1/projects/${id}`);
-    expect(seen.status).toBe(403); // sales associates hold no projects.view by default
+    // 18 Dec 2026: no projects.view, but he is its sales person: he sees it, without the money.
+    expect(seen.status).toBe(200);
+    expect(seen.body.data.baseAmount).toBeUndefined();
+    expect(seen.body.data.money).toBeUndefined();
     const employeeList = await employeeAgent.get("/api/v1/projects");
     expect(employeeList.status).toBe(200);
     expect(employeeList.body.data).toHaveLength(0);
@@ -169,7 +172,9 @@ describe("Accountant role", () => {
     expect(customers.status).toBe(200);
     expect(JSON.stringify(customers.body.data)).toContain("Old Customer");
     expect((await accountantAgent.post("/api/v1/customers").send({ companyName: "X" })).status).toBe(403);
-    expect((await accountantAgent.get("/api/v1/leads")).status).toBe(403);
+    // 18 Dec 2026: no leads permission, so only the leads he owns (none here); no export.
+    expect((await accountantAgent.get("/api/v1/leads/count")).body.data.count).toBe(0);
+    expect((await accountantAgent.get("/api/v1/leads/export")).status).toBe(403);
     expect((await accountantAgent.get("/api/v1/location/live")).status).not.toBe(200);
   });
 });

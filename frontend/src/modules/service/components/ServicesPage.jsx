@@ -5,6 +5,7 @@ import { EmptyState, ErrorState } from "../../../components/ui/SectionCard";
 import { PlusOutlined } from "@ant-design/icons";
 import PermissionGate from "../../../routes/PermissionGate";
 import { usePermission } from "../../../hooks/usePermission";
+import { useAssignedWork } from "../../../hooks/useAssignedWork";
 import useUserDirectory from "../../../hooks/useUserDirectory";
 import useSessionStore from "../../../store/sessionStore";
 import useServices from "../hooks/useServices";
@@ -26,7 +27,9 @@ import ServiceFormModal from "./ServiceFormModal";
 function ServicesPage() {
   const { message } = App.useApp();
   const currentUser = useSessionStore((state) => state.user);
-  const canView = usePermission("services", "view");
+  // Whoever is given a service can open it, without services.view (18 Dec 2026).
+  const assigned = useAssignedWork();
+  const canView = usePermission("services", "view") || assigned.counts.services + assigned.counts.visits > 0;
   const canEdit = usePermission("services", "edit");
   const [modal, setModal] = useState(null); // { mode: "create" } | { mode: "edit", service }
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -93,6 +96,7 @@ function ServicesPage() {
   }
 
   if (!canView) {
+    if (assigned.isLoading) return null;
     return <Result status="403" title="Not authorized" subTitle="You do not have permission to view services." />;
   }
 

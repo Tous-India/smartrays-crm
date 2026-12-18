@@ -8,6 +8,7 @@ import MyStatusCard from "../../live/components/MyStatusCard";
 import useRefetchOnSync from "../../../hooks/useRefetchOnSync";
 import { staffCounts } from "../homeKpis.utils";
 import HomeGreeting from "../components/HomeGreeting";
+import PushOffBanner from "../../push/PushOffBanner";
 import TodayList from "../components/TodayList";
 import { openShortcut, visibleShortcuts } from "../components/WorkShortcuts";
 import StatCard, { StatRow } from "../../../components/StatCard";
@@ -203,6 +204,7 @@ function HomeScreen({ navigation }) {
   return (
     <Screen onRefresh={refreshAll} refreshing={servicesDue.isRefreshing} testID="home-screen">
       <HomeGreeting user={user} />
+      <PushOffBanner />
 
       {isAdmin ? (
         <ListGroup testID="home-live-map">

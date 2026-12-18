@@ -18,7 +18,10 @@ const verifyProjectCronToken = verifyMachineToken({
 projectRouter.get("/due-reminders/run", verifyProjectCronToken, dueReminders);
 projectRouter.post("/due-reminders/run", verifyProjectCronToken, dueReminders);
 
-projectRouter.get("/", authenticate, authorize("projects", "view"), list);
+// Sign-in only (18 Dec 2026): resolveProjectVisibilityFilter keeps anyone
+// without wider rights to the projects they are on, so a person made project
+// manager, sales person or team member can always find and open it.
+projectRouter.get("/", authenticate, list);
 projectRouter.post("/", authenticate, authorize("projects", "create"), create);
 // Payments, customer-wise (owner, Part 3): money people only.
 projectRouter.get("/customer-money", authenticate, authorize("payments", "view"), byCustomer);
@@ -26,7 +29,7 @@ projectRouter.get("/customer-money", authenticate, authorize("payments", "view")
 projectRouter.get("/deleted", authenticate, requireAdmin, listDeleted);
 projectRouter.post("/:id/restore", authenticate, requireAdmin, restore);
 projectRouter.delete("/:id", authenticate, requireAdmin, remove);
-projectRouter.get("/:id", authenticate, authorize("projects", "view"), getOne);
+projectRouter.get("/:id", authenticate, getOne);
 projectRouter.patch("/:id", authenticate, authorize("projects", "edit"), update);
 // Idempotency (audit 15 Dec 2026): one key per entry, kept across Save taps, so
 // a lost answer on a weak connection never records the money twice.

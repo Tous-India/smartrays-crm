@@ -63,6 +63,9 @@ const reasonSuffix = (reason) => (reason ? ` — ${reason}` : "");
 
 const TITLES = {
   "New service assigned": "नया काम मिला",
+  // 18 Dec 2026: put on a project or an AMC.
+  "Project assigned to you": "आपको प्रोजेक्ट मिला",
+  "AMC assigned to you": "आपको AMC मिला",
   // AMC and system warranty reminders (2026-12-11, app B3).
   "AMC renewal due": "AMC रिन्यू करना है",
   "Warranty ending": "वारंटी खत्म हो रही है",
@@ -270,6 +273,12 @@ export const PATTERNS = [
   ["body", /^New website lead: (.+)$/, (m) => `वेबसाइट से नई लीड: ${m[1]}`],
   ["body", /^New requirement from the complaint form: (.+)$/, (m) => `शिकायत फ़ॉर्म से नई ज़रूरत: ${m[1]}`],
   ["body", /^You've been assigned a ticket: (.+)$/, (m) => `आपको नया टिकट मिला: ${m[1]}`],
+
+  // Put on a project or an AMC (18 Dec 2026)
+  ["body", /^You are the project manager for project "(.+)"$/, (m) => `आप प्रोजेक्ट "${m[1]}" के प्रोजेक्ट मैनेजर हैं`],
+  ["body", /^You are the sales person for project "(.+)"$/, (m) => `आप प्रोजेक्ट "${m[1]}" के सेल्स पर्सन हैं`],
+  ["body", /^You are on the team for project "(.+)"$/, (m) => `आप प्रोजेक्ट "${m[1]}" की टीम में हैं`],
+  ["body", /^You are on the AMC for (.+)$/, (m) => `आप ${m[1]} के AMC पर हैं`],
 ];
 
 function translate(field, text) {

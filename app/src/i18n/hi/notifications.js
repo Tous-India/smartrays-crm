@@ -23,4 +23,6 @@ export default {
   "Notifications are not switched on for the CRM yet. Tell the admin.": "CRM में सूचनाएँ अभी चालू नहीं हैं। एडमिन को बताएँ।",
   "The test notification could not be sent. Tell the admin.": "टेस्ट सूचना नहीं भेजी जा सकी। एडमिन को बताएँ।",
   "Unread": "बिना पढ़ी",
+  // Home banner (18 Dec 2026).
+  "Turn on notifications to get new tasks": "नए काम की खबर पाने के लिए सूचनाएँ चालू करें",
 };

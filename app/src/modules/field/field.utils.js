@@ -3,7 +3,6 @@ import { listServices } from "../services/api/serviceApi";
 import apiClient from "../../api/apiClient";
 import { API_PATHS } from "../../constants/api.constants";
 import { SERVICE_STATUS } from "../services/services.utils";
-import { can } from "../../hooks/useMyPermissions";
 import { isResolved, mapsUrl } from "../complaints/complaints.utils";
 import { isLeadVisit, visitTargetName, visitTargetPhone } from "../visits/visits.utils";
 
@@ -124,16 +123,16 @@ function forbiddenIsEmpty(request) {
   });
 }
 
-// Not asked for at all once we know the answer is "not allowed" (live, 15 Dec
-// 2026: the accountant's Home drew two refusals from the server every time it
-// opened). `permissions` null = not known yet: ask, as before.
-const mayView = (permissions, moduleName) => permissions === null || can(permissions, moduleName, "view");
-
+// Always asked, whatever the role's permissions (18 Dec 2026): the server
+// gives everyone the services and visits assigned to them, even without
+// services.view — an accountant sent on a visit must see it here. An older
+// server's 403 is still no work. `permissions` is kept for callers.
+// eslint-disable-next-line no-unused-vars
 export async function loadMyWork(userId, permissions = null) {
   const [complaintsResponse, servicesResponse, visitsResponse] = await Promise.all([
     forbiddenIsEmpty(listComplaints()),
-    mayView(permissions, "services") ? forbiddenIsEmpty(listServices(SERVICE_STATUS.TODO)) : NO_ROWS,
-    mayView(permissions, "services") ? apiClient.get(API_PATHS.VISITS).catch(() => NO_ROWS) : NO_ROWS,
+    forbiddenIsEmpty(listServices(SERVICE_STATUS.TODO)),
+    apiClient.get(API_PATHS.VISITS).catch(() => NO_ROWS),
   ]);
   const mine = (id) => String(id) === String(userId);
 

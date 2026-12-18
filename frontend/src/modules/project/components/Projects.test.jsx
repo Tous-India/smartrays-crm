@@ -283,10 +283,11 @@ describe("Projects page", () => {
     expect(card).toHaveTextContent("Amount not set");
   });
 
-  it("is closed to an employee (project money is not theirs to see)", () => {
+  // 18 Dec 2026: closed only once we know no project is theirs.
+  it("is closed to an employee (project money is not theirs to see)", async () => {
     useSessionStore.setState({ user: EMPLOYEE });
     renderAt("/projects", <ProjectsPage />, "/projects");
-    expect(screen.getByText("Not authorized")).toBeInTheDocument();
+    expect(await screen.findByText("Not authorized")).toBeInTheDocument();
   });
 });
 

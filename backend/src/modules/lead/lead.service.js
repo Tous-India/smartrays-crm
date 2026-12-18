@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { Readable } from "stream";
 import ApiError from "../../utils/ApiError.js";
+import { can } from "../../helpers/permission.helper.js";
 import mongoose from "mongoose";
 import Lead, {
   LEAD_STATUSES,
@@ -109,7 +110,9 @@ export async function resolveOwnershipFilter(requestingUser) {
     return { ...LEAD_NOT_DELETED };
   }
 
-  if (requestingUser.role === "manager") {
+  // Without leads.view (18 Dec 2026: anyone can be made a lead's owner) a
+  // person sees only the leads they own.
+  if (requestingUser.role === "manager" && can(requestingUser, "leads", "view")) {
     const teamMembers = await User.find({ managerId: requestingUser._id }).select("_id");
     const visibleOwnerIds = teamMembers.map((member) => member._id);
     visibleOwnerIds.push(requestingUser._id);

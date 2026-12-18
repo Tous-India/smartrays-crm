@@ -116,4 +116,11 @@ describe("notifications in Hindi", () => {
     const notification = { title: "Leave approved", message: "Your paid leave request (10 Dec 2026 to 10 Dec 2026) has been approved" };
     expect(localizeNotification(notification)).toBe(notification);
   });
+
+  it("translates being put on a project or an AMC (18 Dec 2026)", () => {
+    expect(localizeNotification({ title: "Project assigned to you" }).title).toBe("आपको प्रोजेक्ट मिला");
+    expect(message('You are the project manager for project "Sharma 5 kW"')).toBe('आप प्रोजेक्ट "Sharma 5 kW" के प्रोजेक्ट मैनेजर हैं');
+    expect(message('You are on the team for project "Sharma 5 kW"')).toBe('आप प्रोजेक्ट "Sharma 5 kW" की टीम में हैं');
+    expect(message("You are on the AMC for Sharma Residence")).toBe("आप Sharma Residence के AMC पर हैं");
+  });
 });

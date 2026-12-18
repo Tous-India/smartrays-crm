@@ -1,4 +1,6 @@
 import ApiError from "../../utils/ApiError.js";
+import { can } from "../../helpers/permission.helper.js";
+import { createNotification } from "../notification/notification.service.js";
 import AMC from "./amc.model.js";
 import Customer from "../customer/customer.model.js";
 import User from "../user/user.model.js";
@@ -35,6 +37,7 @@ export async function createAMC(payload, requestingUser) {
     createdFromFlow: payload.flow,
     ...plan,
   });
+  await notifyNewAmcStaff(created, new Set(), requestingUser);
 
   return getDecoratedAMC(created._id);
 }
@@ -147,6 +150,38 @@ async function resolveAMCFilter(requestingUser) {
 }
 
 /**
+ * What a person may READ (18 Dec 2026): their usual scope, plus every AMC
+ * they are cleaning or service staff on — even without amc.view (an
+ * accountant put on an AMC must be able to find it). Edits keep using
+ * resolveAMCFilter alone. A deleted customer's AMC stays hidden either way.
+ */
+function staffClause(requestingUser) {
+  return { $or: [{ cleaningStaffIds: requestingUser._id }, { "servicesIncluded.staffId": requestingUser._id }] };
+}
+async function resolveAMCReadFilter(requestingUser) {
+  if (requestingUser.role === "admin") return resolveAMCFilter(requestingUser);
+  const deletedCustomerIds = await Customer.distinct("_id", { isDeleted: true });
+  const mine = deletedCustomerIds.length > 0 ? { $and: [staffClause(requestingUser), { customerId: { $nin: deletedCustomerIds } }] } : staffClause(requestingUser);
+  if (!can(requestingUser, "amc", "view")) return mine;
+  return { $or: [await resolveAMCFilter(requestingUser), mine] };
+}
+
+/** Everyone named on an AMC to do its work. */
+function staffOf(amc) {
+  const ids = [...(amc.cleaningStaffIds || []), ...(amc.servicesIncluded || []).map((item) => item.staffId)];
+  return new Set(ids.filter(Boolean).map(String));
+}
+
+/** Tells each person newly put on an AMC (never the one making the change). */
+async function notifyNewAmcStaff(amc, staffBefore, requestingUser) {
+  const fresh = [...staffOf(amc)].filter((id) => !staffBefore.has(id) && id !== String(requestingUser._id));
+  if (fresh.length === 0) return;
+  const customer = await Customer.findById(amc.customerId).select("companyName").lean();
+  const message = `You are on the AMC for ${customer?.companyName || "a customer"}`;
+  for (const userId of fresh) await createNotification(userId, "amc_assigned", message, { module: "amc", id: amc._id });
+}
+
+/**
  * "Expiring soon" threshold (2026-08-05) — an ACTIVE record whose
  * `renewalDate` falls within the next 30 days. Computed server-side and
  * returned as `isExpiringSoon` on every AMC response so the threshold lives
@@ -213,7 +248,7 @@ export function decorateAMC(amc, now = new Date()) {
  * visible }` and this equality filter are both applied.
  */
 export async function listAMC(requestingUser, filters = {}) {
-  const scopeFilter = await resolveAMCFilter(requestingUser);
+  const scopeFilter = await resolveAMCReadFilter(requestingUser);
   const query = { ...scopeFilter };
   const conditions = [];
 
@@ -245,12 +280,18 @@ export async function listAMC(requestingUser, filters = {}) {
     .populate("servicesIncluded.staffId", "name")
     .sort({ renewalDate: 1 });
 
-  return records.map((record) => decorateAMC(record));
+  // Staff who see an AMC only because they work on it are not told its price.
+  const seesPrice = requestingUser.role === "admin" || can(requestingUser, "amc", "view") || can(requestingUser, "payments", "view");
+  return records.map((record) => {
+    const decorated = decorateAMC(record);
+    if (!seesPrice) decorated.amount = null;
+    return decorated;
+  });
 }
 
 /** GET /amc/:id/visits — visit history per service, in the AMC's own scope. */
 export async function getAMCVisits(amcId, requestingUser) {
-  const filter = await resolveAMCFilter(requestingUser);
+  const filter = await resolveAMCReadFilter(requestingUser);
   const amc = await AMC.findOne({ _id: amcId, ...filter }).lean();
 
   if (!amc) {
@@ -300,9 +341,11 @@ export async function updateAMC(amcId, payload, requestingUser) {
 
   assertEndAfterStart(amc.startDate, amc.renewalDate);
 
+  const staffBefore = staffOf(amc);
   Object.assign(amc, await resolvePlanFields(payload, amc));
 
   await amc.save();
+  await notifyNewAmcStaff(amc, staffBefore, requestingUser);
 
   return getDecoratedAMC(amc._id);
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Table, Tag, Button, Space, Select } from "antd";
+import NotificationsOffTag from "./NotificationsOffTag";
 import FilterBar from "../../../components/ui/FilterBar";
 import { statusTagColor } from "../../../theme/status";
 import useUsers from "../hooks/useUsers";
@@ -65,15 +66,13 @@ function UserManagementPage() {
     {
       title: "Name",
       dataIndex: "name",
-      render: (name, user) =>
-        user.isInternal ? (
-          <Space size={8}>
-            {name}
-            <Tag className="m-0">Not staff</Tag>
-          </Space>
-        ) : (
-          name
-        ),
+      render: (name, user) => (
+        <Space size={8} wrap>
+          {name}
+          {user.isInternal && <Tag className="m-0">Not staff</Tag>}
+          <NotificationsOffTag user={user} />
+        </Space>
+      ),
     },
     { title: "Email", dataIndex: "email" },
     {

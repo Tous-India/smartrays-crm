@@ -241,6 +241,26 @@ async function projectFields(body, { creating }) {
   return out;
 }
 
+/**
+ * Being put on a project is being given work (18 Dec 2026): the person is
+ * told in the bell (and by push when their phone or browser is subscribed).
+ * Never the person who made the change; never twice for one change.
+ */
+const PROJECT_ROLE_WORDS = {
+  projectManagerId: "the project manager",
+  salesPersonId: "the sales person",
+  teamMemberIds: "on the team",
+};
+async function notifyProjectPeople(project, before, requestingUser) {
+  const told = new Set([String(requestingUser._id)]);
+  for (const field of ["projectManagerId", "salesPersonId"]) {
+    const now = project[field] ? String(project[field]) : "";
+    if (!now || now === (before[field] || "") || told.has(now)) continue;
+    told.add(now);
+    await createNotification(now, "project_assigned", `You are ${PROJECT_ROLE_WORDS[field]} for project "${project.name}"`, { module: "projects", id: project._id });
+  }
+}
+
 export async function createProject(body, requestingUser) {
   if (!isId(body.customerId) || !(await Customer.exists({ _id: body.customerId }))) {
     throw new ApiError(400, "Customer not found");
@@ -256,6 +276,7 @@ export async function createProject(body, requestingUser) {
     createdBy: requestingUser._id,
   });
   await recordAudit({ actor: requestingUser, action: "created", entityType: "project", entityId: project._id, entityLabel: project.name });
+  await notifyProjectPeople(project, {}, requestingUser);
   return getProjectDetail(project._id, requestingUser);
 }
 
@@ -275,8 +296,13 @@ export async function updateProject(projectId, body, requestingUser) {
     project.dueReminderSentFor = null;
   }
   const before = snapshot(project);
+  const peopleBefore = {
+    projectManagerId: project.projectManagerId ? String(project.projectManagerId) : "",
+    salesPersonId: project.salesPersonId ? String(project.salesPersonId) : "",
+  };
   project.set(fields);
   await project.save();
+  await notifyProjectPeople(project, peopleBefore, requestingUser);
   await recordAudit({
     actor: requestingUser,
     action: "updated",
@@ -549,6 +575,9 @@ export async function updateProjectTeam(projectId, { action, userId }, requestin
 
     if (!alreadyOnTeam) {
       project.teamMemberIds.push(userId);
+      if (String(userId) !== String(requestingUser._id)) {
+        await createNotification(userId, "project_assigned", `You are ${PROJECT_ROLE_WORDS.teamMemberIds} for project "${project.name}"`, { module: "projects", id: project._id });
+      }
     }
   } else {
     project.teamMemberIds = project.teamMemberIds.filter((id) => String(id) !== String(userId));

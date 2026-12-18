@@ -1,4 +1,4 @@
-import { PermissionsAndroid, Platform } from "react-native";
+import { AppState, PermissionsAndroid, Platform } from "react-native";
 import { deleteToken, getToken, onTokenRefresh } from "@react-native-firebase/messaging";
 import { isFirebaseAvailable, messaging } from "./firebase";
 import { registerPushDevice, unregisterPushDevice } from "./pushApi";
@@ -23,6 +23,9 @@ import { APP_VERSION } from "../../constants/appVersion";
  */
 let currentToken = null;
 let stopTokenRefresh = null;
+let foregroundWatch = null;
+let lastForegroundSync = 0;
+const FOREGROUND_SYNC_GAP_MS = 60 * 1000;
 
 export async function ensureNotificationPermission() {
   if (Platform.OS !== "android" || Platform.Version < 33) {
@@ -59,10 +62,42 @@ export async function registerForPush() {
         sendToken(refreshed).catch(() => {});
       });
     }
+    watchForeground();
 
     return token;
   } catch (error) {
     console.log(`[push] registration skipped: ${error.message}`);
+    return null;
+  }
+}
+
+/**
+ * Every time the app comes back to the front (18 Dec 2026), the token is
+ * sent again with whether notifications are allowed now — never asking, only
+ * telling the server. A person who turned them on in Android's settings
+ * starts getting pushes, and the admin's "App notifications off" stays true
+ * to the phone. At most once a minute.
+ */
+function watchForeground() {
+  if (foregroundWatch) return;
+  foregroundWatch = AppState.addEventListener("change", (state) => {
+    if (state !== "active" || Date.now() - lastForegroundSync < FOREGROUND_SYNC_GAP_MS) return;
+    lastForegroundSync = Date.now();
+    syncPushRegistration().catch(() => {});
+  });
+}
+
+/** Sends this phone's token and notification state again, without asking for anything. */
+export async function syncPushRegistration() {
+  if (!isFirebaseAvailable()) {
+    return null;
+  }
+  try {
+    const token = await getToken(messaging());
+    await sendToken(token);
+    return token;
+  } catch (error) {
+    console.log(`[push] sync skipped: ${error.message}`);
     return null;
   }
 }
@@ -86,6 +121,10 @@ export async function unregisterForPush() {
   if (stopTokenRefresh) {
     stopTokenRefresh();
     stopTokenRefresh = null;
+  }
+  if (foregroundWatch) {
+    foregroundWatch.remove();
+    foregroundWatch = null;
   }
 
   const token = currentToken;

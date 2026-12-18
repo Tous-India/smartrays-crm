@@ -30,7 +30,9 @@ async function resolveVisibleAssigneeIds(requestingUser) {
     return null;
   }
 
-  if (requestingUser.role === "manager") {
+  // Without the module's own view permission (an accountant, 18 Dec 2026) a
+  // person still sees what is assigned to them — and only that.
+  if (requestingUser.role === "manager" && can(requestingUser, "services", "view")) {
     const teamIds = await resolveDirectReportIds(requestingUser);
     return [...teamIds, requestingUser._id];
   }

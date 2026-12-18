@@ -6,6 +6,7 @@ import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from "@
 import PageHeader from "../../../components/ui/PageHeader";
 import { ErrorState } from "../../../components/ui/SectionCard";
 import { usePermission } from "../../../hooks/usePermission";
+import { useAssignedWork } from "../../../hooks/useAssignedWork";
 import useSessionStore from "../../../store/sessionStore";
 import { EXPENSE_CATEGORIES, PAYMENT_MODES, formatAmount, formatDay } from "../../expense/constants/expense.constants";
 import { PaymentMethod, ProofInput, ProofLink } from "../../payment/components/PaymentProof";
@@ -110,7 +111,9 @@ function ProjectDetailView() {
   const canSeeProjects = usePermission("projects", "view");
   const canCreate = usePermission("projects", "create");
   const canSeeMoney = usePermission("payments", "view");
-  const canView = canSeeProjects && (canCreate || canSeeMoney);
+  // Anyone put on a project opens it; the server still says 404 to others (18 Dec 2026).
+  const assigned = useAssignedWork();
+  const canView = (canSeeProjects && (canCreate || canSeeMoney)) || assigned.counts.projects > 0;
   const canReceive = usePermission("payments", "create");
   const canSpend = usePermission("expenses", "record");
   const [project, setProject] = useState(null);
@@ -143,6 +146,7 @@ function ProjectDetailView() {
   }
 
   if (!canView) {
+    if (assigned.isLoading) return null;
     return <Result status="403" title="Not authorized" subTitle="You do not have permission to see projects." />;
   }
   if (error) {

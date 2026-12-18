@@ -235,14 +235,13 @@ test("Accountant (review 12 Dec): no complaints or services allowed is no work, 
   expect(screen.queryByText("Could not load")).toBeNull();
 });
 
-test("a list this person may not read is not even asked for once their permissions are known (live, 15 Dec)", async () => {
-  await loadMyJobs("u1", { complaints: { view: true } });
-  expect(listComplaints).toHaveBeenCalledTimes(1);
-  expect(listServices).not.toHaveBeenCalled();
-  expect(apiClient.get).not.toHaveBeenCalled();
-
-  await loadMyJobs("u1", { services: { view: true } });
+test("Accountant (18 Dec): work assigned to him shows in My Work though his role has no services permission", async () => {
+  listComplaints.mockReturnValue(ok([]));
+  listServices.mockReturnValue(ok([{ _id: "s1", title: "Check GST file", assignedToId: "u9", status: "todo" }]));
+  const jobs = await loadMyJobs("u9", { payments: { view: true }, projects: { view: true } });
   expect(listServices).toHaveBeenCalledTimes(1);
+  expect(apiClient.get).toHaveBeenCalledTimes(1);
+  expect(jobs.map((job) => job.title)).toContain("Check GST file");
 });
 
 test("Work lists: a real server failure (not a 403) still shows as one", async () => {

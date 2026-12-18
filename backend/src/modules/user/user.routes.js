@@ -18,6 +18,7 @@ import {
   listDeleted,
   restore,
   getMyPermissions,
+  myAssigned,
   updateMe,
   toggleCanEditOwnProfile,
 } from "./user.controller.js";
@@ -46,6 +47,8 @@ userRouter.get("/deleted", authenticate, requireAdmin, listDeleted);
 // id. Self-service only: these never widen the admin-only endpoints below.
 userRouter.get("/me/permissions", authenticate, getMyPermissions);
 userRouter.patch("/me", authenticate, updateMe);
+// Counts of the work assigned to me, per kind (18 Dec 2026).
+userRouter.get("/me/assigned", authenticate, myAssigned);
 
 userRouter.get("/", authenticate, list);
 

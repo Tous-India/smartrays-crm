@@ -24,13 +24,15 @@ function receivePhoto(req, res, next) {
 }
 
 visitRouter.post("/", authenticate, authorize("services", "create"), create);
-visitRouter.get("/", authenticate, authorize("services", "view"), list);
+// Reading and working a visit needs only a sign-in: the Services scope keeps
+// anyone without services.view to their own assigned visits (18 Dec 2026).
+visitRouter.get("/", authenticate, list);
 // Before "/:id", so the path is never read as a visit id.
 visitRouter.get("/customer-options", authenticate, authorize("services", "create"), customerOptions);
 visitRouter.get("/lead-options", authenticate, authorize("services", "create"), leadOptions);
-visitRouter.get("/:id", authenticate, authorize("services", "view"), getOne);
-visitRouter.post("/:id/arrive", authenticate, authorize("services", "view"), idempotency, arrive);
-visitRouter.post("/:id/photos", authenticate, authorize("services", "view"), idempotency, receivePhoto, addPhoto);
-visitRouter.post("/:id/complete", authenticate, authorize("services", "view"), idempotency, complete);
+visitRouter.get("/:id", authenticate, getOne);
+visitRouter.post("/:id/arrive", authenticate, idempotency, arrive);
+visitRouter.post("/:id/photos", authenticate, idempotency, receivePhoto, addPhoto);
+visitRouter.post("/:id/complete", authenticate, idempotency, complete);
 
 export default visitRouter;

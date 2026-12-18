@@ -8,6 +8,7 @@ import { statusTagColor } from "../../../theme/status";
 import { LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { usePermission } from "../../../hooks/usePermission";
+import { useAssignedWork } from "../../../hooks/useAssignedWork";
 import { listVisits } from "../api/visitApi";
 import { VISIT_STATUS, explainVisit, isLeadVisit, visitTargetName } from "../constants/visit.constants";
 import VisitDetailDrawer from "./VisitDetailDrawer";
@@ -24,7 +25,9 @@ import AssignVisitModal from "./AssignVisitModal";
 const ORDER = ["not_at_site", "left_early", "at_site", "not_started", "verified"];
 
 function VisitsPage() {
-  const canView = usePermission("services", "view");
+  // Whoever is sent on a visit can open it, without services.view (18 Dec 2026).
+  const assigned = useAssignedWork();
+  const canView = usePermission("services", "view") || assigned.counts.visits > 0;
   const canAssign = usePermission("services", "create");
   const navigate = useNavigate();
   const { id: openId } = useParams();
@@ -55,6 +58,7 @@ function VisitsPage() {
   const problems = visits.filter((visit) => visit.status === "not_at_site" || visit.status === "left_early").length;
 
   if (!canView) {
+    if (assigned.isLoading) return null;
     return <Result status="403" title="No access" subTitle="You do not have access to site visits." />;
   }
 

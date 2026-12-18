@@ -323,10 +323,12 @@ describe("GET /amc — ownership scoping", () => {
     expect(sales2Response.body.data[0].customerId).toBe(String(customerOwnedBySales2._id));
   });
 
-  it("blocks an employee (no amc grant at all)", async () => {
+  // 18 Dec 2026: no amc grant means "only the AMCs I am staff on" (none here).
+  it("gives an employee with no amc grant only the AMCs they are staff on", async () => {
     const response = await employee1Agent.get("/api/v1/amc");
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(0);
   });
 });
 

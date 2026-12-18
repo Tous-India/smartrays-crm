@@ -1,5 +1,6 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Skeleton, Result, Button, Tag, Row, Col } from "antd";
+import NotificationsOffTag from "../modules/user/components/NotificationsOffTag";
 import PageHeader from "../components/ui/PageHeader";
 import { statusTagColor } from "../theme/status";
 import { ArrowLeftOutlined } from "@ant-design/icons";
@@ -125,6 +126,7 @@ function UserDetailPage() {
             <Tag color={statusTagColor("customer", user.isActive ? "active" : "inactive")} className="!mr-0">
               {user.isActive ? "Active" : "Inactive"}
             </Tag>
+            <NotificationsOffTag user={user} />
             <UserActionButtons
               user={user}
               currentUser={currentUser}

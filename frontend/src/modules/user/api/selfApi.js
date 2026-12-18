@@ -20,3 +20,8 @@ export function updateMyProfile(payload) {
 export function setCanEditOwnProfile(userId, canEditOwnProfile) {
   return apiClient.patch(`/users/${userId}/can-edit-own-profile`, { canEditOwnProfile });
 }
+
+/** Counts of the work assigned to me, per kind (18 Dec 2026). */
+export function fetchMyAssignedWork() {
+  return apiClient.get("/users/me/assigned");
+}

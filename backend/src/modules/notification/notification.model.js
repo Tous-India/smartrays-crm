@@ -50,6 +50,10 @@ const NOTIFICATION_TYPES = [
   // decision and the pay-back (to the claimant).
   // Owner, Part 3 (2026-12-11): a project payment is due or overdue.
   "project_payment_due",
+  // 18 Dec 2026 — put on a project (manager, sales person or team) or on an
+  // AMC's staff: whoever is given work is told.
+  "project_assigned",
+  "amc_assigned",
   "expense_claimed",
   // The office entered a claim for this person (15 Dec 2026).
   "expense_filed_for_you",

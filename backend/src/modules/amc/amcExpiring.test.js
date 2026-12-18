@@ -185,7 +185,7 @@ describe("GET /amc?expiringSoon=true — scoping is unchanged", () => {
     expect((await listExpiring(adminAgent)).body.data).toHaveLength(2);
   });
 
-  it("still refuses a role with no amc grant at all", async () => {
+  it("gives a role with no amc grant none of the expiring AMCs it is not staff on", async () => {
     await createAmc(customerA._id, daysFromNow(10));
     await adminAgent.post("/api/v1/auth/register").send({
       name: "Employee",
@@ -195,7 +195,10 @@ describe("GET /amc?expiringSoon=true — scoping is unchanged", () => {
     });
     const employeeAgent = await loginAsAgent(app, "emp@amcx.local", "Password123");
 
-    expect((await listExpiring(employeeAgent)).status).toBe(403);
+    // 18 Dec 2026: not refused any more — only AMCs they are staff on, none here.
+    const response = await listExpiring(employeeAgent);
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(0);
   });
 });
 

@@ -186,6 +186,8 @@ function channelForApp(channelId, appVersion) {
 
 const PRESENTATION = {
   service_assigned: { title: "New service assigned", channelId: CHANNELS.WORK },
+  project_assigned: { title: "Project assigned to you", channelId: CHANNELS.WORK },
+  amc_assigned: { title: "AMC assigned to you", channelId: CHANNELS.WORK },
   leave_requested: { title: "Leave request", channelId: CHANNELS.LEAVE },
   leave_approved: { title: "Leave approved", channelId: CHANNELS.LEAVE },
   leave_declined: { title: "Leave declined", channelId: CHANNELS.LEAVE },

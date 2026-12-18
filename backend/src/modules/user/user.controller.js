@@ -4,6 +4,18 @@ import ApiResponse from "../../utils/ApiResponse.js";
 import { resendWelcome } from "./welcomeEmail.service.js";
 import { teamsForMembership, withTeam } from "../team/membership.js";
 import { sendTestPush } from "../../services/push.service.js";
+import { countAssignedTo, notificationsOffFor } from "./assignedWork.js";
+
+/** Admin only: marks the people a push cannot reach (18 Dec 2026). */
+async function withNotificationsFlag(users, requestingUser) {
+  if (requestingUser.role !== "admin" || users.length === 0) return users;
+  const off = await notificationsOffFor(users.map((user) => user._id));
+  return users.map((user) => ({ ...user, appNotificationsOff: off.has(String(user._id)) }));
+}
+
+export const myAssigned = asyncWrapper(async (req, res) => {
+  res.status(200).json(new ApiResponse(200, await countAssignedTo(req.user), "Assigned work counted"));
+});
 import {
   listUsers,
   getUserById,
@@ -20,7 +32,7 @@ import {
 
 export const list = asyncWrapper(async (req, res) => {
   const teams = await teamsForMembership();
-  const users = (await listUsers(req.query, req.user)).map((user) => withTeam(user, teams));
+  const users = await withNotificationsFlag((await listUsers(req.query, req.user)).map((user) => withTeam(user, teams)), req.user);
 
   res.status(200).json(new ApiResponse(200, users, "Users fetched successfully"));
 });
@@ -32,7 +44,8 @@ export const dropdown = asyncWrapper(async (req, res) => {
 });
 
 export const getOne = asyncWrapper(async (req, res) => {
-  const user = withTeam(await getUserById(req.params.id, req.user), await teamsForMembership());
+  const found = withTeam(await getUserById(req.params.id, req.user), await teamsForMembership());
+  const [user] = String(found._id) === String(req.user._id) ? [found] : await withNotificationsFlag([found], req.user);
 
   res.status(200).json(new ApiResponse(200, user, "User fetched successfully"));
 });

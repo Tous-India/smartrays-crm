@@ -586,10 +586,14 @@ describe("Permission scoping", () => {
     expect(response.body.data.ownerId).toBe(String(sales2._id));
   });
 
-  it("returns 403 for a user with no leads permission granted", async () => {
+  // 18 Dec 2026: anyone may be made a lead's owner, so no leads permission
+  // means "only the leads I own" (none here), not a refusal. Export still refuses.
+  it("gives a user with no leads permission only the leads they own", async () => {
     const response = await noPermAgent.get("/api/v1/leads");
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(200);
+    expect(JSON.stringify(response.body.data)).not.toMatch(/S1 Lead|S2 Lead|S3 Lead|Test Lead/);
+    expect((await noPermAgent.get("/api/v1/leads/export")).status).toBe(403);
   });
 });
 
@@ -619,10 +623,12 @@ describe("GET /leads/count (§7.26, sidebar badge)", () => {
     expect(response.body.data.count).toBe(1);
   });
 
-  it("returns 403 for a user with no leads permission granted", async () => {
+  it("counts only their own leads for a user with no leads permission (18 Dec 2026)", async () => {
+    await sales1Agent.post("/api/v1/leads").send(buildLeadPayload({ name: "S1 Lead", status: "new" }));
     const response = await noPermAgent.get("/api/v1/leads/count?status=new");
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(200);
+    expect(response.body.data.count).toBe(0);
   });
 });
 

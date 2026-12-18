@@ -3,6 +3,7 @@ import { Linking } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import Screen from "../../../components/Screen";
 import HomeGreeting from "../../home/components/HomeGreeting";
+import PushOffBanner from "../../push/PushOffBanner";
 import TodayList from "../../home/components/TodayList";
 import TodayShiftCard from "../../attendance/components/TodayShiftCard";
 import StatCard, { StatRow } from "../../../components/StatCard";
@@ -139,6 +140,7 @@ function FieldHomeScreen({ navigation }) {
   return (
     <Screen onRefresh={refreshAll} refreshing={jobs.isRefreshing} testID="field-home-screen">
       <HomeGreeting user={user} />
+      <PushOffBanner />
 
       <TodayShiftCard
         openRecord={openRecord}

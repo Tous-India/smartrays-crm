@@ -7,6 +7,7 @@ import PageHeader from "../../../components/ui/PageHeader";
 import SectionCard from "../../../components/ui/SectionCard";
 import { StatusTag } from "../../../components/ui/StatusTag";
 import { usePermission } from "../../../hooks/usePermission";
+import { useAssignedWork } from "../../../hooks/useAssignedWork";
 import useSessionStore from "../../../store/sessionStore";
 import { money } from "../../../utils/currency.utils";
 import { listAmc, createAmc, updateAmc, renewAmc, getAmcSettings, saveAmcSettings } from "../api/amcApi";
@@ -37,7 +38,9 @@ const STATUS_FILTERS = [
 function AmcPage() {
   const { message } = App.useApp();
   const user = useSessionStore((state) => state.user);
-  const canView = usePermission("amc", "view");
+  // Staff on an AMC see the ones they are on, without amc.view (18 Dec 2026).
+  const assigned = useAssignedWork();
+  const canView = usePermission("amc", "view") || assigned.counts.amc > 0;
   const canEdit = usePermission("amc", "edit");
   const isAdmin = user?.role === "admin";
 
@@ -131,6 +134,7 @@ function AmcPage() {
   }
 
   if (!canView) {
+    if (assigned.isLoading) return null;
     return <Result status="403" title="No access" subTitle="You do not have permission to see AMC contracts." />;
   }
 
