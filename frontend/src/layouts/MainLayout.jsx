@@ -37,6 +37,7 @@ import LiveClock from "./LiveClock";
 import HeaderAttendanceControl from "./HeaderAttendanceControl";
 import HeaderUserControls from "./HeaderUserControls";
 import PhoneTabBar from "./PhoneTabBar";
+import PushPromptBanner from "../modules/notification/components/PushPromptBanner";
 import { NavItemsContext } from "./NavItemsContext";
 import { leaveTabTarget, TAB_BAR_HEIGHT, usePhoneShell } from "./phoneShell";
 
@@ -396,6 +397,7 @@ function MainLayout() {
           className="px-3 pb-6 pt-[80px] sm:px-6"
           style={isPhoneShell ? { paddingTop: "calc(80px + env(safe-area-inset-top, 0px))", paddingBottom: `calc(${TAB_BAR_HEIGHT + 16}px + env(safe-area-inset-bottom, 0px))` } : undefined}
         >
+          {isPhoneShell && isDashboard && <PushPromptBanner />}
           <div className={`mx-auto w-full max-w-[1600px] ${isDashboard || isPhoneHub ? "" : "app-page-surface min-h-[calc(100vh-7rem)] rounded-xl border border-ink-200 bg-white p-4 shadow-card sm:p-6"}`}>
             <NavItemsContext.Provider value={navContext}>
               <Outlet />

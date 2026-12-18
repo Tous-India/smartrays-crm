@@ -26,6 +26,8 @@ vi.mock("../pushSubscription", () => ({
   getExistingSubscription: vi.fn(),
   enablePush: vi.fn(),
   disablePush: vi.fn(),
+  // Not an iPhone in Safari (18 Dec 2026).
+  needsHomeScreenForPush: vi.fn(() => false),
 }));
 
 function setup({ supported = true, configured = true, permission = "default", subscribed = false } = {}) {

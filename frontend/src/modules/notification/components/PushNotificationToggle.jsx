@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Switch, Typography, App } from "antd";
+import { Link } from "react-router-dom";
 import {
   disablePush,
   enablePush,
@@ -7,6 +8,7 @@ import {
   getPermissionState,
   getVapidPublicKey,
   isPushSupported,
+  needsHomeScreenForPush,
 } from "../pushSubscription";
 
 const { Text } = Typography;
@@ -54,6 +56,16 @@ function PushNotificationToggle() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // iPhone in Safari (18 Dec 2026): push only from the Home Screen app.
+  if (needsHomeScreenForPush()) {
+    return (
+      <Text type="secondary" data-testid="push-iphone-install-first">
+        On iPhone, notifications work in the Home Screen app. <Link to="/app">Add Smartrays CRM to your Home Screen</Link>, open it from there and turn
+        notifications on here.
+      </Text>
+    );
+  }
 
   if (!supported || !configured) {
     return (

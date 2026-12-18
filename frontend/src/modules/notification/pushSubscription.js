@@ -1,5 +1,15 @@
 import { subscribeToPush, unsubscribeFromPush } from "./api/notificationApi";
 import { registerAppWorker } from "../pwa/serviceWorker";
+import { isAppleMobile, isStandalone } from "../appDownload/appDownload.utils";
+
+/**
+ * iPhone / iPad (iOS 16.4+): web push works ONLY in the Home Screen app, never
+ * in a Safari tab (Safari has no PushManager there). True when this is an
+ * Apple phone not yet running as the installed app.
+ */
+export function needsHomeScreenForPush() {
+  return typeof navigator !== "undefined" && isAppleMobile() && !isStandalone();
+}
 
 /**
  * Browser Web Push, client half (§6.7, 2026-08-07). The backend half —

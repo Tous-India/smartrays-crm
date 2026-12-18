@@ -154,6 +154,16 @@ describe("what is assigned to me, and whether my notifications are on", () => {
     const self = (await accountantAgent.get(`/api/v1/users/${accountant._id}`).expect(200)).body.data;
     expect(self).not.toHaveProperty("appNotificationsOff");
   });
+
+  it("an iPhone (web push from the Home Screen app) counts as notifications on (18 Dec 2026)", async () => {
+    const flag = async () => (await adminAgent.get("/api/v1/users").expect(200)).body.data.find((u) => u._id === String(accountant._id)).appNotificationsOff;
+    expect(await flag()).toBe(true);
+    await PushSubscription.create({ userId: accountant._id, endpoint: "https://web.push.apple.com/abc", keys: { p256dh: "p", auth: "a" } });
+    expect(await flag()).toBe(false);
+    // Unsubscribed (or 410'd by Apple's push service): off again.
+    await PushSubscription.updateOne({ endpoint: "https://web.push.apple.com/abc" }, { isActive: false });
+    expect(await flag()).toBe(true);
+  });
 });
 
 describe("working on it without the module's permission", () => {
