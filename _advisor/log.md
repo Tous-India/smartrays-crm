@@ -2,6 +2,37 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- IPHONE-PWA-18DEC-START -->
+## 18 Dec 2026 — iPhone app (PWA): what the iPhone gets compared with Android 2.8
+
+**Status: Step 4 (/app page) LIVE since 18 Dec 11:59 IST, web only, code 61aa60a.** Deploy: web dpl_AS3yT2JCf2Ek8tB4SqgEBhDG9dbu (smartrays-kc7rba3p1). Rollback: dpl_6UTU8e3DqYzFKVapHGUuiXz3EeBE (smartrays-dg403eqpa). Live counts before = after (baseline): leads 2, customers 3, projects 17, payments 11, users 10, attendance 44, leave 14, complaints 0, AMC 5. Live view-only check: the link under the QR on /app reads https://crm.smartrayssolutions.com/app (the QR is drawn from the same value); Download for Android → /app/Smartrays.apk (200, 49,049,857 bytes), Older phone → /app/Smartrays-armeabi-v7a.apk (200, 38,137,261 bytes); no errors, no write requests.
+
+**Steps 1, 2, 3, 5: in progress, not deployed (owner: ask before deploying).**
+
+**Step 0 — feature table.** The iPhone "app" is the web CRM added to the Home Screen from Safari. Apple lets a Home Screen web app do less than an Android app; the right-hand column says how each feature works there.
+
+| Feature (Android 2.8) | iPhone (Home Screen web app) |
+|---|---|
+| Install | Safari → Share → Add to Home Screen (the /app page shows the 3 steps). No App Store. |
+| Sign in, stays signed in | Yes. The Home Screen app keeps its own sign-in, separate from Safari's (sign in once inside it). |
+| Bottom tabs: Home, Work, Leave, Messages, Me | Yes, on a phone-size screen and when opened from the Home Screen. |
+| Check in / out with selfie photo and GPS | Yes (camera and location asked for on first use). |
+| One phone per person (device binding) | Yes: an id kept in the iPhone's app storage (IndexedDB) is sent with check-in. Deleting the Home Screen app clears it, and the next check-in is flagged "different phone", same as reinstalling on Android (admin: Reset phone). |
+| Breaks | Yes. |
+| Location tracking all day, screen off or app closed | **Not possible on iPhone.** Apple stops a web app as soon as it is closed or the screen locks. Location is sent only while the app is open on screen. Check-in/out location and site-visit arrival work. |
+| My Work: complaints, services, site visits (photos, arrive/complete with GPS) | Yes (Work tab), while the app is open. |
+| Leave: apply, balance, history | Yes. |
+| Messages (notification list) | Yes. |
+| Push notifications | Yes on iOS 16.4 or newer, only when opened from the Home Screen, after the person taps "Turn on notifications". Not in Safari tabs. Counts as "on" for the admin's "App notifications off" tag. |
+| Notifications while the app is closed | Yes (iOS 16.4+, Home Screen app, notifications on). |
+| Claims with receipt photo, payslips, leads, customers, money screens | Yes (same web pages). |
+| Works with no network | No. A "You are offline" screen; nothing is saved offline and no data is cached on the phone. |
+| "New version available" | Yes: "Update available — Reload" bar; no reinstall ever needed. |
+| Battery / autostart settings | Not needed (nothing runs in the background). |
+| Voice confirmation after actions | Not in this version. |
+| Face count / fake-GPS check on the photo | Not available in a web app (Android only). |
+<!-- IPHONE-PWA-18DEC-END -->
+
 <!-- ASSIGNED-WORK-18DEC-START -->
 ## 18 Dec 2026 — work assigned to the accountant: not visible, no notification
 
