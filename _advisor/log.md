@@ -5,7 +5,11 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 <!-- ASSIGNED-WORK-18DEC-START -->
 ## 18 Dec 2026 — work assigned to the accountant: not visible, no notification
 
-**Status: code done and tested, commit 9113d14. NOT DEPLOYED — stopped by the live count check (customers 19 → 3 before any deploy, see below). WAITING FOR OWNER.**
+**Status: LIVE since 18 Dec 11:39 IST (backend + web), app 2.8 (build 19) on /app. Code 9113d14 + 71a85ed (deleted customers), version.json 6be6437.**
+**Deploy:** backend dpl_2y2opZwFKe9MD9A2bP6DwbVJbAVH (smartrays-crm-backend-563mh4ah0), web dpl_6UTU8e3DqYzFKVapHGUuiXz3EeBE (smartrays-dg403eqpa). **Rollback:** backend dpl_FetizGkmzHycLnkLu8QFBHo6PBt3 (smartrays-crm-backend-graifkdto), web dpl_94J1irN9rkzV6WYBsKd7r5bN3r9A (smartrays-hsbqogls4).
+**Live counts before = after backend = after web (new baseline, customers 3):** leads 2, customers 3, projects 17, payments 11, users 10, attendance 44, leave 14, complaints 0, AMC 5. No drop.
+**App 2.8 (build 19) on /app:** Smartrays.apk (arm64-v8a) 49,049,857 bytes; older phones Smartrays-armeabi-v7a.apk 38,137,261 bytes. Same signing certificate as 2.7 (SHA-256 59ce86e0…92152), so it installs over 2.7. /app/version.json says 2.8 / 19 / 2026-12-18; both files serve 200 with those sizes.
+**Live check:** GETs only, signed out: health 200, /users/me/assigned exists (401 signed out), /login 200. Signed-in checks wait for the owner to sign the live check window in.
 
 **Root cause (Task 1), per place an admin picks a person:**
 - Services and site visits: the accountant can be picked and the bell notification was created and push attempted, but every read route needed services.view, so he got 403. The app's My Work did not even ask for services or visits without services.view. The web menu hid both.
@@ -19,7 +23,9 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 
 **Tests.** New backend assignedWork.test.js 20/20 (each kind assigned to an accountant: he opens it, it is in his list, notification created, push attempted; someone else's is 404 and not listed; reassignment; counts; the flag). Backend full run 1856/1864; the 8 failures were old tests expecting the removed 403s (updated) and one file edited mid-run; those files re-run 108/108 plus the touched modules 590+ passing. Web full run 1653/1655; the 2 failures read the page before the count arrived (updated); re-run 165/165. App 648/648.
 
-**Live counts before (18 Dec 11:12 IST): customers 3** (17 Dec: 19); leads 2, projects 17, payments 11, users 10, attendance 44, leave 14, complaints 0, AMC 5. Re-checked: still 3. The count excludes soft-deleted records, so 16 customers were either soft-deleted (then in Deleted items, restorable) or removed. This happened before any deploy from here (live is still backend graifkdto / web hsbqogls4 from 17 Dec). Nothing deployed, nothing rolled back.
+**Customers 19 → 3 (17 Dec):** Vinay Kumra soft-deleted 16 test customers on 17 Dec 13:19 IST (owner checked); all in Deleted items, not restored. New baseline customers = 3.
+
+**Deleted-customer references (owner's check).** A backend test deletes a customer that has a project, a receipt, an AMC, a site visit (and its service), then opens projects (list, detail), payments customer-wise and list, AMC, site visits (list, detail), services and complaints: all 200, none broke. Every web and app screen reads the customer optionally, so nothing crashed, but the name came back empty. Fixed in the same deploy: the server now names it "<name> (Customer deleted)" on projects (list, detail), site visits and the payments list (new customerName, used by the web table), so the web and every installed app version show it without a change. Two things that hide, not break: an AMC of a deleted customer is not listed (by the 14 Dec rule), and the Payments customer-wise view leaves out a deleted customer's money. The app's Payments screen still shows "Customer" for such a payment (2.8 was already built). Tests: deletedCustomerRefs.test.js 13/13; backend full run 1877/1877; web payments/projects/visits 70/70.
 <!-- ASSIGNED-WORK-18DEC-END -->
 
 <!-- TEAM-PICK-17DEC-START -->
