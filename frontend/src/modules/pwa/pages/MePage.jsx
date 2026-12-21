@@ -7,7 +7,9 @@ import {
   LockOutlined,
   LogoutOutlined,
   MobileOutlined,
-  SettingOutlined,
+  SafetyCertificateOutlined,
+  TeamOutlined,
+  UserOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
 import useSessionStore from "../../../store/sessionStore";
@@ -32,7 +34,15 @@ export default function MePage() {
   const user = useSessionStore((state) => state.user);
   const { leaveTo, onSignOut, onEditProfile } = useNavItems();
   const isAdmin = user?.role === "admin";
-  const settingsTo = user?.role === "employee" || user?.role === "accountant" ? ROUTE_PATHS.SETTINGS_ACCOUNT : ROUTE_PATHS.SETTINGS_USERS;
+  // The Settings tabs, by the same checks as SettingsPage (employees have none).
+  const isEmployee = user?.role === "employee";
+  const adminRows = isEmployee
+    ? []
+    : [
+        (can(user, "users", "view_all") || can(user, "users", "view_team")) && { key: "users", label: "Users", text: "Add, edit and deactivate staff", to: ROUTE_PATHS.SETTINGS_USERS, icon: <UserOutlined /> },
+        (can(user, "teams", "manage") || can(user, "teams", "view_team")) && { key: "teams", label: "Teams", text: "Team heads and members", to: ROUTE_PATHS.SETTINGS_TEAMS, icon: <TeamOutlined /> },
+        can(user, "permissions", "manage") && { key: "permissions", label: "Permissions", text: "What each role may do", to: ROUTE_PATHS.SETTINGS_PERMISSIONS, icon: <SafetyCertificateOutlined /> },
+      ].filter(Boolean);
   const installed = isInstalledApp();
 
   return (
@@ -54,8 +64,15 @@ export default function MePage() {
         {can(user, "expenses", "create") && <HubRow icon={<AccountBookOutlined />} label="My claims" text="Claim money you paid for work" to={ROUTE_PATHS.EXPENSES} testId="me-claims" />}
         <HubRow icon={<EditOutlined />} label="Edit profile" text="Name, phone and photo" onClick={onEditProfile} testId="me-edit-profile" />
         <HubRow icon={<LockOutlined />} label="Password and security" to={ROUTE_PATHS.SETTINGS_ACCOUNT} testId="me-account" />
-        {settingsTo !== ROUTE_PATHS.SETTINGS_ACCOUNT && <HubRow icon={<SettingOutlined />} label="Settings" text="Users, teams and permissions" to={settingsTo} testId="me-settings" />}
       </HubSection>
+
+      {adminRows.length > 0 && (
+        <HubSection title="Settings" testId="me-admin">
+          {adminRows.map((row) => (
+            <HubRow key={row.key} icon={row.icon} label={row.label} text={row.text} to={row.to} testId={`me-settings-${row.key}`} />
+          ))}
+        </HubSection>
+      )}
 
       <HubSection title="This phone">
         <li className="px-4 py-3" data-testid="me-push">

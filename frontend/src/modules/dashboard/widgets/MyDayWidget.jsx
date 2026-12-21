@@ -1,4 +1,9 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Button, Modal } from "antd";
+import { CameraOutlined, LogoutOutlined } from "@ant-design/icons";
+import AttendanceCaptureFlow from "../../attendance/components/AttendanceCaptureFlow";
+import { usePhoneShell } from "../../../layouts/phoneShell";
 import dayjs from "dayjs";
 import { ClockCircleOutlined, RightOutlined } from "@ant-design/icons";
 import { usePermission } from "../../../hooks/usePermission";
@@ -19,6 +24,10 @@ function MyDayCard() {
   const todays = records.find((record) => record.checkIn?.time && dayjs(record.checkIn.time).isSame(today, "day"));
   const shift = openRecord || todays || null;
   const daysPresent = records.filter((record) => ["present", "half_day"].includes(record.status)).length;
+  // Phones (18 Dec 2026): a big Check in / Check out button here, opening the
+  // same selfie + GPS flow as the small ▶ in the header (which stays).
+  const isPhone = usePhoneShell();
+  const [captureMode, setCaptureMode] = useState(null); // "check-in" | "check-out"
 
   let state;
   if (openRecord) {
@@ -40,7 +49,7 @@ function MyDayCard() {
     state = {
       key: "not_checked_in",
       title: "Not checked in yet",
-      detail: "Use Check in at the top of the page to start your day.",
+      detail: isPhone ? "Tap Check in to start your day." : "Use Check in at the top of the page to start your day.",
       className: "bg-warning-bg text-warning-fg",
     };
   }
@@ -63,9 +72,28 @@ function MyDayCard() {
         <div className="text-base font-semibold">{state.title}</div>
         <div className="text-sm opacity-90">{state.detail}</div>
       </div>
+      {isPhone && state.key === "not_checked_in" && (
+        <Button type="primary" block icon={<CameraOutlined />} onClick={() => setCaptureMode("check-in")} className="!mt-3 !h-11 !text-[15px] !font-semibold" data-testid="my-day-check-in">
+          Check in
+        </Button>
+      )}
+      {isPhone && state.key === "checked_in" && state.title !== "On a break" && (
+        <Button block icon={<LogoutOutlined />} onClick={() => setCaptureMode("check-out")} className="!mt-3 !h-11 !text-[15px] !font-semibold" data-testid="my-day-check-out">
+          Check out · in since {formatTime(openRecord.checkIn.time)}
+        </Button>
+      )}
       <div className="mt-3 text-sm text-ink-600">
         Days present this month: <strong className="tabular-nums text-ink-900">{daysPresent}</strong>
       </div>
+      <Modal
+        title={captureMode === "check-out" ? "Check Out" : "Check In"}
+        open={Boolean(captureMode)}
+        onCancel={() => setCaptureMode(null)}
+        footer={null}
+        destroyOnHidden
+      >
+        <AttendanceCaptureFlow isCheckedIn={captureMode === "check-out"} onCancel={() => setCaptureMode(null)} onDone={() => setCaptureMode(null)} />
+      </Modal>
     </WidgetCard>
   );
 }

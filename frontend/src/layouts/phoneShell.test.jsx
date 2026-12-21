@@ -136,6 +136,30 @@ describe("MainLayout on a phone", () => {
     expect(notificationApi.markNotificationRead).toHaveBeenCalledWith("n1");
   });
 
+  it("admin on a phone reaches every admin page from Work or Me", async () => {
+    phone();
+    selfApi.fetchMyAssignedWork.mockResolvedValue({ data: { data: {} } });
+    const { unmount } = renderAt("/work", ADMIN);
+    const hub = await screen.findByTestId("work-hub");
+    for (const [label, href] of [["Reports", "/reports"], ["Payroll", "/payroll"], ["Audit log", "/admin/audit-log"], ["Deleted items", "/admin/deleted"], ["Payments", "/payments"], ["Customers", "/customers"], ["Leads", "/leads"]]) {
+      expect(within(hub).getByRole("link", { name: new RegExp(`(^|\\s)${label} right$`) })).toHaveAttribute("href", href);
+    }
+    unmount();
+    renderAt("/me", ADMIN);
+    expect(await screen.findByTestId("me-settings-users")).toHaveAttribute("href", "/settings/users");
+    expect(screen.getByTestId("me-settings-teams")).toHaveAttribute("href", "/settings/teams");
+    expect(screen.getByTestId("me-settings-permissions")).toHaveAttribute("href", "/settings/permissions");
+    expect(screen.getByTestId("me-account")).toHaveAttribute("href", "/settings/account");
+    expect(screen.getByTestId("tab-leave")).toHaveAttribute("href", "/attendance?tab=leave-requests");
+  });
+
+  it("an employee's Me has no Settings section", async () => {
+    phone();
+    renderAt("/me");
+    await screen.findByTestId("me-card");
+    expect(screen.queryByTestId("me-admin")).not.toBeInTheDocument();
+  });
+
   it("Me: profile, my things, this phone, sign out", async () => {
     phone();
     renderAt("/me");
