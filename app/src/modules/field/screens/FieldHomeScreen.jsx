@@ -1,9 +1,10 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Linking } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import Screen from "../../../components/Screen";
 import HomeGreeting from "../../home/components/HomeGreeting";
 import PushOffBanner from "../../push/PushOffBanner";
+import WhoIsOffCard from "../../home/components/WhoIsOffCard";
 import TodayList from "../../home/components/TodayList";
 import TodayShiftCard from "../../attendance/components/TodayShiftCard";
 import StatCard, { StatRow } from "../../../components/StatCard";
@@ -117,7 +118,10 @@ function FieldHomeScreen({ navigation }) {
     }
   }
 
+  const [whoIsOffKey, setWhoIsOffKey] = useState(0);
+
   function refreshAll() {
+    setWhoIsOffKey((key) => key + 1);
     refetch();
     refetchJobs();
     refetchNotifications();
@@ -153,6 +157,8 @@ function FieldHomeScreen({ navigation }) {
         trackingState={trackingState}
         onFixTracking={fixTracking}
       />
+
+      <WhoIsOffCard refreshKey={whoIsOffKey} />
 
       <StatRow testID="field-home-stats">
         <StatCard label={t("Open work")} value={String(jobs.data.length)} isLoading={jobs.isLoading} error={jobs.error} onPress={openWork} testID="stat-open-work" />

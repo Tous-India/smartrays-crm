@@ -13,6 +13,8 @@ export const ROUTE_PATHS = {
   WORK: "/work",
   MESSAGES: "/messages",
   ME: "/me",
+  // Who's on leave, next 30 days — every member of staff (21 Dec 2026).
+  WHO_IS_OFF: "/who-is-off",
   RESET_PASSWORD: "/reset-password",
   DASHBOARD: "/dashboard",
   LEADS: "/leads",

@@ -36,6 +36,8 @@ vi.mock("../modules/leave/api/leaveApi", () => ({
   // One-click approve on the dashboard and "My leave" (UI redesign 2026-12).
   approveLeave: vi.fn(),
   getLeaveBalance: vi.fn(),
+  // "On leave today" (21 Dec 2026): hidden when nobody is off.
+  getWhoIsOff: vi.fn(() => Promise.resolve({ data: { data: { people: [] } } })),
 }));
 
 // The "Customer complaints" widget reads the complaints list (2026-10-23).

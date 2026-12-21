@@ -47,3 +47,10 @@ export function getLeaveBalance(employeeId) {
 export function getLeaveApprovalPreview(id) {
   return apiClient.get(`/leave/${id}/approval-preview`);
 }
+
+// Who's on leave (21 Dec 2026): every member of staff. Approved leave only —
+// name, photo, designation, days and full/half/short; never a reason.
+// `from`/`to` are India days (YYYY-MM-DD); omitted = today.
+export function getWhoIsOff({ from, to } = {}) {
+  return apiClient.get("/leave/who-is-off", { params: { from, to } });
+}

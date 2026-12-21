@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Linking } from "react-native";
 import Config from "react-native-config";
 import { useFocusEffect } from "@react-navigation/native";
@@ -9,6 +9,7 @@ import useRefetchOnSync from "../../../hooks/useRefetchOnSync";
 import { staffCounts } from "../homeKpis.utils";
 import HomeGreeting from "../components/HomeGreeting";
 import PushOffBanner from "../../push/PushOffBanner";
+import WhoIsOffCard from "../components/WhoIsOffCard";
 import TodayList from "../components/TodayList";
 import { openShortcut, visibleShortcuts } from "../components/WorkShortcuts";
 import StatCard, { StatRow } from "../../../components/StatCard";
@@ -121,7 +122,10 @@ function HomeScreen({ navigation }) {
     navigation.navigate(SCREENS.SERVICES_TAB, { screen: SCREENS.TEAM, params: { segment: "live", filter, openedAt: Date.now() }, initial: false });
   }
 
+  const [whoIsOffKey, setWhoIsOffKey] = useState(0);
+
   function refreshAll() {
+    setWhoIsOffKey((key) => key + 1);
     refetch();
     servicesDue.refetch();
     myComplaints.refetch();
@@ -261,6 +265,8 @@ function HomeScreen({ navigation }) {
         )}
         <StatCard label={t("Messages")} value={String(unread)} isLoading={notifications.isLoading} onPress={openMessages} testID="stat-messages" />
       </StatRow>
+
+      <WhoIsOffCard refreshKey={whoIsOffKey} />
 
       {actions.length ? (
         <>

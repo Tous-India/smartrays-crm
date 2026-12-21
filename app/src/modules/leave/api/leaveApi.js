@@ -25,3 +25,12 @@ export function listMyLeaves() {
 export function requestLeave(payload, { requestKey } = {}) {
   return sendOnce((config) => apiClient.post(API_PATHS.LEAVE_REQUEST, payload, config), requestKey);
 }
+
+/**
+ * `GET /leave/who-is-off?from=&to=` (21 Dec 2026) — who is on approved leave,
+ * for every member of staff: name, photo, designation, India days, full /
+ * half / short. Never a reason or balance.
+ */
+export function getWhoIsOff(from, to) {
+  return apiClient.get(API_PATHS.LEAVE_WHO_IS_OFF, { params: { from, to } });
+}

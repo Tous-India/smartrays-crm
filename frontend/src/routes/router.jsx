@@ -5,6 +5,7 @@ import MainLayout from "../layouts/MainLayout";
 import WorkHubPage from "../modules/pwa/pages/WorkHubPage";
 import MessagesPage from "../modules/pwa/pages/MessagesPage";
 import MePage from "../modules/pwa/pages/MePage";
+import WhoIsOffPage from "../pages/WhoIsOffPage";
 import PortalLayout from "../layouts/PortalLayout";
 import LoginPage from "../pages/LoginPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
@@ -82,6 +83,7 @@ export const appRoutes = createRoutesFromElements(
           <Route path="work" element={<WorkHubPage />} />
           <Route path="messages" element={<MessagesPage />} />
           <Route path="me" element={<MePage />} />
+          <Route path="who-is-off" element={<WhoIsOffPage />} />
           <Route path="leads" element={<LeadsPage />} />
           <Route path="leads/board" element={<LeadsBoardPage />} />
           {/* Admin only (14 Dec 2026). Deleted leads now live on the Deleted

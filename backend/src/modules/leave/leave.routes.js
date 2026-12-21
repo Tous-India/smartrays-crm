@@ -4,6 +4,9 @@ import idempotency from "../../middlewares/idempotency.middleware.js";
 import { authorize, requireAdmin } from "../../middlewares/authorize.middleware.js";
 import { request, list, approve, approvalPreview, decline, markAbsence, remove, balance, pendingCount } from "./leave.controller.js";
 import { validateLeaveRequestInput, validateScopeQuery, validateDeclineInput } from "./leave.validation.js";
+import asyncWrapper from "../../utils/asyncWrapper.js";
+import ApiResponse from "../../utils/ApiResponse.js";
+import { whoIsOff } from "./whoIsOff.service.js";
 
 const leaveRouter = Router();
 
@@ -21,6 +24,16 @@ leaveRouter.get("/", authenticate, validateScopeQuery, list);
 // getLeaveBalance per-scope (view_team/view_all), not at the route level —
 // same reasoning as GET / above.
 leaveRouter.get("/balance", authenticate, balance);
+
+// Who's on leave (21 Dec 2026): every signed-in member of staff. Approved
+// leave only, names and days only — see whoIsOff.service.js.
+leaveRouter.get(
+  "/who-is-off",
+  authenticate,
+  asyncWrapper(async (req, res) => {
+    res.status(200).json(new ApiResponse(200, await whoIsOff(req.user, req.query), "Who is on leave"));
+  })
+);
 
 // Sidebar badge (§7.26) — admin-only, hard role gate (see
 // leave.service.js#getPendingLeaveCount for why this is `requireAdmin`, not

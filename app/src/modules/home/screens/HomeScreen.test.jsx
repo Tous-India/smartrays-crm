@@ -14,7 +14,7 @@ jest.mock("../../attendance/api/attendanceApi", () => ({ getMyAttendance: jest.f
 jest.mock("../../notifications/api/notificationApi", () => ({ listNotifications: jest.fn() }));
 jest.mock("../../complaints/api/complaintApi", () => ({ listComplaints: jest.fn() }));
 jest.mock("../../services/api/serviceApi", () => ({ listServices: jest.fn() }));
-jest.mock("../../leave/api/leaveApi", () => ({ getLeaveBalance: jest.fn() }));
+jest.mock("../../leave/api/leaveApi", () => ({ getLeaveBalance: jest.fn(), getWhoIsOff: jest.fn(() => Promise.resolve({ data: { data: { people: [] } } })) }));
 jest.mock("../../live/api/liveApi", () => ({ getMyLiveStatus: jest.fn(), getTeamLiveStatus: jest.fn() }));
 jest.mock("../../live/hooks/useLiveMeta", () => () => ({}));
 jest.mock("../../../hooks/useMyPermissions", () => {

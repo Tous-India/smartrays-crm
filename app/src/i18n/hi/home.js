@@ -40,4 +40,8 @@ export default {
   "Salaries month by month": "हर महीने की तनख़्वाह",
   "Nothing here for your role yet.": "आपके काम के लिए यहाँ अभी कुछ नहीं।",
   "My leave": "मेरी छुट्टी",
+  // Who is on leave (21 Dec 2026)
+  "On leave today": "आज छुट्टी पर",
+  "Everyone is in today.": "आज सब काम पर हैं।",
+  "till {date}": "{date} तक",
 };

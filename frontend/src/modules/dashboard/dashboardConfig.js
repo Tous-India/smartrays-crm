@@ -18,6 +18,7 @@ import TodayVisitsWidget from "./widgets/TodayVisitsWidget";
 import ExpenseClaimsPendingWidget from "./widgets/ExpenseClaimsPendingWidget";
 import MyDayWidget from "./widgets/MyDayWidget";
 import MyLeaveWidget from "./widgets/MyLeaveWidget";
+import WhoIsOffWidget from "./widgets/WhoIsOffWidget";
 import MyClaimsWidget from "./widgets/MyClaimsWidget";
 import ComingUpWidget from "./widgets/ComingUpWidget";
 
@@ -75,6 +76,8 @@ export const DASHBOARD_WIDGETS_BY_ROLE = {
     wide(MoneyInOutChartWidget),
     // Live staff (2026-10-23) — the live map one click from the dashboard.
     side(LiveStaffWidget),
+    // Who's on leave (21 Dec 2026), every role; hidden when nobody is off.
+    side(WhoIsOffWidget),
     wide(TicketsOpenWidget),
     side(LeavePendingRequestsWidget),
     wide(TodayVisitsWidget),
@@ -108,6 +111,7 @@ export const DASHBOARD_WIDGETS_BY_ROLE = {
     wide(MoneyInOutChartWidget),
     wide(TodayVisitsWidget),
     side(LiveStaffWidget),
+    side(WhoIsOffWidget),
     wide(TicketsOpenWidget),
     wide(ExpenseClaimsPendingWidget),
     side(ComingUpWidget),
@@ -127,6 +131,7 @@ export const DASHBOARD_WIDGETS_BY_ROLE = {
     side(LeadsFollowUpWidget),
     wide(MyServicesWidget),
     side(MyDayWidget),
+    side(WhoIsOffWidget),
     side(LeadsHotWidget),
     side(CustomersOverviewWidget),
     side(CustomersRecentWidget),
@@ -137,7 +142,7 @@ export const DASHBOARD_WIDGETS_BY_ROLE = {
   // me, most urgent first, with inline completion), my leave, my claims.
   // Each self-gates; with no grants at all the page shows its "no widgets"
   // message.
-  employee: [side(MyDayWidget), wide(MyServicesWidget), side(MyLeaveWidget), side(MyClaimsWidget)],
+  employee: [side(MyDayWidget), side(WhoIsOffWidget), wide(MyServicesWidget), side(MyLeaveWidget), side(MyClaimsWidget)],
   // Accountant (owner, Part 3, 2026-12-11): money first — the in/out tiles
   // and chart over project money, claims waiting to be checked, then
   // payroll status ("Coming up") and their own day, leave and claims. Each
@@ -148,6 +153,7 @@ export const DASHBOARD_WIDGETS_BY_ROLE = {
     side(ComingUpWidget),
     wide(ExpenseClaimsPendingWidget),
     side(MyDayWidget),
+    side(WhoIsOffWidget),
     side(MyLeaveWidget),
     side(MyClaimsWidget),
   ],

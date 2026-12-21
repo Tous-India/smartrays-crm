@@ -24,7 +24,7 @@ jest.mock("../attendance/api/attendanceApi", () => ({ getMyAttendance: jest.fn()
 jest.mock("../notifications/api/notificationApi", () => ({ listNotifications: jest.fn() }));
 jest.mock("../complaints/api/complaintApi", () => ({ listComplaints: jest.fn(), changeComplaintStatus: jest.fn(), addComplaintPhoto: jest.fn() }));
 jest.mock("../services/api/serviceApi", () => ({ listServices: jest.fn(), setServiceStatus: jest.fn() }));
-jest.mock("../leave/api/leaveApi", () => ({ getLeaveBalance: jest.fn(), listMyLeaves: jest.fn(), requestLeave: jest.fn() }));
+jest.mock("../leave/api/leaveApi", () => ({ getLeaveBalance: jest.fn(), listMyLeaves: jest.fn(), requestLeave: jest.fn(), getWhoIsOff: jest.fn(() => Promise.resolve({ data: { data: { people: [] } } })) }));
 jest.mock("../expenses/api/expenseApi", () => ({ submitClaim: jest.fn() }));
 jest.mock("../../api/apiClient", () => ({ __esModule: true, default: { get: jest.fn() } }));
 jest.mock("../tracking/hooks/useTrackingLifecycle", () => () => ({ trackingState: { status: "off", reason: null } }));

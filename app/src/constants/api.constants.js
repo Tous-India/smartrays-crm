@@ -21,6 +21,8 @@ export const API_PATHS = {
   LEAVE: "/leave",
   LEAVE_REQUEST: "/leave/request",
   LEAVE_BALANCE: "/leave/balance",
+  // Who is on leave (21 Dec 2026): every member of staff, approved leave only.
+  LEAVE_WHO_IS_OFF: "/leave/who-is-off",
   MY_TEAM: "/teams/mine",
   USER_DIRECTORY: "/users/dropdown",
   ORG_OPTIONS: "/org-options",
