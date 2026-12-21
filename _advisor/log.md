@@ -3,19 +3,19 @@
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
 <!-- WHO-IS-OFF-21DEC-START -->
-## 21 Dec 2026 — "Who's on leave" visible to all staff (built, NOT deployed yet)
+## 21 Dec 2026 — "Who's on leave" visible to all staff — LIVE (backend + web + app 2.9 on /app)
 
-**Status:** code done and tested on branch ui-redesign-2026-12 (commits 4362c0a, 68d10f3, ac0ee22, pushed). Deploy BLOCKED: the Vercel token signs in but gets "forbidden" for the smartrays team. Owner (21 Dec): "do change in crm first wait for mobile". So CRM (backend + web) goes first; Android 2.9 is on hold.
-- Backend: GET /api/v1/leave/who-is-off?from=&to= (any signed-in staff; customers 403; max 31 days). Returns approved paid/unpaid/comp-off/short leave only: name, photo, designation, department, from, to, kind (full/half/short). No reason, type, balance, pending or rejected. Admin-marked unapproved absence not shown. Internal (The Tous Support), inactive and deleted users excluded.
-- Web: "On leave today" card on every role's dashboard (avatars, "till 23 Dec" / "Half day", "This week" under it), hidden when nobody is off or on error; "See all" → /who-is-off (next 30 days, grouped by day).
-- Android: same card on Home and field Home (refreshes on pull). App 2.9 (build 20) built and signed with the same key (SHA-256 59ce86e0…92152): arm64 49,057,193 bytes, older-phone (armeabi-v7a) 38,144,597 bytes, in app/dist. NOT on /app: /app still serves 2.8 (version.json 2.8, hashes 6cc9dcf9… / 0cdc065b…) until the owner says go.
-- Attendance (admin/manager): approved leave already shows an "On leave" / "Half day" tag with the reason (unchanged; admin only).
-- Permissions unchanged: the full leave page, reasons and approvals stay admin/manager/self.
-- Tests: backend 1886/1886 (whoIsOff.test.js: employee gets no reason/balance/pending; pending/rejected hidden; internal/inactive/deleted excluded; 401/403; bad ranges 400). Web 1720/1720 (UserManagementPage flake passes on rerun). App 652 (4 suites failed under load, 22/22 pass alone) + WhoIsOffCard tests.
-- Local check (local DB only): as an employee, the endpoint returned 3 approved leaves and no pending one; record keys only userId,name,photo,designation,department,from,to,kind.
-- Screenshots (local): _advisor/screens/who-is-off/who-desktop-employee.png, who-desktop-admin.png, who-desktop-see-all.png, who-phone-home.png, who-phone-see-all.png, who-attendance-admin.png. Android emulator screenshot NOT taken: laptop had <0.5 GB free RAM (other projects' servers) and the emulator shut down.
-- Live counts before (21 Dec, read-only): leads 7, customers 3, projects 17, payments 11, users 10, attendance 60, leave 14, complaints 0, AMC 5 — PASS.
-- Rollback targets when deployed (= what is live now): backend smartrays-crm-backend-563mh4ah0, web smartrays-jrhku1m90.
+**Status: deployed 21 Dec ~17:25 IST with the new Vercel token.** Code: branch ui-redesign-2026-12, commits 4362c0a, 68d10f3 (+ ac0ee22 temporary 2.8 hold, then the 2.9 /app commit).
+- Backend: dpl_GF6YPhBAf3EKdmJQafcvkzyVpRKU (smartrays-crm-backend-7ob2v153f). Rollback target: dpl_2y2opZwFKe9MD9A2bP6DwbVJbAVH (smartrays-crm-backend-563mh4ah0).
+- Web (CRM card + /who-is-off, /app still 2.8): dpl_943WQ1K19njcZ8YMyg33DW3pQGuq (smartrays-mcra8k38z). Rollback target: dpl_6b2S5krvgkXKGasAbbLnj4fyiiF8 (smartrays-jrhku1m90).
+- Web (app 2.9 on /app): dpl_FRLfpmCinFSFJ7EzQeG3PGFkh8sm (smartrays-88b6hm9kq) — CURRENT. Rollback target: smartrays-mcra8k38z (same web, /app on 2.8).
+- App 2.9 (build 20), same signing key (SHA-256 59ce86e0…92152): Smartrays.apk (arm64) 49,057,193 bytes (46.8 MB), sha256 c9fe9197…; older phones Smartrays-armeabi-v7a.apk 38,144,597 bytes, sha256 ea66c25d…. Live downloads match these hashes.
+- Live counts (read-only): before = after backend = after web = after 2.9: leads 7, customers 3, projects 17, payments 11, users 10, attendance 60, leave 14, complaints 0, AMC 5 — PASS every time (attendance 58→60 earlier today from normal use).
+- Live view-only check (signed out, non-GET blocked: 0 blocked, 0 errors): /health OK; GET /leave/who-is-off → 401 signed out (route exists; unknown route → 404); /, /login, /who-is-off, /app, /app/version.json (2.9, build 20), manifest, sw.js all 200; service worker controls the page; /app shows "Version 2.9 (20) · 46.8 MB"; the live JS bundle contains the card and page (who-is-off-card, -see-all, -page). Screenshot: _advisor/screens/who-is-off/live/live-app-iphone-390.png.
+- NOT yet done: signed-in live check of the endpoint/card — owner asked me not to sign in to live with saved details; needs the owner to sign the check window in.
+- What it does: GET /api/v1/leave/who-is-off?from=&to= (any signed-in staff; customers 403; max 31 days). Approved paid/unpaid/comp-off/short leave only: name, photo, designation, department, from, to, kind (full/half/short). No reason, type, balance, pending or rejected. Admin-marked unapproved absence not shown. Internal (The Tous Support), inactive and deleted users excluded. Web: "On leave today" card on every role's dashboard + "This week", hidden when empty; "See all" → /who-is-off (30 days). Android 2.9: same card on Home and field Home. Attendance page: approved leave already shows "On leave" / "Half day" (unchanged). Permissions unchanged.
+- Tests: backend 1886/1886; web 1720/1720 (one known flaky UserManagementPage test passes on rerun); app 652 + new WhoIsOffCard tests (4 suites failed only under heavy load, 22/22 alone).
+- Screenshots (local): _advisor/screens/who-is-off/who-desktop-employee.png, who-desktop-admin.png, who-desktop-see-all.png, who-phone-home.png, who-phone-see-all.png, who-attendance-admin.png. Android emulator screenshot NOT taken: the laptop had <0.5 GB free RAM (other projects' servers running) and the emulator shut itself down; the Android card is covered by its jest tests.
 <!-- WHO-IS-OFF-21DEC-END -->
 
 <!-- IPHONE-PWA-18DEC-START -->
