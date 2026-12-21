@@ -2,6 +2,22 @@
 
 One section per instruction number, append-only. Format and protocol: `_advisor/README.md`.
 
+<!-- WHO-IS-OFF-21DEC-START -->
+## 21 Dec 2026 — "Who's on leave" visible to all staff (built, NOT deployed yet)
+
+**Status:** code done and tested on branch ui-redesign-2026-12 (commits 4362c0a, 68d10f3, ac0ee22, pushed). Deploy BLOCKED: the Vercel token signs in but gets "forbidden" for the smartrays team. Owner (21 Dec): "do change in crm first wait for mobile". So CRM (backend + web) goes first; Android 2.9 is on hold.
+- Backend: GET /api/v1/leave/who-is-off?from=&to= (any signed-in staff; customers 403; max 31 days). Returns approved paid/unpaid/comp-off/short leave only: name, photo, designation, department, from, to, kind (full/half/short). No reason, type, balance, pending or rejected. Admin-marked unapproved absence not shown. Internal (The Tous Support), inactive and deleted users excluded.
+- Web: "On leave today" card on every role's dashboard (avatars, "till 23 Dec" / "Half day", "This week" under it), hidden when nobody is off or on error; "See all" → /who-is-off (next 30 days, grouped by day).
+- Android: same card on Home and field Home (refreshes on pull). App 2.9 (build 20) built and signed with the same key (SHA-256 59ce86e0…92152): arm64 49,057,193 bytes, older-phone (armeabi-v7a) 38,144,597 bytes, in app/dist. NOT on /app: /app still serves 2.8 (version.json 2.8, hashes 6cc9dcf9… / 0cdc065b…) until the owner says go.
+- Attendance (admin/manager): approved leave already shows an "On leave" / "Half day" tag with the reason (unchanged; admin only).
+- Permissions unchanged: the full leave page, reasons and approvals stay admin/manager/self.
+- Tests: backend 1886/1886 (whoIsOff.test.js: employee gets no reason/balance/pending; pending/rejected hidden; internal/inactive/deleted excluded; 401/403; bad ranges 400). Web 1720/1720 (UserManagementPage flake passes on rerun). App 652 (4 suites failed under load, 22/22 pass alone) + WhoIsOffCard tests.
+- Local check (local DB only): as an employee, the endpoint returned 3 approved leaves and no pending one; record keys only userId,name,photo,designation,department,from,to,kind.
+- Screenshots (local): _advisor/screens/who-is-off/who-desktop-employee.png, who-desktop-admin.png, who-desktop-see-all.png, who-phone-home.png, who-phone-see-all.png, who-attendance-admin.png. Android emulator screenshot NOT taken: laptop had <0.5 GB free RAM (other projects' servers) and the emulator shut down.
+- Live counts before (21 Dec, read-only): leads 7, customers 3, projects 17, payments 11, users 10, attendance 60, leave 14, complaints 0, AMC 5 — PASS.
+- Rollback targets when deployed: backend smartrays-crm-backend-563mh4ah0's predecessor chain (current live = 563mh4ah0), web smartrays-jrhku1m90.
+<!-- WHO-IS-OFF-21DEC-END -->
+
 <!-- IPHONE-PWA-18DEC-START -->
 ## 18 Dec 2026 — iPhone app (PWA): what the iPhone gets compared with Android 2.8
 
