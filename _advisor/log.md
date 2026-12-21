@@ -15,7 +15,7 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 - Local check (local DB only): as an employee, the endpoint returned 3 approved leaves and no pending one; record keys only userId,name,photo,designation,department,from,to,kind.
 - Screenshots (local): _advisor/screens/who-is-off/who-desktop-employee.png, who-desktop-admin.png, who-desktop-see-all.png, who-phone-home.png, who-phone-see-all.png, who-attendance-admin.png. Android emulator screenshot NOT taken: laptop had <0.5 GB free RAM (other projects' servers) and the emulator shut down.
 - Live counts before (21 Dec, read-only): leads 7, customers 3, projects 17, payments 11, users 10, attendance 60, leave 14, complaints 0, AMC 5 — PASS.
-- Rollback targets when deployed: backend smartrays-crm-backend-563mh4ah0's predecessor chain (current live = 563mh4ah0), web smartrays-jrhku1m90.
+- Rollback targets when deployed (= what is live now): backend smartrays-crm-backend-563mh4ah0, web smartrays-jrhku1m90.
 <!-- WHO-IS-OFF-21DEC-END -->
 
 <!-- IPHONE-PWA-18DEC-START -->
