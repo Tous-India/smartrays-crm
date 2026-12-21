@@ -3,7 +3,7 @@ import { getWhoIsOff } from "./api/leaveApi";
 
 /** Today in India as YYYY-MM-DD (leave days are India days). */
 export function indiaToday(now = new Date()) {
-  return now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  return new Date(now.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 export function addDays(key, days) {
@@ -12,11 +12,13 @@ export function addDays(key, days) {
   return d.toISOString().slice(0, 10);
 }
 
-const fmt = (key, opts) => new Date(`${key}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const utc = (key) => new Date(`${key}T00:00:00Z`);
 /** "23 Dec" */
-export const shortDate = (key) => fmt(key, { day: "numeric", month: "short" });
+export const shortDate = (key) => `${utc(key).getUTCDate()} ${MONTHS[utc(key).getUTCMonth()]}`;
 /** "Tue 22 Dec" */
-export const dayDate = (key) => fmt(key, { weekday: "short", day: "numeric", month: "short" });
+export const dayDate = (key) => `${WEEKDAYS[utc(key).getUTCDay()]} ${shortDate(key)}`;
 
 const KIND = { half: "Half day", short: "Short leave" };
 
