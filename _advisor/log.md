@@ -12,7 +12,24 @@ One section per instruction number, append-only. Format and protocol: `_advisor/
 - Live counts before/after: leads 2, customers 3, projects 17, payments 11, users 10, attendance 44, leave 14, complaints 0, AMC 5 — PASS both.
 - View-only check: /app 200, QR → https://crm.smartrayssolutions.com/app, APK 200 (49,049,857), older-phone link present, no errors, no blocked writes.
 
-**Steps 1, 2, 3, 5: DONE on branch ui-redesign-2026-12 — NOT deployed (waiting for the owner's go).** Commits 85ec3a5 (Step 1), 2342c32 (Step 2), 9506b1b (Step 3). Web only; no backend code change (one backend test added).
+**21 Dec 2026 — iPhone PWA LIVE (web only, owner approved).** Commits 85ec3a5 → 284551f.
+- Deploy: dpl_6b2S5krvgkXKGasAbbLnj4fyiiF8 (smartrays-jrhku1m90), 21 Dec 04:56 UTC. Rollback target: smartrays-c8skcxyge (dpl_GXw9jwpapcu7pNnXHVqcrLbR9Syj). Backend not deployed (not needed); live backend stays smartrays-crm-backend-563mh4ah0.
+- Live counts before → after: leads 7 → 7, customers 3 → 3, projects 17 → 17, payments 11 → 11, users 10 → 10, attendance 58 → 58, leave 14 → 14, complaints 0 → 0, AMC 5 → 5. PASS. (Since the 18 Dec baseline, leads rose 2 → 7 and attendance 44 → 58 from normal use; nothing dropped.)
+- VAPID check: VAPID_SUBJECT on the live backend starts with "mailto:" or "https://" = **true** (only true/false printed; the temporary env file was deleted at once). No change, no backend redeploy.
+- Fixes before deploy (284551f): (1) My day on a phone has a full-width "Check in" button, and "Check out · in since 7:57 AM" once checked in, opening the same selfie + GPS flow; the header ▶ stays. (2) Admin on a phone: Work lists Leads, Customers, Services, Visits, AMC, Complaints, Projects, Payments, Claims, Payroll, Attendance, Reports, Audit log, Deleted items; Me lists Users, Teams, Permissions (same checks as the Settings page) and Password and security.
+- Tests: web 1713/1713 (full run).
+- View-only live check (iPhone profile, signed out, every non-GET blocked — none attempted): /site.webmanifest 200 (name "Smartrays Solutions CRM", short name "Smartrays CRM", standalone, 2 icons); service worker registered and controlling the page (scope /, build mxwsy06i); caches hold only offline.html, the icon and /assets files — no API responses; /app 200 with the iPhone card first and "Install on iPhone", Android download /app/Smartrays.apk 200 (49,049,857 bytes), older phone 200 (38,137,261), Version 2.8 (19). No page errors. Screenshot (local only): scratchpad live-21dec/live-app-iphone-390.png.
+- Screens: _advisor/screens/pwa/pwa-myday-check-in-390.png, pwa-myday-check-out-390.png, pwa-admin-work-390.png, pwa-admin-work-bottom-390.png, pwa-admin-me-390.png, plus the 18 Dec set below.
+
+**Owner's real-iPhone checklist (iOS 16.4 or newer):**
+1. In Safari open crm.smartrayssolutions.com/app → "Install on iPhone" → Share → Add to Home Screen → Add; open Smartrays CRM from the Home Screen and sign in.
+2. Bottom tabs Home · Work · Leave · Messages · Me show; Work and Me open your pages (admin: Reports, Audit log, Users, Teams…).
+3. Home → My day → Check in: allow camera and location, take the selfie, Confirm; the button turns into "Check out · in since …".
+4. Home → "Turn on notifications" → Turn on → Allow; then Settings → Users shows no "App notifications off" for you; a new assignment arrives as a phone notification with the app closed.
+5. Turn on Airplane mode and open the app → "You are offline"; turn it off → the page comes back by itself.
+6. After the next web deploy, open the app → "Update available — Reload" appears; tap Reload → the new version loads.
+
+**Steps 1, 2, 3, 5 (18 Dec): built on branch ui-redesign-2026-12; deployed 21 Dec (above).** Commits 85ec3a5 (Step 1), 2342c32 (Step 2), 9506b1b (Step 3). Web only; no backend code change (one backend test added).
 
 Step 1 — service worker (public/sw.js), app shell only:
 - Pages always from the network; with no network the cached "You are offline" screen (public/offline.html, Try again, comes back by itself when online). HTML is never cached.
