@@ -1,21 +1,21 @@
 {
-  "version": "2.8",
-  "build": 19,
-  "releaseDate": "2026-12-18",
+  "version": "2.9",
+  "build": 20,
+  "releaseDate": "2026-12-21",
   "minAndroid": "7.0",
   "url": "/app/Smartrays.apk",
-  "size": 49049857,
-  "sha256": "6cc9dcf940b00c892bbaf5cf0ff31570ede07f75452373408cfff7bccbcb6689",
+  "size": 49057193,
+  "sha256": "c9fe9197b3c3b27a2899b21180e64642928c4a3717cd20488b09b2d85a0b4e7d",
   "files": {
     "arm64-v8a": {
       "url": "/app/Smartrays.apk",
-      "size": 49049857,
-      "sha256": "6cc9dcf940b00c892bbaf5cf0ff31570ede07f75452373408cfff7bccbcb6689"
+      "size": 49057193,
+      "sha256": "c9fe9197b3c3b27a2899b21180e64642928c4a3717cd20488b09b2d85a0b4e7d"
     },
     "armeabi-v7a": {
       "url": "/app/Smartrays-armeabi-v7a.apk",
-      "size": 38137261,
-      "sha256": "0cdc065b24e8f200ecdd96795f6de0a229884c269e664b879a1bbce249773b2f"
+      "size": 38144597,
+      "sha256": "ea66c25d2687281547c323ba96d59a2a507c27ab49c2a65592dc520daee915e8"
     }
   }
 }
